@@ -37,7 +37,7 @@ Phiên bản: 0.3 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
   - Công nghệ: Next.js (TypeScript), ASP.NET Core (C#), FastAPI (Python), PostgreSQL + pgvector, Docker.
   - Repo private trong giai đoạn phát triển, public sau khi quét secret toàn bộ lịch sử.
   - Một người phát triển, khoảng 10 giờ mỗi tuần.
-  - Giao diện tiếng Việt; chuỗi hiển thị gom vào file riêng, không viết cứng trong component, để sau thêm tiếng Anh.
+  - Giao diện song ngữ tiếng Việt và tiếng Anh (FR-11); chuỗi hiển thị gom vào file chuỗi theo ngôn ngữ, không viết cứng trong component.
 
 ## 3. Yêu cầu chức năng (FR)
 
@@ -126,6 +126,15 @@ Phiên bản: 0.3 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
   - Given link đã dùng hoặc quá 30 phút, When mở link, Then báo hết hạn và cho yêu cầu link mới.
 - **Ưu tiên:** Must
 
+### FR-11: Chuyển ngôn ngữ giao diện
+- **User story:** Là người dùng, tôi muốn chuyển giao diện giữa tiếng Việt và tiếng Anh để dùng bằng ngôn ngữ mình quen.
+- **Acceptance criteria:**
+  - Given đang ở bất kỳ trang nào, When chọn ngôn ngữ khác, Then toàn bộ chữ giao diện (menu, nút, thông báo lỗi, ngày giờ) đổi theo mà không mất dữ liệu đang soạn.
+  - Given đã chọn ngôn ngữ, When mở lại app, Then giữ ngôn ngữ đã chọn.
+  - Given một chuỗi chưa dịch, When hiển thị, Then dùng tiếng Việt thay vì để trống hoặc hiện mã chuỗi.
+- **Business rule:** BR-12 chỉ dịch giao diện; nội dung người dùng viết (ghi chú, lỗi, lộ trình) giữ nguyên.
+- **Ưu tiên:** Must
+
 ## 4. Yêu cầu phi chức năng (NFR)
 
 | Mã | Loại | Yêu cầu (đề xuất) | Cách đo |
@@ -149,6 +158,7 @@ Phiên bản: 0.3 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 | FR-07 | API Xuất file | TC-16 xuất 4 định dạng · TC-17 xuất ghi chú người khác → 404 |
 | FR-08 | AI service, LlmProvider | TC-18 5 câu có căn cứ · TC-19 hết lượt · TC-20 LLM lỗi không trừ lượt |
 | FR-10 | API Auth, dịch vụ email | TC-29 không lộ email tồn tại · TC-30 đặt lại thành công, phiên cũ bị đăng xuất · TC-31 link hết hạn/đã dùng |
+| FR-11 | Web (i18n), file chuỗi vi/en | TC-32 chuyển ngôn ngữ không mất dữ liệu đang soạn · TC-33 nhớ ngôn ngữ · TC-34 chuỗi thiếu dùng tiếng Việt · CI kiểm 2 file chuỗi đủ khóa |
 | FR-09 | API Auth, API File, kho lưu file | TC-26 xác thực lại trước khi xóa · TC-27 dữ liệu và file bị xóa hết · TC-28 đăng ký lại cùng email ra tài khoản trống |
 | NFR-01..05 | Toàn hệ thống | TC-21..25 theo cột "Cách đo" |
 
@@ -168,4 +178,4 @@ Những điểm dưới đây **không có trong 10 quyết định đã chốt*
 
 ## Nhật ký grilling
 
-**Vòng 1 (16/12/2026), Lộc đồng ý cả 12 đề xuất:** thêm FR-10 quên mật khẩu; phiên 15 phút/7 ngày; nhiều lộ trình; ghi chú/lỗi gắn tùy chọn 1 mục học; xóa hẳn không thùng rác; xóa tài khoản ngay; bản sao lưu 7 ngày; hết 100 MB thì từ chối file; PDF scan từ chối; lượt AI đặt lại 0:00 UTC+7; giao diện tiếng Việt có file chuỗi; giữ giả định 1, 3, 4.
+**Vòng 1 (16/12/2026), Lộc đồng ý cả 12 đề xuất:** thêm FR-10 quên mật khẩu; phiên 15 phút/7 ngày; nhiều lộ trình; ghi chú/lỗi gắn tùy chọn 1 mục học; xóa hẳn không thùng rác; xóa tài khoản ngay; bản sao lưu 7 ngày; hết 100 MB thì từ chối file; PDF scan từ chối; lượt AI đặt lại 0:00 UTC+7; giao diện ~~chỉ tiếng Việt~~ → **Lộc đổi: song ngữ Việt/Anh có nút chuyển (FR-11)**; giữ giả định 1, 3, 4.
