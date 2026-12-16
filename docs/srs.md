@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 0.1 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Nháp, chờ review**
 
 > Bản nháp do AI viết từ 10 quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`). Con số ở mục 4 và mọi dòng ở mục "Giả định AI tự đặt" là đề xuất, Lộc soát rồi mới chuyển trạng thái sang Đã duyệt.
 
@@ -104,6 +104,15 @@ Phiên bản: 0.1 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 - **Business rule:** BR-05 nội dung ghi chú gửi cho LLM là dữ liệu, không phải lệnh (chống prompt injection).
 - **Ưu tiên:** Should (tuần 10)
 
+### FR-09: Xóa tài khoản và toàn bộ dữ liệu
+- **User story:** Là người dùng, tôi muốn xóa tài khoản và mọi dữ liệu của mình để thực hiện quyền xóa dữ liệu cá nhân.
+- **Acceptance criteria:**
+  - Given đang đăng nhập, When chọn "Xóa tài khoản", Then phải xác thực lại (nhập mật khẩu hoặc đăng nhập lại bằng Google/GitHub) và gõ email để xác nhận.
+  - Given đã xác nhận, When xóa, Then xóa ngay tài khoản, lộ trình, nhật ký lỗi, ghi chú, file đính kèm, phương thức đăng nhập đã liên kết; mọi phiên đăng nhập hết hiệu lực.
+  - Given tài khoản đã xóa, When đăng ký lại cùng email, Then tạo tài khoản mới trống, không khôi phục dữ liệu cũ.
+- **Business rule:** BR-06 bản sao lưu cũ còn chứa dữ liệu đã xóa tối đa bằng thời gian giữ bản sao lưu (đề xuất 7 ngày), rồi tự hết.
+- **Ưu tiên:** Must (trước khi public)
+
 ## 4. Yêu cầu phi chức năng (NFR)
 
 | Mã | Loại | Yêu cầu (đề xuất) | Cách đo |
@@ -126,6 +135,7 @@ Phiên bản: 0.1 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 | FR-06 | API File, kho lưu file | TC-13 nhập 4 định dạng · TC-14 ảnh · TC-15 file quá cỡ/sai loại |
 | FR-07 | API Xuất file | TC-16 xuất 4 định dạng · TC-17 xuất ghi chú người khác → 404 |
 | FR-08 | AI service, LlmProvider | TC-18 5 câu có căn cứ · TC-19 hết lượt · TC-20 LLM lỗi không trừ lượt |
+| FR-09 | API Auth, API File, kho lưu file | TC-26 xác thực lại trước khi xóa · TC-27 dữ liệu và file bị xóa hết · TC-28 đăng ký lại cùng email ra tài khoản trống |
 | NFR-01..05 | Toàn hệ thống | TC-21..25 theo cột "Cách đo" |
 
 ## Giả định AI tự đặt (Lộc soát từng dòng)
@@ -133,11 +143,11 @@ Phiên bản: 0.1 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 Những điểm dưới đây **không có trong 10 quyết định đã chốt**, AI tự đặt để viết được SRS. Giữ, sửa hoặc bỏ:
 
 1. Người dùng tự tạo lộ trình từ đầu (không có lộ trình mẫu dựng sẵn).
-2. Tài khoản email/mật khẩu phải xác minh email mới đăng nhập được. Cần dịch vụ gửi email gói miễn phí.
+2. ✅ **Đã duyệt 16/12:** tài khoản email/mật khẩu phải xác minh email mới đăng nhập được. Cần dịch vụ gửi email gói miễn phí.
 3. Khóa 15 phút sau 5 lần sai mật khẩu; mật khẩu tối thiểu 8 ký tự.
 4. Chỉ có một vai trò "Người dùng", không có Admin.
 5. Nhập .docx/.pdf chỉ lấy phần chữ, bỏ định dạng phức tạp và ảnh bên trong file.
-6. Hạn mức 100 MB lưu trữ mỗi người, 20 lượt AI mỗi ngày, 5 câu hỏi mỗi lượt.
+6. ✅ **Đã duyệt 16/12:** 100 MB lưu trữ mỗi người, 20 lượt AI mỗi ngày. (Chưa duyệt: 5 câu hỏi mỗi lượt.)
 7. Mọi con số ở NFR-01 và NFR-05.
-8. Chưa có chức năng xóa tài khoản và toàn bộ dữ liệu. Nghị định 13/2023 về dữ liệu cá nhân có quyền yêu cầu xóa, nên cân nhắc thêm trước khi public.
+8. ✅ **Đã duyệt 16/12:** có chức năng xóa tài khoản (FR-09). Chưa duyệt: xóa ngay hay có thời gian chờ để hủy; giữ bản sao lưu 7 ngày.
 9. Dashboard tiến độ gộp vào FR-03 (phần trăm hoàn thành), chưa có biểu đồ riêng.
