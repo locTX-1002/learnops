@@ -61,7 +61,9 @@ App chỉ public sau khi xong đợt 2.
   - Given email chưa dùng và mật khẩu hợp lệ, When đăng ký, Then tạo tài khoản ở trạng thái chưa xác minh và gửi email xác minh.
   - Given mật khẩu nằm trong danh sách đã bị lộ (Have I Been Pwned), When đăng ký hoặc đặt mật khẩu, Then từ chối và giải thích lý do.
   - Given tài khoản chưa xác minh email, When đăng nhập, Then từ chối và cho gửi lại email xác minh.
-  - Given sai mật khẩu 5 lần liên tiếp từ cùng một IP, When đăng nhập lần 6 từ IP đó, Then khóa đăng nhập bằng mật khẩu 15 phút cho cặp tài khoản + IP và báo thời gian chờ; Google/GitHub/passkey vẫn dùng được; đặt lại mật khẩu qua email thì mở khóa.
+  - Given sai mật khẩu 5 lần liên tiếp từ cùng một IP, When đăng nhập lần 6 từ IP đó, Then khóa đăng nhập bằng mật khẩu 15 phút cho cặp tài khoản + IP và báo thời gian chờ.
+  - Given tài khoản đang bị khóa mật khẩu từ một IP, When đăng nhập bằng mật khẩu từ IP khác hoặc bằng Google/GitHub/passkey, Then vẫn đăng nhập được.
+  - Given tài khoản đang bị khóa mật khẩu, When đặt lại mật khẩu qua email thành công, Then mở khóa.
 - **Business rule:** BR-01 mật khẩu tối thiểu 8 ký tự. BR-02 email không phân biệt hoa thường. BR-03 kiểm mật khẩu lộ bằng k-anonymity: chỉ gửi 5 ký tự đầu của SHA-1, không gửi mật khẩu; dịch vụ kiểm lỗi thì vẫn cho qua và ghi log. BR-24 email xác minh và đặt lại mật khẩu: tối đa 3 lần/giờ mỗi email và 10 lần/giờ mỗi IP; vượt ngưỡng vẫn trả thông báo trung tính, không lộ email có tồn tại.
 - **Ưu tiên:** Must · **Đợt 1**
 
@@ -94,7 +96,9 @@ App chỉ public sau khi xong đợt 2.
   - Given một lộ trình, When thêm, xóa, đổi tên, đổi thứ tự tuần hoặc mục học, hay chuyển mục sang tuần khác, Then phần trăm và dashboard tính lại ngay; mục đã "xong" giữ trạng thái "xong".
   - Given chèn hoặc xóa một tuần ở giữa, When lưu, Then các tuần sau tự đánh số lại; tên riêng của tuần không đổi.
   - Given muốn chuyển hoặc sắp xếp mục, When dùng chuột, Then kéo thả được; When dùng bàn phím, trình đọc màn hình hoặc điện thoại, Then dùng menu "Chuyển sang tuần…" và nút lên/xuống.
-  - Given xóa một tuần còn mục học, When xác nhận, Then hộp thoại cho chọn chuyển các mục sang tuần khác (mặc định tuần trước) hoặc cho vào thùng rác cùng tuần; tuần vào thùng rác 30 ngày (FR-13); khôi phục tuần thì khôi phục các mục đã vào thùng rác cùng nó.
+  - Given xóa một tuần còn mục học, When bấm xóa, Then hộp thoại cho chọn chuyển các mục sang tuần khác (mặc định tuần trước) hoặc cho vào thùng rác cùng tuần.
+  - Given đã chọn một cách ở hộp thoại, When xác nhận, Then tuần vào thùng rác 30 ngày (FR-13), các mục được chuyển hoặc vào thùng rác theo lựa chọn.
+  - Given tuần trong thùng rác, When khôi phục, Then khôi phục cả các mục đã vào thùng rác cùng nó.
   - Given mọi thay đổi ở trên và đổi trạng thái mục, When lưu, Then ghi lịch sử: thời điểm, thao tác, giá trị trước và sau; xem dạng dòng thời gian của lộ trình; chỉ để xem, không hoàn tác từ lịch sử.
   - Given lộ trình đang mở ở hai nơi, When nơi thứ hai lưu sau khi nơi thứ nhất đã đổi, Then từ chối, báo "lộ trình vừa thay đổi ở nơi khác, tải lại để xem", không ghi đè.
 - **Business rule:** BR-22 lịch sử (bảng nhật ký hoạt động chung, BR-27) giữ suốt đời lộ trình, đi theo lộ trình khi vào thùng rác và khi xóa cứng. BR-23 chống ghi đè bằng kiểm tra phiên bản (optimistic concurrency của EF Core).
@@ -141,7 +145,9 @@ App chỉ public sau khi xong đợt 2.
 ### FR-08: Sinh câu hỏi ôn tập bằng AI
 - **User story:** Là người dùng, tôi muốn sinh câu hỏi ôn tập từ một ghi chú để tự kiểm tra mình đã hiểu chưa.
 - **Acceptance criteria:**
-  - Given một ghi chú, When bấm "Sinh câu hỏi", Then nhận câu hỏi kèm đáp án, mỗi câu dẫn ra đoạn ghi chú làm căn cứ; số câu theo độ dài ghi chú (khoảng 1 câu/300 chữ, tối thiểu 3, tối đa 10); câu hỏi viết bằng ngôn ngữ của ghi chú.
+  - Given một ghi chú, When bấm "Sinh câu hỏi", Then nhận câu hỏi kèm đáp án, mỗi câu dẫn ra đoạn ghi chú làm căn cứ.
+  - Given ghi chú N chữ, When sinh câu hỏi, Then số câu = làm tròn(N/300), không ít hơn 3, không nhiều hơn 10.
+  - Given ghi chú viết bằng tiếng Việt (hoặc tiếng Anh), When sinh câu hỏi, Then câu hỏi và đáp án viết bằng ngôn ngữ đó, bất kể ngôn ngữ giao diện.
   - Given câu hỏi đã sinh, When mở lại ghi chú, Then thấy lại các bộ câu hỏi đã sinh; xóa ghi chú thì câu hỏi đi theo.
   - Given ước lượng token của lần gọi vượt phần hạn mức còn lại, When bấm "Sinh câu hỏi", Then từ chối trước khi gọi LLM, báo "cần khoảng X% hạn mức, bạn còn Y%".
   - Given ghi chú vượt trần token của một lần gọi, When bấm "Sinh câu hỏi", Then đề nghị chọn một phần ghi chú.
@@ -176,7 +182,8 @@ App chỉ public sau khi xong đợt 2.
 - **Acceptance criteria:**
   - Given lần đầu vào app, When chưa chọn ngôn ngữ, Then theo ngôn ngữ trình duyệt: tiếng Việt thì hiện tiếng Việt, còn lại tiếng Anh.
   - Given đang ở bất kỳ trang nào, When chọn ngôn ngữ ở thanh đầu trang hoặc Cài đặt, Then toàn bộ chữ giao diện (menu, nút, thông báo lỗi, ngày giờ) đổi theo mà không mất dữ liệu đang soạn.
-  - Given đã chọn ngôn ngữ, When mở lại app hoặc đăng nhập ở máy khác, Then giữ ngôn ngữ đã chọn (cookie khi chưa đăng nhập, lưu vào tài khoản khi đã đăng nhập).
+  - Given khách đã chọn ngôn ngữ, When mở lại app trên cùng trình duyệt, Then giữ ngôn ngữ đó (lưu trong cookie).
+  - Given người dùng đã chọn ngôn ngữ khi đăng nhập, When đăng nhập ở máy khác, Then dùng ngôn ngữ lưu trong tài khoản.
   - Given một chuỗi chưa dịch, When hiển thị, Then dùng tiếng Việt thay vì để trống hoặc hiện mã chuỗi.
 - **Business rule:** BR-14 chỉ dịch giao diện; nội dung người dùng viết giữ nguyên. BR-15 email hệ thống gửi theo ngôn ngữ lưu trong tài khoản.
 - **Ưu tiên:** Must · **Đợt 1**
@@ -184,7 +191,8 @@ App chỉ public sau khi xong đợt 2.
 ### FR-12: Phiên đăng nhập và cảnh báo
 - **User story:** Là người dùng, tôi muốn biết thiết bị nào đang đăng nhập và đăng xuất được từ xa để chặn người lạ.
 - **Acceptance criteria:**
-  - Given đã đăng nhập, When mở "Thiết bị đang đăng nhập", Then thấy trình duyệt, vị trí ước lượng theo IP, lần dùng cuối của từng phiên; đăng xuất được từng phiên hoặc tất cả phiên khác.
+  - Given đã đăng nhập, When mở "Thiết bị đang đăng nhập", Then thấy trình duyệt, vị trí ước lượng theo IP, lần dùng cuối của từng phiên.
+  - Given danh sách phiên, When bấm đăng xuất một phiên hoặc "đăng xuất mọi nơi khác", Then các phiên đó bị thu hồi ngay, phiên hiện tại giữ nguyên.
   - Given đang đăng nhập, When bấm "Đăng xuất", Then thu hồi phiên hiện tại ở máy chủ và xóa cookie.
   - Given đăng nhập từ thiết bị mới, When đăng nhập thành công, Then gửi email báo.
   - Given một refresh token cũ bị dùng lại sau khi đã xoay vòng, When API nhận được, Then thu hồi cả chuỗi phiên đó và gửi email cảnh báo.
