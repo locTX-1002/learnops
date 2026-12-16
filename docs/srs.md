@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 0.4 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Nháp, đang grilling**
+Phiên bản: 0.5 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Nháp, đang grilling**
 
 > Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Mọi dòng ở mục "Giả định AI tự đặt" là đề xuất, Lộc soát rồi mới chuyển trạng thái sang Đã duyệt.
 
@@ -14,6 +14,7 @@ Phiên bản: 0.4 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 | Thuật ngữ | Nghĩa |
 |---|---|
 | Lộ trình | Danh sách mục học do người dùng tự tạo, chia theo tuần; mỗi người có nhiều lộ trình |
+| Tuần | Nhóm mục học trong lộ trình; số tuần tự đánh lại theo thứ tự, có tên riêng tùy chọn |
 | Mục học | Một việc trong lộ trình, có trạng thái chưa làm / đang làm / xong |
 | Nhật ký lỗi | Bản ghi một lỗi gặp khi học: hiện tượng, nguyên nhân gốc, cách sửa, tag |
 | Ghi chú | Văn bản markdown của người dùng, có thể kèm ảnh |
@@ -72,9 +73,23 @@ Phiên bản: 0.4 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
   - Given đã đăng nhập, When tạo lộ trình gồm các tuần và mục học, Then lưu và chỉ chủ sở hữu xem được; một người có nhiều lộ trình.
   - Given một mục học có ghi chú và lỗi gắn vào, When mở mục học, Then thấy danh sách ghi chú và lỗi liên quan.
   - Given một mục học, When đổi trạng thái sang "xong", Then phần trăm hoàn thành của tuần và của lộ trình cập nhật ngay.
+  - Given tuần không còn mục nào, When xem dashboard, Then tuần đó ghi "chưa có mục" thay vì 0%, và không ảnh hưởng phần trăm lộ trình.
   - Given mở dashboard, When có dữ liệu, Then thấy phần trăm hoàn thành từng lộ trình, từng tuần, và số lỗi ghi trong 7 ngày gần nhất (chưa có biểu đồ).
   - Given xóa mục học hoặc lộ trình có ghi chú/lỗi gắn vào, When xác nhận, Then hộp thoại báo trước số ghi chú/lỗi bị gỡ liên kết; ghi chú và lỗi được giữ, chỉ gỡ liên kết; mục học đi cùng lộ trình vào thùng rác.
+- **Business rule:** BR-21 phần trăm = số mục "xong" / tổng số mục chưa xóa; mọi mục trọng số bằng nhau; mục "đang làm" tính 0.
 - **Ưu tiên:** Must
+
+### FR-14: Sửa lộ trình và lịch sử thay đổi
+- **User story:** Là người dùng, tôi muốn sửa lộ trình bất cứ lúc nào mà tiến độ tự tính lại và vẫn xem được mình đã đổi gì, vì lộ trình học luôn thay đổi.
+- **Acceptance criteria:**
+  - Given một lộ trình, When thêm, xóa, đổi tên, đổi thứ tự tuần hoặc mục học, hay chuyển mục sang tuần khác, Then phần trăm và dashboard tính lại ngay; mục đã "xong" giữ trạng thái "xong".
+  - Given chèn hoặc xóa một tuần ở giữa, When lưu, Then các tuần sau tự đánh số lại; tên riêng của tuần không đổi.
+  - Given muốn chuyển hoặc sắp xếp mục, When dùng chuột, Then kéo thả được; When dùng bàn phím, trình đọc màn hình hoặc điện thoại, Then dùng menu "Chuyển sang tuần…" và nút lên/xuống.
+  - Given xóa một tuần còn mục học, When xác nhận, Then hộp thoại cho chọn chuyển các mục sang tuần khác (mặc định tuần trước) hoặc cho vào thùng rác cùng tuần; tuần vào thùng rác 30 ngày (FR-13); khôi phục tuần thì khôi phục các mục đã vào thùng rác cùng nó.
+  - Given mọi thay đổi ở trên và đổi trạng thái mục, When lưu, Then ghi lịch sử: thời điểm, thao tác, giá trị trước và sau; xem dạng dòng thời gian của lộ trình; chỉ để xem, không hoàn tác từ lịch sử.
+  - Given lộ trình đang mở ở hai nơi, When nơi thứ hai lưu sau khi nơi thứ nhất đã đổi, Then từ chối, báo "lộ trình vừa thay đổi ở nơi khác, tải lại để xem", không ghi đè.
+- **Business rule:** BR-22 lịch sử giữ suốt đời lộ trình, đi theo lộ trình khi vào thùng rác và khi xóa cứng. BR-23 chống ghi đè bằng kiểm tra phiên bản (optimistic concurrency của EF Core).
+- **Ưu tiên:** Must (sửa, tính lại, đánh số, xóa tuần, chống ghi đè); Should (lịch sử, kéo thả)
 
 ### FR-04: Nhật ký lỗi
 - **User story:** Là người dùng, tôi muốn ghi lại lỗi đã gặp, nguyên nhân gốc và cách sửa để lần sau tra lại nhanh.
@@ -190,6 +205,7 @@ Phiên bản: 0.4 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 | FR-01 | API Auth (.NET), dịch vụ email, Have I Been Pwned | TC-01 đăng ký + xác minh · TC-02 chưa xác minh · TC-03 khóa sau 5 lần sai · TC-04 mật khẩu bị lộ |
 | FR-02 | API Auth, Google/GitHub OAuth, Identity passkey | TC-05 tạo tài khoản qua OAuth · TC-06 không tự gộp · TC-07 liên kết và gỡ · TC-08 đặt mật khẩu cho tài khoản OAuth · TC-09 đăng nhập passkey |
 | FR-03 | API Lộ trình, web Lộ trình, dashboard | TC-10 tạo lộ trình · TC-11 phần trăm hoàn thành · TC-12 dashboard · TC-13 xóa mục học gỡ liên kết |
+| FR-14 | API Lộ trình, bảng lịch sử, web kéo thả | TC-57 sửa lộ trình tính lại %, giữ trạng thái xong · TC-58 đánh số lại tuần · TC-59 chuyển mục bằng bàn phím · TC-60 xóa tuần chuyển mục/thùng rác · TC-61 lịch sử ghi trước/sau · TC-62 lưu đồng thời bị từ chối |
 | FR-04 | API Nhật ký lỗi | TC-14 tạo · TC-15 tìm và lọc bỏ thùng rác |
 | FR-05 | Web Ghi chú | TC-16 xem trước lọc script · TC-17 lưu markdown gốc |
 | FR-06 | API File, kho lưu file | TC-18 nhập 4 định dạng · TC-19 ảnh · TC-20 file quá cỡ/sai loại · TC-21 PDF scan · TC-22 hết 100 MB |
@@ -221,3 +237,5 @@ Những điểm dưới đây không có trong quyết định ban đầu, AI t�
 **Vòng 1 (16/12/2026):** thêm quên mật khẩu (FR-10); nhiều lộ trình; ghi chú/lỗi gắn tùy chọn 1 mục học; hết 100 MB thì từ chối file; PDF scan từ chối; hạn mức đặt lại 0:00 UTC+7; giữ giả định 1, 3, 4. Lộc đổi: giao diện **song ngữ Việt/Anh** (FR-11). Mở lại sau đó theo quy tắc "luôn hỏi xóa mềm hay cứng": xóa nội dung → **xóa mềm + thùng rác 30 ngày** (FR-13); xóa tài khoản → **xóa mềm 7 ngày** (FR-09); có nhật ký xóa. Phiên đăng nhập mở lại sau khi tra chuẩn mới: **BFF theo RFC 10017**, phiên 7 ngày không dùng / tối đa 30 ngày, xoay vòng refresh token, trang thiết bị + email cảnh báo (FR-12), passkey (Should), kiểm mật khẩu lộ (Must), chưa làm DBSC và TOTP.
 
 **Vòng 2 (16/12/2026), Lộc đồng ý hết:** xóa mục học giữ ghi chú/lỗi, chỉ gỡ liên kết; tài khoản OAuth đặt được mật khẩu qua email; đổi mật khẩu gộp vào FR-10; chưa cho đổi email; hạn mức AI bằng **token** (thanh %, kiểm trước khi gọi, số câu theo độ dài 3–10); lưu câu hỏi đã sinh; .docx giữ tiêu đề/danh sách; dashboard không biểu đồ; giữ con số NFR; ngôn ngữ mặc định theo trình duyệt, lưu cookie + tài khoản; email theo ngôn ngữ tài khoản, câu hỏi AI theo ngôn ngữ ghi chú.
+
+**Vòng 3–4 (16/12/2026):** "lộ trình luôn thay đổi": Lộc chọn kiểu (A) sửa tay + tự tính lại + lịch sử; không làm tự dời lịch, AI gợi ý lộ trình, đồng bộ từ kho học. Đồng ý hết 8 câu: lịch sử chỉ xem; phần trăm theo số mục bằng nhau, "đang làm" = 0; tự đánh số tuần; kéo thả + menu bàn phím; xóa tuần xóa mềm, mặc định chuyển mục sang tuần trước; tuần rỗng ghi "chưa có mục"; chống ghi đè bằng optimistic concurrency → FR-14.
