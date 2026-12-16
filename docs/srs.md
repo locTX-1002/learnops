@@ -1,8 +1,8 @@
 # SRS: LearnOps
 
-Phiên bản: 0.6 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Nháp, đang grilling**
+Phiên bản: 1.0 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Đã duyệt** (16/12/2026)
 
-> Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Mọi dòng ở mục "Giả định AI tự đặt" là đề xuất, Lộc soát rồi mới chuyển trạng thái sang Đã duyệt.
+> Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Lộc đã soát qua 6 vòng grilling và duyệt bản 1.0. Thay đổi sau này tăng phiên bản và ghi vào nhật ký cuối file.
 
 ## 1. Giới thiệu
 - **1.1 Mục đích tài liệu:** mô tả LearnOps làm gì và đạt chất lượng đến đâu, làm căn cứ cho ERD, API và test từ tuần 2.
@@ -209,13 +209,14 @@ Phiên bản: 0.6 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 | Mã | Loại | Yêu cầu | Cách đo |
 |---|---|---|---|
 | NFR-01 | Hiệu năng | p95 latency các API đọc/ghi (trừ nhập/xuất file và AI) < 300 ms ở 20 request/giây | k6 load test trên môi trường cloud gói free; không đạt thì sửa con số kèm lý do |
-| NFR-02 | Bảo mật | Mật khẩu băm bằng hasher của ASP.NET Core Identity; token không lộ ra JavaScript trình duyệt; 0 lỗi IDOR: mọi API dữ liệu trả 404 khi truy cập bằng id của người khác | Test tích hợp với 2 tài khoản seed; test refresh token dùng lại; OWASP ZAP baseline không có cảnh báo High |
+| NFR-02 | Bảo mật | Mật khẩu băm bằng hasher của ASP.NET Core Identity; token không lộ ra JavaScript trình duyệt; 0 lỗi IDOR: mọi API dữ liệu trả 404 khi truy cập bằng id của người khác; API tạo/sửa giới hạn 60 lần/phút mỗi người dùng, vượt thì 429 + Retry-After | Test tích hợp với 2 tài khoản seed; test refresh token dùng lại; test vượt 60 lần/phút; OWASP ZAP baseline không có cảnh báo High |
 | NFR-03 | Giới hạn tài nguyên | File > 10 MB bị từ chối (413) trước khi đọc hết vào bộ nhớ; tối đa 100 MB lưu trữ mỗi người dùng | Test tải file 11 MB; đo RAM khi tải |
 | NFR-04 | Chi phí | 0 đồng/tháng: mọi dịch vụ nằm trong gói miễn phí; hạn mức token AI mỗi người mỗi ngày theo cấu hình, tổng không vượt 70% gói free | Bảng hạn mức từng dịch vụ + log token vào/ra mỗi ngày |
 | NFR-05 | Khôi phục | Sao lưu DB mỗi ngày (RPO ≤ 24 giờ), khôi phục được trong ≤ 2 giờ (RTO), giữ 7 ngày | Diễn tập khôi phục 1 lần trước khi public |
 | NFR-06 | Chất lượng AI | Trên bộ eval 10 ghi chú mẫu: 100% output đúng schema, ≥ 90% câu hỏi có căn cứ trong ghi chú (mức khởi điểm, chỉnh sau lần chạy đầu) | Script eval chạy bằng tay khi đổi prompt/model, không chạy trên CI |
 | NFR-07 | Vận hành | Log có cấu trúc, correlation ID xuyên BFF → API → AI service; không ghi mật khẩu, token, nội dung ghi chú vào log | Kiểm log của một request đi qua 3 tầng; test quét log không chứa token |
 | NFR-08 | Trợ năng | Trang chính đạt WCAG 2.2 AA theo axe, dùng được hoàn toàn bằng bàn phím | axe trong test Playwright + thử tay bằng bàn phím |
+| NFR-09 | Tương thích | 2 phiên bản mới nhất của Chrome, Edge, Firefox, Safari; màn hình từ 360 px, giao diện co giãn (không làm app mobile) | Playwright chạy Chromium, Firefox, WebKit ở 360 px và 1280 px |
 
 ## 8. Ma trận truy vết
 
@@ -236,7 +237,7 @@ Phiên bản: 0.6 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 | FR-12 | BFF Next.js, API Auth, bảng phiên | TC-42 token không đọc được từ JS · TC-70 đăng xuất thu hồi phiên · TC-43 đăng xuất từ xa · TC-44 refresh token dùng lại thu hồi chuỗi · TC-45 hết hạn 7/30 ngày · TC-46 xác thực lại sau 10 phút |
 | FR-13 | Query filter, job nền, nhật ký xóa | TC-47 hoàn tác 10 giây · TC-48 khôi phục lộ trình kèm mục học · TC-49 xóa vĩnh viễn xóa file · TC-50 job 30 ngày chạy lặp an toàn · TC-51 API không trả bản ghi đã xóa |
 | FR-15 | API Xuất dữ liệu, trang tĩnh | TC-71 zip đủ dữ liệu, không có thùng rác/người khác · TC-72 giới hạn 1 lần/ngày · TC-73 trang chính sách song ngữ |
-| NFR-01..08 | Toàn hệ thống | TC-52..56 (NFR-01..05), TC-74..76 (NFR-06..08) theo cột "Cách đo" |
+| NFR-01..09 | Toàn hệ thống | TC-52..56 (NFR-01..05), TC-74..77 (NFR-06..09) theo cột "Cách đo" |
 
 ## Giả định AI tự đặt (Lộc soát từng dòng)
 
@@ -261,3 +262,5 @@ Những điểm dưới đây không có trong quyết định ban đầu, AI t�
 **Vòng 3–4 (16/12/2026):** "lộ trình luôn thay đổi": Lộc chọn kiểu (A) sửa tay + tự tính lại + lịch sử; không làm tự dời lịch, AI gợi ý lộ trình, đồng bộ từ kho học. Đồng ý hết 8 câu: lịch sử chỉ xem; phần trăm theo số mục bằng nhau, "đang làm" = 0; tự đánh số tuần; kéo thả + menu bàn phím; xóa tuần xóa mềm, mặc định chuyển mục sang tuần trước; tuần rỗng ghi "chưa có mục"; chống ghi đè bằng optimistic concurrency → FR-14.
 
 **Vòng 5 (16/12/2026), double check bằng skill `review-yeu-cau`, Lộc đồng ý hết 12 câu:** chống zip bomb (50 MB / 1.000 file); tự lưu ghi chú 2 giây + cảnh báo đóng tab; chống ghi đè cho ghi chú (hiện 2 bản) và lỗi; tìm kiếm ghi chú full-text; đăng xuất thường; giới hạn gửi email 3/giờ/email, 10/giờ/IP; FR-15 tải toàn bộ dữ liệu + trang chính sách quyền riêng tư; AI tạm ngưng khi hết gói free toàn hệ thống; NFR-06 chất lượng AI, NFR-07 log, NFR-08 WCAG 2.2 AA; gộp nhật ký xóa và lịch sử lộ trình thành một bảng; giữ vị trí FR-14 (đã đứng sau FR-03).
+
+**Vòng 6 (16/12/2026), Lộc đồng ý:** giới hạn 60 lần/phút cho API tạo/sửa (NFR-02); NFR-09 trình duyệt và màn hình. Không còn câu hở → **duyệt v1.0**.
