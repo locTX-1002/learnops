@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.3 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Nháp, chờ review**
 
 > Bản nháp do AI viết từ 10 quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`). Con số ở mục 4 và mọi dòng ở mục "Giả định AI tự đặt" là đề xuất, Lộc soát rồi mới chuyển trạng thái sang Đã duyệt.
 
@@ -13,7 +13,7 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 
 | Thuật ngữ | Nghĩa |
 |---|---|
-| Lộ trình | Danh sách mục học do người dùng tự tạo, chia theo tuần |
+| Lộ trình | Danh sách mục học do người dùng tự tạo, chia theo tuần; mỗi người có nhiều lộ trình |
 | Mục học | Một việc trong lộ trình, có trạng thái chưa làm / đang làm / xong |
 | Nhật ký lỗi | Bản ghi một lỗi gặp khi học: hiện tượng, nguyên nhân gốc, cách sửa, tag |
 | Ghi chú | Văn bản markdown của người dùng, có thể kèm ảnh |
@@ -37,6 +37,7 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
   - Công nghệ: Next.js (TypeScript), ASP.NET Core (C#), FastAPI (Python), PostgreSQL + pgvector, Docker.
   - Repo private trong giai đoạn phát triển, public sau khi quét secret toàn bộ lịch sử.
   - Một người phát triển, khoảng 10 giờ mỗi tuần.
+  - Giao diện tiếng Việt; chuỗi hiển thị gom vào file riêng, không viết cứng trong component, để sau thêm tiếng Anh.
 
 ## 3. Yêu cầu chức năng (FR)
 
@@ -46,7 +47,7 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
   - Given email chưa dùng và mật khẩu hợp lệ, When đăng ký, Then tạo tài khoản ở trạng thái chưa xác minh và gửi email xác minh.
   - Given tài khoản chưa xác minh email, When đăng nhập, Then từ chối và cho gửi lại email xác minh.
   - Given sai mật khẩu 5 lần liên tiếp, When đăng nhập lần 6, Then khóa đăng nhập 15 phút và báo thời gian chờ.
-- **Business rule:** BR-01 mật khẩu tối thiểu 8 ký tự. BR-02 email không phân biệt hoa thường.
+- **Business rule:** BR-01 mật khẩu tối thiểu 8 ký tự. BR-02 email không phân biệt hoa thường. BR-07 access token sống 15 phút; refresh token trong cookie HttpOnly sống 7 ngày, gia hạn mỗi lần dùng; chưa có "ghi nhớ đăng nhập".
 - **Ưu tiên:** Must
 
 ### FR-02: Đăng nhập bằng Google/GitHub và liên kết tài khoản
@@ -61,7 +62,8 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 ### FR-03: Lộ trình và tiến độ
 - **User story:** Là người dùng, tôi muốn tạo lộ trình theo tuần và đánh dấu mục đã xong để biết mình đang ở đâu.
 - **Acceptance criteria:**
-  - Given đã đăng nhập, When tạo lộ trình gồm các tuần và mục học, Then lưu và chỉ chủ sở hữu xem được.
+  - Given đã đăng nhập, When tạo lộ trình gồm các tuần và mục học, Then lưu và chỉ chủ sở hữu xem được; một người có nhiều lộ trình.
+  - Given một mục học có ghi chú và lỗi gắn vào, When mở mục học, Then thấy danh sách ghi chú và lỗi liên quan.
   - Given một mục học, When đổi trạng thái sang "xong", Then phần trăm hoàn thành của tuần và của lộ trình cập nhật ngay.
 - **Ưu tiên:** Must
 
@@ -70,6 +72,7 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 - **Acceptance criteria:**
   - Given đã đăng nhập, When tạo bản ghi lỗi có hiện tượng, nguyên nhân gốc, cách sửa và tag, Then lưu; hiện tượng là bắt buộc.
   - Given có nhiều bản ghi, When tìm theo từ khóa hoặc lọc theo tag, Then chỉ trả về bản ghi của mình khớp điều kiện.
+- **Business rule:** BR-08 ghi chú và bản ghi lỗi gắn tùy chọn với tối đa 1 mục học. BR-09 xóa ghi chú, lỗi, lộ trình là xóa hẳn sau hộp thoại xác nhận (chưa có thùng rác).
 - **Ưu tiên:** Must
 
 ### FR-05: Ghi chú markdown có xem trước
@@ -85,7 +88,9 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
   - Given file .md, .txt, .docx hoặc .pdf ≤ 10 MB, When tải lên, Then tạo ghi chú mới từ phần chữ của file.
   - Given ảnh .png hoặc .jpg ≤ 10 MB, When tải lên trong một ghi chú, Then đính kèm ảnh và chèn liên kết ảnh vào markdown.
   - Given file > 10 MB, hoặc nội dung thật không khớp đuôi file, When tải lên, Then từ chối với thông báo lý do, không lưu gì.
-- **Business rule:** BR-04 loại file xác định bằng nội dung (magic bytes), không tin đuôi file.
+  - Given PDF không có lớp chữ (bản scan), When nhập, Then từ chối, báo chưa hỗ trợ nhận dạng chữ (OCR).
+  - Given đã dùng hết 100 MB, When tải thêm file, Then từ chối, báo dung lượng đã dùng và cách giải phóng; ghi chú dạng chữ vẫn tạo/sửa bình thường.
+- **Business rule:** BR-04 loại file xác định bằng nội dung (magic bytes), không tin đuôi file. BR-10 hạn mức 100 MB chỉ tính file đính kèm và file gốc đã tải lên, không tính chữ ghi chú.
 - **Ưu tiên:** Should
 
 ### FR-07: Xuất ghi chú
@@ -101,17 +106,25 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
   - Given một ghi chú, When bấm "Sinh câu hỏi", Then nhận 5 câu hỏi kèm đáp án, mỗi câu dẫn ra đoạn ghi chú làm căn cứ.
   - Given đã dùng hết lượt AI trong ngày, When bấm "Sinh câu hỏi", Then báo hết lượt và giờ được dùng lại, không gọi LLM.
   - Given nhà cung cấp LLM lỗi hoặc quá thời gian, When sinh câu hỏi, Then báo lỗi dễ hiểu và không trừ lượt.
-- **Business rule:** BR-05 nội dung ghi chú gửi cho LLM là dữ liệu, không phải lệnh (chống prompt injection).
+- **Business rule:** BR-05 nội dung ghi chú gửi cho LLM là dữ liệu, không phải lệnh (chống prompt injection). BR-11 tối đa 20 lượt/người/ngày, đặt lại lúc 0:00 giờ Việt Nam (UTC+7).
 - **Ưu tiên:** Should (tuần 10)
 
 ### FR-09: Xóa tài khoản và toàn bộ dữ liệu
 - **User story:** Là người dùng, tôi muốn xóa tài khoản và mọi dữ liệu của mình để thực hiện quyền xóa dữ liệu cá nhân.
 - **Acceptance criteria:**
   - Given đang đăng nhập, When chọn "Xóa tài khoản", Then phải xác thực lại (nhập mật khẩu hoặc đăng nhập lại bằng Google/GitHub) và gõ email để xác nhận.
-  - Given đã xác nhận, When xóa, Then xóa ngay tài khoản, lộ trình, nhật ký lỗi, ghi chú, file đính kèm, phương thức đăng nhập đã liên kết; mọi phiên đăng nhập hết hiệu lực.
+  - Given đã xác nhận, When xóa, Then xóa ngay (không có thời gian chờ) tài khoản, lộ trình, nhật ký lỗi, ghi chú, file đính kèm, phương thức đăng nhập đã liên kết; mọi phiên đăng nhập hết hiệu lực.
   - Given tài khoản đã xóa, When đăng ký lại cùng email, Then tạo tài khoản mới trống, không khôi phục dữ liệu cũ.
-- **Business rule:** BR-06 bản sao lưu cũ còn chứa dữ liệu đã xóa tối đa bằng thời gian giữ bản sao lưu (đề xuất 7 ngày), rồi tự hết.
+- **Business rule:** BR-06 bản sao lưu giữ 7 ngày nên dữ liệu đã xóa còn trong bản sao lưu tối đa 7 ngày; ghi rõ trong trang chính sách quyền riêng tư.
 - **Ưu tiên:** Must (trước khi public)
+
+### FR-10: Quên mật khẩu
+- **User story:** Là khách, tôi muốn đặt lại mật khẩu qua email khi quên để lấy lại tài khoản.
+- **Acceptance criteria:**
+  - Given nhập email bất kỳ, When yêu cầu đặt lại, Then luôn báo "nếu email tồn tại, link đã được gửi" (không lộ email nào đã đăng ký).
+  - Given link đặt lại còn hạn (30 phút) và chưa dùng, When đặt mật khẩu mới, Then đổi mật khẩu, link hết hiệu lực, mọi phiên cũ bị đăng xuất.
+  - Given link đã dùng hoặc quá 30 phút, When mở link, Then báo hết hạn và cho yêu cầu link mới.
+- **Ưu tiên:** Must
 
 ## 4. Yêu cầu phi chức năng (NFR)
 
@@ -135,6 +148,7 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 | FR-06 | API File, kho lưu file | TC-13 nhập 4 định dạng · TC-14 ảnh · TC-15 file quá cỡ/sai loại |
 | FR-07 | API Xuất file | TC-16 xuất 4 định dạng · TC-17 xuất ghi chú người khác → 404 |
 | FR-08 | AI service, LlmProvider | TC-18 5 câu có căn cứ · TC-19 hết lượt · TC-20 LLM lỗi không trừ lượt |
+| FR-10 | API Auth, dịch vụ email | TC-29 không lộ email tồn tại · TC-30 đặt lại thành công, phiên cũ bị đăng xuất · TC-31 link hết hạn/đã dùng |
 | FR-09 | API Auth, API File, kho lưu file | TC-26 xác thực lại trước khi xóa · TC-27 dữ liệu và file bị xóa hết · TC-28 đăng ký lại cùng email ra tài khoản trống |
 | NFR-01..05 | Toàn hệ thống | TC-21..25 theo cột "Cách đo" |
 
@@ -142,12 +156,16 @@ Phiên bản: 0.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thá
 
 Những điểm dưới đây **không có trong 10 quyết định đã chốt**, AI tự đặt để viết được SRS. Giữ, sửa hoặc bỏ:
 
-1. Người dùng tự tạo lộ trình từ đầu (không có lộ trình mẫu dựng sẵn).
+1. ✅ **Đã duyệt 16/12:** người dùng tự tạo lộ trình từ đầu, không có mẫu dựng sẵn.
 2. ✅ **Đã duyệt 16/12:** tài khoản email/mật khẩu phải xác minh email mới đăng nhập được. Cần dịch vụ gửi email gói miễn phí.
-3. Khóa 15 phút sau 5 lần sai mật khẩu; mật khẩu tối thiểu 8 ký tự.
-4. Chỉ có một vai trò "Người dùng", không có Admin.
+3. ✅ **Đã duyệt 16/12:** khóa 15 phút sau 5 lần sai mật khẩu; mật khẩu tối thiểu 8 ký tự.
+4. ✅ **Đã duyệt 16/12:** chỉ có vai trò "Người dùng", không có Admin.
 5. Nhập .docx/.pdf chỉ lấy phần chữ, bỏ định dạng phức tạp và ảnh bên trong file.
 6. ✅ **Đã duyệt 16/12:** 100 MB lưu trữ mỗi người, 20 lượt AI mỗi ngày. (Chưa duyệt: 5 câu hỏi mỗi lượt.)
 7. Mọi con số ở NFR-01 và NFR-05.
-8. ✅ **Đã duyệt 16/12:** có chức năng xóa tài khoản (FR-09). Chưa duyệt: xóa ngay hay có thời gian chờ để hủy; giữ bản sao lưu 7 ngày.
+8. ✅ **Đã duyệt 16/12:** có chức năng xóa tài khoản (FR-09). Grilling vòng 1: xóa ngay, giữ bản sao lưu 7 ngày.
 9. Dashboard tiến độ gộp vào FR-03 (phần trăm hoàn thành), chưa có biểu đồ riêng.
+
+## Nhật ký grilling
+
+**Vòng 1 (16/12/2026), Lộc đồng ý cả 12 đề xuất:** thêm FR-10 quên mật khẩu; phiên 15 phút/7 ngày; nhiều lộ trình; ghi chú/lỗi gắn tùy chọn 1 mục học; xóa hẳn không thùng rác; xóa tài khoản ngay; bản sao lưu 7 ngày; hết 100 MB thì từ chối file; PDF scan từ chối; lượt AI đặt lại 0:00 UTC+7; giao diện tiếng Việt có file chuỗi; giữ giả định 1, 3, 4.
