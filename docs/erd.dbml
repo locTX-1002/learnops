@@ -1,0 +1,412 @@
+// ERD LearnOps – bản 0.1 (17/12/2026), dựa trên SRS v1.2
+// Người viết: AI · Người review: Lộc · Trạng thái: nháp
+// Mở bằng https://dbdiagram.io (dán toàn bộ file).
+// Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
+// thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
+// Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
+// "Đợt" trong Note của bảng = đợt phát hành (SRS mục 2.5). Tuần 2 chỉ tạo migration cho bảng Đợt 1.
+
+Project learnops {
+  database_type: 'PostgreSQL'
+  Note: 'Extension cần: citext, unaccent, pgcrypto (pgvector để giai đoạn RAG).'
+}
+
+// ───────────── Tài khoản và đăng nhập ─────────────
+
+Enum account_status {
+  active
+  pending_deletion [note: 'FR-09: chờ xóa 7 ngày']
+}
+
+Enum ui_language {
+  vi
+  en
+}
+
+Table users {
+  id uuid [pk]
+  email citext [not null, note: 'BR-02 không phân biệt hoa thường']
+  email_verified_at timestamptz [note: 'null = chưa xác minh (FR-01)']
+  password_hash text [note: 'null nếu chỉ có Google/GitHub; hasher ASP.NET Core Identity']
+  security_stamp text [not null, note: 'đổi khi đổi/đặt lại mật khẩu để vô hiệu link cũ']
+  ui_language ui_language [not null, default: 'vi', note: 'FR-11, BR-15']
+  ai_consent_at timestamptz [note: 'FR-08: thời điểm đồng ý thông báo dữ liệu AI; null = chưa đồng ý']
+  ai_enabled boolean [not null, default: true, note: 'FR-08: tắt AI trong Cài đặt']
+  status account_status [not null, default: 'active']
+  deletion_due_at timestamptz [note: 'FR-09: hạn xóa cứng khi pending_deletion']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    email [unique, note: 'BR-20: email unique (kể cả pending_deletion, để chặn đăng ký trùng khi chờ xóa)']
+  }
+  Note: 'Đợt 1. Map từ IdentityUser của ASP.NET Core Identity. Xóa tài khoản: xóa mềm bằng status, xóa cứng bằng job (không dùng deleted_at).'
+}
+
+Table external_logins {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  provider varchar(20) [not null, note: 'google | github']
+  provider_key varchar(200) [not null, note: 'id người dùng phía nhà cung cấp']
+  created_at timestamptz [not null]
+
+  indexes {
+    (provider, provider_key) [unique, note: 'BR-04: một tài khoản Google/GitHub chỉ gắn một tài khoản LearnOps']
+    user_id
+  }
+  Note: 'Đợt 2 (FR-02). Map IdentityUserLogin.'
+}
+
+Table passkeys {
+  credential_id bytea [pk]
+  user_id uuid [not null, ref: > users.id]
+  name varchar(100)
+  data jsonb [not null, note: 'public key, sign count... do Identity .NET 10 quản lý']
+  created_at timestamptz [not null]
+  Note: 'Đợt 3 (FR-02 passkey). Dùng bảng AspNetUserPasskeys của Identity .NET 10; ghi ở đây để thấy quan hệ.'
+}
+
+Table one_time_tokens {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  purpose varchar(30) [not null, note: 'verify_email | reset_password | set_password']
+  token_hash bytea [not null, note: 'chỉ lưu hash, không lưu token gốc']
+  expires_at timestamptz [not null, note: 'verify_email 24 giờ; reset/set 30 phút']
+  used_at timestamptz [note: 'dùng 1 lần (FR-10)']
+  created_at timestamptz [not null]
+
+  indexes {
+    token_hash [unique]
+    (user_id, purpose)
+  }
+  Note: 'Đợt 1 (FR-01, FR-10; set_password ở Đợt 2).'
+}
+
+Table login_lockouts {
+  user_id uuid [not null, ref: > users.id]
+  ip inet [not null]
+  failed_count int [not null, default: 0]
+  locked_until timestamptz
+  updated_at timestamptz [not null]
+
+  indexes {
+    (user_id, ip) [pk]
+  }
+  Note: 'Đợt 1 (FR-01): khóa theo cặp tài khoản + IP. Đặt lại mật khẩu thành công thì xóa các dòng của user. Có thể chuyển sang cache nếu có Redis (để ADR quyết).'
+}
+
+// ───────────── Phiên (BFF, FR-12) ─────────────
+
+Table sessions {
+  id uuid [pk, note: 'giá trị cookie __Host- là token ngẫu nhiên; DB chỉ lưu hash ở cột token_hash']
+  user_id uuid [not null, ref: > users.id]
+  token_hash bytea [not null]
+  device_id uuid [ref: > devices.id]
+  auth_time timestamptz [not null, note: 'lần xác thực gần nhất; > 10 phút thì bắt xác thực lại cho thao tác nhạy cảm']
+  last_seen_at timestamptz [not null, note: 'hết hạn khi 7 ngày không dùng']
+  absolute_expires_at timestamptz [not null, note: 'tối đa 30 ngày từ lúc đăng nhập']
+  user_agent varchar(400)
+  ip inet
+  revoked_at timestamptz
+  revoke_reason varchar(30) [note: 'logout | logout_others | password_changed | token_reuse | account_deletion | remote']
+  created_at timestamptz [not null]
+
+  indexes {
+    token_hash [unique]
+    (user_id, revoked_at)
+  }
+  Note: 'Đợt 1. Một dòng = một lần đăng nhập trên một trình duyệt (BR-17).'
+}
+
+Table refresh_tokens {
+  id uuid [pk]
+  session_id uuid [not null, ref: > sessions.id, note: 'chuỗi xoay vòng = các token cùng session']
+  token_hash bytea [not null]
+  replaced_by_id uuid [ref: - refresh_tokens.id]
+  used_at timestamptz [note: 'token đã dùng mà bị dùng lại → thu hồi cả session (BR-18)']
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null]
+
+  indexes {
+    token_hash [unique]
+    session_id
+  }
+  Note: 'Đợt 1. Token giữa BFF (Next.js) và API .NET.'
+}
+
+Table devices {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  device_key_hash bytea [not null, note: 'hash của cookie thiết bị dài hạn (xem câu hỏi E1)']
+  first_seen_at timestamptz [not null]
+  last_seen_at timestamptz [not null]
+
+  indexes {
+    (user_id, device_key_hash) [unique]
+  }
+  Note: 'Đợt 2 (FR-12: email báo thiết bị mới).'
+}
+
+// ───────────── Lộ trình (FR-03, FR-14) ─────────────
+
+Enum item_status {
+  todo
+  in_progress
+  done
+}
+
+Table roadmaps {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  title varchar(200) [not null, note: 'được trùng tên (BR-20)']
+  structure_version int [not null, default: 0, note: 'BR-23: tăng khi thêm/xóa/đổi thứ tự tuần']
+  deleted_at timestamptz
+  deleted_batch_id uuid [note: 'gom các dòng bị xóa cùng một thao tác để khôi phục cùng nhau']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (user_id, deleted_at)
+  }
+  Note: 'Đợt 1.'
+}
+
+Table weeks {
+  id uuid [pk]
+  roadmap_id uuid [not null, ref: > roadmaps.id]
+  user_id uuid [not null, ref: > users.id, note: 'lặp lại để lọc chủ sở hữu không cần join']
+  position int [not null, note: 'số tuần hiển thị = thứ tự theo position (tự đánh lại)']
+  name varchar(100) [note: 'tên riêng tùy chọn, không đổi khi đánh số lại']
+  row_version int [not null, default: 0, note: 'optimistic concurrency theo từng tuần']
+  deleted_at timestamptz
+  deleted_batch_id uuid
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (roadmap_id, position)
+  }
+  Note: 'Đợt 1. position không unique để đổi thứ tự trong một transaction không vướng ràng buộc.'
+}
+
+Table items {
+  id uuid [pk]
+  week_id uuid [not null, ref: > weeks.id]
+  roadmap_id uuid [not null, ref: > roadmaps.id]
+  user_id uuid [not null, ref: > users.id]
+  position int [not null]
+  title varchar(200) [not null, note: 'BR-30']
+  description_md text [note: 'mô tả markdown ngắn, tùy chọn']
+  resource_url varchar(2000) [note: 'link tài liệu, tùy chọn']
+  status item_status [not null, default: 'todo']
+  completed_at timestamptz
+  row_version int [not null, default: 0]
+  deleted_at timestamptz
+  deleted_batch_id uuid
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (week_id, position)
+    (roadmap_id, deleted_at, status) [note: 'tính phần trăm (BR-21)']
+  }
+  Note: 'Đợt 1.'
+}
+
+// ───────────── Nhật ký lỗi (FR-04) ─────────────
+
+Table error_logs {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  item_id uuid [ref: > items.id, note: 'gắn tùy chọn tối đa 1 mục học (BR-06); xóa mục thì set null']
+  symptom text [not null, note: 'hiện tượng, bắt buộc']
+  root_cause text
+  fix text
+  search_vector tsvector [note: 'generated: unaccent(symptom + root_cause + fix)']
+  row_version int [not null, default: 0]
+  deleted_at timestamptz
+  created_at timestamptz [not null, note: 'dùng cho "số lỗi 7 ngày gần nhất" (xem câu hỏi E3)']
+  updated_at timestamptz [not null]
+
+  indexes {
+    (user_id, deleted_at, created_at)
+    search_vector [type: gin]
+  }
+  Note: 'Đợt 1.'
+}
+
+Table tags {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  name varchar(30) [not null, note: 'chữ thường (BR-31)']
+  created_at timestamptz [not null]
+
+  indexes {
+    (user_id, name) [unique, note: 'BR-20: tên tag unique trong phạm vi một người']
+  }
+  Note: 'Đợt 1. Tag không xóa mềm; tag không còn lỗi nào dùng thì job dọn.'
+}
+
+Table error_log_tags {
+  error_log_id uuid [not null, ref: > error_logs.id]
+  tag_id uuid [not null, ref: > tags.id]
+
+  indexes {
+    (error_log_id, tag_id) [pk]
+    tag_id
+  }
+  Note: 'Đợt 1. Tối đa 10 tag mỗi lỗi: kiểm ở tầng nghiệp vụ.'
+}
+
+// ───────────── Ghi chú và file (FR-05, FR-06, FR-07) ─────────────
+
+Table notes {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  item_id uuid [ref: > items.id, note: 'gắn tùy chọn 1 mục học; xóa mục thì set null']
+  title varchar(200) [note: 'xem câu hỏi E2']
+  content_md text [not null, default: '', note: 'markdown gốc, lưu nguyên byte (TC-25)']
+  search_vector tsvector [note: 'generated: unaccent(title + content_md) (BR-25)']
+  row_version int [not null, default: 0, note: 'xung đột khi tự lưu ở hai nơi']
+  deleted_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (user_id, deleted_at, updated_at)
+    item_id
+    search_vector [type: gin]
+  }
+  Note: 'Đợt 1.'
+}
+
+Enum attachment_kind {
+  image
+  source_file [note: 'file gốc đã nhập (.docx/.pdf...)']
+}
+
+Table attachments {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  note_id uuid [not null, ref: > notes.id]
+  kind attachment_kind [not null]
+  storage_key varchar(300) [not null, note: 'đường dẫn trong kho lưu file (blob)']
+  original_name varchar(255) [not null]
+  content_type varchar(100) [not null, note: 'xác định bằng magic bytes (BR-07)']
+  size_bytes bigint [not null]
+  sha256 bytea [not null]
+  deleted_at timestamptz
+  created_at timestamptz [not null]
+
+  indexes {
+    (user_id) [note: 'tổng size_bytes kể cả deleted_at (BR-08) để kiểm hạn mức 100 MB']
+    note_id
+  }
+  Note: 'Đợt 2. Xóa cứng thì job xóa luôn file trong kho (FR-13).'
+}
+
+// ───────────── AI (FR-08) ─────────────
+
+Table ai_question_sets {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  note_id uuid [not null, ref: > notes.id, note: 'xóa ghi chú thì câu hỏi đi theo']
+  note_row_version int [not null, note: 'phiên bản ghi chú lúc sinh (xem câu hỏi E5)']
+  provider varchar(30) [not null]
+  model varchar(80) [not null, note: 'đọc từ cấu hình, không ghi cứng']
+  prompt_version varchar(20) [not null, note: 'để so eval khi đổi prompt (NFR-06)']
+  language varchar(5) [not null, note: 'ngôn ngữ của ghi chú']
+  input_tokens int [not null]
+  output_tokens int [not null]
+  created_at timestamptz [not null]
+
+  indexes {
+    (note_id, created_at)
+  }
+  Note: 'Đợt 2.'
+}
+
+Table ai_questions {
+  id uuid [pk]
+  question_set_id uuid [not null, ref: > ai_question_sets.id]
+  position int [not null]
+  question text [not null]
+  answer text [not null]
+  citation text [not null, note: 'đoạn ghi chú làm căn cứ']
+  Note: 'Đợt 2.'
+}
+
+Table ai_usage_daily {
+  user_id uuid [not null, ref: > users.id]
+  usage_date date [not null, note: 'ngày theo giờ Việt Nam UTC+7 (BR-11)']
+  tokens_used int [not null, default: 0, note: 'vào + ra, theo số nhà cung cấp trả về (BR-12)']
+
+  indexes {
+    (user_id, usage_date) [pk]
+  }
+  Note: 'Đợt 2. Thanh "Đã dùng X%" = tokens_used / hạn mức trong cấu hình.'
+}
+
+Table system_flags {
+  key varchar(50) [pk, note: 'vd ai_paused_until, email_quota_date']
+  value text [not null]
+  updated_at timestamptz [not null]
+  Note: 'Đợt 2 (FR-08: AI tạm ngưng toàn hệ thống).'
+}
+
+// ───────────── Email (BR-24, BR-29) ─────────────
+
+Table email_outbox {
+  id uuid [pk]
+  user_id uuid [ref: > users.id, note: 'null được (đăng ký trùng gửi tới email có sẵn vẫn có user)']
+  to_email citext [not null]
+  kind varchar(30) [not null, note: 'verify_email | reset_password | already_registered | new_device | token_reuse_alert | deletion_scheduled']
+  priority smallint [not null, note: '1 = xác minh/đặt lại (ưu tiên), 2 = cảnh báo, 3 = thông báo']
+  language ui_language [not null]
+  request_ip inet [note: 'đếm giới hạn 10 lần/giờ mỗi IP']
+  status varchar(20) [not null, note: 'queued | sent | failed | deferred']
+  scheduled_for timestamptz [not null, note: 'dời sang ngày sau khi hết 100 email/ngày']
+  sent_at timestamptz
+  attempts int [not null, default: 0]
+  created_at timestamptz [not null]
+
+  indexes {
+    (status, priority, scheduled_for)
+    (to_email, created_at) [note: 'giới hạn 3 lần/giờ mỗi email']
+    (request_ip, created_at)
+  }
+  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Log hệ thống không ghi email (NFR-07); bảng này xóa dòng đã gửi sau 30 ngày.'
+}
+
+// ───────────── Nhật ký hoạt động, xuất dữ liệu ─────────────
+
+Table activity_logs {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id, note: 'xóa cứng cùng tài khoản (FR-09)']
+  roadmap_id uuid [note: 'không FK: lịch sử lộ trình là bộ lọc theo cột này (BR-27); xóa cứng cùng lộ trình']
+  entity_type varchar(20) [not null, note: 'roadmap | week | item | note | error_log']
+  entity_id uuid [not null]
+  action varchar(30) [not null, note: 'created | updated | moved | status_changed | deleted | restored | purged | overwritten']
+  before jsonb [note: 'không chứa nội dung ghi chú']
+  after jsonb
+  occurred_at timestamptz [not null]
+
+  indexes {
+    (user_id, occurred_at)
+    (roadmap_id, occurred_at)
+  }
+  Note: 'Đợt 1 (xóa/khôi phục, FR-13); ghi đủ thay đổi lộ trình ở Đợt 3 (FR-14 lịch sử).'
+}
+
+Table data_exports {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  export_date date [not null, note: 'UTC+7; 1 lần/ngày (BR-28)']
+  status varchar(20) [not null]
+  created_at timestamptz [not null]
+
+  indexes {
+    (user_id, export_date) [unique]
+  }
+  Note: 'Đợt 2 (FR-15). File .zip tạo theo streaming, không lưu lại.'
+}
