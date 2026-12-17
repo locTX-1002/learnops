@@ -99,7 +99,7 @@ P1 Khảo sát & bằng chứng (READ) → P2 Phân tích/Thiết kế (READ) �
 - **Lệnh kiểm chứng tài liệu (chạy từ `F:\learnops`):**
   ```powershell
   python scripts/doi-chieu-kien-truc.py
-  node C:\Users\qhung\.claude\skills\review-erd\kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql
+  node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql
   ```
 - **Quy tắc cho Tuần 2+ (khi bắt đầu code):** cập nhật mục này ngay khi scaffold Next.js / .NET 10 / FastAPI / Docker Compose để ghi lệnh build, test (unit/integration/Playwright), migration EF Core và biến môi trường mẫu. Cấm tự chạy `docker compose down -v`, `dotnet ef database update` trên DB không được chỉ định, hoặc lệnh reset/xóa volume dữ liệu.
 
