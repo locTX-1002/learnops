@@ -55,8 +55,8 @@ def slug(h):
     h = re.sub(r'[`*_]', '', h.strip().lower())
     return re.sub(r'\s', '-', re.sub(r'[^\w\s-]', '', h))
 for f in glob.glob('docs/**/*.md', recursive=True) + ['README.md']:
-    for dich in re.findall(r'\]\(([^)\s]+)\)', doc(f)):
-        if re.match(r'https?:|mailto:', dich): continue
+    for dich in re.findall(r'\]\(([^)\s]+)\)', re.sub(r'`[^`\n]*`', '', doc(f))):
+        if re.match(r'[a-z][a-z0-9+.-]*:', dich): continue
         duong, _, neo = dich.partition('#')
         tep = os.path.normpath(os.path.join(os.path.dirname(f), duong)) if duong else f
         if not os.path.exists(tep): loi.append(f'{f}: link gãy {dich}'); continue
