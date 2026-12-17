@@ -1,0 +1,29 @@
+# ADR-0005: Sao lưu cơ sở dữ liệu
+
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc cấp quyền triển khai vòng 15, chờ review) · Liên quan: SRS NFR-05, BR-13, NFR-10; [ADR-0002](0002-postgresql.md)
+
+## Bối cảnh
+- NFR-05 yêu cầu sao lưu mỗi ngày, giữ 7 ngày, khôi phục trong ≤ 2 giờ; BR-13 hứa với người dùng dữ liệu còn trong bản sao lưu tối đa 7 ngày.
+- Gói free của Neon chỉ cho khôi phục trong 6 giờ gần nhất (history window; tra tài liệu Neon 12/2026). Gói trả phí mới giữ 1–7 ngày. Chỉ dựa vào Neon thì xóa nhầm hoặc migration lỗi phát hiện sau 6 giờ là mất.
+- Ngân sách 0 đồng (NFR-04).
+
+## Phương án
+1. **Nâng gói Neon** để có 7 ngày lịch sử: đơn giản nhất nhưng tốn tiền, trái NFR-04.
+2. **Tự sao lưu bằng `pg_dump` mỗi ngày** chạy trên GitHub Actions theo lịch, mã hóa rồi lưu vào Cloudflare R2, tự xóa bản quá 7 ngày (chọn).
+3. **Job nền của Container Apps chạy `pg_dump`**: không cần thêm nơi chạy, nhưng tốn vCPU của gói free và job lỗi cùng lúc app lỗi thì mất cả sao lưu.
+
+## Quyết định
+- GitHub Actions chạy lúc 02:00 giờ Việt Nam mỗi ngày: `pg_dump --format=custom` bằng một user DB chỉ đọc, bản `pg_dump` cùng major version với Neon.
+- Mã hóa file bằng khóa công khai (`age`) trước khi tải lên; khóa bí mật chỉ Lộc giữ, không nằm trên GitHub. Secret của workflow: chuỗi kết nối chỉ đọc và khóa ghi R2.
+- Lưu vào bucket R2 riêng cho sao lưu, quy tắc vòng đời tự xóa bản quá 7 ngày; workflow kiểm có đủ 7 bản gần nhất.
+- Workflow lỗi 2 lần liên tiếp thì gửi cảnh báo (NFR-10). Neon 6 giờ vẫn dùng cho khôi phục nhanh lỗi vừa xảy ra.
+- Diễn tập khôi phục (`pg_restore` vào Postgres Docker local, chạy test đọc dữ liệu mẫu) 1 lần trước khi public và sau mỗi lần đổi major version Postgres.
+
+## Hệ quả
+- Tốt: đủ 7 ngày như đã hứa mà vẫn 0 đồng (GitHub Actions free cho repo private có hạn phút/tháng, một lần dump DB < 1 GB tốn vài phút; R2 free 10 GB); bản sao lưu nằm ngoài Neon nên Neon gặp sự cố vẫn còn.
+- Xấu: thêm một workflow và 3 secret phải quản lý; mất khóa bí mật `age` là mất khả năng khôi phục (phải cất khóa ở 2 nơi); RPO thực tế đến 24 giờ cho sự cố phát hiện sau 6 giờ.
+
+## Khi nào xem lại
+- DB vượt ~1 GB hoặc thời gian dump > 10 phút: chuyển sang sao lưu tăng dần hoặc nâng gói Neon.
+- Có người dùng trả phí hoặc dữ liệu quan trọng hơn: cân nhắc phương án 1.
+- NOT VERIFIED cho tới khi dựng: hạn phút GitHub Actions hiện hành và quy tắc vòng đời của R2 (kiểm khi viết workflow ở tuần 2).

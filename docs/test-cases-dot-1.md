@@ -181,3 +181,4 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-125 | E | Đăng nhập A | Tạo lộ trình "L", thêm tuần 1 với 2 mục (bấm Enter sau mỗi mục), đang gõ mục thứ 3 thì đóng tab; mở lại | L, tuần 1 và 2 mục đã có; không có nút "Lưu" nào cần bấm |
 | TC-126 | E | A có 20 ghi chú | Tìm "docker", lọc theo mục M, cuộn xuống, mở một ghi chú, bấm Quay lại; rồi tải lại trang | Cả hai lần: từ khóa, bộ lọc, kết quả và vị trí cuộn như trước; địa chỉ trang chứa từ khóa và bộ lọc |
 | TC-127 | E | A đăng nhập cách đây 11 phút | Mở đổi mật khẩu, gõ mật khẩu cũ và mới, bấm lưu | Hiện hộp thoại xác thực lại ngay trên trang; xác thực xong thì đổi mật khẩu luôn với dữ liệu đã gõ, không phải gõ lại; ô mật khẩu không được lưu nháp |
+| TC-128 | I | Job sao lưu giả lập lỗi; DB giả lập dùng 72% gói free | Chạy job 2 lần | Sau lần lỗi thứ 2: đúng 1 email cảnh báo gửi Lộc, nêu cả 2 vấn đề (sao lưu lỗi, DB 72%); chạy lần 3 cùng ngày không gửi thêm email gộp (NFR-10) |
