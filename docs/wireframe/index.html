@@ -74,7 +74,7 @@
     <button class="menu-btn" aria-expanded="false" aria-controls="side" data-t="menu" onclick="toggleMenu(this)">Menu</button>
     <span class="brand">LearnOps</span>
     <label class="hide-sm" for="lang" data-t="langLabel">Ngôn ngữ</label>
-    <select id="lang" onchange="setLang(this.value)"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+    <select id="lang" aria-label="Ngôn ngữ" data-ta="lang" onchange="setLang(this.value)"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
     <button aria-label="Đổi giao diện sáng/tối" data-ta="theme" title="Sáng/tối" aria-pressed="false" onclick="toggleTheme(this)">◐</button>
   </header>
   <nav class="side" id="side" aria-label="Điều hướng chính" data-ta="navLabel">
@@ -90,7 +90,13 @@
     <!-- ───── Màn 1: Dashboard (FR-03) ───── -->
     <section class="screen" id="s-dashboard" aria-labelledby="h-dash">
       <h1 id="h-dash" data-t="dashTitle">Tổng quan</h1>
-      <div class="grid">
+      <!-- FR-03: người dùng chưa có lộ trình (xem bằng ?empty=1) -->
+      <div class="box" id="dash-empty" hidden>
+        <h2 data-t="emptyTitle">Bắt đầu bằng một lộ trình</h2>
+        <p data-t="emptyBody">Chia mục tiêu học thành từng tuần, đánh dấu mục đã xong để thấy mình đang ở đâu.</p>
+        <button class="primary" onclick="location.hash='roadmap'" data-t="emptyCta">Tạo lộ trình đầu tiên</button>
+      </div>
+      <div class="grid" id="dash-grid">
         <article class="box">
           <h2>Fullstack .NET + Next.js</h2>
           <p class="big">42%</p>
@@ -205,7 +211,7 @@ docker run hello-world
 <script>
 const T = { en: {
   skip:'Skip to content', menu:'Menu', langLabel:'Language', navDash:'Overview', navRoad:'Roadmaps', navErr:'Error log', navNote:'Notes', navTrash:'Trash', navSet:'Settings',
-  dashTitle:'Overview', dashItems:'10/24 items done · week 4/10', dashItems2:'0/8 items done · week 1/4', dashErr:'Errors in the last 7 days', dashErrNote:'by creation date, trash excluded', dashErrLink:'Open error log →',
+  dashTitle:'Overview', emptyTitle:'Start with a roadmap', emptyBody:'Split your learning goal into weeks and tick off items to see where you are.', emptyCta:'Create your first roadmap', dashItems:'10/24 items done · week 4/10', dashItems2:'0/8 items done · week 1/4', dashErr:'Errors in the last 7 days', dashErrNote:'by creation date, trash excluded', dashErrLink:'Open error log →',
   dashWeeks:'Weeks of "Fullstack .NET + Next.js"', w1:'Week 1 · Foundations', w2:'Week 2 · EF Core', w3:'Week 3', noItems:'No items yet',
   annoDash:'Wireframe note: an empty week shows "No items yet" instead of 0% (FR-03). Charts come in release 3.',
   addWeek:'+ Add week', roadPct:'42% · 10/24 items done', delWeek:'Delete week', stDone:'Done', stDoing:'In progress', stTodo:'To do', it1:'First migration', it2:'One-to-many relationships', cntNotes:'2 notes', cntErr:'1 error',
@@ -213,7 +219,7 @@ const T = { en: {
   dlgTitle:'Delete "Week 2 · EF Core"?', dlgBody:'This week still has 2 items. Choose what to do:', dlgLegend:'Items in this week', dlgMove:'Move to the previous week (Week 1)', dlgTrash:'Move to trash with the week', dlgNote:'The week stays in trash for 30 days and can be restored.', cancel:'Cancel', confirmDel:'Delete week',
   noteTitle:'Edit note', saved:'Saved', noLink:'Not linked to an item', tabEdit:'Write', tabPrev:'Preview',
   annoNote:'Wireframe note: autosaves 2 seconds after typing stops; status "Saved / Saving / Not saved, will retry" (FR-05). Conflict: show both versions + "Keep mine" / "Use server version". HTML and scripts in markdown are stripped in preview.',
-  a_theme:'Toggle light/dark theme', a_navLabel:'Main navigation', a_up:'Move up', a_down:'Move down', a_statusOf:'Status: First migration', a_statusOf2:'Status: One-to-many relationships', a_linkItem:'Link to an item', a_viewMode:'View mode', a_mdLabel:'Markdown content', a_resize:'Drag to resize', p_titlePh:'Title (optional)'
+  a_lang:'Language', a_theme:'Toggle light/dark theme', a_navLabel:'Main navigation', a_up:'Move up', a_down:'Move down', a_statusOf:'Status: First migration', a_statusOf2:'Status: One-to-many relationships', a_linkItem:'Link to an item', a_viewMode:'View mode', a_mdLabel:'Markdown content', a_resize:'Drag to resize', p_titlePh:'Title (optional)'
 }};
 const VI = {};
 document.querySelectorAll('[data-t]').forEach(e => VI[e.dataset.t] ??= e.innerHTML);
@@ -247,6 +253,7 @@ function tab(t) {
 addEventListener('hashchange', show); show();
 if (matchMedia('(max-width:767px)').matches) tab('edit');
 setLang(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'vi');
+if (new URLSearchParams(location.search).get('empty') === '1') { document.getElementById('dash-empty').hidden = false; document.getElementById('dash-grid').hidden = true; }
 </script>
 </body>
 </html>
