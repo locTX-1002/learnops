@@ -26,5 +26,6 @@ Chọn phương án 2:
 - Đợt 1 chưa có AI service: chỉ deploy 2 service.
 
 ## Khi nào xem lại
+- Cần chạy từ 2 bản API (đợt 1 cấu hình tối đa 1 bản vì bộ đếm giới hạn tần suất nằm trong RAM, BR-47): chuyển bộ đếm sang Postgres trước khi tăng số bản.
 - Một module của API cần scale khác hẳn phần còn lại (đo được), hoặc có người thứ hai làm riêng module đó → cân nhắc tách module.
 - Thời gian khởi động lạnh cộng dồn của 3 service vượt 10 giây (NFR-01) → gộp hoặc giữ một service luôn chạy.
