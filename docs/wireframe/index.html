@@ -46,6 +46,8 @@
   .status { border:1px solid var(--ink); border-radius:999px; padding:4px 12px; font-size:.9rem; }
   .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
   .toolbar input { font:inherit; min-height:44px; padding:6px 10px; border:2px solid var(--ink); border-radius:6px; flex:1 1 220px; }
+  .now label { display:flex; align-items:center; gap:10px; min-height:44px; }
+  .now input { width:20px; height:20px; }
   dialog { border:2px solid var(--ink); border-radius:10px; max-width:440px; width:calc(100% - 32px); }
   dialog::backdrop { background:rgba(0,0,0,.4); }
   fieldset { border:0; padding:0; margin:12px 0; } label.opt { display:flex; gap:8px; align-items:flex-start; padding:6px 0; }
@@ -96,6 +98,14 @@
         <p data-t="emptyBody">Chia mục tiêu học thành từng tuần, đánh dấu mục đã xong để thấy mình đang ở đâu.</p>
         <button class="primary" onclick="location.hash='roadmap'" data-t="emptyCta">Tạo lộ trình đầu tiên</button>
       </div>
+      <section class="box" id="dash-now" style="margin-bottom:16px" aria-labelledby="h-now">
+        <h2 id="h-now" data-t="nowTitle">Việc tuần này · Tuần 2 · EF Core</h2>
+        <ul class="plain now">
+          <li><label><input type="checkbox" checked> <span data-t="it1">Migration đầu tiên</span></label></li>
+          <li><label><input type="checkbox"> <span data-t="it2b">Quan hệ một-nhiều</span></label></li>
+        </ul>
+        <p class="muted" data-t="nowNote">Tích ngay ở đây, phần trăm cập nhật luôn (FR-03).</p>
+      </section>
       <div class="grid" id="dash-grid">
         <article class="box">
           <h2>Fullstack .NET + Next.js</h2>
@@ -211,7 +221,7 @@ docker run hello-world
 <script>
 const T = { en: {
   skip:'Skip to content', menu:'Menu', langLabel:'Language', navDash:'Overview', navRoad:'Roadmaps', navErr:'Error log', navNote:'Notes', navTrash:'Trash', navSet:'Settings',
-  dashTitle:'Overview', emptyTitle:'Start with a roadmap', emptyBody:'Split your learning goal into weeks and tick off items to see where you are.', emptyCta:'Create your first roadmap', dashItems:'10/24 items done · week 4/10', dashItems2:'0/8 items done · week 1/4', dashErr:'Errors in the last 7 days', dashErrNote:'by creation date, trash excluded', dashErrLink:'Open error log →',
+  nowTitle:'This week · Week 2 · EF Core', it2b:'One-to-many relationships', nowNote:'Tick here and progress updates right away (FR-03).', dashTitle:'Overview', emptyTitle:'Start with a roadmap', emptyBody:'Split your learning goal into weeks and tick off items to see where you are.', emptyCta:'Create your first roadmap', dashItems:'10/24 items done · week 4/10', dashItems2:'0/8 items done · week 1/4', dashErr:'Errors in the last 7 days', dashErrNote:'by creation date, trash excluded', dashErrLink:'Open error log →',
   dashWeeks:'Weeks of "Fullstack .NET + Next.js"', w1:'Week 1 · Foundations', w2:'Week 2 · EF Core', w3:'Week 3', noItems:'No items yet',
   annoDash:'Wireframe note: an empty week shows "No items yet" instead of 0% (FR-03). Charts come in release 3.',
   addWeek:'+ Add week', roadPct:'42% · 10/24 items done', delWeek:'Delete week', stDone:'Done', stDoing:'In progress', stTodo:'To do', it1:'First migration', it2:'One-to-many relationships', cntNotes:'2 notes', cntErr:'1 error',
@@ -253,7 +263,7 @@ function tab(t) {
 addEventListener('hashchange', show); show();
 if (matchMedia('(max-width:767px)').matches) tab('edit');
 setLang(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'vi');
-if (new URLSearchParams(location.search).get('empty') === '1') { document.getElementById('dash-empty').hidden = false; document.getElementById('dash-grid').hidden = true; }
+if (new URLSearchParams(location.search).get('empty') === '1') { document.getElementById('dash-empty').hidden = false; document.getElementById('dash-grid').hidden = true; document.getElementById('dash-now').hidden = true; }
 </script>
 </body>
 </html>
