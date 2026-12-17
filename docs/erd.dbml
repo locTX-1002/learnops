@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.8 (17/12/2026), dựa trên SRS v1.8
+// ERD LearnOps – bản 0.9 (17/12/2026), dựa trên SRS v1.8
 // Người viết: AI · Người review: Lộc · Trạng thái: chờ Lộc review vòng 14–15 (bản đã duyệt gần nhất: 0.5)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.8 → 0.9 (sau vòng 15, review ngoài): login_lockouts thêm index updated_at, job dọn mọi dòng im quá 1 ngày (kể cả chưa khóa); bỏ index items_moved_ix tạo trùng trong file kiểm thêm.
 // 0.7 → 0.8 (vòng 15): login_lockouts khóa theo email (bỏ user_id, FK); signup_requests mã dạng HMAC, sai tính theo email; ai_question_sets thêm status, completed_at (sinh tiếp khi rời trang); đăng ký xác minh email trước: thêm signup_requests, users.email_verified_at not null, one_time_tokens bỏ verify_email, outbox kind signup_link; items.prev_position; phiên tối đa 90 ngày; login_lockouts.ip lưu dải /64 cho IPv6.
 // 0.6 → 0.7 (vòng 14): email_outbox thêm expires_at, last_error, status expired (worker sinh token lúc gửi); items thêm moved_batch_id, prev_week_id (hoàn tác chuyển mục); system_flags bỏ email_quota_date; partial index cho job ở erd-kiem-them.sql; Identity dùng store tự viết, không có bảng AspNet*.
 // 0.5 → 0.6 (vòng 13): FK ghép (note_id, user_id) cho attachments, ai_question_sets; notes unique (id, user_id); 3 user DB (ADR-0002).
@@ -135,12 +136,13 @@ Table login_lockouts {
   ip inet [not null, note: 'IPv4: địa chỉ; IPv6: dải /64 đã chuẩn hóa (ADR-0004)']
   failed_count int [not null, default: 0]
   locked_until timestamptz
-  updated_at timestamptz [not null]
+  updated_at timestamptz [not null, note: 'đặt now() ở mọi lần sai, mỗi lần khóa hoặc đặt lại bộ đếm']
 
   indexes {
     (email, ip) [pk]
+    updated_at [name: 'login_lockouts_updated_ix', note: 'job dọn BR-36']
   }
-  Note: 'Đợt 1 (FR-01): khóa theo cặp email + IP, không FK sang users. Đặt lại mật khẩu thành công thì xóa các dòng của email đó; job dọn dòng hết khóa quá 1 ngày. Có thể chuyển sang cache nếu có Redis (để ADR quyết).'
+  Note: 'Đợt 1 (FR-01): khóa theo cặp email + IP, không FK sang users. Đặt lại mật khẩu thành công thì xóa các dòng của email đó; job xóa mọi dòng có `updated_at` cũ hơn 1 ngày và không còn đang khóa (`locked_until` trống hoặc đã qua), kể cả dòng chưa từng bị khóa (bot thử sai 1–4 lần trên nhiều email rác không làm bảng phình mãi; BR-36). Có thể chuyển sang cache nếu có Redis (để ADR quyết).'
 }
 
 // ───────────── Phiên (BFF, FR-12) ─────────────

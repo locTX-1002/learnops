@@ -1,7 +1,7 @@
 # CLAUDE.md — LearnOps
 
 > **Trạng thái:** `ĐÃ DUYỆT (17/12/2026)` · **Ngữ cảnh:** Ứng dụng tự học & portfolio cá nhân (1 người phát triển ~10 giờ/tuần, ngân sách 0 đồng, repo private trong giai đoạn đầu rồi public sau Đợt 2).
-> **Stack:** Next.js (TypeScript) Web + BFF · ASP.NET Core .NET 10 (C#) Modular Monolith API + Job nền · FastAPI (Python) AI service không trạng thái (Đợt 2) · PostgreSQL (Neon / Docker) + Cloudflare R2 (Đợt 2).
+> **Stack:** Next.js (TypeScript) Web + BFF · ASP.NET Core .NET 10 (C#) Modular Monolith API + Job nền (lệnh console chạy bằng GitHub Actions mỗi giờ) · FastAPI (Python) AI service không trạng thái (Đợt 2) · PostgreSQL (Neon / Docker) + Cloudflare R2 (sao lưu từ Đợt 1, file từ Đợt 2) · Web và API chạy trên Render gói free (ADR-0006).
 > **Lộ trình học:** `F:\hoc_them_congnghe\2_du-an-learnops\00_tong-quan.md` và `F:\hoc_them_congnghe\1_lo-trinh-theo-tuan\`.
 
 ---
@@ -95,7 +95,7 @@ P1 Khảo sát & bằng chứng (READ) → P2 Phân tích/Thiết kế (READ) �
 
 ## 5. Runbook kỹ thuật & Lệnh kiểm chứng (Snapshot hiện tại)
 
-- **Hiện trạng repo:** đang ở **Tuần 1 (Đặc tả & Thiết kế)** (`docs/srs.md` v1.4, `docs/erd.dbml` 0.4, `docs/kien-truc/c4.md` 0.2, `docs/adr/0001..0003`, `docs/test-cases-dot-1.md` 0.4, `docs/wireframe/index.html`). Chưa khởi tạo source Web/API/AI/Docker.
+- **Hiện trạng repo:** đang ở **Tuần 1 (Đặc tả & Thiết kế)** (`docs/srs.md` v1.8, `docs/erd.dbml` 0.9, `docs/kien-truc/c4.md` 0.3, `docs/adr/0001..0006`, `docs/test-cases-dot-1.md` 0.9, `docs/so-do/`, `docs/wireframe/index.html`; phiên bản đúng nhất xem bảng trong `README.md`). Chưa khởi tạo source Web/API/AI/Docker.
 - **Lệnh kiểm chứng tài liệu (chạy từ `F:\learnops`):**
   ```powershell
   python scripts/doi-chieu-kien-truc.py

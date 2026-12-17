@@ -1,6 +1,6 @@
 # Sơ đồ trạng thái
 
-Bản 0.3 · 17/12/2026 · Dựa trên SRS v1.8, ERD 0.8.
+Bản 0.3 · 17/12/2026 · Dựa trên SRS v1.8, ERD 0.9.
 
 ## Tài khoản
 Không có trạng thái "chưa xác minh": tài khoản chỉ được tạo sau khi mở link/gõ mã và đặt mật khẩu (BR-39). "Chờ xóa" ở đợt 2 (FR-09).

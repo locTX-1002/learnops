@@ -61,8 +61,6 @@ BEGIN
 END $$;
 ALTER TABLE items ADD CONSTRAINT items_prev_week_fk FOREIGN KEY (prev_week_id, roadmap_id, user_id)
   REFERENCES weeks (id, roadmap_id, user_id) ON DELETE SET NULL (prev_week_id);
-DROP INDEX IF EXISTS items_moved_ix;
-CREATE INDEX items_moved_ix ON items (updated_at) WHERE moved_batch_id IS NOT NULL;
 
 -- Vòng 14: FK ghép của bảng con ghi chú chặn lệch chủ; prev_week_id phải cùng lộ trình
 DO $$
