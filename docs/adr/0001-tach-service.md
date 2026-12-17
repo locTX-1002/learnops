@@ -17,7 +17,7 @@ Chọn phương án 2:
 - **Next.js** = giao diện + BFF. Không có nghiệp vụ, không truy cập dữ liệu nghiệp vụ; chỉ đọc/ghi schema `bff` (token của BFF) bằng user DB riêng (ADR-0003, sửa đổi vòng 13).
 - **API .NET** = modular monolith: một project, chia module theo nghiệp vụ (Tài khoản, Lộ trình, Nhật ký lỗi, Ghi chú, AI, Hệ thống). Module gọi nhau qua interface trong cùng tiến trình. Chỉ API truy cập schema `public` (dữ liệu nghiệp vụ) và kho file.
 - **AI service FastAPI** = không trạng thái, không truy cập DB. Nhận nội dung + tham số, trả câu hỏi đúng schema. Có interface `LlmProvider` để đổi nhà cung cấp.
-- **Job nền** = Container Apps Job dùng chung code với API, chạy theo lịch 15 phút/lần (dọn quá hạn, xóa tài khoản quá hạn, gửi lại email lỗi). Không chạy trong API vì API ngủ khi không có request. Email gửi ngay trong request sau khi commit; job chỉ gửi lại email lỗi. Ước tính ~14.000 vCPU-giây/tháng trên gói free 180.000.
+- **Job nền** = lệnh console dùng chung code với API, chạy bằng GitHub Actions mỗi giờ (vòng 15 đổi từ Container Apps Job 15 phút/lần khi chọn Render, xem ADR-0006) (dọn quá hạn, xóa tài khoản quá hạn, gửi lại email lỗi). Không chạy trong API vì API ngủ khi không có request. Email gửi ngay trong request sau khi commit; job chỉ gửi lại email lỗi. Ước tính ~14.000 vCPU-giây/tháng trên gói free 180.000.
 - Giao tiếp: HTTPS + JSON, mang correlation ID (NFR-07). API ↔ AI service xác thực bằng khóa nội bộ trong secret.
 
 ## Hệ quả
@@ -28,4 +28,4 @@ Chọn phương án 2:
 ## Khi nào xem lại
 - Cần chạy từ 2 bản API (đợt 1 cấu hình tối đa 1 bản vì bộ đếm giới hạn tần suất nằm trong RAM, BR-47): chuyển bộ đếm sang Postgres trước khi tăng số bản.
 - Một module của API cần scale khác hẳn phần còn lại (đo được), hoặc có người thứ hai làm riêng module đó → cân nhắc tách module.
-- Thời gian khởi động lạnh cộng dồn của 3 service vượt 10 giây (NFR-01) → gộp hoặc giữ một service luôn chạy.
+- Thời gian khởi động lạnh cộng dồn của 3 service vượt 90 giây (NFR-01, Render ngủ sau 15 phút; AI service thêm ở đợt 2) → gộp hoặc giữ một service luôn chạy.

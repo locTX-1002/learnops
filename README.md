@@ -13,7 +13,7 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 | [ERD](docs/erd.dbml) + [phép thử thêm](docs/erd-kiem-them.sql) | 0.8, chờ review (đã duyệt: 0.5); kiểm bằng skill `review-erd` |
 | [Sơ đồ](docs/so-do/) (use case, swimlane, tuần tự, trạng thái) | 0.2–0.3 |
 | [C4](docs/kien-truc/c4.md) | 0.3, chờ review |
-| [ADR](docs/adr/) 0001–0005 | Đã chấp nhận (0005 chờ Lộc review) |
+| [ADR](docs/adr/) 0001–0006 | Đã chấp nhận (0005, 0006 chờ Lộc review) |
 | [Wireframe](docs/wireframe/index.html) (3 màn) | Bản đen trắng |
 
 Kiểm tài liệu: `python scripts/doi-chieu-kien-truc.py`. Cách làm việc với AI trong repo: [CLAUDE.md](CLAUDE.md).

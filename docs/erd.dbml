@@ -434,7 +434,7 @@ Table email_outbox {
   last_error varchar(500) [note: 'lỗi lần gửi gần nhất, không chứa nội dung email']
   scheduled_for timestamptz [not null, note: 'chỉ email thông báo được dời sang ngày sau khi hết 100 email/ngày (BR-29)']
   sent_at timestamptz
-  attempts int [not null, default: 0, note: 'tối đa 5 lần rồi failed']
+  attempts int [not null, default: 0, note: 'tối đa 3 lần (lần đầu + 2 lần thử lại trong tiến trình API sau 1 và 5 phút, ADR-0006) rồi failed']
   created_at timestamptz [not null]
 
   indexes {

@@ -26,7 +26,7 @@ Cần lưu: tài khoản, phiên, lộ trình, nhật ký lỗi, ghi chú markdo
 
 ## Hệ quả
 - Tốt: một chỗ lưu, một chỗ sao lưu; ràng buộc nằm trong DB nên app có lỗi cũng không ghi sai được; học Postgres sâu (index, full-text, vector).
-- Xấu: Neon ngủ sau 5 phút, request đầu chậm (đã nới NFR-01 ≤ 10 giây); gói free 1 GB phải theo dõi dung lượng; hàng đợi bằng bảng (outbox) phải tự viết phần khóa dòng (`FOR UPDATE SKIP LOCKED`); bản sao lưu giữ được bao lâu phụ thuộc gói free (NFR-05 cần kiểm khi deploy).
+- Xấu: Neon ngủ sau 5 phút, request đầu chậm (NFR-01 cho request đầu sau khi ngủ ≤ 90 giây, tính cả Render, ADR-0006); gói free 1 GB phải theo dõi dung lượng; hàng đợi bằng bảng (outbox) phải tự viết phần khóa dòng (`FOR UPDATE SKIP LOCKED`); bản sao lưu giữ được bao lâu phụ thuộc gói free (NFR-05 cần kiểm khi deploy).
 
 ## Khi nào xem lại
 - API chạy > 1 instance → rate limiter và khóa đăng nhập chuyển sang lưu chung (Redis hoặc bảng DB).
