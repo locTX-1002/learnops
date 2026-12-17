@@ -101,7 +101,7 @@ if 'single-flight' not in adrs.get('docs/adr/0003-dang-nhap-bff.md', ''): loi.ap
 if not re.search(r'X-Forwarded-For', adr): loi.append('chưa có ADR về truyền IP thật BFF → API')
 
 # 6. Truy vết: mọi TC trong file test có trong SRS (ma trận hoặc luồng UC).
-for ma in sorted(set(re.findall(r'^\| (TC-\d+[a-z]?) ', tc, re.M))):
+for ma in sorted(set(re.findall(r'^\| (TC-\d+[a-z]?) \| (?!–)', tc, re.M))):  # bỏ qua TC đã bỏ (cột Tầng = –)
     if not re.search(rf'{ma}\b', srs): loi.append(f'{ma} có trong test case nhưng SRS không dẫn')
 
 for l in loi: print('✗', l)
