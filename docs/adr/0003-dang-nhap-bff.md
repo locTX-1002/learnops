@@ -1,0 +1,31 @@
+# ADR-0003: Đăng nhập theo mô hình BFF, phiên lưu trong DB
+
+Ngày: 17/12/2026 · Trạng thái: **Đề xuất** (chờ Lộc duyệt) · Liên quan: SRS FR-01, FR-02, FR-12, BR-16..BR-18, BR-33
+
+## Bối cảnh
+- Lộc yêu cầu tham khảo mô hình đăng nhập mới, chống lộ thông tin và chống hacker (vòng grilling 1).
+- RFC 10017 (BCP 212, 08/2026) "OAuth 2.0 for Browser-Based Applications" khuyến nghị BFF là mô hình an toàn nhất cho app chạy trên trình duyệt: không để token nào trong JavaScript.
+- Phải thu hồi phiên ngay (đăng xuất từ xa, đổi mật khẩu, phát hiện dùng lại token).
+
+## Phương án
+1. **SPA giữ JWT** trong localStorage/bộ nhớ: đơn giản, phổ biến trong tutorial. Nhưng một lỗi XSS là lấy được token; JWT không thu hồi ngay được.
+2. **Cookie phiên trực tiếp từ API .NET** (cookie auth của ASP.NET Core Identity): an toàn, đơn giản. Nhưng trình duyệt gọi thẳng API khác origin với Next.js, phải xử lý CORS + CSRF, và không học được mô hình token.
+3. **BFF: Next.js giữ token phía máy chủ, trình duyệt chỉ có cookie phiên** (chọn).
+
+## Quyết định
+- Trình duyệt chỉ có cookie `__Host-` (HttpOnly, Secure, SameSite=Lax) chứa id phiên ngẫu nhiên. DB chỉ lưu hash (`sessions.token_hash`).
+- Next.js (BFF) giữ access token + refresh token phía máy chủ, gắn vào request gọi API. **Chưa chốt nơi BFF lưu token (câu A3)**; đề xuất: schema `bff` riêng trong cùng database, token mã hóa bằng khóa chỉ BFF biết; access token sống 5 phút, mang id phiên, API kiểm `sessions.revoked_at` mỗi request để thu hồi có hiệu lực ngay (BR-17). Refresh token xoay vòng mỗi lần dùng; token cũ bị dùng lại thì thu hồi cả phiên và gửi email (BR-18).
+- Phiên hết hạn khi 7 ngày không dùng hoặc 30 ngày từ lúc đăng nhập; thao tác nhạy cảm bắt xác thực lại nếu lần xác thực gần nhất quá 10 phút.
+- Danh tính: ASP.NET Core Identity (băm mật khẩu, khóa tài khoản, passkey của .NET 10 ở đợt 3). Google/GitHub qua OAuth 2.0 + PKCE (đợt 2).
+- Request làm thay đổi dữ liệu từ trình duyệt: SameSite=Lax + kiểm header `Origin` ở BFF (chống CSRF).
+- Thiết bị nhận biết bằng cookie thiết bị dài hạn (BR-33, đợt 2).
+- Không làm ở MVP: DBSC (Chrome mới có trên Windows), TOTP.
+
+## Hệ quả
+- Tốt: XSS không lấy được token; thu hồi phiên có hiệu lực ngay; đúng khuyến nghị hiện hành, có thể nói được trong phỏng vấn.
+- Xấu: Next.js thành thành phần có trạng thái và nhạy cảm (giữ token, cần secret mã hóa); mỗi request thêm một lần đọc phiên ở DB; nhiều code hơn hẳn phương án 2 (xoay vòng, phát hiện dùng lại, đồng bộ hết hạn giữa BFF và API); BFF và API phải cùng tin một đồng hồ.
+
+## Khi nào xem lại
+- DBSC có trên đủ trình duyệt chính → thêm DBSC để gắn phiên với thiết bị.
+- Đọc phiên ở DB làm p95 vượt 300 ms (NFR-01) → cache phiên ngắn hạn trong BFF, chấp nhận thu hồi trễ vài giây.
+- Có app mobile → cần luồng token riêng cho mobile (ngoài phạm vi hiện tại).

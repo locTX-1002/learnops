@@ -1,0 +1,31 @@
+# ADR-0002: PostgreSQL làm database duy nhất
+
+Ngày: 17/12/2026 · Trạng thái: **Đề xuất** (chờ Lộc duyệt) · Liên quan: SRS BR-19, BR-20, BR-25; [ERD 0.3](../erd.dbml)
+
+## Bối cảnh
+Cần lưu: tài khoản, phiên, lộ trình, nhật ký lỗi, ghi chú markdown, nhật ký hoạt động, outbox email, hạn mức AI. Yêu cầu đặc thù:
+- Tìm kiếm full-text không phân biệt dấu tiếng Việt (BR-25).
+- Unique chỉ áp cho bản ghi chưa xóa mềm (BR-20).
+- Tìm theo ý nghĩa (vector) ở giai đoạn RAG.
+- Ngân sách 0; gói free phải đủ ~0,4 GB (C4 mục 1).
+
+## Phương án
+1. **PostgreSQL** (Neon gói free 1 GB, Docker khi dev) (chọn).
+2. **SQL Server** (Azure SQL Database gói free): Lộc đã quen từ dự án khác, EF Core hỗ trợ tốt. Nhưng full-text không dấu phải tự xử lý collation; vector chưa phổ biến bằng pgvector; không học thêm được gì mới.
+3. **MongoDB**: ghi chú hợp dạng document. Nhưng dữ liệu có quan hệ chặt (lộ trình → tuần → mục, khóa ngoại ghép chống lệch chủ), cần transaction và ràng buộc; mất cả ràng buộc khóa ngoại.
+
+## Quyết định
+- PostgreSQL là **nơi lưu duy nhất** cho dữ liệu có cấu trúc, kể cả những thứ thường đưa sang Redis/queue: outbox email, khóa đăng nhập (`login_lockouts`), hạn mức AI, cờ hệ thống.
+- Dùng tính năng riêng của Postgres: `citext` (email), `unaccent` + `tsvector` sinh tự động qua hàm `immutable_unaccent` (tìm không dấu), partial index, khóa ngoại ghép, pgvector khi làm RAG.
+- File (ảnh, file gốc) **không** lưu trong DB mà ở kho file, đề xuất Cloudflare R2 vì gói free 10 GB không hết hạn và dùng S3 API (câu A4); DB chỉ giữ metadata (`attachments`).
+- Giới hạn API 60 lần/phút (NFR-02) dùng rate limiter có sẵn của ASP.NET Core, lưu trong bộ nhớ, vì chỉ có 1 instance.
+- Dev và CI dùng PostgreSQL thật qua Docker/Testcontainers, không dùng SQLite hay in-memory, để test chạy đúng partial index, full-text, khóa ngoại.
+
+## Hệ quả
+- Tốt: một chỗ lưu, một chỗ sao lưu; ràng buộc nằm trong DB nên app có lỗi cũng không ghi sai được; học Postgres sâu (index, full-text, vector).
+- Xấu: Neon ngủ sau 5 phút, request đầu chậm (đã nới NFR-01 ≤ 10 giây); gói free 1 GB phải theo dõi dung lượng; hàng đợi bằng bảng (outbox) phải tự viết phần khóa dòng (`FOR UPDATE SKIP LOCKED`); bản sao lưu giữ được bao lâu phụ thuộc gói free (NFR-05 cần kiểm khi deploy).
+
+## Khi nào xem lại
+- API chạy > 1 instance → rate limiter và khóa đăng nhập chuyển sang lưu chung (Redis hoặc bảng DB).
+- DB vượt 70% gói free, hoặc bảng `activity_logs` > vài triệu dòng → xem lại hạn giữ hoặc partition.
+- Outbox > vài nghìn email/ngày → dùng queue thật.
