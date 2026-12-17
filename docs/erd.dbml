@@ -1,14 +1,23 @@
-// ERD LearnOps – bản 0.2 (17/12/2026), dựa trên SRS v1.3
+// ERD LearnOps – bản 0.3 (17/12/2026), dựa trên SRS v1.3
 // Người viết: AI · Người review: Lộc · Trạng thái: nháp
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
+// Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (0.3: 0 lỗi, 0 cảnh báo).
+// 0.2 → 0.3 (vòng 10): ON DELETE cho 28 quan hệ, FK ghép weeks/items, thêm index FK, immutable_unaccent, device_id sang đợt 2, TableGroup.
+// Quan hệ khai báo ở cuối file (khối Ref) kèm ON DELETE; CASCADE/SET NULL chỉ chạy khi job xóa cứng, xóa mềm do ứng dụng làm.
 // "Đợt" trong Note của bảng = đợt phát hành (SRS mục 2.5). Tuần 2 chỉ tạo migration cho bảng Đợt 1.
 
 Project learnops {
   database_type: 'PostgreSQL'
-  Note: 'Extension cần: citext, unaccent, pgcrypto (pgvector để giai đoạn RAG).'
+  Note: '''
+Extension cần: citext, unaccent, pgcrypto (pgvector để giai đoạn RAG).
+unaccent() không IMMUTABLE nên không dùng thẳng trong cột tự sinh. Migration tạo hàm bọc:
+CREATE FUNCTION immutable_unaccent(text) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT
+  AS $$ SELECT public.unaccent('public.unaccent'::regdictionary, $1) $$;
+search_vector = GENERATED ALWAYS AS (to_tsvector('simple', immutable_unaccent(...))) STORED.
+'''
 }
 
 // ───────────── Tài khoản và đăng nhập ─────────────
@@ -45,7 +54,7 @@ Table users {
 
 Table external_logins {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   provider varchar(20) [not null, note: 'google | github']
   provider_key varchar(200) [not null, note: 'id người dùng phía nhà cung cấp']
   created_at timestamptz [not null]
@@ -59,16 +68,20 @@ Table external_logins {
 
 Table passkeys {
   credential_id bytea [pk]
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   name varchar(100)
   data jsonb [not null, note: 'public key, sign count... do Identity .NET 10 quản lý']
   created_at timestamptz [not null]
+
+  indexes {
+    user_id
+  }
   Note: 'Đợt 3 (FR-02 passkey). Dùng bảng AspNetUserPasskeys của Identity .NET 10; ghi ở đây để thấy quan hệ.'
 }
 
 Table one_time_tokens {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   purpose varchar(30) [not null, note: 'verify_email | reset_password | set_password']
   token_hash bytea [not null, note: 'chỉ lưu hash, không lưu token gốc']
   expires_at timestamptz [not null, note: 'verify_email 24 giờ; reset/set 30 phút']
@@ -83,7 +96,7 @@ Table one_time_tokens {
 }
 
 Table login_lockouts {
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   ip inet [not null]
   failed_count int [not null, default: 0]
   locked_until timestamptz
@@ -99,9 +112,9 @@ Table login_lockouts {
 
 Table sessions {
   id uuid [pk, note: 'giá trị cookie __Host- là token ngẫu nhiên; DB chỉ lưu hash ở cột token_hash']
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   token_hash bytea [not null]
-  device_id uuid [ref: > devices.id]
+  device_id uuid [note: 'Đợt 2: cột thêm bằng migration đợt 2 cùng bảng devices']
   auth_time timestamptz [not null, note: 'lần xác thực gần nhất; > 10 phút thì bắt xác thực lại cho thao tác nhạy cảm']
   last_seen_at timestamptz [not null, note: 'hết hạn khi 7 ngày không dùng']
   absolute_expires_at timestamptz [not null, note: 'tối đa 30 ngày từ lúc đăng nhập']
@@ -114,15 +127,16 @@ Table sessions {
   indexes {
     token_hash [unique]
     (user_id, revoked_at)
+    device_id
   }
   Note: 'Đợt 1. Một dòng = một lần đăng nhập trên một trình duyệt (BR-17). Thu hồi/hết hạn quá 30 ngày thì job xóa cứng cùng refresh_tokens (BR-36).'
 }
 
 Table refresh_tokens {
   id uuid [pk]
-  session_id uuid [not null, ref: > sessions.id, note: 'chuỗi xoay vòng = các token cùng session']
+  session_id uuid [not null, note: 'chuỗi xoay vòng = các token cùng session']
   token_hash bytea [not null]
-  replaced_by_id uuid [ref: - refresh_tokens.id]
+  replaced_by_id uuid
   used_at timestamptz [note: 'token đã dùng mà bị dùng lại → thu hồi cả session (BR-18)']
   expires_at timestamptz [not null]
   created_at timestamptz [not null]
@@ -130,13 +144,14 @@ Table refresh_tokens {
   indexes {
     token_hash [unique]
     session_id
+    replaced_by_id [unique, note: "mỗi token bị thay bởi tối đa 1 token"]
   }
   Note: 'Đợt 1. Token giữa BFF (Next.js) và API .NET.'
 }
 
 Table devices {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   device_key_hash bytea [not null, note: 'hash của cookie thiết bị dài hạn (BR-33)']
   first_seen_at timestamptz [not null]
   last_seen_at timestamptz [not null]
@@ -157,7 +172,7 @@ Enum item_status {
 
 Table roadmaps {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   title varchar(200) [not null, note: 'được trùng tên (BR-20)']
   structure_version int [not null, default: 0, note: 'BR-23: tăng khi thêm/xóa/đổi thứ tự tuần']
   deleted_at timestamptz
@@ -167,14 +182,15 @@ Table roadmaps {
 
   indexes {
     (user_id, deleted_at)
+    (id, user_id) [unique, note: 'đích của FK ghép từ weeks']
   }
   Note: 'Đợt 1.'
 }
 
 Table weeks {
   id uuid [pk]
-  roadmap_id uuid [not null, ref: > roadmaps.id]
-  user_id uuid [not null, ref: > users.id, note: 'lặp lại để lọc chủ sở hữu không cần join']
+  roadmap_id uuid [not null]
+  user_id uuid [not null, note: 'lặp lại để lọc chủ sở hữu không cần join']
   position int [not null, note: 'số tuần hiển thị = thứ tự theo position (tự đánh lại)']
   name varchar(100) [note: 'tên riêng tùy chọn, không đổi khi đánh số lại']
   row_version int [not null, default: 0, note: 'optimistic concurrency theo từng tuần']
@@ -185,15 +201,17 @@ Table weeks {
 
   indexes {
     (roadmap_id, position)
+    user_id
+    (id, roadmap_id, user_id) [unique, note: 'đích của FK ghép từ items']
   }
-  Note: 'Đợt 1. position không unique để đổi thứ tự trong một transaction không vướng ràng buộc.'
+  Note: 'Đợt 1. FK ghép (roadmap_id, user_id) → roadmaps(id, user_id): DB tự chặn tuần lệch chủ sở hữu. position không unique để đổi thứ tự trong một transaction không vướng ràng buộc.'
 }
 
 Table items {
   id uuid [pk]
-  week_id uuid [not null, ref: > weeks.id]
-  roadmap_id uuid [not null, ref: > roadmaps.id]
-  user_id uuid [not null, ref: > users.id]
+  week_id uuid [not null]
+  roadmap_id uuid [not null]
+  user_id uuid [not null]
   position int [not null]
   title varchar(200) [not null, note: 'BR-30']
   description_md text [note: 'mô tả markdown ngắn, tùy chọn']
@@ -208,21 +226,22 @@ Table items {
 
   indexes {
     (week_id, position)
+    user_id
     (roadmap_id, deleted_at, status) [note: 'tính phần trăm (BR-21)']
   }
-  Note: 'Đợt 1.'
+  Note: 'Đợt 1. FK ghép (week_id, roadmap_id, user_id) → weeks: mục không thể lệch lộ trình/chủ của tuần; chuyển mục chỉ trong cùng lộ trình.'
 }
 
 // ───────────── Nhật ký lỗi (FR-04) ─────────────
 
 Table error_logs {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
-  item_id uuid [ref: > items.id, note: 'gắn tùy chọn tối đa 1 mục học (BR-06); xóa mục thì set null']
+  user_id uuid [not null]
+  item_id uuid [note: 'gắn tùy chọn tối đa 1 mục học (BR-06); xóa mục thì set null']
   symptom text [not null, note: 'hiện tượng, bắt buộc']
   root_cause_md text [note: 'markdown (BR-35)']
   fix_md text [note: 'markdown (BR-35)']
-  search_vector tsvector [note: 'generated: unaccent(symptom + root_cause_md + fix_md)']
+  search_vector tsvector [note: 'generated: immutable_unaccent(symptom + root_cause_md + fix_md)']
   row_version int [not null, default: 0]
   deleted_at timestamptz
   created_at timestamptz [not null, note: 'dùng cho "số lỗi 7 ngày gần nhất" (FR-03)']
@@ -230,6 +249,7 @@ Table error_logs {
 
   indexes {
     (user_id, deleted_at, created_at)
+    item_id
     search_vector [type: gin]
   }
   Note: 'Đợt 1.'
@@ -237,7 +257,7 @@ Table error_logs {
 
 Table tags {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   name varchar(30) [not null, note: 'chữ thường (BR-31)']
   created_at timestamptz [not null]
 
@@ -248,8 +268,8 @@ Table tags {
 }
 
 Table error_log_tags {
-  error_log_id uuid [not null, ref: > error_logs.id]
-  tag_id uuid [not null, ref: > tags.id]
+  error_log_id uuid [not null]
+  tag_id uuid [not null]
 
   indexes {
     (error_log_id, tag_id) [pk]
@@ -262,11 +282,11 @@ Table error_log_tags {
 
 Table notes {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
-  item_id uuid [ref: > items.id, note: 'gắn tùy chọn 1 mục học; xóa mục thì set null']
+  user_id uuid [not null]
+  item_id uuid [note: 'gắn tùy chọn 1 mục học; xóa mục thì set null']
   title varchar(200) [note: 'tùy chọn; null thì hiện dòng đầu content_md (BR-34)']
   content_md text [not null, default: '', note: 'markdown gốc, lưu nguyên byte (TC-25)']
-  search_vector tsvector [note: 'generated: unaccent(title + content_md) (BR-25)']
+  search_vector tsvector [note: 'generated: immutable_unaccent(title + content_md) (BR-25)']
   row_version int [not null, default: 0, note: 'xung đột khi tự lưu ở hai nơi']
   deleted_at timestamptz
   created_at timestamptz [not null]
@@ -287,8 +307,8 @@ Enum attachment_kind {
 
 Table attachments {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
-  note_id uuid [not null, ref: > notes.id]
+  user_id uuid [not null]
+  note_id uuid [not null]
   kind attachment_kind [not null]
   storage_key varchar(300) [not null, note: 'đường dẫn trong kho lưu file (blob)']
   original_name varchar(255) [not null]
@@ -309,8 +329,8 @@ Table attachments {
 
 Table ai_question_sets {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
-  note_id uuid [not null, ref: > notes.id, note: 'xóa ghi chú thì câu hỏi đi theo']
+  user_id uuid [not null]
+  note_id uuid [not null, note: 'xóa ghi chú thì câu hỏi đi theo']
   note_row_version int [not null, note: 'notes.row_version lúc sinh; khác hiện tại thì gắn nhãn "ghi chú đã sửa sau khi sinh" (FR-08)']
   provider varchar(30) [not null]
   model varchar(80) [not null, note: 'đọc từ cấu hình, không ghi cứng']
@@ -322,22 +342,27 @@ Table ai_question_sets {
 
   indexes {
     (note_id, created_at)
+    user_id
   }
   Note: 'Đợt 2.'
 }
 
 Table ai_questions {
   id uuid [pk]
-  question_set_id uuid [not null, ref: > ai_question_sets.id]
+  question_set_id uuid [not null]
   position int [not null]
   question text [not null]
   answer text [not null]
   citation text [not null, note: 'đoạn ghi chú làm căn cứ']
+
+  indexes {
+    (question_set_id, position)
+  }
   Note: 'Đợt 2.'
 }
 
 Table ai_usage_daily {
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   usage_date date [not null, note: 'ngày theo giờ Việt Nam UTC+7 (BR-11)']
   tokens_used int [not null, default: 0, note: 'vào + ra, theo số nhà cung cấp trả về (BR-12)']
 
@@ -358,7 +383,7 @@ Table system_flags {
 
 Table email_outbox {
   id uuid [pk]
-  user_id uuid [ref: > users.id, note: 'null được (đăng ký trùng gửi tới email có sẵn vẫn có user)']
+  user_id uuid [note: 'null được (đăng ký trùng gửi tới email có sẵn vẫn có user)']
   to_email citext [not null]
   kind varchar(30) [not null, note: 'verify_email | reset_password | already_registered | new_device | token_reuse_alert | deletion_scheduled']
   priority smallint [not null, note: '1 = xác minh/đặt lại (ưu tiên), 2 = cảnh báo, 3 = thông báo']
@@ -374,6 +399,7 @@ Table email_outbox {
     (status, priority, scheduled_for)
     (to_email, created_at) [note: 'giới hạn 3 lần/giờ mỗi email']
     (request_ip, created_at)
+    user_id
   }
   Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Log hệ thống không ghi email (NFR-07); dòng đã gửi quá 30 ngày thì job xóa cứng (BR-36).'
 }
@@ -382,7 +408,7 @@ Table email_outbox {
 
 Table activity_logs {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id, note: 'xóa cứng cùng tài khoản (FR-09)']
+  user_id uuid [not null, note: 'xóa cứng cùng tài khoản (FR-09)']
   roadmap_id uuid [note: 'không FK: lịch sử lộ trình là bộ lọc theo cột này (BR-27); xóa cứng cùng lộ trình']
   entity_type varchar(20) [not null, note: 'roadmap | week | item | note | error_log']
   entity_id uuid [not null]
@@ -400,7 +426,7 @@ Table activity_logs {
 
 Table data_exports {
   id uuid [pk]
-  user_id uuid [not null, ref: > users.id]
+  user_id uuid [not null]
   export_date date [not null, note: 'UTC+7; 1 lần/ngày (BR-28)']
   status varchar(20) [not null]
   created_at timestamptz [not null]
@@ -409,4 +435,84 @@ Table data_exports {
     (user_id, export_date) [unique]
   }
   Note: 'Đợt 2 (FR-15). File .zip tạo theo streaming, không lưu lại.'
+}
+
+// ───────────── Quan hệ và ON DELETE (vòng 10) ─────────────
+// cascade: xóa cha (job xóa cứng) thì xóa con · set null: giữ bản ghi, bỏ liên kết.
+// File trong kho lưu file: job xóa file trước, rồi mới xóa dòng (FK không xóa được blob).
+
+Ref: external_logins.user_id > users.id [delete: cascade]
+Ref: passkeys.user_id > users.id [delete: cascade]
+Ref: one_time_tokens.user_id > users.id [delete: cascade]
+Ref: login_lockouts.user_id > users.id [delete: cascade]
+Ref: sessions.user_id > users.id [delete: cascade]
+Ref: sessions.device_id > devices.id [delete: set null]
+Ref: refresh_tokens.session_id > sessions.id [delete: cascade]
+Ref: refresh_tokens.replaced_by_id > refresh_tokens.id [delete: set null]
+Ref: devices.user_id > users.id [delete: cascade]
+
+Ref: roadmaps.user_id > users.id [delete: cascade]
+Ref: weeks.(roadmap_id, user_id) > roadmaps.(id, user_id) [delete: cascade]
+Ref: items.(week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [delete: cascade]
+
+Ref: error_logs.user_id > users.id [delete: cascade]
+Ref: error_logs.item_id > items.id [delete: set null]
+Ref: tags.user_id > users.id [delete: cascade]
+Ref: error_log_tags.error_log_id > error_logs.id [delete: cascade]
+Ref: error_log_tags.tag_id > tags.id [delete: cascade]
+Ref: notes.user_id > users.id [delete: cascade]
+Ref: notes.item_id > items.id [delete: set null]
+Ref: attachments.user_id > users.id [delete: cascade]
+Ref: attachments.note_id > notes.id [delete: cascade]
+
+Ref: ai_question_sets.user_id > users.id [delete: cascade]
+Ref: ai_question_sets.note_id > notes.id [delete: cascade]
+Ref: ai_questions.question_set_id > ai_question_sets.id [delete: cascade]
+Ref: ai_usage_daily.user_id > users.id [delete: cascade]
+
+Ref: email_outbox.user_id > users.id [delete: set null]
+Ref: activity_logs.user_id > users.id [delete: cascade]
+Ref: data_exports.user_id > users.id [delete: cascade]
+
+// ───────────── Nhóm bảng (cho sơ đồ gọn) ─────────────
+
+TableGroup tai_khoan [note: 'Tài khoản và đăng nhập'] {
+  users
+  external_logins
+  passkeys
+  one_time_tokens
+  login_lockouts
+}
+
+TableGroup phien [note: 'Phiên BFF'] {
+  sessions
+  refresh_tokens
+  devices
+}
+
+TableGroup lo_trinh [note: 'Lộ trình'] {
+  roadmaps
+  weeks
+  items
+}
+
+TableGroup loi_ghi_chu [note: 'Nhật ký lỗi, ghi chú, file'] {
+  error_logs
+  tags
+  error_log_tags
+  notes
+  attachments
+}
+
+TableGroup ai [note: 'AI'] {
+  ai_question_sets
+  ai_questions
+  ai_usage_daily
+  system_flags
+}
+
+TableGroup he_thong [note: 'Email, nhật ký, xuất dữ liệu'] {
+  email_outbox
+  activity_logs
+  data_exports
 }
