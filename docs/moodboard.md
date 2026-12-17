@@ -1,0 +1,54 @@
+# Moodboard – LearnOps
+
+Bản 0.1 · 17/12/2026 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ Lộc chọn hướng**
+
+Mục đích: chọn **cảm giác** cho giao diện (màu, chữ, mật độ, cách thể hiện trạng thái) trước khi tô màu cho wireframe. Wireframe đã chốt bố cục, moodboard không đổi bố cục.
+
+Các dòng "Lấy gì" là **ý tưởng áp dụng** rút ra khi xem mẫu, không phải mô tả tính năng chính thức của sản phẩm đó. Nguồn: Linear lấy từ SaaSUI (kho `11_kho-giao-dien.md`); 4 mẫu còn lại lấy từ trang chính thức của sản phẩm vì SaaSUI và Mobbin không có màn hình đúng loại LearnOps cần (soạn markdown, trang lỗi, lộ trình học) hoặc phải đăng nhập mới xem đủ.
+
+Quy tắc dùng: chỉ học cách làm, **không chép** bố cục, logo hay màu thương hiệu của sản phẩm mẫu. Repo không lưu ảnh chụp màn hình của sản phẩm khác (bản quyền), chỉ lưu link.
+
+## 5 mẫu
+
+Mỗi mẫu 3 dòng: **Lấy gì** · **Không lấy gì** · **Áp vào đâu** trong LearnOps.
+
+### 1. Linear: danh sách việc và dashboard
+Nguồn: [Linear trên SaaSUI](https://www.saasui.design/application/linear) · [mẫu dashboard trên SaaSUI](https://www.saasui.design/pattern/dashboard)
+- **Lấy gì:** giao diện "yên", nhiều khoảng trắng, ít màu nhấn; trạng thái việc bằng biểu tượng nhỏ cạnh chữ thay vì khối màu to; phím tắt và ô tìm chung.
+- **Không lấy gì:** kiểu nền tối với chữ xám nhạt thấy ở nhiều ảnh mẫu; tương phản thấp khó đọc, dễ trượt WCAG AA.
+- **Áp vào đâu:** khối "Việc tuần này" trên Tổng quan (ô tích + tên mục + tuần), ô tìm chung Ctrl/⌘+K (đợt 2).
+
+### 2. GitHub: soạn markdown cho developer
+Nguồn: [GitHub Docs: viết và định dạng markdown](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax) · [hệ thống thiết kế Primer](https://primer.style)
+- **Lấy gì:** ô soạn markdown có tab Viết / Xem trước, font mono cho code, cách báo lỗi ngay dưới ô nhập; tông "công cụ làm việc" quen với người học IT.
+- **Không lấy gì:** mật độ thông tin rất dày và nhiều menu; LearnOps một người dùng, cần ít lựa chọn hơn (định luật Hick).
+- **Áp vào đâu:** màn soạn ghi chú (FR-05), trạng thái "Đã lưu / Đang lưu / Chưa lưu được" cạnh tiêu đề (đúng chữ trong wireframe).
+
+### 3. Sentry: trang chi tiết lỗi
+Nguồn: [Sentry Issue Details](https://docs.sentry.io/product/issues/issue-details) · [Breadcrumbs](https://docs.sentry.io/product/error-monitoring/breadcrumbs)
+- **Lấy gì:** trang chi tiết lỗi chia thành nhiều khối riêng (stack trace, breadcrumbs là dòng thời gian trước khi lỗi xảy ra); ý tưởng áp dụng: xếp các khối theo thứ tự người đọc cần, khối code/log dùng font mono, thêm nút chép.
+- **Không lấy gì:** biểu đồ tần suất, gán người xử lý, commit nghi ngờ; LearnOps ghi lỗi bằng tay, không có dữ liệu tự động.
+- **Áp vào đâu:** form và trang xem bản ghi lỗi (FR-04): Hiện tượng, Nguyên nhân gốc, Cách sửa, Tag xếp theo đúng thứ tự đó.
+
+### 4. roadmap.sh: lộ trình học
+Nguồn: [roadmap.sh, ví dụ lộ trình Backend](https://roadmap.sh/backend)
+- **Lấy gì:** lộ trình chia thành chủ đề lớn → mục nhỏ, người học nhìn một lần là biết mình đang ở đâu; ngôn ngữ của dân IT tự học (đúng người dùng LearnOps).
+- **Không lấy gì:** sơ đồ cây vẽ tự do rất rộng, khó dùng ở màn 360 px và khó dùng bằng bàn phím; LearnOps giữ dạng danh sách tuần → mục như wireframe.
+- **Áp vào đâu:** trang lộ trình và sửa lộ trình (FR-03, FR-14): thanh phần trăm từng tuần, mục xong được đánh dấu rõ. Tính năng theo dõi tiến độ của chính roadmap.sh: NOT VERIFIED (nguồn tra được mâu thuẫn).
+
+### 5. Vercel (Geist): chữ, màu và chế độ sáng/tối
+Nguồn: [Vercel Geist](https://vercel.com/geist/introduction)
+- **Lấy gì:** ý tưởng áp dụng: dùng một bộ token màu và chữ cho cả sáng lẫn tối, thang xám trung tính + ít màu nhấn (cách Geist tổ chức token: NOT VERIFIED chi tiết); cặp font sans + mono (LearnOps dùng Be Vietnam Pro + JetBrains Mono vì cần dấu tiếng Việt).
+- **Không lấy gì:** font Geist và phong cách đen trắng tuyệt đối của thương hiệu Vercel; LearnOps cần thêm màu báo trạng thái (xong, lỗi, cảnh báo).
+- **Áp vào đâu:** bộ token màu và chữ cho toàn app (BR-38 sáng/tối đạt WCAG 2.2 AA), làm trước khi tô màu wireframe.
+
+## Hướng đề xuất (Lộc chọn)
+
+| | Hướng A: "công cụ developer yên tĩnh" (đề xuất) | Hướng B: "app học tập vui" |
+|---|---|---|
+| Cảm giác | Gọn, tập trung, giống Linear/GitHub | Nhiều màu, hình minh họa, khen thưởng |
+| Màu | Xám trung tính + 1 màu nhấn (xanh dương hoặc xanh lá) + 3 màu trạng thái | Nhiều màu theo từng chủ đề |
+| Mật độ | Vừa: danh sách, ít thẻ to | Thoáng: thẻ lớn, ảnh |
+| Hợp với LearnOps vì | Người dùng là dân IT tự học, dùng hằng ngày cạnh IDE; portfolio dev | Hợp người mới bắt đầu hơn, nhưng tốn công vẽ minh họa và dễ "AI slop" |
+
+Sau khi Lộc chọn: chốt bộ token (màu nhấn, thang xám, màu trạng thái, cỡ chữ) bằng tweakcn hoặc CSS variables, kiểm tương phản bằng WebAIM, rồi mới tô màu wireframe (tuần 4, cùng Next.js).
