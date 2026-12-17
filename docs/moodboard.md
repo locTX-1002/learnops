@@ -1,6 +1,6 @@
 # Moodboard – LearnOps
 
-Bản 0.1 · 17/12/2026 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ Lộc chọn hướng**
+Bản 0.1 · 17/12/2026 · Người viết: AI · Người review: Lộc · Trạng thái: **Lộc chọn hướng A (17/12/2026)**
 
 Mục đích: chọn **cảm giác** cho giao diện (màu, chữ, mật độ, cách thể hiện trạng thái) trước khi tô màu cho wireframe. Wireframe đã chốt bố cục, moodboard không đổi bố cục.
 
@@ -42,7 +42,7 @@ Nguồn: [Vercel Geist](https://vercel.com/geist/introduction)
 - **Không lấy gì:** font Geist và phong cách đen trắng tuyệt đối của thương hiệu Vercel; LearnOps cần thêm màu báo trạng thái (xong, lỗi, cảnh báo).
 - **Áp vào đâu:** bộ token màu và chữ cho toàn app (BR-38 sáng/tối đạt WCAG 2.2 AA), làm trước khi tô màu wireframe.
 
-## Hướng đề xuất (Lộc chọn)
+## Hướng giao diện: Lộc chọn A (17/12/2026)
 
 | | Hướng A: "công cụ developer yên tĩnh" (đề xuất) | Hướng B: "app học tập vui" |
 |---|---|---|
