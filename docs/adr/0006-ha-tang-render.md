@@ -1,6 +1,6 @@
 # ADR-0006: Chạy app trên Render
 
-Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn Render, 17/12/2026; chờ review chi tiết) · Thay phần nơi chạy trong [ADR-0001](0001-tach-service.md) (trước là Azure Container Apps) · Liên quan: NFR-01, NFR-04, NFR-10, BR-47; [ADR-0004](0004-truyen-ip-that.md), [ADR-0005](0005-sao-luu.md)
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn Render và duyệt, 17/12/2026) · Thay phần nơi chạy trong [ADR-0001](0001-tach-service.md) (trước là Azure Container Apps) · Liên quan: NFR-01, NFR-04, NFR-10, BR-47; [ADR-0004](0004-truyen-ip-that.md), [ADR-0005](0005-sao-luu.md)
 
 ## Bối cảnh
 - Cần nơi chạy Web + BFF (Next.js), API (.NET, Docker) và từ đợt 2 AI service (FastAPI), ngân sách 0 đồng (NFR-04). DB vẫn ở Neon, file ở Cloudflare R2.

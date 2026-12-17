@@ -1,6 +1,6 @@
 # ADR-0005: Sao lưu cơ sở dữ liệu
 
-Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc cấp quyền triển khai vòng 15, chờ review) · Liên quan: SRS NFR-05, BR-13, NFR-10; [ADR-0002](0002-postgresql.md)
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc duyệt 17/12/2026) · Liên quan: SRS NFR-05, BR-13, NFR-10; [ADR-0002](0002-postgresql.md)
 
 ## Bối cảnh
 - NFR-05 yêu cầu sao lưu mỗi ngày, giữ 7 ngày, khôi phục trong ≤ 2 giờ; BR-13 hứa với người dùng dữ liệu còn trong bản sao lưu tối đa 7 ngày.

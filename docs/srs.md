@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.8 · Ngày: 17/12/2026 · Người viết: Lộc · Trạng thái: **Chờ Lộc review vòng 14–15** (bản đã duyệt gần nhất: v1.5)
+Phiên bản: 1.8 · Ngày: 17/12/2026 · Người viết: Lộc · Trạng thái: **Đã duyệt** (Lộc, 17/12/2026, đóng tuần 1)
 
 > Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Lộc đã soát qua 6 vòng grilling và duyệt bản 1.0. Thay đổi sau này tăng phiên bản và ghi vào nhật ký cuối file.
 
