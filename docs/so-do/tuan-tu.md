@@ -1,0 +1,105 @@
+# Sơ đồ tuần tự
+
+Bản 0.2 · 17/12/2026 · Dựa trên SRS v1.6, ADR-0003, ADR-0004.
+
+Quy tắc vẽ: trình duyệt chỉ nói chuyện với BFF (SRS 2.1); mọi nhánh đều kết thúc bằng phản hồi về trình duyệt, nhánh dừng giữa chừng dùng `break`; nhãn mũi tên ngắn, chi tiết cơ chế để ở ADR.
+
+## Đăng nhập
+Đăng nhập qua BFF (UC-02).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor K as Khách
+  participant B as Trình duyệt
+  participant F as BFF (Next.js)
+  participant A as API (.NET)
+  participant D as PostgreSQL
+  K->>B: Nhập email, mật khẩu
+  B->>F: POST /login
+  alt Origin sai hoặc thiếu
+    F-->>B: 403
+  else Origin đúng
+    F->>A: POST /auth/login + IP thật (ADR-0004)
+    A->>D: Đọc khóa (tài khoản + IP), người dùng
+    alt Bị khóa, sai mật khẩu hoặc chưa xác minh
+      A-->>F: 401 hoặc 423
+      F-->>B: Báo lỗi chung
+    else Hợp lệ
+      A->>D: Tạo phiên, refresh token (hash)
+      A-->>F: Access token 5 phút + refresh token
+      F->>D: Ghi bff.sessions (token mã hóa)
+      F-->>B: Cookie __Host-sid, chuyển tới Tổng quan
+    end
+  end
+```
+
+## Xoay vòng
+Làm mới token một lần mỗi phiên và phát hiện dùng lại (BR-18, UC-02 A1, A2, E3).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Trình duyệt
+  participant F as BFF (Next.js)
+  participant A as API (.NET)
+  participant D as PostgreSQL
+  B->>F: Request kèm cookie __Host-sid
+  F->>D: Đọc bff.sessions theo cookie
+  opt Access token hết hạn
+    F->>D: Khóa dòng phiên (SELECT FOR UPDATE)
+    F->>D: Đọc lại token
+    Note over F: Đã có token mới thì dùng luôn
+    opt Vẫn hết hạn
+      F->>A: POST /auth/refresh (R1)
+      A->>D: Tìm R1
+      break R1 đã dùng (bị đánh cắp)
+        A->>D: Thu hồi phiên, hẹn email cảnh báo
+        A-->>F: 401
+        F->>D: Xóa bff.sessions
+        F-->>B: Xóa cookie, về trang đăng nhập
+      end
+      A->>D: Đánh dấu R1 đã dùng, tạo R2
+      A-->>F: Access token mới + R2
+      F->>D: Lưu token mới, nhả khóa
+    end
+  end
+  F->>A: Gọi API kèm access token còn hạn
+  A->>D: Kiểm sessions.revoked_at
+  A-->>F: Dữ liệu
+  F-->>B: Dữ liệu
+```
+
+## Tự lưu
+Tự lưu ghi chú khi hai tab cùng sửa (UC-05 E1). Cả hai tab đi qua BFF.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor N as Người dùng
+  participant T1 as Tab 1
+  participant T2 as Tab 2
+  participant F as BFF (Next.js)
+  participant A as API (.NET)
+  N->>T1: Sửa ghi chú (v7)
+  T1->>F: PUT ghi chú (v7)
+  F->>A: PUT /notes/{id} (v7)
+  A-->>F: 200, v8
+  F-->>T1: Đã lưu, v8
+  N->>T2: Sửa đoạn khác (v7)
+  T2->>F: PUT ghi chú (v7)
+  F->>A: PUT /notes/{id} (v7)
+  A-->>F: 409 + bản máy chủ v8
+  F-->>T2: 409 + bản v8
+  T2-->>N: Hiện hai bản cạnh nhau
+  alt Giữ bản của tôi
+    N->>T2: Chọn giữ bản của tôi
+    T2->>F: PUT ghi đè (v8)
+    F->>A: PUT /notes/{id} (v8)
+    A-->>F: 200, v9, ghi nhật ký ghi đè
+    F-->>T2: Đã lưu, v9
+  else Dùng bản trên máy chủ
+    N->>T2: Chọn bản máy chủ
+    T2-->>N: Bỏ bản đang soạn, hiện v8
+  end
+```
