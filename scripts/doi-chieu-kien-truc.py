@@ -45,7 +45,7 @@ m21 = re.search(r'- \*\*2\.1 Bối cảnh:\*\*(.*?)(?=\n- \*\*2\.2)', srs, re.S)
 khoi = mermaid(m21.group(1)) if m21 else []
 if not khoi: loi.append('SRS 2.1 chưa có sơ đồ bối cảnh')
 for k in khoi:
-    for ten in ['Google', 'GitHub', 'email', 'LLM', 'Have I Been Pwned']:
+    for ten in ['Google', 'GitHub', 'email', 'LLM', 'Have I Been Pwned', 'Turnstile']:
         if ten.lower() not in k.lower(): loi.append(f'sơ đồ bối cảnh thiếu hệ thống ngoài: {ten}')
     for trong in ['Next.js', 'PostgreSQL', 'FastAPI', 'BFF', '.NET']:
         if trong in k: loi.append(f'sơ đồ bối cảnh lộ thành phần bên trong: {trong}')
