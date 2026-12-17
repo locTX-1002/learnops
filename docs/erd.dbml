@@ -5,7 +5,7 @@
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
-// 0.8 → 0.9 (sau vòng 15, review ngoài): login_lockouts thêm index updated_at, job dọn mọi dòng im quá 1 ngày (kể cả chưa khóa); bỏ index items_moved_ix tạo trùng trong file kiểm thêm.
+// 0.8 → 0.9 (sau vòng 15, review ngoài): login_lockouts thêm index updated_at, job dọn mọi dòng im quá 1 ngày (kể cả chưa khóa); bỏ index items_moved_ix tạo trùng trong file kiểm thêm; email_outbox thêm status sending + claimed_until (job gửi email thông báo không token); bff.sessions thêm token_version, bỏ SELECT FOR UPDATE khi làm mới token (ADR-0003).
 // 0.7 → 0.8 (vòng 15): login_lockouts khóa theo email (bỏ user_id, FK); signup_requests mã dạng HMAC, sai tính theo email; ai_question_sets thêm status, completed_at (sinh tiếp khi rời trang); đăng ký xác minh email trước: thêm signup_requests, users.email_verified_at not null, one_time_tokens bỏ verify_email, outbox kind signup_link; items.prev_position; phiên tối đa 90 ngày; login_lockouts.ip lưu dải /64 cho IPv6.
 // 0.6 → 0.7 (vòng 14): email_outbox thêm expires_at, last_error, status expired (worker sinh token lúc gửi); items thêm moved_batch_id, prev_week_id (hoàn tác chuyển mục); system_flags bỏ email_quota_date; partial index cho job ở erd-kiem-them.sql; Identity dùng store tự viết, không có bảng AspNet*.
 // 0.5 → 0.6 (vòng 13): FK ghép (note_id, user_id) cho attachments, ai_question_sets; notes unique (id, user_id); 3 user DB (ADR-0002).
@@ -431,12 +431,14 @@ Table email_outbox {
   priority smallint [not null, note: '1 = xác minh/đặt lại (ưu tiên), 2 = cảnh báo, 3 = thông báo']
   language ui_language [not null]
   request_ip inet [note: 'đếm giới hạn 10 lần/giờ mỗi IP']
-  status varchar(20) [not null, note: 'queued | sent | failed | deferred | expired']
+  status varchar(20) [not null, note: 'queued | sending | sent | failed | deferred | expired; sending = đã có API hoặc job nhận gửi (ADR-0006)']
+  claimed_until timestamptz [note: 'hạn nhận việc 2 phút; quá hạn mà còn sending thì bên khác nhận lại; ghi kết quả có điều kiện đúng claimed_until đã nhận']
+  payload jsonb [note: 'dữ liệu hiển thị ghi lúc xếp hàng (tên trình duyệt/thiết bị, thời điểm, ngày xóa); không token, không mật khẩu; API và job dựng cùng nội dung']
   expires_at timestamptz [not null, note: 'hạn của yêu cầu gửi: reset 30 phút, xác minh 24 giờ, thông báo 7 ngày; quá hạn chưa gửi thì expired, không gửi']
   last_error varchar(500) [note: 'lỗi lần gửi gần nhất, không chứa nội dung email']
   scheduled_for timestamptz [not null, note: 'chỉ email thông báo được dời sang ngày sau khi hết 100 email/ngày (BR-29)']
   sent_at timestamptz
-  attempts int [not null, default: 0, note: 'tối đa 3 lần (lần đầu + 2 lần thử lại trong tiến trình API sau 1 và 5 phút, ADR-0006) rồi failed']
+  attempts int [not null, default: 0, note: 'tăng khi nhận việc; tối đa 3 lần dùng chung cho API và job (gửi lỗi thì về queued, scheduled_for + 1 rồi + 5 phút, ADR-0006), quá thì failed']
   created_at timestamptz [not null]
 
   indexes {
@@ -445,7 +447,7 @@ Table email_outbox {
     (request_ip, created_at)
     user_id
   }
-  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Không lưu token gốc: email có link (signup_link: tạo signup_requests kèm mã 6 số; reset_password: tạo one_time_tokens) ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng đã gửi quá 30 ngày thì job xóa cứng (BR-36).'
+  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Không lưu token gốc: email có link (signup_link: tạo signup_requests kèm mã 6 số; reset_password: tạo one_time_tokens) ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng xong (sent, failed, expired) quá 30 ngày kể từ created_at thì job xóa cứng (BR-36).'
 }
 
 // ───────────── Nhật ký hoạt động, xuất dữ liệu ─────────────
@@ -490,6 +492,7 @@ Table bff.sessions {
   access_token_enc bytea [not null, note: 'mã hóa AES-GCM bằng khóa chỉ BFF biết']
   access_expires_at timestamptz [not null, note: '5 phút']
   refresh_token_enc bytea [not null]
+  token_version int [not null, default: 0, note: 'tăng mỗi lần lưu token mới; ghi có điều kiện WHERE token_version = giá trị đã đọc (ADR-0003)']
   created_at timestamptz [not null]
   last_seen_at timestamptz [not null]
 
@@ -497,7 +500,7 @@ Table bff.sessions {
     cookie_hash [unique]
     api_session_id
   }
-  Note: 'Đợt 1. Chỉ user DB learnops_bff đọc/ghi; learnops_job chỉ có SELECT, DELETE để dọn dòng sót quá 30 ngày (BR-36, ADR-0002). Làm mới token khóa dòng bằng SELECT FOR UPDATE (ADR-0003). Xóa cứng khi đăng xuất hoặc refresh bị từ chối.'
+  Note: 'Đợt 1. Chỉ user DB learnops_bff đọc/ghi; learnops_job chỉ có SELECT, DELETE để dọn dòng sót quá 30 ngày (BR-36, ADR-0002). Làm mới token không khóa dòng: single-flight trong bộ nhớ BFF + ghi có điều kiện token_version (ADR-0003). Xóa cứng khi đăng xuất hoặc refresh bị từ chối.'
 }
 
 // ───────────── Quan hệ và ON DELETE (vòng 10) ─────────────

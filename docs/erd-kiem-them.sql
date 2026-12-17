@@ -40,8 +40,9 @@ END $$;
 
 -- Vòng 14: partial index cho job dọn (DBML không viết được WHERE)
 CREATE INDEX signup_requests_expires_ix ON signup_requests (expires_at);                          -- BR-36: dọn yêu cầu đăng ký hết hạn
-CREATE INDEX email_outbox_sent_ix ON email_outbox (sent_at) WHERE status = 'sent';               -- BR-29 đếm hạn mức ngày, BR-36 dọn sau 30 ngày
-CREATE INDEX email_outbox_pending_ix ON email_outbox (expires_at) WHERE status IN ('queued', 'deferred'); -- đánh dấu expired
+CREATE INDEX email_outbox_sent_ix ON email_outbox (sent_at) WHERE status = 'sent';               -- BR-29 đếm hạn mức ngày
+CREATE INDEX email_outbox_done_ix ON email_outbox (created_at) WHERE status IN ('sent', 'failed', 'expired'); -- BR-36 dọn sau 30 ngày
+CREATE INDEX email_outbox_pending_ix ON email_outbox (expires_at) WHERE status IN ('queued', 'deferred', 'sending'); -- đánh dấu expired
 CREATE INDEX one_time_tokens_expires_ix ON one_time_tokens (expires_at);                          -- BR-36
 CREATE INDEX sessions_revoked_ix ON sessions (revoked_at) WHERE revoked_at IS NOT NULL;          -- BR-36
 CREATE INDEX items_moved_ix ON items (updated_at) WHERE moved_batch_id IS NOT NULL;              -- xóa trắng cột hoàn tác quá hạn

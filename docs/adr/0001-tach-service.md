@@ -17,7 +17,7 @@ Chọn phương án 2:
 - **Next.js** = giao diện + BFF. Không có nghiệp vụ, không truy cập dữ liệu nghiệp vụ; chỉ đọc/ghi schema `bff` (token của BFF) bằng user DB riêng (ADR-0003, sửa đổi vòng 13).
 - **API .NET** = modular monolith: một project, chia module theo nghiệp vụ (Tài khoản, Lộ trình, Nhật ký lỗi, Ghi chú, AI, Hệ thống). Module gọi nhau qua interface trong cùng tiến trình. Chỉ API truy cập schema `public` (dữ liệu nghiệp vụ) và kho file.
 - **AI service FastAPI** = không trạng thái, không truy cập DB. Nhận nội dung + tham số, trả câu hỏi đúng schema. Có interface `LlmProvider` để đổi nhà cung cấp.
-- **Job nền** = lệnh console dùng chung code với API, chạy bằng GitHub Actions mỗi giờ (vòng 15 đổi từ Container Apps Job 15 phút/lần khi chọn Render, xem ADR-0006) (dọn quá hạn, xóa tài khoản quá hạn, đánh dấu email hết hạn, gửi email cảnh báo cho Lộc). Không chạy trong API vì API ngủ khi không có request. Email người dùng do worker trong tiến trình API gửi ngay sau commit và thử lại trong tiến trình; job không gửi lại email người dùng.
+- **Job nền** = lệnh console dùng chung code với API, chạy bằng GitHub Actions mỗi giờ (vòng 15 đổi từ Container Apps Job 15 phút/lần khi chọn Render, xem ADR-0006) (dọn quá hạn, xóa tài khoản quá hạn, đánh dấu email hết hạn, gửi email cảnh báo cho Lộc). Không chạy trong API vì API ngủ khi không có request. Email người dùng do worker trong tiến trình API gửi ngay sau commit và thử lại theo lịch ghi trong outbox; job chỉ gửi email thông báo không chứa link hay mã đã đến hạn (kể cả email bị dời sang ngày mới khi API ngủ), không gửi email có token (ADR-0006).
 - Giao tiếp: HTTPS + JSON, mang correlation ID (NFR-07). API ↔ AI service xác thực bằng khóa nội bộ trong secret.
 
 ## Hệ quả

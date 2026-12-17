@@ -1,6 +1,6 @@
 # Sơ đồ tuần tự
 
-Bản 0.5 · 17/12/2026 · Dựa trên SRS v1.8, ADR-0003, ADR-0004.
+Bản 0.6 · 17/12/2026 · Dựa trên SRS v1.8, ADR-0003, ADR-0004.
 
 Quy tắc vẽ: trình duyệt chỉ nói chuyện với BFF (SRS 2.1), trừ widget Turnstile lấy token thẳng từ Cloudflare; mọi nhánh đều kết thúc bằng phản hồi về trình duyệt, nhánh dừng giữa chừng dùng `break`; nhãn mũi tên ngắn, chi tiết cơ chế để ở ADR.
 
@@ -70,10 +70,10 @@ sequenceDiagram
   B->>F: Request kèm cookie __Host-sid
   F->>D: Đọc bff.sessions theo cookie
   opt Access token hết hạn
-    F->>D: Khóa dòng phiên (SELECT FOR UPDATE)
-    F->>D: Đọc lại token
-    Note over F: Đã có token mới thì dùng luôn
-    opt Vẫn hết hạn
+    Note over F: Single-flight theo id phiên trong bộ nhớ BFF:<br/>request đến sau chờ chung kết quả, không khóa DB
+    opt Chưa có lần làm mới nào đang chạy cho phiên này
+      F->>D: Đọc lại bff.sessions
+      Note over F: token_version đã đổi (request khác vừa làm mới) thì dùng luôn, bỏ qua bước dưới
       F->>A: POST /auth/refresh (R1)
       A->>D: Tìm R1
       break R1 đã dùng (bị đánh cắp)
@@ -84,7 +84,7 @@ sequenceDiagram
       end
       A->>D: Đánh dấu R1 đã dùng, tạo R2
       A-->>F: Access token mới + R2
-      F->>D: Lưu token mới, nhả khóa
+      F->>D: Lưu token mới nếu token_version chưa đổi
     end
   end
   F->>A: Gọi API kèm access token còn hạn
