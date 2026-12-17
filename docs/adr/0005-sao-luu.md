@@ -16,7 +16,7 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc cấp quyền 
 - GitHub Actions chạy lúc 02:00 giờ Việt Nam mỗi ngày (cron theo UTC: `0 19 * * *`): `pg_dump --format=custom` bằng một user DB chỉ đọc, bản `pg_dump` cùng major version với Neon.
 - Mã hóa file bằng khóa công khai (`age`) trước khi tải lên; khóa bí mật chỉ Lộc giữ, không nằm trên GitHub. Secret của workflow: chuỗi kết nối chỉ đọc và khóa ghi R2.
 - Lưu vào bucket R2 riêng cho sao lưu, quy tắc vòng đời tự xóa bản quá 7 ngày; workflow kiểm có đủ 7 bản gần nhất.
-- Workflow lỗi 2 lần liên tiếp thì gửi cảnh báo (NFR-10). GitHub tắt workflow theo lịch của repo public sau 60 ngày không có hoạt động, và workflow bị tắt thì không tự báo được; vì vậy API kiểm bản sao lưu mới nhất trên R2 khi có request (tối đa 1 lần/giờ), cũ hơn 36 giờ thì cảnh báo (job nền cũng chạy trên GitHub Actions nên không dùng job để kiểm, ADR-0006). Neon 6 giờ vẫn dùng cho khôi phục nhanh lỗi vừa xảy ra.
+- Workflow lỗi 2 lần liên tiếp thì gửi cảnh báo (NFR-10). GitHub tắt workflow theo lịch của repo public sau 60 ngày không có hoạt động, và workflow bị tắt thì không tự báo được; vì vậy workflow sao lưu ping Healthchecks.io mỗi lần xong (thiếu ping 36 giờ thì Healthchecks.io gửi email), và API kiểm thêm bản sao lưu mới nhất trên R2 khi có request (tối đa 1 lần/giờ), cũ hơn 36 giờ thì cảnh báo (job nền cũng chạy trên GitHub Actions nên không dùng job để kiểm, ADR-0006). Neon 6 giờ vẫn dùng cho khôi phục nhanh lỗi vừa xảy ra.
 - Diễn tập khôi phục (`pg_restore` vào Postgres Docker local, chạy test đọc dữ liệu mẫu) 1 lần trước khi public và sau mỗi lần đổi major version Postgres.
 
 ## Hệ quả
