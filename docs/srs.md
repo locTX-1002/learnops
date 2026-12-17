@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.2 · Ngày: 16/12/2026 · Người viết: Lộc · Trạng thái: **Đã duyệt** (16/12/2026)
+Phiên bản: 1.3 · Ngày: 17/12/2026 · Người viết: Lộc · Trạng thái: **Đã duyệt** (17/12/2026)
 
 > Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Lộc đã soát qua 6 vòng grilling và duyệt bản 1.0. Thay đổi sau này tăng phiên bản và ghi vào nhật ký cuối file.
 
@@ -87,7 +87,7 @@ App chỉ public sau khi xong đợt 2.
   - Given một mục học có ghi chú và lỗi gắn vào, When mở mục học, Then thấy danh sách ghi chú và lỗi liên quan.
   - Given một mục học, When đổi trạng thái sang "xong", Then phần trăm hoàn thành của tuần và của lộ trình cập nhật ngay.
   - Given tuần không còn mục nào, When xem dashboard, Then tuần đó ghi "chưa có mục" thay vì 0%, và không ảnh hưởng phần trăm lộ trình.
-  - Given mở dashboard, When có dữ liệu, Then thấy phần trăm hoàn thành từng lộ trình, từng tuần, và số lỗi ghi trong 7 ngày gần nhất (chưa có biểu đồ).
+  - Given mở dashboard, When có dữ liệu, Then thấy phần trăm hoàn thành từng lộ trình, từng tuần, và số lỗi ghi trong 7 ngày gần nhất, tính theo ngày tạo bản ghi lỗi, không tính bản ghi trong thùng rác (chưa có biểu đồ).
   - Given xóa mục học hoặc lộ trình có ghi chú/lỗi gắn vào, When xác nhận, Then hộp thoại báo trước số ghi chú/lỗi bị gỡ liên kết; ghi chú và lỗi được giữ, chỉ gỡ liên kết; mục học đi cùng lộ trình vào thùng rác.
 - **Business rule:** BR-30 mục học gồm: tên (bắt buộc, ≤ 200 ký tự), mô tả markdown ngắn (tùy chọn), link tài liệu (tùy chọn). BR-21 phần trăm = số mục "xong" / tổng số mục chưa xóa; mọi mục trọng số bằng nhau; mục "đang làm" tính 0.
 - **Ưu tiên:** Must · **Đợt 1** (biểu đồ dashboard: Đợt 3)
@@ -110,9 +110,10 @@ App chỉ public sau khi xong đợt 2.
 - **User story:** Là người dùng, tôi muốn ghi lại lỗi đã gặp, nguyên nhân gốc và cách sửa để lần sau tra lại nhanh.
 - **Acceptance criteria:**
   - Given đã đăng nhập, When tạo bản ghi lỗi có hiện tượng, nguyên nhân gốc, cách sửa và tag, Then lưu; hiện tượng là bắt buộc.
+  - Given nguyên nhân gốc có khối code và thẻ `<script>`, When xem bản ghi, Then khối code hiển thị đúng, script không chạy.
   - Given có nhiều bản ghi, When tìm theo từ khóa hoặc lọc theo tag, Then chỉ trả về bản ghi của mình khớp điều kiện, không gồm bản ghi trong thùng rác.
   - Given bản ghi lỗi đang mở ở hai nơi, When nơi thứ hai lưu sau, Then từ chối, báo "bản ghi vừa thay đổi ở nơi khác, tải lại để xem", không ghi đè.
-- **Business rule:** BR-06 ghi chú và bản ghi lỗi gắn tùy chọn với tối đa 1 mục học. BR-31 tag nhập tự do, gợi ý từ tag đã dùng của chính người đó; tối đa 10 tag mỗi lỗi, mỗi tag ≤ 30 ký tự, tự chuyển chữ thường.
+- **Business rule:** BR-06 ghi chú và bản ghi lỗi gắn tùy chọn với tối đa 1 mục học. BR-31 tag nhập tự do, gợi ý từ tag đã dùng của chính người đó; tối đa 10 tag mỗi lỗi, mỗi tag ≤ 30 ký tự, tự chuyển chữ thường. BR-35 hiện tượng là chữ thường; nguyên nhân gốc và cách sửa viết bằng markdown (hay dán code), hiển thị qua cùng bộ lọc HTML/script như ghi chú (FR-05).
 - **Ưu tiên:** Must · **Đợt 1**
 
 ### FR-05: Ghi chú markdown có xem trước
@@ -124,8 +125,9 @@ App chỉ public sau khi xong đợt 2.
   - Given ghi chú đang mở ở hai nơi, When nơi thứ hai lưu sau, Then không ghi đè; hiện cả bản trên máy chủ và bản đang soạn để người dùng chép phần cần, không mất chữ.
   - Given đang thấy hai bản khi xung đột, When bấm "Giữ bản của tôi", Then ghi đè có chủ ý và ghi vào nhật ký hoạt động; When bấm "Dùng bản trên máy chủ", Then bỏ bản đang soạn.
   - Given mất mạng khi tự lưu, When tự lưu thất bại, Then giữ bản nháp trong trình duyệt (IndexedDB), báo "chưa lưu được, sẽ thử lại"; có mạng lại thì tự lưu và xóa bản nháp.
+  - Given ghi chú để trống tiêu đề, When xem danh sách ghi chú, Then hiện dòng đầu của nội dung thay cho tiêu đề.
   - Given có nhiều ghi chú, When tìm theo từ khóa (tiêu đề và nội dung) và lọc theo mục học, Then chỉ trả ghi chú của mình khớp điều kiện, không gồm ghi chú trong thùng rác.
-- **Business rule:** BR-25 tìm kiếm bằng full-text search của PostgreSQL, không phân biệt dấu tiếng Việt (extension `unaccent`: tìm "ghi chu" ra "ghi chú"); tìm theo ý nghĩa (pgvector) để giai đoạn RAG.
+- **Business rule:** BR-25 tìm kiếm bằng full-text search của PostgreSQL, không phân biệt dấu tiếng Việt (extension `unaccent`: tìm "ghi chu" ra "ghi chú"); tìm theo ý nghĩa (pgvector) để giai đoạn RAG. BR-34 tiêu đề ghi chú tùy chọn, ≤ 200 ký tự; để trống thì danh sách và kết quả tìm kiếm hiện dòng đầu của nội dung.
 - **Ưu tiên:** Must · **Đợt 1**
 
 ### FR-06: Nhập file vào ghi chú
@@ -153,6 +155,7 @@ App chỉ public sau khi xong đợt 2.
   - Given ghi chú N chữ, When sinh câu hỏi, Then số câu = làm tròn(N/300), không ít hơn 3, không nhiều hơn 10.
   - Given ghi chú viết bằng tiếng Việt (hoặc tiếng Anh), When sinh câu hỏi, Then câu hỏi và đáp án viết bằng ngôn ngữ đó, bất kể ngôn ngữ giao diện.
   - Given câu hỏi đã sinh, When mở lại ghi chú, Then thấy lại các bộ câu hỏi đã sinh; xóa ghi chú thì câu hỏi đi theo.
+  - Given ghi chú bị sửa sau khi sinh một bộ câu hỏi, When mở lại bộ câu hỏi đó, Then vẫn giữ bộ câu hỏi, gắn nhãn "ghi chú đã sửa sau khi sinh" vì căn cứ trích dẫn có thể không còn.
   - Given ước lượng token của lần gọi vượt phần hạn mức còn lại, When bấm "Sinh câu hỏi", Then từ chối trước khi gọi LLM, báo "cần khoảng X% hạn mức, bạn còn Y%".
   - Given ghi chú vượt trần token của một lần gọi, When bấm "Sinh câu hỏi", Then đề nghị chọn một phần ghi chú.
   - Given nhà cung cấp LLM lỗi hoặc quá thời gian, When sinh câu hỏi, Then báo lỗi dễ hiểu và không trừ hạn mức.
@@ -201,11 +204,11 @@ App chỉ public sau khi xong đợt 2.
   - Given đã đăng nhập, When mở "Thiết bị đang đăng nhập", Then thấy trình duyệt, vị trí ước lượng theo IP, lần dùng cuối của từng phiên.
   - Given danh sách phiên, When bấm đăng xuất một phiên hoặc "đăng xuất mọi nơi khác", Then các phiên đó bị thu hồi ngay, phiên hiện tại giữ nguyên.
   - Given đang đăng nhập, When bấm "Đăng xuất", Then thu hồi phiên hiện tại ở máy chủ và xóa cookie.
-  - Given đăng nhập từ thiết bị mới, When đăng nhập thành công, Then gửi email báo.
+  - Given đăng nhập từ thiết bị mới (BR-33), When đăng nhập thành công, Then gửi email báo; đăng nhập lại trên trình duyệt đã có cookie thiết bị thì không gửi.
   - Given một refresh token cũ bị dùng lại sau khi đã xoay vòng, When API nhận được, Then thu hồi cả chuỗi phiên đó và gửi email cảnh báo.
   - Given phiên 7 ngày không dùng hoặc đã quá 30 ngày từ lúc đăng nhập, When gọi bất kỳ trang nào, Then bắt đăng nhập lại.
   - Given lần đăng nhập gần nhất quá 10 phút, When đổi mật khẩu, liên kết/gỡ phương thức đăng nhập hoặc xóa tài khoản, Then bắt xác thực lại.
-- **Business rule:** BR-16 mô hình BFF theo RFC 10017: trình duyệt chỉ giữ cookie phiên `__Host-` (HttpOnly, Secure, SameSite=Lax); token nằm ở máy chủ Next.js; JavaScript phía trình duyệt không đọc được token nào. BR-17 phiên lưu trong DB, thu hồi có hiệu lực ngay. BR-18 refresh token giữa BFF và API xoay vòng mỗi lần dùng, phát hiện dùng lại.
+- **Business rule:** BR-16 mô hình BFF theo RFC 10017: trình duyệt chỉ giữ cookie phiên `__Host-` (HttpOnly, Secure, SameSite=Lax); token nằm ở máy chủ Next.js; JavaScript phía trình duyệt không đọc được token nào. BR-17 phiên lưu trong DB, thu hồi có hiệu lực ngay. BR-18 refresh token giữa BFF và API xoay vòng mỗi lần dùng, phát hiện dùng lại. BR-33 thiết bị = một cookie ngẫu nhiên dài hạn (`__Host-`, HttpOnly, hạn tối đa trình duyệt cho phép là 400 ngày) đặt khi đăng nhập; trình duyệt chưa có cookie đó, hoặc cookie chưa từng đăng nhập vào tài khoản này, thì là thiết bị mới. Xóa cookie trình duyệt thì lần sau nhận lại email báo (chấp nhận được).
 - **Ưu tiên:** Must (BFF, đăng xuất, thời hạn, xoay vòng, xác thực lại) · **Đợt 1**; Should (trang thiết bị, email báo thiết bị mới) · **Đợt 2**
 
 ### FR-13: Thùng rác và nhật ký xóa
@@ -216,8 +219,9 @@ App chỉ public sau khi xong đợt 2.
   - Given mục học trong thùng rác mà tuần của nó cũng trong thùng rác, When khôi phục riêng mục đó, Then đưa về cuối tuần gần nhất còn tồn tại; nếu lộ trình chứa nó cũng trong thùng rác thì báo "khôi phục lộ trình trước".
   - Given mục trong thùng rác, When chọn "Xóa vĩnh viễn", Then xóa cứng ngay, kèm file đính kèm trong kho lưu file.
   - Given mục ở thùng rác quá 30 ngày, When job nền chạy, Then xóa cứng; job chạy lại nhiều lần vẫn an toàn.
+  - Given dữ liệu hệ thống quá hạn giữ theo BR-36, When job dọn chạy, Then xóa cứng đúng các dòng quá hạn, không đụng dòng còn hạn.
   - Given xóa, khôi phục hoặc xóa vĩnh viễn, When thao tác xong, Then ghi nhật ký: ai làm, loại dữ liệu, id, thời điểm; không ghi nội dung ghi chú; nhật ký hoạt động bị xóa cứng cùng tài khoản (FR-09).
-- **Business rule:** BR-19 mọi truy vấn tự bỏ bản ghi đã xóa mềm (EF Core `HasQueryFilter`); có test chứng minh API không trả bản ghi đã xóa. BR-20 ràng buộc unique chỉ áp cho bản ghi chưa xóa (partial index PostgreSQL); chỉ unique: email tài khoản, tài khoản Google/GitHub, tên tag trong phạm vi một người; tên lộ trình, tuần, ghi chú được trùng. BR-27 nhật ký xóa và lịch sử lộ trình (FR-14) dùng chung một bảng nhật ký hoạt động; lịch sử lộ trình là bộ lọc theo lộ trình trên bảng này.
+- **Business rule:** BR-19 mọi truy vấn tự bỏ bản ghi đã xóa mềm (EF Core `HasQueryFilter`); có test chứng minh API không trả bản ghi đã xóa. BR-20 ràng buộc unique chỉ áp cho bản ghi chưa xóa (partial index PostgreSQL); chỉ unique: email tài khoản, tài khoản Google/GitHub, tên tag trong phạm vi một người; tên lộ trình, tuần, ghi chú được trùng. BR-27 nhật ký xóa và lịch sử lộ trình (FR-14) dùng chung một bảng nhật ký hoạt động; lịch sử lộ trình là bộ lọc theo lộ trình trên bảng này. BR-36 dữ liệu hệ thống (không phải nội dung người dùng) xóa cứng bằng job, chạy lặp an toàn: tag không còn bản ghi lỗi nào dùng (kể cả lỗi trong thùng rác) xóa ngay; email đã gửi xóa sau 30 ngày; token một lần đã dùng hoặc hết hạn xóa sau 1 ngày; phiên đã thu hồi hoặc hết hạn (kèm refresh token) xóa sau 30 ngày để trang thiết bị còn xem được lịch sử gần đây.
 - **Ưu tiên:** Must · **Đợt 1**
 
 ### FR-15: Tải toàn bộ dữ liệu và chính sách quyền riêng tư
@@ -249,18 +253,18 @@ App chỉ public sau khi xong đợt 2.
 |---|---|---|
 | FR-01 | API Auth (.NET), dịch vụ email, Have I Been Pwned | TC-01 đăng ký + xác minh · TC-02 chưa xác minh bị từ chối · TC-03 khóa theo tài khoản + IP, cách khác vẫn đăng nhập · TC-04 mật khẩu bị lộ · TC-05 giới hạn gửi email · TC-78 link xác minh hết hạn 24 giờ · TC-79 đăng ký trùng email không lộ · TC-80 hết hạn mức email toàn hệ thống |
 | FR-02 | API Auth, Google/GitHub OAuth, Identity passkey | TC-06 tạo tài khoản qua OAuth · TC-07 không tự gộp · TC-08 liên kết và gỡ · TC-09 đặt mật khẩu cho tài khoản OAuth · TC-10 đăng nhập passkey |
-| FR-03 | API Lộ trình, web Lộ trình, dashboard | TC-11 tạo lộ trình · TC-12 phần trăm hoàn thành · TC-13 dashboard + tuần rỗng · TC-14 xóa mục học gỡ liên kết |
+| FR-03 | API Lộ trình, web Lộ trình, dashboard | TC-11 tạo lộ trình · TC-12 phần trăm hoàn thành · TC-13 dashboard + tuần rỗng · TC-14 xóa mục học gỡ liên kết · TC-94 số lỗi 7 ngày theo ngày tạo, bỏ thùng rác |
 | FR-14 | API Lộ trình, bảng nhật ký hoạt động, web | TC-15 sửa lộ trình tính lại %, giữ trạng thái xong · TC-16 đánh số lại tuần · TC-17 chuyển mục bằng bàn phím · TC-18 xóa tuần chuyển mục/thùng rác · TC-19 lịch sử ghi trước/sau · TC-20 lưu đồng thời bị từ chối · TC-81 sửa hai mục khác nhau ở hai nơi không xung đột |
-| FR-04 | API Nhật ký lỗi | TC-21 tạo · TC-22 tìm và lọc bỏ thùng rác · TC-23 lưu đồng thời bị từ chối |
-| FR-05 | Web Ghi chú, full-text search | TC-24 xem trước lọc script · TC-25 lưu markdown gốc · TC-26 tự lưu + cảnh báo đóng tab · TC-27 xung đột hiện 2 bản · TC-28 tìm kiếm bỏ thùng rác · TC-82 tìm không dấu · TC-83 hai nút khi xung đột · TC-84 nháp khi mất mạng |
+| FR-04 | API Nhật ký lỗi | TC-21 tạo · TC-22 tìm và lọc bỏ thùng rác · TC-23 lưu đồng thời bị từ chối · TC-91 trường markdown lọc script |
+| FR-05 | Web Ghi chú, full-text search | TC-24 xem trước lọc script · TC-25 lưu markdown gốc · TC-26 tự lưu + cảnh báo đóng tab · TC-27 xung đột hiện 2 bản · TC-28 tìm kiếm bỏ thùng rác · TC-82 tìm không dấu · TC-83 hai nút khi xung đột · TC-84 nháp khi mất mạng · TC-90 tiêu đề trống hiện dòng đầu |
 | FR-06 | API File, kho lưu file | TC-29 nhập 4 định dạng · TC-30 ảnh · TC-31 file quá cỡ/sai loại · TC-32 PDF scan · TC-33 hết 100 MB · TC-34 zip bomb |
 | FR-07 | API Xuất file | TC-35 xuất 4 định dạng · TC-36 xuất ghi chú người khác → 404 |
-| FR-08 | AI service, LlmProvider, bộ đếm token | TC-37 số câu theo độ dài, có căn cứ · TC-38 từ chối trước khi gọi khi thiếu hạn mức · TC-39 LLM lỗi không trừ hạn mức · TC-40 câu hỏi được lưu · TC-41 ngôn ngữ theo ghi chú · TC-42 hết gói free toàn hệ thống · TC-85 phải đồng ý trước lần đầu · TC-86 tắt AI · TC-87 chặn EEA/Thụy Sĩ/Anh |
+| FR-08 | AI service, LlmProvider, bộ đếm token | TC-37 số câu theo độ dài, có căn cứ · TC-38 từ chối trước khi gọi khi thiếu hạn mức · TC-39 LLM lỗi không trừ hạn mức · TC-40 câu hỏi được lưu · TC-41 ngôn ngữ theo ghi chú · TC-42 hết gói free toàn hệ thống · TC-85 phải đồng ý trước lần đầu · TC-86 tắt AI · TC-87 chặn EEA/Thụy Sĩ/Anh · TC-92 nhãn ghi chú đã sửa sau khi sinh |
 | FR-09 | API Auth, job nền, kho lưu file | TC-43 chờ xóa thu hồi phiên · TC-44 hủy trong 7 ngày · TC-45 chặn đăng ký trùng khi chờ · TC-46 xóa cứng sau 7 ngày, kể cả nhật ký hoạt động |
 | FR-10 | API Auth, dịch vụ email | TC-47 không lộ email tồn tại · TC-48 đặt lại thu hồi phiên · TC-49 link hết hạn/đã dùng · TC-50 đổi mật khẩu giữ phiên hiện tại |
 | FR-11 | Web (i18n), file chuỗi vi/en | TC-51 theo ngôn ngữ trình duyệt · TC-52 chuyển không mất dữ liệu đang soạn · TC-53 nhớ ngôn ngữ qua máy khác · TC-54 chuỗi thiếu dùng tiếng Việt |
-| FR-12 | BFF Next.js, API Auth, bảng phiên | TC-55 token không đọc được từ JS · TC-56 đăng xuất thu hồi phiên · TC-57 đăng xuất từ xa · TC-58 refresh token dùng lại thu hồi chuỗi · TC-59 hết hạn 7/30 ngày · TC-60 xác thực lại sau 10 phút |
-| FR-13 | Query filter, job nền, nhật ký hoạt động | TC-61 hoàn tác 10 giây · TC-62 khôi phục lộ trình kèm mục học · TC-63 xóa vĩnh viễn xóa file · TC-64 job 30 ngày chạy lặp an toàn · TC-65 API không trả bản ghi đã xóa · TC-88 khôi phục mục khi tuần còn trong thùng rác |
+| FR-12 | BFF Next.js, API Auth, bảng phiên | TC-55 token không đọc được từ JS · TC-56 đăng xuất thu hồi phiên · TC-57 đăng xuất từ xa · TC-58 refresh token dùng lại thu hồi chuỗi · TC-59 hết hạn 7/30 ngày · TC-60 xác thực lại sau 10 phút · TC-89 email thiết bị mới theo cookie thiết bị |
+| FR-13 | Query filter, job nền, nhật ký hoạt động | TC-61 hoàn tác 10 giây · TC-62 khôi phục lộ trình kèm mục học · TC-63 xóa vĩnh viễn xóa file · TC-64 job 30 ngày chạy lặp an toàn · TC-65 API không trả bản ghi đã xóa · TC-88 khôi phục mục khi tuần còn trong thùng rác · TC-93 job dọn dữ liệu hệ thống |
 | FR-15 | API Xuất dữ liệu (streaming), trang tĩnh | TC-66 zip đủ dữ liệu, không có thùng rác/người khác · TC-67 giới hạn 1 lần/ngày · TC-68 trang chính sách song ngữ |
 | NFR-01..09 | Toàn hệ thống | TC-69..TC-77 (mỗi NFR một TC; TC-69 có thêm ca request đầu sau khi ngủ ≤ 10 giây) theo cột "Cách đo"; CI kiểm 2 file chuỗi vi/en đủ khóa |
 
@@ -293,3 +297,5 @@ Những điểm dưới đây không có trong quyết định ban đầu, AI t�
 **Vòng 7 (16/12/2026), đọc lại toàn bộ bản 1.0, Lộc đồng ý hết:** chia 3 đợt phát hành (mục 2.5) vì 15 FR vượt ~70 giờ của tuần 2–8; tách nhật ký hoạt động (xóa cùng tài khoản) và log hệ thống (id ẩn danh, 30 ngày); BR-28 xuất zip theo streaming; khóa đăng nhập theo tài khoản + IP, chỉ khóa mật khẩu; đánh số lại test case (TC-01..TC-77) → **v1.1**.
 
 **Vòng 8 (16/12/2026), kiểm 3 lớp (máy kiểm, ISO/IEC/IEEE 29148 + tra gói free, viết test case đợt 1), Lộc đồng ý hết 11 câu:** FR-10 lên đợt 1 (đợt 1 không có quên mật khẩu là mất tài khoản); AI phải đồng ý trước, tắt được, chặn EEA/Thụy Sĩ/Anh vì điều khoản gói free Gemini (BR-32); hạn mức email toàn hệ thống (BR-29); NFR-01 cho phép request đầu sau khi ngủ ≤ 10 giây; kiểm phiên bản theo từng tuần/mục; tìm không dấu; link xác minh 24 giờ, không tự đăng nhập, đăng ký trùng không lộ email; trường mục học, quy tắc tag, trường unique; khôi phục mục khi tuần trong thùng rác; nháp khi mất mạng + 2 nút xung đột; TC-63 dời sang đợt 2 → **v1.2**.
+
+**Vòng 9 (17/12/2026), câu hỏi nảy ra khi vẽ ERD 0.1, Lộc đồng ý hết 6 câu:** thiết bị mới = cookie thiết bị dài hạn (BR-33); tiêu đề ghi chú tùy chọn ≤ 200 ký tự, trống thì hiện dòng đầu (BR-34); số lỗi 7 ngày theo ngày tạo; nguyên nhân gốc và cách sửa là markdown (BR-35); câu hỏi AI cũ giữ lại, gắn nhãn khi ghi chú đã sửa; dữ liệu hệ thống xóa cứng bằng job theo hạn giữ (BR-36). Thêm TC-89..TC-94 → **v1.3**.

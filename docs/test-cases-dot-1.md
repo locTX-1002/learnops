@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.2 · Ngày: 16/12/2026 · Dựa trên: SRS v1.2 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.3 · Ngày: 17/12/2026 · Dựa trên: SRS v1.3 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 04, 05, 10, 11, 12, 13). Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -35,6 +35,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-11b | I | Đăng nhập A | Tạo mục học tên rỗng; tên 201 ký tự; link tài liệu không phải URL | 400 cả ba, báo đúng trường (BR-30) |
 | TC-12 | U+I | Lộ trình 4 mục, 0 xong | Đánh dấu 1 mục "xong", 1 mục "đang làm" | Tuần chứa mục xong: 50% (nếu tuần có 2 mục); lộ trình 25%; mục "đang làm" không cộng |
 | TC-13 | E | Lộ trình có tuần 3 rỗng, A có 2 lỗi trong 7 ngày và 1 lỗi 8 ngày trước | Mở dashboard | Tuần 3 ghi "chưa có mục"; phần trăm lộ trình không đổi vì tuần rỗng; số lỗi 7 ngày = 2 |
+| TC-94 | I | A có lỗi tạo 6 ngày trước nhưng sửa hôm nay, lỗi tạo 8 ngày trước sửa hôm nay, lỗi tạo hôm qua đang trong thùng rác | Gọi API dashboard | Số lỗi 7 ngày = 1 (chỉ lỗi tạo 6 ngày trước) |
 | TC-14 | I | Mục M có 2 ghi chú và 1 lỗi gắn vào | Xóa M | Hộp thoại báo "2 ghi chú, 1 lỗi sẽ bị gỡ liên kết"; sau xóa: M trong thùng rác, ghi chú và lỗi còn, không còn gắn M |
 
 ## FR-14 Sửa lộ trình (phần đợt 1)
@@ -57,6 +58,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-21 | I | Đăng nhập A | 1. Tạo lỗi thiếu "hiện tượng" 2. Tạo lỗi đủ trường, tag `cors`, `nextjs` | 1. 400, báo trường bắt buộc 2. Lưu, tag lưu chữ thường |
 | TC-21b | I | Đăng nhập A | Tạo lỗi có 11 tag; tag 31 ký tự; tag `CORS` khi đã có `cors` | 400 với 11 tag và tag dài; `CORS` gộp vào `cors` (BR-31) |
 | TC-22 | I | A có 3 lỗi tag `cors` (1 trong thùng rác); B có 1 lỗi tag `cors` | A lọc tag `cors` và tìm từ khóa "CORS" | Trả đúng 2 lỗi của A |
+| TC-91 | I+E | Đăng nhập A | Tạo lỗi có nguyên nhân gốc chứa khối code ```` ```js ```` và `<script>alert(1)</script>`, rồi mở xem | Khối code hiển thị đúng định dạng; script không chạy; API trả nội dung gốc y nguyên |
 | TC-23 | I | Như TC-20 nhưng với 1 bản ghi lỗi | Hai tab cùng sửa | Tab sau nhận 409, không ghi đè |
 
 ## FR-05 Ghi chú
@@ -70,6 +72,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-84 | E | Đang soạn, tắt mạng | Gõ thêm, chờ tự lưu; tải lại trang; bật mạng | Báo "chưa lưu được, sẽ thử lại"; sau tải lại chữ vẫn còn (IndexedDB); có mạng thì tự lưu, bản nháp bị xóa |
 | TC-27 | E | Ghi chú mở ở tab 1 và tab 2 | Tab 1 sửa, tự lưu; tab 2 sửa đoạn khác, tự lưu | Tab 2 không ghi đè; hiện bản máy chủ và bản đang soạn cạnh nhau; chữ đang soạn không mất |
 | TC-83 | E | Đang ở màn hình xung đột như TC-27 | a) Bấm "Giữ bản của tôi" b) (lần khác) bấm "Dùng bản trên máy chủ" | a) Bản của tab 2 được lưu, nhật ký hoạt động có dòng ghi đè có chủ ý b) Bản đang soạn bị bỏ, hiện bản máy chủ |
+| TC-90 | I+E | Đăng nhập A | 1. Tạo ghi chú để trống tiêu đề, nội dung bắt đầu bằng "Cài Docker trên Windows" 2. Tạo ghi chú tiêu đề 201 ký tự | 1. Danh sách hiện "Cài Docker trên Windows" ở chỗ tiêu đề 2. 400, báo tiêu đề quá dài (BR-34) |
 | TC-28 | I | A có 3 ghi chú chứa "docker" (1 trong thùng rác), B có 1 | A tìm "docker" | Trả 2 ghi chú của A |
 | TC-82 | I | A có ghi chú "Ghi chú về Docker" | Tìm "ghi chu", "GHI CHÚ", "docker" | Cả ba đều ra ghi chú đó (unaccent, không phân biệt hoa thường) |
 
@@ -112,6 +115,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-65 | I | Ghi chú N trong thùng rác | Gọi GET theo id, danh sách, tìm kiếm, dashboard | Không endpoint nào trả N (trừ API thùng rác) |
 | TC-65b | I | A xóa ghi chú tên "Docker", tạo ghi chú mới tên "Docker" | Lưu | Thành công (tên ghi chú được trùng) |
 | TC-65c | I | A có tag `docker` trên 1 lỗi đã vào thùng rác | Tạo lỗi mới với tag `docker` | Thành công, không báo trùng (unique tag chỉ áp bản ghi chưa xóa, BR-20) |
+| TC-93 | I | Giả lập đồng hồ. Có: tag `cors` không còn lỗi nào; tag `ef` chỉ còn trên 1 lỗi trong thùng rác; email đã gửi 31 ngày và 29 ngày; token hết hạn 25 giờ và 23 giờ; phiên thu hồi 31 ngày và 29 ngày | Chạy job dọn 2 lần | Lần 1 xóa: tag `cors`, email 31 ngày, token 25 giờ, phiên 31 ngày (kèm refresh token). Giữ: tag `ef` và mọi dòng còn hạn. Lần 2 không lỗi, không xóa thêm (BR-36) |
 | TC-88 | I | Lộ trình L còn sống; tuần 2 và mục M (thuộc tuần 2) cùng trong thùng rác; L có tuần 1, 3 | Khôi phục riêng M; rồi xóa L và thử khôi phục một mục khác của L | M về cuối tuần 3 (tuần gần nhất còn tồn tại); lần sau báo "khôi phục lộ trình trước" |
 
 ## Câu hỏi đã nảy ra khi viết bản 0.1 (đã chốt ở vòng 8)

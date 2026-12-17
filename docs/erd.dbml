@@ -1,4 +1,4 @@
-// ERD LearnOps – bản 0.1 (17/12/2026), dựa trên SRS v1.2
+// ERD LearnOps – bản 0.2 (17/12/2026), dựa trên SRS v1.3
 // Người viết: AI · Người review: Lộc · Trạng thái: nháp
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
@@ -79,7 +79,7 @@ Table one_time_tokens {
     token_hash [unique]
     (user_id, purpose)
   }
-  Note: 'Đợt 1 (FR-01, FR-10; set_password ở Đợt 2).'
+  Note: 'Đợt 1 (FR-01, FR-10; set_password ở Đợt 2). Đã dùng hoặc hết hạn quá 1 ngày thì job xóa cứng (BR-36).'
 }
 
 Table login_lockouts {
@@ -115,7 +115,7 @@ Table sessions {
     token_hash [unique]
     (user_id, revoked_at)
   }
-  Note: 'Đợt 1. Một dòng = một lần đăng nhập trên một trình duyệt (BR-17).'
+  Note: 'Đợt 1. Một dòng = một lần đăng nhập trên một trình duyệt (BR-17). Thu hồi/hết hạn quá 30 ngày thì job xóa cứng cùng refresh_tokens (BR-36).'
 }
 
 Table refresh_tokens {
@@ -137,14 +137,14 @@ Table refresh_tokens {
 Table devices {
   id uuid [pk]
   user_id uuid [not null, ref: > users.id]
-  device_key_hash bytea [not null, note: 'hash của cookie thiết bị dài hạn (xem câu hỏi E1)']
+  device_key_hash bytea [not null, note: 'hash của cookie thiết bị dài hạn (BR-33)']
   first_seen_at timestamptz [not null]
   last_seen_at timestamptz [not null]
 
   indexes {
     (user_id, device_key_hash) [unique]
   }
-  Note: 'Đợt 2 (FR-12: email báo thiết bị mới).'
+  Note: 'Đợt 2 (FR-12: email báo thiết bị mới). Cookie chưa có dòng nào khớp user = thiết bị mới.'
 }
 
 // ───────────── Lộ trình (FR-03, FR-14) ─────────────
@@ -220,12 +220,12 @@ Table error_logs {
   user_id uuid [not null, ref: > users.id]
   item_id uuid [ref: > items.id, note: 'gắn tùy chọn tối đa 1 mục học (BR-06); xóa mục thì set null']
   symptom text [not null, note: 'hiện tượng, bắt buộc']
-  root_cause text
-  fix text
-  search_vector tsvector [note: 'generated: unaccent(symptom + root_cause + fix)']
+  root_cause_md text [note: 'markdown (BR-35)']
+  fix_md text [note: 'markdown (BR-35)']
+  search_vector tsvector [note: 'generated: unaccent(symptom + root_cause_md + fix_md)']
   row_version int [not null, default: 0]
   deleted_at timestamptz
-  created_at timestamptz [not null, note: 'dùng cho "số lỗi 7 ngày gần nhất" (xem câu hỏi E3)']
+  created_at timestamptz [not null, note: 'dùng cho "số lỗi 7 ngày gần nhất" (FR-03)']
   updated_at timestamptz [not null]
 
   indexes {
@@ -244,7 +244,7 @@ Table tags {
   indexes {
     (user_id, name) [unique, note: 'BR-20: tên tag unique trong phạm vi một người']
   }
-  Note: 'Đợt 1. Tag không xóa mềm; tag không còn lỗi nào dùng thì job dọn.'
+  Note: 'Đợt 1. Tag không xóa mềm. Không còn dòng error_log_tags nào (kể cả lỗi trong thùng rác) thì job xóa cứng (BR-36).'
 }
 
 Table error_log_tags {
@@ -264,7 +264,7 @@ Table notes {
   id uuid [pk]
   user_id uuid [not null, ref: > users.id]
   item_id uuid [ref: > items.id, note: 'gắn tùy chọn 1 mục học; xóa mục thì set null']
-  title varchar(200) [note: 'xem câu hỏi E2']
+  title varchar(200) [note: 'tùy chọn; null thì hiện dòng đầu content_md (BR-34)']
   content_md text [not null, default: '', note: 'markdown gốc, lưu nguyên byte (TC-25)']
   search_vector tsvector [note: 'generated: unaccent(title + content_md) (BR-25)']
   row_version int [not null, default: 0, note: 'xung đột khi tự lưu ở hai nơi']
@@ -311,7 +311,7 @@ Table ai_question_sets {
   id uuid [pk]
   user_id uuid [not null, ref: > users.id]
   note_id uuid [not null, ref: > notes.id, note: 'xóa ghi chú thì câu hỏi đi theo']
-  note_row_version int [not null, note: 'phiên bản ghi chú lúc sinh (xem câu hỏi E5)']
+  note_row_version int [not null, note: 'notes.row_version lúc sinh; khác hiện tại thì gắn nhãn "ghi chú đã sửa sau khi sinh" (FR-08)']
   provider varchar(30) [not null]
   model varchar(80) [not null, note: 'đọc từ cấu hình, không ghi cứng']
   prompt_version varchar(20) [not null, note: 'để so eval khi đổi prompt (NFR-06)']
@@ -375,7 +375,7 @@ Table email_outbox {
     (to_email, created_at) [note: 'giới hạn 3 lần/giờ mỗi email']
     (request_ip, created_at)
   }
-  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Log hệ thống không ghi email (NFR-07); bảng này xóa dòng đã gửi sau 30 ngày.'
+  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Log hệ thống không ghi email (NFR-07); dòng đã gửi quá 30 ngày thì job xóa cứng (BR-36).'
 }
 
 // ───────────── Nhật ký hoạt động, xuất dữ liệu ─────────────
