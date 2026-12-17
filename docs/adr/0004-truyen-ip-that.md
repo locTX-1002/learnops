@@ -17,7 +17,7 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 13, 17/
 - **BFF → API:** header `X-LearnOps-Client-IP` + header khóa nội bộ `X-LearnOps-Internal-Key` (secret, xoay được). API **xóa** mọi `X-LearnOps-Client-IP` không đi kèm khóa hợp lệ và mọi `X-Forwarded-For` từ bên ngoài, rồi mới đọc.
 - **API chỉ nhận request từ BFF:** Render free không có ingress nội bộ nên API có URL công khai (ADR-0006); khóa nội bộ là lớp bảo vệ chính: thiếu hoặc sai khóa thì 401 (trừ `/health`), so khóa thời gian cố định, xoay được (nhận 2 khóa trong lúc đổi). Lộ khóa là giả được IP, nên khóa chỉ nằm trong secret của Render, không log.
 - **IPv6 gộp theo dải `/64`** (vòng 14) khi tính khóa đăng nhập và mọi giới hạn theo IP (BR-24, BR-40), vì một máy thường được cấp cả dải `/64` và đổi 64 bit cuối dễ dàng; IPv4 giữ nguyên địa chỉ. `login_lockouts.ip` lưu dải `/64` đã chuẩn hóa để khóa đúng theo dải; `sessions.ip` và `email_outbox.request_ip` lưu địa chỉ đầy đủ, giới hạn email theo IP so bằng `request_ip <<= dải /64`.
-- IP dùng cho: khóa đăng nhập, giới hạn đăng nhập/đăng ký theo IP (BR-40), giới hạn email theo IP, chặn khu vực AI, cột `sessions.ip`, `email_outbox.request_ip`. Log hệ thống không ghi IP đầy đủ quá 30 ngày (NFR-07).
+- IP dùng cho: khóa đăng nhập, giới hạn đăng nhập/đăng ký theo IP (BR-40), giới hạn email theo IP, chặn khu vực AI, cột `sessions.ip`, `email_outbox.request_ip`. Log hệ thống không ghi IP đầy đủ quá 7 ngày (NFR-07, hạn giữ log của Render free).
 
 ## Hệ quả
 - Tốt: khóa và giới hạn theo IP hoạt động đúng; header giả từ client vô hiệu (TC-102); không cần thêm dịch vụ.
