@@ -1,10 +1,12 @@
-// ERD LearnOps – bản 0.4 (17/12/2026), dựa trên SRS v1.4
-// Người viết: AI · Người review: Lộc · Trạng thái: nháp
+// ERD LearnOps – bản 0.6 (17/12/2026), dựa trên SRS v1.6
+// Người viết: AI · Người review: Lộc · Trạng thái: đã duyệt nội dung đến vòng 13
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
-// Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (0.3: 0 lỗi, 0 cảnh báo).
+// Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.5 → 0.6 (vòng 13): FK ghép (note_id, user_id) cho attachments, ai_question_sets; notes unique (id, user_id); 3 user DB (ADR-0002).
+// 0.4 → 0.5 (vòng 12): users.ui_theme (FR-11 sáng/tối).
 // 0.3 → 0.4 (vòng 11): thêm schema bff (bff.sessions); sessions.token_hash bỏ vì cookie trình duyệt do BFF giữ.
 // 0.2 → 0.3 (vòng 10): ON DELETE cho 28 quan hệ, FK ghép weeks/items, thêm index FK, immutable_unaccent, device_id sang đợt 2, TableGroup.
 // Quan hệ khai báo ở cuối file (khối Ref) kèm ON DELETE; CASCADE/SET NULL chỉ chạy khi job xóa cứng, xóa mềm do ứng dụng làm.
@@ -33,6 +35,12 @@ Enum ui_language {
   en
 }
 
+Enum ui_theme {
+  system
+  light
+  dark
+}
+
 Table users {
   id uuid [pk]
   email citext [not null, note: 'BR-02 không phân biệt hoa thường']
@@ -40,6 +48,7 @@ Table users {
   password_hash text [note: 'null nếu chỉ có Google/GitHub; hasher ASP.NET Core Identity']
   security_stamp text [not null, note: 'đổi khi đổi/đặt lại mật khẩu để vô hiệu link cũ']
   ui_language ui_language [not null, default: 'vi', note: 'FR-11, BR-15']
+  ui_theme ui_theme [not null, default: 'system', note: 'FR-11: theo hệ điều hành hoặc chọn tay']
   ai_consent_at timestamptz [note: 'FR-08: thời điểm đồng ý thông báo dữ liệu AI; null = chưa đồng ý']
   ai_enabled boolean [not null, default: true, note: 'FR-08: tắt AI trong Cài đặt']
   status account_status [not null, default: 'active']
@@ -294,6 +303,7 @@ Table notes {
   indexes {
     (user_id, deleted_at, updated_at)
     item_id
+    (id, user_id) [unique, note: 'đích của FK ghép từ attachments, ai_question_sets']
     search_vector [type: gin]
   }
   Note: 'Đợt 1.'
@@ -452,7 +462,7 @@ Table bff.sessions {
     cookie_hash [unique]
     api_session_id
   }
-  Note: 'Đợt 1. Xóa cứng khi đăng xuất hoặc refresh bị từ chối; sót quá 30 ngày thì job xóa (BR-36).'
+  Note: 'Đợt 1. Chỉ user DB learnops_bff đọc/ghi; learnops_job chỉ có SELECT, DELETE để dọn dòng sót quá 30 ngày (BR-36, ADR-0002). Làm mới token khóa dòng bằng SELECT FOR UPDATE (ADR-0003). Xóa cứng khi đăng xuất hoặc refresh bị từ chối.'
 }
 
 // ───────────── Quan hệ và ON DELETE (vòng 10) ─────────────
@@ -481,10 +491,10 @@ Ref: error_log_tags.tag_id > tags.id [delete: cascade]
 Ref: notes.user_id > users.id [delete: cascade]
 Ref: notes.item_id > items.id [delete: set null]
 Ref: attachments.user_id > users.id [delete: cascade]
-Ref: attachments.note_id > notes.id [delete: cascade]
+Ref: attachments.(note_id, user_id) > notes.(id, user_id) [delete: cascade]
 
 Ref: ai_question_sets.user_id > users.id [delete: cascade]
-Ref: ai_question_sets.note_id > notes.id [delete: cascade]
+Ref: ai_question_sets.(note_id, user_id) > notes.(id, user_id) [delete: cascade]
 Ref: ai_questions.question_set_id > ai_question_sets.id [delete: cascade]
 Ref: ai_usage_daily.user_id > users.id [delete: cascade]
 
