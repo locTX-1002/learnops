@@ -1,25 +1,26 @@
 # Swimlane – 6 luồng đợt 1
 
-Bản 0.2 · 17/12/2026 · Dựa trên SRS v1.6 (UC-01..UC-06).
+Bản 0.3 · 17/12/2026 · Dựa trên SRS v1.8 (UC-01..UC-06).
 
 Quy tắc vẽ: lane chỉ gồm actor và thành phần thật sự làm việc (không có lane chỉ 1 ô); ô Kết thúc nằm ngoài mọi lane; mỗi ô ≤ 28 ký tự, không chép câu thông báo giao diện, không lặp chi tiết kỹ thuật (token, outbox...) đã có ở SRS và sơ đồ tuần tự. Chi tiết từng bước và mã test case: xem luồng trong SRS.
 
 ## UC-01
-Đăng ký và xác minh email.
+Đăng ký kiểu xác minh email trước: tài khoản chỉ được tạo khi đặt mật khẩu.
 
 ```mermaid
 flowchart LR
   subgraph K["Khách"]
-    a1["Nhập email, mật khẩu"]
-    a2["Mở link xác minh"]
+    a1["Nhập email"]
+    a2["Mở link hoặc gõ mã"]
+    a3["Đặt mật khẩu"]
   end
   subgraph H["LearnOps"]
-    b1{"Hợp lệ và còn chỗ?"}
+    b1{"Còn chỗ, chưa vượt?"}
     b2{"Email đã có tài khoản?"}
-    b3["Tạo tài khoản, gửi link"]
+    b3["Gửi link và mã"]
     b4["Gửi email báo đã có"]
-    b5{"Link còn hạn?"}
-    b6["Đánh dấu đã xác minh"]
+    b5{"Link/mã còn hạn?"}
+    b6["Tạo tài khoản, đăng nhập"]
     b7["Báo lý do từ chối"]
     b8["Báo hết hạn, cho gửi lại"]
   end
@@ -29,8 +30,8 @@ flowchart LR
   b1 -- "Có" --> b2
   b2 -- "Rồi" --> b4 --> done
   b2 -- "Chưa" --> b3 --> a2 --> b5
-  b5 -- "Còn" --> b6 --> done
   b5 -- "Hết" --> b8 --> done
+  b5 -- "Còn" --> a3 --> b6 --> done
 ```
 
 ## UC-02
@@ -40,25 +41,21 @@ flowchart LR
 flowchart LR
   subgraph K["Khách"]
     a1["Nhập email, mật khẩu"]
-    a2["Vào trang Tổng quan"]
+    a2["Về trang đang mở dở"]
   end
   subgraph H["LearnOps"]
     b1{"Đang bị khóa?"}
     b2{"Mật khẩu đúng?"}
     b3["Tăng đếm, đủ 5 thì khóa"]
-    b4{"Đã xác minh email?"}
     b5["Tạo phiên đăng nhập"]
-    b6["Báo thời gian chờ"]
-    b7["Từ chối, cho gửi lại"]
+    b6["Báo chờ, nút đặt lại"]
   end
   done(["Kết thúc"])
   a1 --> b1
   b1 -- "Có" --> b6 --> done
   b1 -- "Không" --> b2
   b2 -- "Sai" --> b3 --> done
-  b2 -- "Đúng" --> b4
-  b4 -- "Chưa" --> b7 --> done
-  b4 -- "Rồi" --> b5 --> a2 --> done
+  b2 -- "Đúng" --> b5 --> a2 --> done
 ```
 
 ## UC-03
@@ -75,7 +72,7 @@ flowchart LR
     b1{"Có tài khoản, chưa vượt?"}
     b2["Gửi link đặt lại"]
     b3{"Link còn hạn?"}
-    b4["Đổi mật khẩu, thu hồi phiên"]
+    b4["Đổi mật khẩu, tự đăng nhập"]
     b5["Báo hết hạn"]
   end
   done(["Kết thúc"])
@@ -148,7 +145,7 @@ Xóa, khôi phục và xóa vĩnh viễn.
 ```mermaid
 flowchart LR
   subgraph N["Người dùng"]
-    a1["Xóa và xác nhận"]
+    a1["Bấm xóa"]
     a2{"Bấm Hoàn tác?"}
     a3{"Chọn trong thùng rác"}
   end

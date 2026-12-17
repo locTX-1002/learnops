@@ -1,21 +1,17 @@
 # Sơ đồ trạng thái
 
-Bản 0.2 · 17/12/2026 · Dựa trên SRS v1.7, ERD 0.7.
+Bản 0.3 · 17/12/2026 · Dựa trên SRS v1.8, ERD 0.8.
 
 ## Tài khoản
-Đợt 1 có "chưa xác minh" và "hoạt động"; "chờ xóa" ở đợt 2 (FR-09). Tài khoản chưa xác minh không chiếm chỗ trong giới hạn 50 (BR-37).
+Không có trạng thái "chưa xác minh": tài khoản chỉ được tạo sau khi mở link/gõ mã và đặt mật khẩu (BR-39). "Chờ xóa" ở đợt 2 (FR-09).
 
 ```mermaid
 stateDiagram-v2
-  [*] --> ChuaXacMinh: Đăng ký email/mật khẩu
+  [*] --> HoatDong: Đặt mật khẩu qua link/mã đăng ký
   [*] --> HoatDong: Đăng ký bằng Google/GitHub (đợt 2)
-  ChuaXacMinh --> HoatDong: Mở link xác minh còn hạn
-  ChuaXacMinh --> ChuaXacMinh: Gửi lại email, hoặc đăng ký lại (link mới)
-  ChuaXacMinh --> [*]: Quá 48 giờ, job xóa cứng
   HoatDong --> ChoXoa: Yêu cầu xóa tài khoản (đợt 2)
   ChoXoa --> HoatDong: Đăng nhập lại, hủy yêu cầu trong 7 ngày
   ChoXoa --> [*]: Quá 7 ngày, job xóa cứng
-  ChuaXacMinh: Chưa xác minh
   HoatDong: Hoạt động
   ChoXoa: Chờ xóa
 ```
