@@ -18,7 +18,7 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 11, 17/
 - **Làm mới token chỉ chạy một lần mỗi phiên (single-flight, vòng 13):** khi nhiều request cùng gặp access token hết hạn (2 tab, dashboard + tự lưu), BFF khóa dòng `bff.sessions` bằng `SELECT … FOR UPDATE` trong transaction làm mới, cộng bảng nhớ trong tiến trình theo id phiên. Request đến sau chờ khóa rồi đọc lại token mới, không gửi lại refresh token cũ, nên không tự kích hoạt phát hiện dùng lại (BR-18, TC-101). Không thêm thời gian ân hạn ở API vì làm yếu khả năng phát hiện token bị đánh cắp.
 - IP thật của người dùng truyền từ BFF sang API theo [ADR-0004](0004-truyen-ip-that.md).
 - Phiên hết hạn khi 7 ngày không dùng hoặc 30 ngày từ lúc đăng nhập; thao tác nhạy cảm bắt xác thực lại nếu lần xác thực gần nhất quá 10 phút.
-- Danh tính: ASP.NET Core Identity (băm mật khẩu, khóa tài khoản, passkey của .NET 10 ở đợt 3). Google/GitHub qua OAuth 2.0 + PKCE (đợt 2).
+- Danh tính: ASP.NET Core Identity dùng qua `AddIdentityCore<User>` + **store tự viết** trên đúng các bảng của ERD (vòng 14): `UserManager`, `PasswordHasher`, passkey của .NET 10 ở đợt 3 qua `IUserPasskeyStore` (thuộc `Microsoft.Extensions.Identity.Core`). Không dùng `IdentityDbContext` nên không sinh 7 bảng `AspNet*` lệch ERD. Khóa đăng nhập dùng bảng `login_lockouts` (theo tài khoản + IP), không dùng khóa tài khoản có sẵn của Identity. Google/GitHub qua OAuth 2.0 + PKCE (đợt 2).
 - Request làm thay đổi dữ liệu từ trình duyệt: SameSite=Lax + kiểm header `Origin` ở BFF (chống CSRF).
 - Thiết bị nhận biết bằng cookie thiết bị dài hạn (BR-33, đợt 2).
 - Không làm ở MVP: DBSC (Chrome mới có trên Windows), TOTP.

@@ -16,7 +16,8 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 13, 17/
 - **BFF lấy IP theo số bước proxy tin cậy:** cấu hình `TRUSTED_PROXY_HOPS` (mặc định 1 = ingress của nền tảng). BFF đọc `X-Forwarded-For` và lấy phần tử thứ `TRUSTED_PROXY_HOPS` **tính từ bên phải** (phần do proxy tin cậy thêm vào); mọi phần tử bên trái do client tự gửi bị bỏ qua. Khi dev không có proxy: dùng địa chỉ kết nối TCP.
 - **BFF → API:** header `X-LearnOps-Client-IP` + header khóa nội bộ `X-LearnOps-Internal-Key` (secret, xoay được). API **xóa** mọi `X-LearnOps-Client-IP` không đi kèm khóa hợp lệ và mọi `X-Forwarded-For` từ bên ngoài, rồi mới đọc.
 - **API chỉ nhận request từ BFF:** ingress của API để chế độ nội bộ (không mở ra internet) khi triển khai; khóa nội bộ là lớp thứ hai.
-- IP dùng cho: khóa đăng nhập, giới hạn email theo IP, chặn khu vực AI, cột `sessions.ip`, `email_outbox.request_ip`. Log hệ thống không ghi IP đầy đủ quá 30 ngày (NFR-07).
+- **IPv6 gộp theo dải `/64`** (vòng 14) khi tính khóa đăng nhập và mọi giới hạn theo IP (BR-24, BR-40), vì một máy thường được cấp cả dải `/64` và đổi 64 bit cuối dễ dàng; IPv4 giữ nguyên địa chỉ. Cột `inet` vẫn lưu địa chỉ đầy đủ.
+- IP dùng cho: khóa đăng nhập, giới hạn đăng nhập/đăng ký theo IP (BR-40), giới hạn email theo IP, chặn khu vực AI, cột `sessions.ip`, `email_outbox.request_ip`. Log hệ thống không ghi IP đầy đủ quá 30 ngày (NFR-07).
 
 ## Hệ quả
 - Tốt: khóa và giới hạn theo IP hoạt động đúng; header giả từ client vô hiệu (TC-102); không cần thêm dịch vụ.
