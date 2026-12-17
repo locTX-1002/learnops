@@ -60,7 +60,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-21b | I | Đăng nhập A | Tạo lỗi có 11 tag; tag 31 ký tự; tag `CORS` khi đã có `cors` | 400 với 11 tag và tag dài; `CORS` gộp vào `cors` (BR-31) |
 | TC-22 | I | A có 3 lỗi tag `cors` (1 trong thùng rác); B có 1 lỗi tag `cors` | A lọc tag `cors` và tìm từ khóa "CORS" | Trả đúng 2 lỗi của A |
 | TC-91 | I+E | Đăng nhập A | Tạo lỗi có nguyên nhân gốc chứa khối code ```` ```js ```` và `<script>alert(1)</script>`, rồi mở xem | Khối code hiển thị đúng định dạng; script không chạy; API trả nội dung gốc y nguyên |
-| TC-23 | I | Như TC-20 nhưng với 1 bản ghi lỗi | Hai tab cùng sửa | Tab sau nhận 409, không ghi đè |
+| TC-23 | I+E | Như TC-20 nhưng với 1 bản ghi lỗi | Hai tab cùng sửa | Tab sau nhận 409, không ghi đè; thông báo có nút "Tải lại", phần tab sau đang nhập vẫn còn trên màn hình (BR-42) |
 
 ## FR-05 Ghi chú
 
@@ -172,3 +172,6 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-116 | E | Tài khoản mới, chưa có lộ trình | Mở Tổng quan | Thấy lời dẫn ngắn và nút "Tạo lộ trình đầu tiên"; bấm vào mở trang tạo lộ trình; axe không báo lỗi |
 | TC-117 | E | Vừa xóa ghi chú N | a) Rê chuột lên thông báo 15 giây rồi bấm Hoàn tác b) Dùng Tab focus vào nút Hoàn tác, chờ 15 giây | Cả hai: thông báo chưa tắt, Hoàn tác được; bỏ chuột/focus thì đếm tiếp phần còn lại |
 | TC-118 | I | Vừa xóa tuần W lúc t | Gọi API hoàn tác lúc t + 11 giây | 409, báo hết hạn hoàn tác, gợi ý khôi phục ở Thùng rác; dữ liệu không đổi |
+| TC-119 | E | Trang đặt mật khẩu (từ link đăng ký) | Gõ `abc`, rồi `Learn@2026x`; bấm nút hiện/ẩn | Với `abc` thấy "≥ 8 ký tự: chưa đạt" ngay khi gõ, nút lưu chưa bấm được; với mật khẩu đủ dài thì đạt; nút hiện/ẩn đổi được, có `aria-pressed` |
+| TC-120 | E | Vừa đăng ký `m@learnops.test` | Xem nút "Gửi lại"; chờ 60 giây; bấm 3 lần trong 1 giờ (mỗi lần chờ đủ đếm ngược) | Nút khóa, đếm ngược 60 giây, có dòng nhắc thư mục spam; hết đếm ngược bấm được; lần vượt BR-24 vẫn báo trung tính, không gửi |
+| TC-121 | E | Mục học M | Ở trang M bấm "Ghi lỗi", lưu; bấm "Thêm ghi chú", lưu | Bản ghi lỗi và ghi chú mới đều gắn M; ô "Gắn với mục học" có sẵn M và đổi được |
