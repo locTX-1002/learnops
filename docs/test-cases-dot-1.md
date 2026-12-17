@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.4 · Ngày: 17/12/2026 · Dựa trên: SRS v1.4 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.6 · Ngày: 17/12/2026 · Dựa trên: SRS v1.6 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 04, 05, 10, 11, 12, 13). Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -94,6 +94,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-52 | E | Đang soạn ghi chú dở | Đổi ngôn ngữ ở thanh đầu trang | Giao diện đổi, ngày giờ đổi định dạng, chữ đang soạn còn nguyên |
 | TC-53 | E | A chọn English ở máy 1 | Đăng nhập A ở trình duyệt mới (cookie trống, trình duyệt `vi-VN`) | Giao diện tiếng Anh sau khi đăng nhập |
 | TC-54 | U | File `en.json` thiếu khóa `menu.trash` | Hiển thị menu ở tiếng Anh | Hiện chuỗi tiếng Việt của khóa đó; CI báo thiếu khóa |
+| TC-97 | E | Hệ điều hành đặt chế độ tối, trình duyệt mới | 1. Mở app 2. Chọn "Sáng" 3. Đăng nhập A ở trình duyệt khác | 1. Giao diện tối 2. Đổi ngay sang sáng, không mất chữ đang soạn 3. Dùng chế độ sáng đã lưu trong tài khoản; axe không báo lỗi tương phản ở cả hai chế độ (BR-38) |
 
 ## FR-12 Phiên đăng nhập (phần đợt 1)
 
@@ -115,9 +116,10 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-64 | I | 3 mục trong thùng rác: 29 ngày, 30 ngày 1 phút, 31 ngày | Chạy job 2 lần liên tiếp | Lần 1 xóa cứng 2 mục quá hạn; lần 2 không lỗi, không xóa thêm |
 | TC-65 | I | Ghi chú N trong thùng rác | Gọi GET theo id, danh sách, tìm kiếm, dashboard | Không endpoint nào trả N (trừ API thùng rác) |
 | TC-65b | I | A xóa ghi chú tên "Docker", tạo ghi chú mới tên "Docker" | Lưu | Thành công (tên ghi chú được trùng) |
-| TC-65c | I | A có tag `docker` trên 1 lỗi đã vào thùng rác | Tạo lỗi mới với tag `docker` | Thành công, không báo trùng (unique tag chỉ áp bản ghi chưa xóa, BR-20) |
+| TC-65c | I | A có tag `docker` (id T1) chỉ còn trên 1 lỗi đã vào thùng rác | Tạo lỗi mới với tag `docker` | Thành công; lỗi mới gắn **đúng tag T1** (dùng lại), bảng tag của A vẫn chỉ có 1 dòng `docker` (BR-20) |
+| TC-65d | I | Như TC-65c, rồi xóa vĩnh viễn lỗi cũ và chạy job dọn (tag T1 mồ côi bị xóa, BR-36) | Tạo lỗi mới với tag `docker` | Thành công; tạo tag mới (id khác T1) |
 | TC-93 | I | Giả lập đồng hồ. Có: tag `cors` không còn lỗi nào; tag `ef` chỉ còn trên 1 lỗi trong thùng rác; email đã gửi 31 ngày và 29 ngày; token hết hạn 25 giờ và 23 giờ; phiên thu hồi 31 ngày và 29 ngày | Chạy job dọn 2 lần | Lần 1 xóa: tag `cors`, email 31 ngày, token 25 giờ, phiên 31 ngày (kèm refresh token). Giữ: tag `ef` và mọi dòng còn hạn. Lần 2 không lỗi, không xóa thêm (BR-36) |
-| TC-88 | I | Lộ trình L còn sống; tuần 2 và mục M (thuộc tuần 2) cùng trong thùng rác; L có tuần 1, 3 | Khôi phục riêng M; rồi xóa L và thử khôi phục một mục khác của L | M về cuối tuần 3 (tuần gần nhất còn tồn tại); lần sau báo "khôi phục lộ trình trước" |
+| TC-88 | I | Lộ trình L còn sống; tuần 2 và mục M (thuộc tuần 2) cùng trong thùng rác; L có tuần 1, 3 | Khôi phục riêng M; rồi xóa L và thử khôi phục một mục khác của L | M về cuối **tuần 1** (tuần liền trước gần nhất còn tồn tại; chỉ khi không có tuần trước mới lấy tuần liền sau); lần sau báo "khôi phục lộ trình trước" |
 
 ## Câu hỏi đã nảy ra khi viết bản 0.1 (đã chốt ở vòng 8)
 
@@ -134,3 +136,13 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | H6 | Khôi phục mục khi tuần trong thùng rác | Về tuần gần nhất còn tồn tại |
 | H9, H10 | Mất mạng, chọn bản khi xung đột | IndexedDB; 2 nút |
 | H13 | TC-63 cần file | Dời sang đợt 2 |
+
+## Bảo mật xuyên suốt (NFR-02, ADR-0003, ADR-0004) – thêm ở vòng 13
+
+| TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-98 | I | A có lộ trình L, tuần W, mục M, ghi chú N, lỗi E, và 1 ghi chú N2 trong thùng rác; đăng nhập B | B gọi `GET`, `PUT`, `DELETE` theo id của L, W, M, N, E; gọi khôi phục và xóa vĩnh viễn N2 | Mọi lời gọi trả **404** (không phải 403); dữ liệu của A không đổi (kiểm lại trong DB) |
+| TC-99 | I | Đăng nhập A | Gửi 61 request tạo/sửa trong 1 phút | Request 1–60 thành công; request 61 trả **429** kèm header `Retry-After`; sau thời gian chờ gọi lại được |
+| TC-100 | I | Đăng nhập A | Gửi `POST` tới BFF với a) header `Origin` của trang khác b) không có `Origin` c) `Origin` đúng | a), b) bị từ chối **403**, không gọi sang API; c) thành công |
+| TC-101 | I | Đăng nhập A; giả lập đồng hồ để access token vừa hết hạn | Gửi đồng thời 2 request từ 2 tab cùng cookie | Chỉ **1** lần gọi làm mới tới API; cả 2 request thành công; phiên không bị thu hồi; không có email cảnh báo |
+| TC-102 | I | Tài khoản A bị khóa mật khẩu từ IP 1 (TC-03a) | Từ IP 1 gửi đăng nhập kèm header `X-Forwarded-For: 9.9.9.9` | Vẫn bị từ chối vì khóa tính theo IP thật (IP 1); API không nhận IP do client tự gửi |
