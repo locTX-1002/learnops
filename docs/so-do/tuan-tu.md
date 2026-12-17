@@ -1,6 +1,6 @@
 # Sơ đồ tuần tự
 
-Bản 0.2 · 17/12/2026 · Dựa trên SRS v1.6, ADR-0003, ADR-0004.
+Bản 0.3 · 17/12/2026 · Dựa trên SRS v1.7, ADR-0003, ADR-0004.
 
 Quy tắc vẽ: trình duyệt chỉ nói chuyện với BFF (SRS 2.1); mọi nhánh đều kết thúc bằng phản hồi về trình duyệt, nhánh dừng giữa chừng dùng `break`; nhãn mũi tên ngắn, chi tiết cơ chế để ở ADR.
 
@@ -22,9 +22,19 @@ sequenceDiagram
   else Origin đúng
     F->>A: POST /auth/login + IP thật (ADR-0004)
     A->>D: Đọc khóa (tài khoản + IP), người dùng
-    alt Bị khóa, sai mật khẩu hoặc chưa xác minh
-      A-->>F: 401 hoặc 423
+    alt IP quá 20 lần/phút
+      A-->>F: 429 + Retry-After
+      F-->>B: Báo thử lại sau
+    else Đang bị khóa
+      A-->>F: 423 + thời gian chờ
+      F-->>B: Báo thời gian chờ
+    else Sai email hoặc mật khẩu
+      A->>D: Tăng bộ đếm sai
+      A-->>F: 401
       F-->>B: Báo lỗi chung
+    else Chưa xác minh email
+      A-->>F: 403 chưa xác minh
+      F-->>B: Hiện nút gửi lại email
     else Hợp lệ
       A->>D: Tạo phiên, refresh token (hash)
       A-->>F: Access token 5 phút + refresh token

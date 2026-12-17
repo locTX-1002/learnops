@@ -1,6 +1,6 @@
 # Sơ đồ use case – LearnOps
 
-Bản 0.2 · 17/12/2026 · Dựa trên SRS v1.6. Viền liền = đợt 1, viền đứt = đợt 2–3. Mã UC trùng tên luồng trong SRS; thứ tự ô xếp theo actor để dây không cắt nhau.
+Bản 0.3 · 17/12/2026 · Dựa trên SRS v1.7. Viền liền = đợt 1, viền đứt = đợt 2–3. Mã UC trùng tên luồng trong SRS; thứ tự ô xếp theo actor để dây không cắt nhau.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 200}}}%%
@@ -11,9 +11,9 @@ flowchart LR
   subgraph lo["LearnOps"]
     uc1(["UC-01 Đăng ký, xác minh email"]):::d1
     uc2(["UC-02 Đăng nhập email/mật khẩu"]):::d1
-    uc3(["UC-03 Quên, đổi mật khẩu"]):::d1
     ucOauth(["Đăng nhập Google/GitHub, passkey"]):::d2
     uc9(["UC-09 Đổi ngôn ngữ, sáng/tối"]):::d1
+    uc3(["UC-03 Quên, đổi mật khẩu"]):::d1
     uc7(["UC-07 Tạo lộ trình, cập nhật tiến độ"]):::d1
     uc4(["UC-04 Xóa tuần trong lộ trình"]):::d1
     uc8(["UC-08 Ghi nhật ký lỗi"]):::d1
@@ -29,17 +29,17 @@ flowchart LR
   end
   guest --- uc1
   guest --- uc2
-  guest --- uc3
   guest --- ucOauth
   guest --- uc9
   user --- uc9
+  guest --- uc3
+  user --- uc3
   user --- uc7
   user --- uc4
   user --- uc8
   user --- uc5
   user --- uc6
   user --- uc10
-  user --- uc3
   user --- ucFile
   user --- ucAi
   user --- ucDev
