@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.6 · Ngày: 17/12/2026 · Dựa trên: SRS v1.6 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.7 · Ngày: 17/12/2026 · Dựa trên: SRS v1.7 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 04, 05, 10, 11, 12, 13). Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -33,7 +33,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
 | TC-11 | I | Đăng nhập A | Tạo lộ trình "Fullstack" gồm 2 tuần, mỗi tuần 2 mục | Lưu; B gọi API lấy lộ trình bằng id → 404 |
-| TC-11b | I | Đăng nhập A | Tạo mục học tên rỗng; tên 201 ký tự; link tài liệu không phải URL | 400 cả ba, báo đúng trường (BR-30) |
+| TC-11b | I | Đăng nhập A | Tạo mục học tên rỗng; tên 201 ký tự; link tài liệu không phải URL; link `javascript:alert(1)` | 400 cả bốn, báo đúng trường (BR-30) |
 | TC-12 | U+I | Lộ trình 4 mục, 0 xong | Đánh dấu 1 mục "xong", 1 mục "đang làm" | Tuần chứa mục xong: 50% (nếu tuần có 2 mục); lộ trình 25%; mục "đang làm" không cộng |
 | TC-13 | E | Lộ trình có tuần 3 rỗng, A có 2 lỗi trong 7 ngày và 1 lỗi 8 ngày trước | Mở dashboard | Tuần 3 ghi "chưa có mục"; phần trăm lộ trình không đổi vì tuần rỗng; số lỗi 7 ngày = 2 |
 | TC-94 | I | A có lỗi tạo 6 ngày trước nhưng sửa hôm nay, lỗi tạo 8 ngày trước sửa hôm nay, lỗi tạo hôm qua đang trong thùng rác | Gọi API dashboard | Số lỗi 7 ngày = 1 (chỉ lỗi tạo 6 ngày trước) |
@@ -146,3 +146,18 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-100 | I | Đăng nhập A | Gửi `POST` tới BFF với a) header `Origin` của trang khác b) không có `Origin` c) `Origin` đúng | a), b) bị từ chối **403**, không gọi sang API; c) thành công |
 | TC-101 | I | Đăng nhập A; giả lập đồng hồ để access token vừa hết hạn | Gửi đồng thời 2 request từ 2 tab cùng cookie | Chỉ **1** lần gọi làm mới tới API; cả 2 request thành công; phiên không bị thu hồi; không có email cảnh báo |
 | TC-102 | I | Tài khoản A bị khóa mật khẩu từ IP 1 (TC-03a) | Từ IP 1 gửi đăng nhập kèm header `X-Forwarded-For: 9.9.9.9` | Vẫn bị từ chối vì khóa tính theo IP thật (IP 1); API không nhận IP do client tự gửi |
+
+## Vòng 14: tài khoản chưa xác minh, email, giới hạn IP, hoàn tác
+
+| TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-103 | I | Giới hạn cấu hình = 2; có 1 tài khoản đã xác minh và 5 tài khoản chưa xác minh (1 tạo cách đây 49 giờ) | a) Đăng ký tài khoản mới b) Chạy job dọn | a) Thành công (chỉ đếm tài khoản đã xác minh); b) tài khoản 49 giờ bị xóa cứng, các tài khoản dưới 48 giờ còn nguyên; chạy job lần 2 không đổi gì |
+| TC-104 | I | Email E có tài khoản chưa xác minh với mật khẩu P1, đã có link L1 | Đăng ký lại E với mật khẩu P2 | Màn hình y như đăng ký mới; L1 hết hiệu lực; link mới L2 xác minh được; sau đó đăng nhập bằng P2 được, P1 bị từ chối |
+| TC-105 | I | Hết hạn mức email hôm nay; yêu cầu đặt lại mật khẩu R tạo lúc 10:00 | Giả lập 10:31, chạy worker; rồi qua ngày mới chạy worker | R chuyển `expired`, không bao giờ được gửi; email báo thiết bị mới đang chờ thì vẫn gửi ở ngày mới |
+| TC-106 | I | Yêu cầu xác minh trong outbox, worker chưa chạy | a) Đọc DB trước khi gửi b) Chạy worker, đọc DB và email nhận được | a) Không có `one_time_tokens` nào, outbox không có cột chứa token; b) có đúng 1 token (chỉ lưu hash), hạn 24 giờ tính từ lúc gửi; link trong email dùng được |
+| TC-107 | I | Từ IP 1 | Gửi 21 lần đăng nhập sai trong 1 phút, mỗi lần một tài khoản khác nhau | Lần 1–20 trả lỗi đăng nhập bình thường; lần 21 trả 429 + `Retry-After`; IP 2 vẫn đăng nhập được |
+| TC-108 | I | Từ IP 1 | Gửi 6 lần đăng ký trong 1 giờ với 6 email khác nhau | Lần 6 trả 429 + `Retry-After`, không tạo tài khoản, không ghi outbox |
+| TC-109 | E | Đăng nhập A | a) Tạo ghi chú có `[x](javascript:alert(1))` và `[y](https://a.b)` b) Mở xem trước và trang xem | Link `y` bấm được; `x` hiện thành chữ thường, không có thuộc tính `href` chứa `javascript:`; không chạy script |
+| TC-110 | I | Tài khoản A bị khóa từ IPv6 `2001:db8:1:1::10` (sai 5 lần) | Đăng nhập đúng mật khẩu từ `2001:db8:1:1::99`, rồi từ `2001:db8:1:2::10` | Địa chỉ cùng dải `/64` vẫn bị khóa; dải `/64` khác đăng nhập được |
+| TC-111 | E | Lộ trình L: tuần 1 có M1; tuần 2 có M2, M3 (thứ tự M2, M3) | Xóa tuần 2, chọn chuyển mục sang tuần trước; bấm Hoàn tác trong 10 giây | Tuần 2 trở lại vị trí cũ với M2, M3 đúng thứ tự; tuần 1 chỉ còn M1; phần trăm như trước khi xóa; quá 10 giây thì không còn hoàn tác được và dấu vết hoàn tác bị job xóa |
+| TC-112 | I | Phiên S có `last_seen_at` = 10:00 | Gọi API lúc 10:02 và 10:06 | Sau lần 10:02 `last_seen_at` vẫn 10:00 (không UPDATE); sau lần 10:06 thành 10:06 |
