@@ -1,8 +1,8 @@
 # Sơ đồ tuần tự
 
-Bản 0.4 · 17/12/2026 · Dựa trên SRS v1.8, ADR-0003, ADR-0004.
+Bản 0.5 · 17/12/2026 · Dựa trên SRS v1.8, ADR-0003, ADR-0004.
 
-Quy tắc vẽ: trình duyệt chỉ nói chuyện với BFF (SRS 2.1); mọi nhánh đều kết thúc bằng phản hồi về trình duyệt, nhánh dừng giữa chừng dùng `break`; nhãn mũi tên ngắn, chi tiết cơ chế để ở ADR.
+Quy tắc vẽ: trình duyệt chỉ nói chuyện với BFF (SRS 2.1), trừ widget Turnstile lấy token thẳng từ Cloudflare; mọi nhánh đều kết thúc bằng phản hồi về trình duyệt, nhánh dừng giữa chừng dùng `break`; nhãn mũi tên ngắn, chi tiết cơ chế để ở ADR.
 
 ## Đăng nhập
 Đăng nhập qua BFF (UC-02).
@@ -15,8 +15,12 @@ sequenceDiagram
   participant F as BFF (Next.js)
   participant A as API (.NET)
   participant D as PostgreSQL
+  participant T as Turnstile
   K->>B: Nhập email, mật khẩu
-  B->>F: POST /login
+  opt Lần trước bị yêu cầu chống bot
+    B->>T: Widget lấy token
+  end
+  B->>F: POST /login (+ token nếu có)
   alt Origin sai hoặc thiếu
     F-->>B: 403
   else Origin đúng
@@ -29,15 +33,25 @@ sequenceDiagram
     alt Đang bị khóa
       A-->>F: 423 + thời gian chờ
       F-->>B: Báo chờ, nút đặt lại mật khẩu
-    else Sai email hoặc mật khẩu
-      A->>D: Tăng bộ đếm sai
-      A-->>F: 401
-      F-->>B: Báo lỗi chung
-    else Hợp lệ
-      A->>D: Tạo phiên, refresh token (hash)
-      A-->>F: Access token 5 phút + refresh token
-      F->>D: Ghi bff.sessions (token mã hóa)
-      F-->>B: Cookie __Host-sid, về trang đang mở dở
+    else Chưa bị khóa
+      opt Đã sai từ 3 lần liên tiếp (BR-46)
+        A->>T: Kiểm token (tối đa 3 giây)
+        Note over A,T: Turnstile lỗi hoặc quá 3 giây thì cho qua
+        break Token sai hoặc thiếu
+          A-->>F: Từ chối, cần chống bot
+          F-->>B: Hiện Turnstile, gửi lại
+        end
+      end
+      alt Sai email hoặc mật khẩu
+        A->>D: Tăng bộ đếm sai
+        A-->>F: 401 (từ lần sai thứ 3 kèm cờ cần chống bot)
+        F-->>B: Báo lỗi chung, hiện Turnstile nếu có cờ
+      else Hợp lệ
+        A->>D: Tạo phiên, refresh token (hash)
+        A-->>F: Access token 5 phút + refresh token
+        F->>D: Ghi bff.sessions (token mã hóa)
+        F-->>B: Cookie __Host-sid, về trang đang mở dở
+      end
     end
     end
   end
