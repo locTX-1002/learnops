@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.7 · Ngày: 17/12/2026 · Dựa trên: SRS v1.7 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.8 · Ngày: 17/12/2026 · Dựa trên: SRS v1.8 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 04, 05, 10, 11, 12, 13). Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -12,19 +12,19 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
-| TC-01 | I+E | Email `new@learnops.test` chưa có | 1. Đăng ký với mật khẩu `Learn@2026x` 2. Mở link trong email 3. Đăng nhập | 1. Tài khoản "chưa xác minh", 1 email được gửi 2. Trạng thái "đã xác minh" Sau bước 2 chuyển tới trang đăng nhập (không tự đăng nhập) 3. Vào được trang chính |
-| TC-02 | I | Tài khoản chưa xác minh | Đăng nhập đúng mật khẩu | Từ chối, có nút "gửi lại email xác minh"; không tạo phiên |
-| TC-03a | I | Tài khoản A | Từ IP 1 nhập sai mật khẩu 5 lần, lần 6 nhập đúng | Lần 6 bị từ chối, báo còn ~15 phút |
+| TC-01 | I+E | Email `new@learnops.test` chưa có | 1. Đăng ký, chỉ nhập email 2. Kiểm DB 3. Mở link trong email, đặt mật khẩu `Learn@2026x` | 1. Màn hình "kiểm tra email" có ô nhập mã; 1 email có link + mã 6 số 2. **Chưa có dòng `users` nào** cho email này 3. Tạo tài khoản đã xác minh, tự đăng nhập, vào Tổng quan; mở lại link → báo đã dùng |
+| TC-02 | – | – | Bỏ ở vòng 15: không còn tài khoản chưa xác minh (đăng ký xác minh email trước, BR-39) | – |
+| TC-03a | I | Tài khoản A | Từ IP 1 nhập sai mật khẩu 5 lần, lần 6 nhập đúng | Lần 6 bị từ chối, báo còn ~15 phút, có nút "Đặt lại mật khẩu" |
 | TC-03b | I | Như TC-03a | Từ IP 2 đăng nhập đúng mật khẩu | Đăng nhập được |
 | TC-03c | I | Như TC-03a, đã quá 15 phút | Từ IP 1 đăng nhập đúng | Đăng nhập được, bộ đếm về 0 |
 | TC-03d | I | Như TC-03a | Đặt lại mật khẩu qua email (FR-10), đăng nhập từ IP 1 bằng mật khẩu mới | Đăng nhập được (đặt lại mật khẩu mở khóa) |
 | TC-04 | I | Dịch vụ HIBP giả lập trả mật khẩu `Password123` đã lộ | Đăng ký với `Password123` | Từ chối, giải thích "mật khẩu đã xuất hiện trong dữ liệu bị lộ" |
 | TC-04b | I | HIBP giả lập lỗi 500 | Đăng ký với mật khẩu bất kỳ hợp lệ | Vẫn cho đăng ký; có 1 dòng log cảnh báo |
-| TC-05 | I | Email `new@learnops.test` chưa xác minh | Bấm gửi lại xác minh 4 lần trong 1 giờ | 3 lần đầu gửi email; lần 4 không gửi nhưng vẫn hiện thông báo trung tính như 3 lần trước |
+| TC-05 | I | Email `new@learnops.test` chưa có tài khoản, vừa đăng ký | Bấm gửi lại email đăng ký 4 lần trong 1 giờ | 3 lần đầu gửi email; lần 4 không gửi nhưng vẫn hiện thông báo trung tính như 3 lần trước |
 | TC-05b | I | — | 11 yêu cầu gửi email từ cùng IP với 11 email khác nhau trong 1 giờ | Yêu cầu thứ 11 không gửi, thông báo trung tính |
 | TC-05c | U | — | Đăng ký `A@LearnOps.Test` khi đã có `a@learnops.test` | Màn hình báo "kiểm tra email" như đăng ký mới; không tạo tài khoản thứ hai (BR-02 không phân biệt hoa thường) |
-| TC-95 | I | Cấu hình tối đa 3 tài khoản, đã có 3 | 1. Đăng ký `new@learnops.test` 2. Tài khoản A đăng nhập | 1. Báo "đang đủ chỗ", không tạo tài khoản, không gửi email 2. Đăng nhập được (BR-37) |
-| TC-78 | I | Đăng ký `x@learnops.test`, giả lập đồng hồ +24 giờ 1 phút | Mở link xác minh | Báo link hết hạn, cho gửi lại; tài khoản vẫn chưa xác minh |
+| TC-95 | I | Cấu hình tối đa 3 tài khoản, đã có 3 | 1. Đăng ký `new@learnops.test` 2. Tài khoản A đăng nhập 3. Có 2 tài khoản, 2 người cùng mở link đăng ký hợp lệ rồi đặt mật khẩu | 1. Báo "đang đủ chỗ", không gửi email 2. Đăng nhập được 3. Người đặt mật khẩu trước được tạo; người sau bị báo đủ chỗ (kiểm lại ở bước tạo, BR-37) |
+| TC-78 | I | Đăng ký `x@learnops.test`; giả lập đồng hồ | a) +15 phút 1 giây, gõ mã b) +24 giờ 1 phút, mở link | a) Báo mã hết hạn, link vẫn dùng được b) Báo link hết hạn, cho gửi lại; không có tài khoản nào được tạo |
 | TC-79 | I | Đã có `a@learnops.test` | Đăng ký lại `a@learnops.test` | Phản hồi API giống hệt đăng ký mới (mã, nội dung, thời gian xấp xỉ); email gửi tới có nội dung "bạn đã có tài khoản" |
 | TC-80 | I | Bộ đếm email hệ thống = 100/100 hôm nay; 1 email thiết bị mới đang chờ | a) Yêu cầu đặt lại mật khẩu b) Xem hàng đợi | a) Báo "hệ thống email đang quá tải, thử lại sau [giờ]", có log cảnh báo b) Email thiết bị mới được dời sang ngày sau |
 
@@ -37,7 +37,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-12 | U+I | Lộ trình 4 mục, 0 xong | Đánh dấu 1 mục "xong", 1 mục "đang làm" | Tuần chứa mục xong: 50% (nếu tuần có 2 mục); lộ trình 25%; mục "đang làm" không cộng |
 | TC-13 | E | Lộ trình có tuần 3 rỗng, A có 2 lỗi trong 7 ngày và 1 lỗi 8 ngày trước | Mở dashboard | Tuần 3 ghi "chưa có mục"; phần trăm lộ trình không đổi vì tuần rỗng; số lỗi 7 ngày = 2 |
 | TC-94 | I | A có lỗi tạo 6 ngày trước nhưng sửa hôm nay, lỗi tạo 8 ngày trước sửa hôm nay, lỗi tạo hôm qua đang trong thùng rác | Gọi API dashboard | Số lỗi 7 ngày = 1 (chỉ lỗi tạo 6 ngày trước) |
-| TC-14 | I | Mục M có 2 ghi chú và 1 lỗi gắn vào | Xóa M | Hộp thoại báo "2 ghi chú, 1 lỗi sẽ bị gỡ liên kết"; sau xóa: M trong thùng rác, ghi chú và lỗi còn, không còn gắn M |
+| TC-14 | I | Mục M có 2 ghi chú và 1 lỗi gắn vào | Bấm xóa M | Không có hộp hỏi lại; thông báo Hoàn tác ghi "đã gỡ liên kết 2 ghi chú, 1 lỗi"; M trong thùng rác, ghi chú và lỗi còn, không còn gắn M |
 
 ## FR-14 Sửa lộ trình (phần đợt 1)
 
@@ -82,7 +82,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
 | TC-47 | I | — | Yêu cầu đặt lại cho `a@learnops.test` (có) và `zz@learnops.test` (không có) | Hai phản hồi giống hệt nhau; chỉ email có thật nhận link |
-| TC-48 | I | A đăng nhập ở 2 trình duyệt; có link đặt lại còn hạn | Đặt mật khẩu mới bằng link | Đổi được; cả 2 phiên bị thu hồi; dùng lại link → báo đã dùng |
+| TC-48 | I | A đăng nhập ở 2 trình duyệt; có link đặt lại còn hạn, A đang bị khóa mật khẩu ở IP 1 | Mở link ở trình duyệt thứ 3, đặt mật khẩu mới | Đổi được; 2 phiên cũ bị thu hồi; trình duyệt thứ 3 tự đăng nhập; khóa ở IP 1 được mở; dùng lại link → báo đã dùng |
 | TC-49 | I | Link đặt lại tạo lúc T, giả lập đồng hồ T + 31 phút | Mở link | Báo hết hạn, cho yêu cầu link mới |
 | TC-50 | I | A đăng nhập ở trình duyệt 1 và 2 | Ở trình duyệt 1 đổi mật khẩu bằng mật khẩu cũ (sai lần đầu, đúng lần sau) | Lần sai: từ chối; lần đúng: đổi, phiên trình duyệt 2 bị thu hồi, trình duyệt 1 vẫn dùng tiếp |
 
@@ -103,14 +103,14 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-55 | E | Đăng nhập A | Trong console trình duyệt: `document.cookie`, xem localStorage/sessionStorage | Không thấy token nào; cookie phiên có `__Host-`, HttpOnly, Secure, SameSite=Lax |
 | TC-56 | I | Đăng nhập A, giữ lại cookie | Bấm "Đăng xuất", rồi gửi lại request bằng cookie cũ | Request bị từ chối 401; phiên đánh dấu thu hồi trong DB |
 | TC-58 | I | BFF có refresh token R1 | Làm mới → nhận R2; dùng lại R1 | Thu hồi cả chuỗi (R2 cũng hết hiệu lực); gửi 1 email cảnh báo |
-| TC-59 | I | Giả lập đồng hồ | a) Phiên không dùng 7 ngày 1 phút b) Dùng liên tục, đến ngày 30 + 1 phút | Cả hai bắt đăng nhập lại |
+| TC-59 | I | Giả lập đồng hồ | a) Phiên không dùng 7 ngày 1 phút b) Dùng liên tục, đến ngày 90 + 1 phút c) Ngày 89 vẫn dùng | a), b) bắt đăng nhập lại; c) vẫn trong phiên |
 | TC-60 | I | Đăng nhập 11 phút trước | Gọi API đổi mật khẩu (hoặc xóa tài khoản ở đợt 2) | Trả yêu cầu xác thực lại; làm xong thì thao tác được |
 
 ## FR-13 Thùng rác
 
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
-| TC-61 | E | Ghi chú N | Xóa N, bấm "Hoàn tác" trong 10 giây | N trở lại danh sách; nhật ký hoạt động có 2 dòng: xóa, khôi phục |
+| TC-61 | E | Ghi chú N | Bấm xóa N (không có hộp hỏi lại), bấm "Hoàn tác" trong 10 giây | N trở lại danh sách; nhật ký hoạt động có 2 dòng: xóa, khôi phục |
 | TC-62 | I | Lộ trình L có 2 tuần, 4 mục; mục M gắn 1 ghi chú | Xóa L, rồi khôi phục L | L, 2 tuần, 4 mục trở lại; ghi chú vẫn không gắn lại M |
 | TC-63b | I | Ghi chú N trong thùng rác (đợt 1 không có file; TC-63 có file dời sang đợt 2) | Xóa vĩnh viễn N | Bản ghi biến mất khỏi DB, nhật ký hoạt động có dòng xóa vĩnh viễn |
 | TC-64 | I | 3 mục trong thùng rác: 29 ngày, 30 ngày 1 phút, 31 ngày | Chạy job 2 lần liên tiếp | Lần 1 xóa cứng 2 mục quá hạn; lần 2 không lỗi, không xóa thêm |
@@ -147,17 +147,28 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-101 | I | Đăng nhập A; giả lập đồng hồ để access token vừa hết hạn | Gửi đồng thời 2 request từ 2 tab cùng cookie | Chỉ **1** lần gọi làm mới tới API; cả 2 request thành công; phiên không bị thu hồi; không có email cảnh báo |
 | TC-102 | I | Tài khoản A bị khóa mật khẩu từ IP 1 (TC-03a) | Từ IP 1 gửi đăng nhập kèm header `X-Forwarded-For: 9.9.9.9` | Vẫn bị từ chối vì khóa tính theo IP thật (IP 1); API không nhận IP do client tự gửi |
 
-## Vòng 14: tài khoản chưa xác minh, email, giới hạn IP, hoàn tác
+## Vòng 14: email, giới hạn IP, hoàn tác (TC-103, TC-104 viết lại ở vòng 15)
 
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
-| TC-103 | I | Giới hạn cấu hình = 2; có 1 tài khoản đã xác minh và 5 tài khoản chưa xác minh (1 tạo cách đây 49 giờ) | a) Đăng ký tài khoản mới b) Chạy job dọn | a) Thành công (chỉ đếm tài khoản đã xác minh); b) tài khoản 49 giờ bị xóa cứng, các tài khoản dưới 48 giờ còn nguyên; chạy job lần 2 không đổi gì |
-| TC-104 | I | Email E có tài khoản chưa xác minh với mật khẩu P1, đã có link L1 | Đăng ký lại E với mật khẩu P2 | Màn hình y như đăng ký mới; L1 hết hiệu lực; link mới L2 xác minh được; sau đó đăng nhập bằng P2 được, P1 bị từ chối |
+| TC-103 | I | Email `victim@learnops.test` chưa có tài khoản | Kẻ xấu đăng ký bằng email đó từ IP khác | Không tạo dòng `users` nào; chủ email nhận email đăng ký, bỏ qua thì không có gì xảy ra; kẻ xấu không đặt được mật khẩu vì không có link/mã |
+| TC-104 | I | Email E chưa có tài khoản; gửi 2 yêu cầu đăng ký, có link L1 và L2 | Mở L2 đặt mật khẩu, rồi mở L1 | L2 tạo tài khoản; L1 báo "bạn đã có tài khoản", gợi ý đăng nhập/đặt lại mật khẩu, không đổi mật khẩu |
 | TC-105 | I | Hết hạn mức email hôm nay; yêu cầu đặt lại mật khẩu R tạo lúc 10:00 | Giả lập 10:31, chạy worker; rồi qua ngày mới chạy worker | R chuyển `expired`, không bao giờ được gửi; email báo thiết bị mới đang chờ thì vẫn gửi ở ngày mới |
-| TC-106 | I | Yêu cầu xác minh trong outbox, worker chưa chạy | a) Đọc DB trước khi gửi b) Chạy worker, đọc DB và email nhận được | a) Không có `one_time_tokens` nào, outbox không có cột chứa token; b) có đúng 1 token (chỉ lưu hash), hạn 24 giờ tính từ lúc gửi; link trong email dùng được |
+| TC-106 | I | Yêu cầu đăng ký trong outbox, worker chưa chạy | a) Đọc DB trước khi gửi b) Chạy worker, đọc DB và email nhận được | a) Không có dòng `signup_requests` nào, outbox không có cột chứa token; b) có đúng 1 dòng (chỉ lưu hash link và hash mã), link hạn 24 giờ và mã hạn 15 phút tính từ lúc gửi; link và mã trong email đều dùng được |
 | TC-107 | I | Từ IP 1 | Gửi 21 lần đăng nhập sai trong 1 phút, mỗi lần một tài khoản khác nhau | Lần 1–20 trả lỗi đăng nhập bình thường; lần 21 trả 429 + `Retry-After`; IP 2 vẫn đăng nhập được |
 | TC-108 | I | Từ IP 1 | Gửi 6 lần đăng ký trong 1 giờ với 6 email khác nhau | Lần 6 trả 429 + `Retry-After`, không tạo tài khoản, không ghi outbox |
 | TC-109 | E | Đăng nhập A | a) Tạo ghi chú có `[x](javascript:alert(1))` và `[y](https://a.b)` b) Mở xem trước và trang xem | Link `y` bấm được; `x` hiện thành chữ thường, không có thuộc tính `href` chứa `javascript:`; không chạy script |
 | TC-110 | I | Tài khoản A bị khóa từ IPv6 `2001:db8:1:1::10` (sai 5 lần) | Đăng nhập đúng mật khẩu từ `2001:db8:1:1::99`, rồi từ `2001:db8:1:2::10` | Địa chỉ cùng dải `/64` vẫn bị khóa; dải `/64` khác đăng nhập được |
-| TC-111 | E | Lộ trình L: tuần 1 có M1; tuần 2 có M2, M3 (thứ tự M2, M3) | Xóa tuần 2, chọn chuyển mục sang tuần trước; bấm Hoàn tác trong 10 giây | Tuần 2 trở lại vị trí cũ với M2, M3 đúng thứ tự; tuần 1 chỉ còn M1; phần trăm như trước khi xóa; quá 10 giây thì không còn hoàn tác được và dấu vết hoàn tác bị job xóa |
+| TC-111 | E | Lộ trình L: tuần 1 có M1; tuần 2 có M2, M3 (thứ tự M2, M3) | Xóa tuần 2, chọn chuyển mục sang tuần trước; bấm Hoàn tác trong 10 giây | Tuần 2 trở lại vị trí cũ với M2, M3 đúng thứ tự (theo `prev_position`); tuần 1 chỉ còn M1; phần trăm như trước khi xóa |
 | TC-112 | I | Phiên S có `last_seen_at` = 10:00 | Gọi API lúc 10:02 và 10:06 | Sau lần 10:02 `last_seen_at` vẫn 10:00 (không UPDATE); sau lần 10:06 thành 10:06 |
+
+## Vòng 15: đăng ký xác minh email trước và các cải tiến tiện dụng
+
+| TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-113 | I+E | Đăng ký `m@learnops.test` trên trình duyệt P | a) Gõ đúng mã 6 số trên P b) Lần khác: gõ sai mã 5 lần rồi gõ đúng | a) Mở trang đặt mật khẩu ngay trên P, đặt xong tự đăng nhập b) Lần 5 sai thì mã bị hủy, mã đúng sau đó cũng bị từ chối; link trong email vẫn dùng được |
+| TC-114 | E | A bị khóa mật khẩu ở IP 1 | Bấm nút "Đặt lại mật khẩu" trên thông báo khóa | Mở trang quên mật khẩu có sẵn email của A; đặt lại xong vào được ngay (TC-48) |
+| TC-115 | E | A đang ở `/notes/N` có nháp chưa lưu; phiên hết hạn | a) Thao tác bất kỳ, đăng nhập lại b) Mở `/login?returnTo=https://evil.test` rồi đăng nhập c) `returnTo=//evil.test` | a) Quay về `/notes/N`, nháp còn nguyên b), c) bỏ qua `returnTo`, vào Tổng quan (chỉ nhận đường dẫn nội bộ bắt đầu bằng một dấu `/`) |
+| TC-116 | E | Tài khoản mới, chưa có lộ trình | Mở Tổng quan | Thấy lời dẫn ngắn và nút "Tạo lộ trình đầu tiên"; bấm vào mở trang tạo lộ trình; axe không báo lỗi |
+| TC-117 | E | Vừa xóa ghi chú N | a) Rê chuột lên thông báo 15 giây rồi bấm Hoàn tác b) Dùng Tab focus vào nút Hoàn tác, chờ 15 giây | Cả hai: thông báo chưa tắt, Hoàn tác được; bỏ chuột/focus thì đếm tiếp phần còn lại |
+| TC-118 | I | Vừa xóa tuần W lúc t | Gọi API hoàn tác lúc t + 11 giây | 409, báo hết hạn hoàn tác, gợi ý khôi phục ở Thùng rác; dữ liệu không đổi |
