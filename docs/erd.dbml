@@ -5,7 +5,7 @@
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
-// 0.7 → 0.8 (vòng 15): ai_question_sets thêm status, completed_at (sinh tiếp khi rời trang); đăng ký xác minh email trước: thêm signup_requests, users.email_verified_at not null, one_time_tokens bỏ verify_email, outbox kind signup_link; items.prev_position; phiên tối đa 90 ngày; login_lockouts.ip lưu dải /64 cho IPv6.
+// 0.7 → 0.8 (vòng 15): login_lockouts khóa theo email (bỏ user_id, FK); signup_requests mã dạng HMAC, sai tính theo email; ai_question_sets thêm status, completed_at (sinh tiếp khi rời trang); đăng ký xác minh email trước: thêm signup_requests, users.email_verified_at not null, one_time_tokens bỏ verify_email, outbox kind signup_link; items.prev_position; phiên tối đa 90 ngày; login_lockouts.ip lưu dải /64 cho IPv6.
 // 0.6 → 0.7 (vòng 14): email_outbox thêm expires_at, last_error, status expired (worker sinh token lúc gửi); items thêm moved_batch_id, prev_week_id (hoàn tác chuyển mục); system_flags bỏ email_quota_date; partial index cho job ở erd-kiem-them.sql; Identity dùng store tự viết, không có bảng AspNet*.
 // 0.5 → 0.6 (vòng 13): FK ghép (note_id, user_id) cho attachments, ai_question_sets; notes unique (id, user_id); 3 user DB (ADR-0002).
 // 0.4 → 0.5 (vòng 12): users.ui_theme (FR-11 sáng/tối).
@@ -111,8 +111,11 @@ Table signup_requests {
   id uuid [pk]
   email citext [not null]
   token_hash bytea [not null, note: 'hash của link; không lưu token gốc']
-  code_hash bytea [not null, note: 'hash của mã 6 số']
-  code_attempts smallint [not null, default: 0, note: 'sai 5 lần thì hủy mã']
+  code_hash bytea [not null, note: 'HMAC của mã 6 số, khóa bí mật phía máy chủ (BR-45)']
+  code_attempts smallint [not null, default: 0, note: 'số lần sai tính theo email: yêu cầu mới chép từ yêu cầu trước cùng email và hủy mã cũ; sai 5 lần thì hủy mã, đặt code_locked_until = +15 phút; hết khóa thì về 0']
+  code_fails_24h smallint [not null, default: 0, note: 'tổng lần sai của email trong 24 giờ, chép sang yêu cầu mới; đạt 10 thì code_locked_until = +24 giờ (BR-45); về 0 khi hết cửa sổ']
+  code_fails_since timestamptz [note: 'mốc lần sai đầu tiên của cửa sổ 24 giờ cố định, chép sang yêu cầu mới; quá 24 giờ thì code_fails_24h về 0 và mốc mới bắt đầu ở lần sai kế tiếp']
+  code_locked_until timestamptz [note: 'khóa nhập mã của email; yêu cầu mới chép giá trị này; link vẫn dùng được']
   code_expires_at timestamptz [not null, note: '15 phút từ lúc gửi']
   expires_at timestamptz [not null, note: 'link 24 giờ từ lúc gửi']
   used_at timestamptz [note: 'đã tạo tài khoản hoặc email đã có tài khoản']
@@ -128,16 +131,16 @@ Table signup_requests {
 }
 
 Table login_lockouts {
-  user_id uuid [not null]
+  email citext [not null, note: 'khóa theo email, kể cả email chưa có tài khoản, để không lộ email tồn tại']
   ip inet [not null, note: 'IPv4: địa chỉ; IPv6: dải /64 đã chuẩn hóa (ADR-0004)']
   failed_count int [not null, default: 0]
   locked_until timestamptz
   updated_at timestamptz [not null]
 
   indexes {
-    (user_id, ip) [pk]
+    (email, ip) [pk]
   }
-  Note: 'Đợt 1 (FR-01): khóa theo cặp tài khoản + IP. Đặt lại mật khẩu thành công thì xóa các dòng của user. Có thể chuyển sang cache nếu có Redis (để ADR quyết).'
+  Note: 'Đợt 1 (FR-01): khóa theo cặp email + IP, không FK sang users. Đặt lại mật khẩu thành công thì xóa các dòng của email đó; job dọn dòng hết khóa quá 1 ngày. Có thể chuyển sang cache nếu có Redis (để ADR quyết).'
 }
 
 // ───────────── Phiên (BFF, FR-12) ─────────────
@@ -502,7 +505,6 @@ Table bff.sessions {
 Ref: external_logins.user_id > users.id [delete: cascade]
 Ref: passkeys.user_id > users.id [delete: cascade]
 Ref: one_time_tokens.user_id > users.id [delete: cascade]
-Ref: login_lockouts.user_id > users.id [delete: cascade]
 Ref: sessions.user_id > users.id [delete: cascade]
 Ref: sessions.device_id > devices.id [delete: set null]
 Ref: refresh_tokens.session_id > sessions.id [delete: cascade]

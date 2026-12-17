@@ -25,7 +25,7 @@ sequenceDiagram
       A-->>F: 429 + Retry-After
       F-->>B: Báo thử lại sau
     else Trong giới hạn
-    A->>D: Đọc khóa (tài khoản + IP), người dùng
+    A->>D: Đọc khóa (email + IP), người dùng
     alt Đang bị khóa
       A-->>F: 423 + thời gian chờ
       F-->>B: Báo chờ, nút đặt lại mật khẩu

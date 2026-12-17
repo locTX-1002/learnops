@@ -23,9 +23,9 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-05 | I | Email `new@learnops.test` chưa có tài khoản, vừa đăng ký | Bấm gửi lại email đăng ký 4 lần trong 1 giờ | 3 lần đầu gửi email; lần 4 không gửi nhưng vẫn hiện thông báo trung tính như 3 lần trước |
 | TC-05b | I | — | 11 yêu cầu gửi email từ cùng IP với 11 email khác nhau trong 1 giờ | Yêu cầu thứ 11 không gửi, thông báo trung tính |
 | TC-05c | U | — | Đăng ký `A@LearnOps.Test` khi đã có `a@learnops.test` | Màn hình báo "kiểm tra email" như đăng ký mới; không tạo tài khoản thứ hai (BR-02 không phân biệt hoa thường) |
-| TC-95 | I | Cấu hình tối đa 3 tài khoản, đã có 3 | 1. Đăng ký `new@learnops.test` 2. Tài khoản A đăng nhập 3. Có 2 tài khoản, 2 người cùng mở link đăng ký hợp lệ rồi đặt mật khẩu | 1. Báo "đang đủ chỗ", không gửi email 2. Đăng nhập được 3. Người đặt mật khẩu trước được tạo; người sau bị báo đủ chỗ (kiểm lại ở bước tạo, BR-37) |
+| TC-95 | I | Cấu hình tối đa 3 tài khoản, đã có 3 | 1. Đăng ký `new@learnops.test` 2. Tài khoản A đăng nhập 3. Có 2 tài khoản, 2 người cùng mở link đăng ký hợp lệ rồi đặt mật khẩu | 1. Báo "đang đủ chỗ", không gửi email; đăng ký bằng email của A cũng nhận đúng câu đó 2. Đăng nhập được 3. Người đặt mật khẩu trước được tạo; người sau bị báo đủ chỗ (kiểm lại ở bước tạo, BR-37) |
 | TC-78 | I | Đăng ký `x@learnops.test`; giả lập đồng hồ | a) +15 phút 1 giây, gõ mã b) +24 giờ 1 phút, mở link | a) Báo mã hết hạn, link vẫn dùng được b) Báo link hết hạn, cho gửi lại; không có tài khoản nào được tạo |
-| TC-79 | I | Đã có `a@learnops.test` | Đăng ký lại `a@learnops.test` | Phản hồi API giống hệt đăng ký mới (mã, nội dung, thời gian xấp xỉ); email gửi tới có nội dung "bạn đã có tài khoản" |
+| TC-79 | I | Đã có `a@learnops.test` | Đăng ký lại `a@learnops.test` | Phản hồi API giống hệt đăng ký mới (mã, nội dung; trung vị thời gian phản hồi qua 100 lần chênh < 50 ms); email gửi tới có nội dung "bạn đã có tài khoản" |
 | TC-80 | I | Bộ đếm email hệ thống = 100/100 hôm nay; 1 email thiết bị mới đang chờ | a) Yêu cầu đặt lại mật khẩu b) Xem hàng đợi | a) Báo "hệ thống email đang quá tải, thử lại sau [giờ]", có log cảnh báo b) Email thiết bị mới được dời sang ngày sau |
 
 ## FR-03 Lộ trình, tiến độ, dashboard
@@ -128,7 +128,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | H3, H12 | Đợt 1 không có quên/đổi mật khẩu | FR-10 lên đợt 1 |
 | H7 | Phạm vi kiểm phiên bản | Theo từng tuần/mục; đổi cấu trúc theo cả lộ trình (BR-23) |
 | H11 | Tìm không dấu | `unaccent` (BR-25) |
-| H1, H2 | Hạn link xác minh, tự đăng nhập | 24 giờ; không tự đăng nhập |
+| H1, H2 | Hạn link xác minh, tự đăng nhập | 24 giờ; không tự đăng nhập (đổi ở vòng 15: tự đăng nhập) |
 | H4 | Đăng ký trùng lộ email | Phản hồi như đăng ký mới, báo qua email |
 | H5 | Trường của mục học | BR-30 |
 | H8 | Quy tắc tag | BR-31 |
@@ -152,7 +152,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
 | TC-103 | I | Email `victim@learnops.test` chưa có tài khoản | Kẻ xấu đăng ký bằng email đó từ IP khác | Không tạo dòng `users` nào; chủ email nhận email đăng ký, bỏ qua thì không có gì xảy ra; kẻ xấu không đặt được mật khẩu vì không có link/mã |
-| TC-104 | I | Email E chưa có tài khoản; gửi 2 yêu cầu đăng ký, có link L1 và L2 | Mở L2 đặt mật khẩu, rồi mở L1 | L2 tạo tài khoản; L1 báo "bạn đã có tài khoản", gợi ý đăng nhập/đặt lại mật khẩu, không đổi mật khẩu |
+| TC-104 | I | Email E chưa có tài khoản; gửi 2 yêu cầu đăng ký, có link L1 và L2 | Mở L2 đặt mật khẩu, rồi mở L1; lần khác gửi đặt mật khẩu bằng L1 và L2 cùng lúc | L2 tạo tài khoản; L1 báo "bạn đã có tài khoản", gợi ý đăng nhập/đặt lại mật khẩu, không đổi mật khẩu; gửi cùng lúc thì đúng một tài khoản, yêu cầu còn lại nhận "bạn đã có tài khoản", không lỗi 500 |
 | TC-105 | I | Hết hạn mức email hôm nay; yêu cầu đặt lại mật khẩu R tạo lúc 10:00 | Giả lập 10:31, chạy worker; rồi qua ngày mới chạy worker | R chuyển `expired`, không bao giờ được gửi; email báo thiết bị mới đang chờ thì vẫn gửi ở ngày mới |
 | TC-106 | I | Yêu cầu đăng ký trong outbox, worker chưa chạy | a) Đọc DB trước khi gửi b) Chạy worker, đọc DB và email nhận được | a) Không có dòng `signup_requests` nào, outbox không có cột chứa token; b) có đúng 1 dòng (chỉ lưu hash link và hash mã), link hạn 24 giờ và mã hạn 15 phút tính từ lúc gửi; link và mã trong email đều dùng được |
 | TC-107 | I | Từ IP 1 | Gửi 21 lần đăng nhập sai trong 1 phút, mỗi lần một tài khoản khác nhau | Lần 1–20 trả lỗi đăng nhập bình thường; lần 21 trả 429 + `Retry-After`; IP 2 vẫn đăng nhập được |
@@ -182,3 +182,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-126 | E | A có 20 ghi chú | Tìm "docker", lọc theo mục M, cuộn xuống, mở một ghi chú, bấm Quay lại; rồi tải lại trang | Cả hai lần: từ khóa, bộ lọc, kết quả và vị trí cuộn như trước; địa chỉ trang chứa từ khóa và bộ lọc |
 | TC-127 | E | A đăng nhập cách đây 11 phút | Mở đổi mật khẩu, gõ mật khẩu cũ và mới, bấm lưu | Hiện hộp thoại xác thực lại ngay trên trang; xác thực xong thì đổi mật khẩu luôn với dữ liệu đã gõ, không phải gõ lại; ô mật khẩu không được lưu nháp |
 | TC-128 | I | Job sao lưu giả lập lỗi; DB giả lập dùng 72% gói free | Chạy job 2 lần | Sau lần lỗi thứ 2: đúng 1 email cảnh báo gửi Lộc, nêu cả 2 vấn đề (sao lưu lỗi, DB 72%); chạy lần 3 cùng ngày không gửi thêm email gộp (NFR-10) |
+| TC-129 | I | Email E chưa có tài khoản | a) Gửi yêu cầu, gõ sai 3 lần; gửi lại; gõ mã cũ (tính 1 lần sai), gõ sai mã mới 1 lần b) Ngay sau a: gửi lại, gõ mã mới đúng c) Sau 15 phút: gửi lại, gõ mã mới đúng d) Gửi 20 lần gõ mã sai cùng lúc e) Email F: sai 5, chờ hết khóa, gửi lại, sai 5 nữa, chờ 15 phút, gửi lại, gõ đúng | a) Lần thứ 5 (3 + mã cũ + 1) hủy mã, khóa nhập mã 15 phút b) Bị từ chối vì còn khóa (khóa chép sang yêu cầu mới); link trong email vẫn dùng được c) Thành công d) Đúng 5 lần được tính, các lần sau bị từ chối; DB lưu HMAC của mã, không lưu mã e) Sau lần sai thứ 10 trong 24 giờ, nhập mã bị khóa 24 giờ, mã đúng cũng bị từ chối; link trong email vẫn đặt mật khẩu được; sau 24 giờ gửi lại thì nhập mã đúng thành công |
+| TC-130 | I | Vừa nhận email đăng ký có link L | GET L 2 lần (giả lập bộ quét link), rồi mở L và đặt mật khẩu | Hai lần GET chỉ trả form, L vẫn dùng được; đặt mật khẩu thành công; response có `Referrer-Policy: no-referrer` |
+| TC-131 | E | A có nháp ghi chú chưa lưu (mất mạng) trên trình duyệt P | a) A bấm Đăng xuất khi còn mất mạng b) Lần khác: phiên A hết hạn, B đăng nhập trên P | a) Hỏi "còn 1 thay đổi chưa lưu, vẫn đăng xuất?"; đồng ý thì nháp bị xóa b) B không thấy nháp của A, không có gì tự lưu vào tài khoản B; A đăng nhập lại trong 7 ngày thấy nháp |
+| TC-132 | I | A có tài khoản; email `x@learnops.test` chưa có | Sai mật khẩu 6 lần với mỗi email từ cùng IP | Cả hai lần thứ 6 đều nhận cùng thông báo khóa 15 phút và nút đặt lại mật khẩu |

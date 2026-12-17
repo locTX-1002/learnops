@@ -1,6 +1,6 @@
 # ADR-0004: Truyền IP thật của người dùng từ BFF sang API
 
-Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 13, 17/12/2026) · Liên quan: SRS FR-01 (khóa theo tài khoản + IP), BR-24 (10 email/giờ/IP), FR-08 (chặn khu vực theo IP), FR-12 (IP phiên); [ADR-0003](0003-dang-nhap-bff.md)
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 13, 17/12/2026) · Liên quan: SRS FR-01 (khóa theo email + IP), BR-24 (10 email/giờ/IP), FR-08 (chặn khu vực theo IP), FR-12 (IP phiên); [ADR-0003](0003-dang-nhap-bff.md)
 
 ## Bối cảnh
 - Mọi request đi `Trình duyệt → proxy biên (ingress của nền tảng) → Next.js BFF → API .NET`. API chỉ thấy IP của BFF.
