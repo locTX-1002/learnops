@@ -1,6 +1,6 @@
 # ADR-0002: PostgreSQL làm database duy nhất
 
-Ngày: 17/12/2026 · Trạng thái: **Đề xuất** (chờ Lộc duyệt) · Liên quan: SRS BR-19, BR-20, BR-25; [ERD 0.3](../erd.dbml)
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 11, 17/12/2026) · Liên quan: SRS BR-19, BR-20, BR-25; [ERD 0.3](../erd.dbml)
 
 ## Bối cảnh
 Cần lưu: tài khoản, phiên, lộ trình, nhật ký lỗi, ghi chú markdown, nhật ký hoạt động, outbox email, hạn mức AI. Yêu cầu đặc thù:
@@ -17,7 +17,7 @@ Cần lưu: tài khoản, phiên, lộ trình, nhật ký lỗi, ghi chú markdo
 ## Quyết định
 - PostgreSQL là **nơi lưu duy nhất** cho dữ liệu có cấu trúc, kể cả những thứ thường đưa sang Redis/queue: outbox email, khóa đăng nhập (`login_lockouts`), hạn mức AI, cờ hệ thống.
 - Dùng tính năng riêng của Postgres: `citext` (email), `unaccent` + `tsvector` sinh tự động qua hàm `immutable_unaccent` (tìm không dấu), partial index, khóa ngoại ghép, pgvector khi làm RAG.
-- File (ảnh, file gốc) **không** lưu trong DB mà ở kho file, đề xuất Cloudflare R2 vì gói free 10 GB không hết hạn và dùng S3 API (câu A4); DB chỉ giữ metadata (`attachments`).
+- File (ảnh, file gốc) **không** lưu trong DB mà ở kho file **Cloudflare R2** (gói free 10 GB không hết hạn, S3 API; Azure Blob phải dùng credit sinh viên có hạn). Khi dev lưu vào thư mục local qua cùng interface. 10 GB ÷ 100 MB mỗi người là lý do giới hạn 50 tài khoản (BR-37); DB chỉ giữ metadata (`attachments`).
 - Giới hạn API 60 lần/phút (NFR-02) dùng rate limiter có sẵn của ASP.NET Core, lưu trong bộ nhớ, vì chỉ có 1 instance.
 - Dev và CI dùng PostgreSQL thật qua Docker/Testcontainers, không dùng SQLite hay in-memory, để test chạy đúng partial index, full-text, khóa ngoại.
 

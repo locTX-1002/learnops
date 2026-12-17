@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.3 (17/12/2026), dựa trên SRS v1.3
+// ERD LearnOps – bản 0.4 (17/12/2026), dựa trên SRS v1.4
 // Người viết: AI · Người review: Lộc · Trạng thái: nháp
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (0.3: 0 lỗi, 0 cảnh báo).
+// 0.3 → 0.4 (vòng 11): thêm schema bff (bff.sessions); sessions.token_hash bỏ vì cookie trình duyệt do BFF giữ.
 // 0.2 → 0.3 (vòng 10): ON DELETE cho 28 quan hệ, FK ghép weeks/items, thêm index FK, immutable_unaccent, device_id sang đợt 2, TableGroup.
 // Quan hệ khai báo ở cuối file (khối Ref) kèm ON DELETE; CASCADE/SET NULL chỉ chạy khi job xóa cứng, xóa mềm do ứng dụng làm.
 // "Đợt" trong Note của bảng = đợt phát hành (SRS mục 2.5). Tuần 2 chỉ tạo migration cho bảng Đợt 1.
@@ -111,9 +112,8 @@ Table login_lockouts {
 // ───────────── Phiên (BFF, FR-12) ─────────────
 
 Table sessions {
-  id uuid [pk, note: 'giá trị cookie __Host- là token ngẫu nhiên; DB chỉ lưu hash ở cột token_hash']
+  id uuid [pk, note: 'id phiên (sid) mang trong access token; API kiểm revoked_at mỗi request (BR-17)']
   user_id uuid [not null]
-  token_hash bytea [not null]
   device_id uuid [note: 'Đợt 2: cột thêm bằng migration đợt 2 cùng bảng devices']
   auth_time timestamptz [not null, note: 'lần xác thực gần nhất; > 10 phút thì bắt xác thực lại cho thao tác nhạy cảm']
   last_seen_at timestamptz [not null, note: 'hết hạn khi 7 ngày không dùng']
@@ -125,7 +125,6 @@ Table sessions {
   created_at timestamptz [not null]
 
   indexes {
-    token_hash [unique]
     (user_id, revoked_at)
     device_id
   }
@@ -437,6 +436,25 @@ Table data_exports {
   Note: 'Đợt 2 (FR-15). File .zip tạo theo streaming, không lưu lại.'
 }
 
+// ───────────── Schema bff: chỉ Next.js (BFF) đọc/ghi (ADR-0003) ─────────────
+
+Table bff.sessions {
+  id uuid [pk]
+  cookie_hash bytea [not null, note: 'hash của cookie __Host- trong trình duyệt (BR-16)']
+  api_session_id uuid [not null, note: 'public.sessions.id; không FK vì user DB của BFF không có quyền vào schema public']
+  access_token_enc bytea [not null, note: 'mã hóa AES-GCM bằng khóa chỉ BFF biết']
+  access_expires_at timestamptz [not null, note: '5 phút']
+  refresh_token_enc bytea [not null]
+  created_at timestamptz [not null]
+  last_seen_at timestamptz [not null]
+
+  indexes {
+    cookie_hash [unique]
+    api_session_id
+  }
+  Note: 'Đợt 1. Xóa cứng khi đăng xuất hoặc refresh bị từ chối; sót quá 30 ngày thì job xóa (BR-36).'
+}
+
 // ───────────── Quan hệ và ON DELETE (vòng 10) ─────────────
 // cascade: xóa cha (job xóa cứng) thì xóa con · set null: giữ bản ghi, bỏ liên kết.
 // File trong kho lưu file: job xóa file trước, rồi mới xóa dòng (FK không xóa được blob).
@@ -486,6 +504,7 @@ TableGroup tai_khoan [note: 'Tài khoản và đăng nhập'] {
 
 TableGroup phien [note: 'Phiên BFF'] {
   sessions
+  bff.sessions
   refresh_tokens
   devices
 }

@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.3 · Ngày: 17/12/2026 · Dựa trên: SRS v1.3 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.4 · Ngày: 17/12/2026 · Dựa trên: SRS v1.4 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 04, 05, 10, 11, 12, 13). Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -23,6 +23,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-05 | I | Email `new@learnops.test` chưa xác minh | Bấm gửi lại xác minh 4 lần trong 1 giờ | 3 lần đầu gửi email; lần 4 không gửi nhưng vẫn hiện thông báo trung tính như 3 lần trước |
 | TC-05b | I | — | 11 yêu cầu gửi email từ cùng IP với 11 email khác nhau trong 1 giờ | Yêu cầu thứ 11 không gửi, thông báo trung tính |
 | TC-05c | U | — | Đăng ký `A@LearnOps.Test` khi đã có `a@learnops.test` | Màn hình báo "kiểm tra email" như đăng ký mới; không tạo tài khoản thứ hai (BR-02 không phân biệt hoa thường) |
+| TC-95 | I | Cấu hình tối đa 3 tài khoản, đã có 3 | 1. Đăng ký `new@learnops.test` 2. Tài khoản A đăng nhập | 1. Báo "đang đủ chỗ", không tạo tài khoản, không gửi email 2. Đăng nhập được (BR-37) |
 | TC-78 | I | Đăng ký `x@learnops.test`, giả lập đồng hồ +24 giờ 1 phút | Mở link xác minh | Báo link hết hạn, cho gửi lại; tài khoản vẫn chưa xác minh |
 | TC-79 | I | Đã có `a@learnops.test` | Đăng ký lại `a@learnops.test` | Phản hồi API giống hệt đăng ký mới (mã, nội dung, thời gian xấp xỉ); email gửi tới có nội dung "bạn đã có tài khoản" |
 | TC-80 | I | Bộ đếm email hệ thống = 100/100 hôm nay; 1 email thiết bị mới đang chờ | a) Yêu cầu đặt lại mật khẩu b) Xem hàng đợi | a) Báo "hệ thống email đang quá tải, thử lại sau [giờ]", có log cảnh báo b) Email thiết bị mới được dời sang ngày sau |

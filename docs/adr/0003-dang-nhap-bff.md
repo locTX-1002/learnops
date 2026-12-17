@@ -1,6 +1,6 @@
 # ADR-0003: Đăng nhập theo mô hình BFF, phiên lưu trong DB
 
-Ngày: 17/12/2026 · Trạng thái: **Đề xuất** (chờ Lộc duyệt) · Liên quan: SRS FR-01, FR-02, FR-12, BR-16..BR-18, BR-33
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 11, 17/12/2026) · Liên quan: SRS FR-01, FR-02, FR-12, BR-16..BR-18, BR-33
 
 ## Bối cảnh
 - Lộc yêu cầu tham khảo mô hình đăng nhập mới, chống lộ thông tin và chống hacker (vòng grilling 1).
@@ -13,8 +13,8 @@ Ngày: 17/12/2026 · Trạng thái: **Đề xuất** (chờ Lộc duyệt) · Li
 3. **BFF: Next.js giữ token phía máy chủ, trình duyệt chỉ có cookie phiên** (chọn).
 
 ## Quyết định
-- Trình duyệt chỉ có cookie `__Host-` (HttpOnly, Secure, SameSite=Lax) chứa id phiên ngẫu nhiên. DB chỉ lưu hash (`sessions.token_hash`).
-- Next.js (BFF) giữ access token + refresh token phía máy chủ, gắn vào request gọi API. **Chưa chốt nơi BFF lưu token (câu A3)**; đề xuất: schema `bff` riêng trong cùng database, token mã hóa bằng khóa chỉ BFF biết; access token sống 5 phút, mang id phiên, API kiểm `sessions.revoked_at` mỗi request để thu hồi có hiệu lực ngay (BR-17). Refresh token xoay vòng mỗi lần dùng; token cũ bị dùng lại thì thu hồi cả phiên và gửi email (BR-18).
+- Trình duyệt chỉ có cookie `__Host-` (HttpOnly, Secure, SameSite=Lax) chứa id phiên ngẫu nhiên. DB chỉ lưu hash (`bff.sessions.cookie_hash`).
+- Next.js (BFF) giữ access token + refresh token phía máy chủ, gắn vào request gọi API. Token lưu ở bảng `bff.sessions` (schema `bff` riêng trong cùng database, user DB của BFF chỉ có quyền schema này), mã hóa AES-GCM bằng khóa chỉ BFF biết; cookie trình duyệt chỉ là id ngẫu nhiên, DB lưu hash. Access token sống 5 phút, mang id phiên; API kiểm `sessions.revoked_at` mỗi request nên thu hồi có hiệu lực ngay (BR-17).
 - Phiên hết hạn khi 7 ngày không dùng hoặc 30 ngày từ lúc đăng nhập; thao tác nhạy cảm bắt xác thực lại nếu lần xác thực gần nhất quá 10 phút.
 - Danh tính: ASP.NET Core Identity (băm mật khẩu, khóa tài khoản, passkey của .NET 10 ở đợt 3). Google/GitHub qua OAuth 2.0 + PKCE (đợt 2).
 - Request làm thay đổi dữ liệu từ trình duyệt: SameSite=Lax + kiểm header `Origin` ở BFF (chống CSRF).

@@ -1,6 +1,6 @@
 # ADR-0001: Tách 3 service (Next.js BFF, API .NET, AI service Python)
 
-Ngày: 17/12/2026 · Trạng thái: **Đề xuất** (chờ Lộc duyệt) · Liên quan: SRS 2.1, 2.4; [C4](../kien-truc/c4.md)
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 11, 17/12/2026) · Liên quan: SRS 2.1, 2.4; [C4](../kien-truc/c4.md)
 
 ## Bối cảnh
 - SRS 2.4 đã chốt 3 công nghệ: Next.js (TypeScript), ASP.NET Core .NET 10, FastAPI (Python). Mục tiêu dự án là học fullstack + DevOps + AI, làm như dự án thật.
@@ -17,7 +17,7 @@ Chọn phương án 2:
 - **Next.js** = giao diện + BFF. Không có nghiệp vụ, không truy cập DB.
 - **API .NET** = modular monolith: một project, chia module theo nghiệp vụ (Tài khoản, Lộ trình, Nhật ký lỗi, Ghi chú, AI, Hệ thống). Module gọi nhau qua interface trong cùng tiến trình. Chỉ API được truy cập DB và kho file.
 - **AI service FastAPI** = không trạng thái, không truy cập DB. Nhận nội dung + tham số, trả câu hỏi đúng schema. Có interface `LlmProvider` để đổi nhà cung cấp.
-- **Job nền** = tiến trình riêng dùng chung code với API, chạy theo lịch (chi tiết ở câu A2).
+- **Job nền** = Container Apps Job dùng chung code với API, chạy theo lịch 15 phút/lần (dọn quá hạn, xóa tài khoản quá hạn, gửi lại email lỗi). Không chạy trong API vì API ngủ khi không có request. Email gửi ngay trong request sau khi commit; job chỉ gửi lại email lỗi. Ước tính ~14.000 vCPU-giây/tháng trên gói free 180.000.
 - Giao tiếp: HTTPS + JSON, mang correlation ID (NFR-07). API ↔ AI service xác thực bằng khóa nội bộ trong secret.
 
 ## Hệ quả
