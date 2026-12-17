@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.7 (17/12/2026), dựa trên SRS v1.7
-// Người viết: AI · Người review: Lộc · Trạng thái: đã duyệt nội dung đến vòng 14
+// ERD LearnOps – bản 0.8 (17/12/2026), dựa trên SRS v1.8
+// Người viết: AI · Người review: Lộc · Trạng thái: chờ Lộc review vòng 14–15 (bản đã duyệt gần nhất: 0.5)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.7 → 0.8 (vòng 15): đăng ký xác minh email trước: thêm signup_requests, users.email_verified_at not null, one_time_tokens bỏ verify_email, outbox kind signup_link; items.prev_position; phiên tối đa 90 ngày; login_lockouts.ip lưu dải /64 cho IPv6.
 // 0.6 → 0.7 (vòng 14): email_outbox thêm expires_at, last_error, status expired (worker sinh token lúc gửi); items thêm moved_batch_id, prev_week_id (hoàn tác chuyển mục); system_flags bỏ email_quota_date; partial index cho job ở erd-kiem-them.sql; Identity dùng store tự viết, không có bảng AspNet*.
 // 0.5 → 0.6 (vòng 13): FK ghép (note_id, user_id) cho attachments, ai_question_sets; notes unique (id, user_id); 3 user DB (ADR-0002).
 // 0.4 → 0.5 (vòng 12): users.ui_theme (FR-11 sáng/tối).
@@ -45,7 +46,7 @@ Enum ui_theme {
 Table users {
   id uuid [pk]
   email citext [not null, note: 'BR-02 không phân biệt hoa thường']
-  email_verified_at timestamptz [note: 'null = chưa xác minh (FR-01); không tính vào giới hạn 50 tài khoản (BR-37); quá 48 giờ thì job xóa cứng (BR-36)']
+  email_verified_at timestamptz [not null, note: 'đăng ký email: lúc đặt mật khẩu qua link/mã (tài khoản chỉ tạo sau khi xác minh, BR-39); Google/GitHub: lúc tạo']
   password_hash text [note: 'null nếu chỉ có Google/GitHub; hasher ASP.NET Core Identity']
   security_stamp text [not null, note: 'đổi khi đổi/đặt lại mật khẩu để vô hiệu link cũ']
   ui_language ui_language [not null, default: 'vi', note: 'FR-11, BR-15']
@@ -93,9 +94,9 @@ Table passkeys {
 Table one_time_tokens {
   id uuid [pk]
   user_id uuid [not null]
-  purpose varchar(30) [not null, note: 'verify_email | reset_password | set_password']
+  purpose varchar(30) [not null, note: 'reset_password | set_password (đăng ký dùng signup_requests)']
   token_hash bytea [not null, note: 'chỉ lưu hash, không lưu token gốc']
-  expires_at timestamptz [not null, note: 'verify_email 24 giờ; reset/set 30 phút']
+  expires_at timestamptz [not null, note: 'reset/set 30 phút, tính từ lúc gửi']
   used_at timestamptz [note: 'dùng 1 lần (FR-10)']
   created_at timestamptz [not null]
 
@@ -103,12 +104,32 @@ Table one_time_tokens {
     token_hash [unique]
     (user_id, purpose)
   }
-  Note: 'Đợt 1 (FR-01, FR-10; set_password ở Đợt 2). Đã dùng hoặc hết hạn quá 1 ngày thì job xóa cứng (BR-36).'
+  Note: 'Đợt 1 (FR-10; set_password ở Đợt 2). Đã dùng hoặc hết hạn quá 1 ngày thì job xóa cứng (BR-36).'
+}
+
+Table signup_requests {
+  id uuid [pk]
+  email citext [not null]
+  token_hash bytea [not null, note: 'hash của link; không lưu token gốc']
+  code_hash bytea [not null, note: 'hash của mã 6 số']
+  code_attempts smallint [not null, default: 0, note: 'sai 5 lần thì hủy mã']
+  code_expires_at timestamptz [not null, note: '15 phút từ lúc gửi']
+  expires_at timestamptz [not null, note: 'link 24 giờ từ lúc gửi']
+  used_at timestamptz [note: 'đã tạo tài khoản hoặc email đã có tài khoản']
+  language ui_language [not null, note: 'ngôn ngữ của email và tài khoản tạo ra']
+  request_ip inet
+  created_at timestamptz [not null]
+
+  indexes {
+    token_hash [unique]
+    (email, created_at)
+  }
+  Note: 'Đợt 1 (FR-01, BR-39). Đăng ký kiểu xác minh email trước: chưa có dòng users cho tới khi mở link/gõ mã và đặt mật khẩu. Không FK sang users (chưa có tài khoản). Đã dùng hoặc hết hạn quá 1 ngày thì job xóa (BR-36).'
 }
 
 Table login_lockouts {
   user_id uuid [not null]
-  ip inet [not null]
+  ip inet [not null, note: 'IPv4: địa chỉ; IPv6: dải /64 đã chuẩn hóa (ADR-0004)']
   failed_count int [not null, default: 0]
   locked_until timestamptz
   updated_at timestamptz [not null]
@@ -127,7 +148,7 @@ Table sessions {
   device_id uuid [note: 'Đợt 2: cột thêm bằng migration đợt 2 cùng bảng devices']
   auth_time timestamptz [not null, note: 'lần xác thực gần nhất; > 10 phút thì bắt xác thực lại cho thao tác nhạy cảm']
   last_seen_at timestamptz [not null, note: 'hết hạn khi 7 ngày không dùng']
-  absolute_expires_at timestamptz [not null, note: 'tối đa 30 ngày từ lúc đăng nhập']
+  absolute_expires_at timestamptz [not null, note: 'tối đa 90 ngày từ lúc đăng nhập (vòng 15)']
   user_agent varchar(400)
   ip inet
   revoked_at timestamptz
@@ -232,6 +253,7 @@ Table items {
   deleted_batch_id uuid
   moved_batch_id uuid [note: 'UC-04 A2: lô xóa tuần đã chuyển mục này sang tuần khác; Hoàn tác đưa mục về prev_week_id. Job xóa trắng khi quá hạn hoàn tác']
   prev_week_id uuid [note: 'tuần trước khi bị chuyển; null khi không có thao tác chờ hoàn tác']
+  prev_position int [note: 'vị trí trong tuần cũ, để hoàn tác đúng thứ tự (UC-04 A2)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
 
@@ -398,7 +420,7 @@ Table email_outbox {
   id uuid [pk]
   user_id uuid [note: 'null được (đăng ký trùng gửi tới email có sẵn vẫn có user)']
   to_email citext [not null]
-  kind varchar(30) [not null, note: 'verify_email | reset_password | already_registered | new_device | token_reuse_alert | deletion_scheduled']
+  kind varchar(30) [not null, note: 'signup_link | reset_password | already_registered | new_device | token_reuse_alert | deletion_scheduled']
   priority smallint [not null, note: '1 = xác minh/đặt lại (ưu tiên), 2 = cảnh báo, 3 = thông báo']
   language ui_language [not null]
   request_ip inet [note: 'đếm giới hạn 10 lần/giờ mỗi IP']
@@ -416,7 +438,7 @@ Table email_outbox {
     (request_ip, created_at)
     user_id
   }
-  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Không lưu token gốc: email có link (verify_email, reset_password) thì worker tạo one_time_tokens ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng đã gửi quá 30 ngày thì job xóa cứng (BR-36).'
+  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Không lưu token gốc: email có link (signup_link: tạo signup_requests kèm mã 6 số; reset_password: tạo one_time_tokens) ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng đã gửi quá 30 ngày thì job xóa cứng (BR-36).'
 }
 
 // ───────────── Nhật ký hoạt động, xuất dữ liệu ─────────────

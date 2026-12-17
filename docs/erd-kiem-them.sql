@@ -16,14 +16,14 @@ CREATE INDEX ON error_logs USING gin (search_vector);
 DO $$
 DECLARE u uuid := gen_random_uuid(); n int;
 BEGIN
-  INSERT INTO users (id, email, security_stamp, created_at, updated_at) VALUES (u, 'a@learnops.test', 's', now(), now());
+  INSERT INTO users (id, email, email_verified_at, security_stamp, created_at, updated_at) VALUES (u, 'a@learnops.test', now(), 's', now(), now());
   INSERT INTO notes (id, user_id, title, content_md, created_at, updated_at) VALUES (gen_random_uuid(), u, 'Ghi chú Docker', 'nội dung', now(), now());
   SELECT count(*) INTO n FROM notes WHERE search_vector @@ plainto_tsquery('simple', immutable_unaccent('ghi chu docker'));
   IF n <> 1 THEN RAISE EXCEPTION 'tìm không dấu sai: %', n; END IF;
   -- Thử FK ghép: mục học lệch chủ sở hữu phải bị từ chối
   DECLARE r uuid := gen_random_uuid(); w uuid := gen_random_uuid(); u2 uuid := gen_random_uuid();
   BEGIN
-    INSERT INTO users (id, email, security_stamp, created_at, updated_at) VALUES (u2, 'b@learnops.test', 's', now(), now());
+    INSERT INTO users (id, email, email_verified_at, security_stamp, created_at, updated_at) VALUES (u2, 'b@learnops.test', now(), 's', now(), now());
     INSERT INTO roadmaps (id, user_id, title, created_at, updated_at) VALUES (r, u, 'L', now(), now());
     INSERT INTO weeks (id, roadmap_id, user_id, position, created_at, updated_at) VALUES (w, r, u, 1, now(), now());
     BEGIN
@@ -39,7 +39,7 @@ BEGIN
 END $$;
 
 -- Vòng 14: partial index cho job dọn (DBML không viết được WHERE)
-CREATE INDEX users_unverified_ix ON users (created_at) WHERE email_verified_at IS NULL;          -- BR-36: xóa tài khoản chưa xác minh quá 48 giờ
+CREATE INDEX signup_requests_expires_ix ON signup_requests (expires_at);                          -- BR-36: dọn yêu cầu đăng ký hết hạn
 CREATE INDEX email_outbox_sent_ix ON email_outbox (sent_at) WHERE status = 'sent';               -- BR-29 đếm hạn mức ngày, BR-36 dọn sau 30 ngày
 CREATE INDEX email_outbox_pending_ix ON email_outbox (expires_at) WHERE status IN ('queued', 'deferred'); -- đánh dấu expired
 CREATE INDEX one_time_tokens_expires_ix ON one_time_tokens (expires_at);                          -- BR-36
@@ -69,7 +69,7 @@ DO $$
 DECLARE a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); n uuid := gen_random_uuid();
         r uuid := gen_random_uuid(); w1 uuid := gen_random_uuid(); r2 uuid := gen_random_uuid(); w2 uuid := gen_random_uuid();
 BEGIN
-  INSERT INTO users (id, email, security_stamp, created_at, updated_at) VALUES (a, 'c@learnops.test', 's', now(), now()), (b, 'd@learnops.test', 's', now(), now());
+  INSERT INTO users (id, email, email_verified_at, security_stamp, created_at, updated_at) VALUES (a, 'c@learnops.test', now(), 's', now(), now()), (b, 'd@learnops.test', now(), 's', now(), now());
   INSERT INTO notes (id, user_id, title, content_md, created_at, updated_at) VALUES (n, a, 'N', 'x', now(), now());
   BEGIN
     INSERT INTO attachments (id, user_id, note_id, kind, storage_key, original_name, content_type, size_bytes, sha256, created_at)
