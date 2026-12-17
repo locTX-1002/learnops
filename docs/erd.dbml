@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.6 (17/12/2026), dựa trên SRS v1.6
-// Người viết: AI · Người review: Lộc · Trạng thái: đã duyệt nội dung đến vòng 13
+// ERD LearnOps – bản 0.7 (17/12/2026), dựa trên SRS v1.7
+// Người viết: AI · Người review: Lộc · Trạng thái: đã duyệt nội dung đến vòng 14
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.6 → 0.7 (vòng 14): email_outbox thêm expires_at, last_error, status expired (worker sinh token lúc gửi); items thêm moved_batch_id, prev_week_id (hoàn tác chuyển mục); system_flags bỏ email_quota_date; partial index cho job ở erd-kiem-them.sql; Identity dùng store tự viết, không có bảng AspNet*.
 // 0.5 → 0.6 (vòng 13): FK ghép (note_id, user_id) cho attachments, ai_question_sets; notes unique (id, user_id); 3 user DB (ADR-0002).
 // 0.4 → 0.5 (vòng 12): users.ui_theme (FR-11 sáng/tối).
 // 0.3 → 0.4 (vòng 11): thêm schema bff (bff.sessions); sessions.token_hash bỏ vì cookie trình duyệt do BFF giữ.
@@ -44,7 +45,7 @@ Enum ui_theme {
 Table users {
   id uuid [pk]
   email citext [not null, note: 'BR-02 không phân biệt hoa thường']
-  email_verified_at timestamptz [note: 'null = chưa xác minh (FR-01)']
+  email_verified_at timestamptz [note: 'null = chưa xác minh (FR-01); không tính vào giới hạn 50 tài khoản (BR-37); quá 48 giờ thì job xóa cứng (BR-36)']
   password_hash text [note: 'null nếu chỉ có Google/GitHub; hasher ASP.NET Core Identity']
   security_stamp text [not null, note: 'đổi khi đổi/đặt lại mật khẩu để vô hiệu link cũ']
   ui_language ui_language [not null, default: 'vi', note: 'FR-11, BR-15']
@@ -59,7 +60,7 @@ Table users {
   indexes {
     email [unique, note: 'BR-20: email unique (kể cả pending_deletion, để chặn đăng ký trùng khi chờ xóa)']
   }
-  Note: 'Đợt 1. Map từ IdentityUser của ASP.NET Core Identity. Xóa tài khoản: xóa mềm bằng status, xóa cứng bằng job (không dùng deleted_at).'
+  Note: 'Đợt 1. Lớp User tự định nghĩa; ASP.NET Core Identity dùng qua AddIdentityCore + store tự viết trên đúng các bảng này (ADR-0003), không sinh bảng AspNet*. Xóa tài khoản: xóa mềm bằng status, xóa cứng bằng job (không dùng deleted_at).'
 }
 
 Table external_logins {
@@ -73,7 +74,7 @@ Table external_logins {
     (provider, provider_key) [unique, note: 'BR-04: một tài khoản Google/GitHub chỉ gắn một tài khoản LearnOps']
     user_id
   }
-  Note: 'Đợt 2 (FR-02). Map IdentityUserLogin.'
+  Note: 'Đợt 2 (FR-02). Store tự viết cài IUserLoginStore trên bảng này.'
 }
 
 Table passkeys {
@@ -86,7 +87,7 @@ Table passkeys {
   indexes {
     user_id
   }
-  Note: 'Đợt 3 (FR-02 passkey). Dùng bảng AspNetUserPasskeys của Identity .NET 10; ghi ở đây để thấy quan hệ.'
+  Note: 'Đợt 3 (FR-02 passkey). Store tự viết cài IUserPasskeyStore (Microsoft.Extensions.Identity.Core) trên bảng này, không dùng AspNetUserPasskeys.'
 }
 
 Table one_time_tokens {
@@ -229,11 +230,14 @@ Table items {
   row_version int [not null, default: 0]
   deleted_at timestamptz
   deleted_batch_id uuid
+  moved_batch_id uuid [note: 'UC-04 A2: lô xóa tuần đã chuyển mục này sang tuần khác; Hoàn tác đưa mục về prev_week_id. Job xóa trắng khi quá hạn hoàn tác']
+  prev_week_id uuid [note: 'tuần trước khi bị chuyển; null khi không có thao tác chờ hoàn tác']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
 
   indexes {
     (week_id, position)
+    (prev_week_id, roadmap_id, user_id) [note: 'index cho FK hoàn tác']
     user_id
     (roadmap_id, deleted_at, status) [note: 'tính phần trăm (BR-21)']
   }
@@ -382,7 +386,7 @@ Table ai_usage_daily {
 }
 
 Table system_flags {
-  key varchar(50) [pk, note: 'vd ai_paused_until, email_quota_date']
+  key varchar(50) [pk, note: 'vd ai_paused_until']
   value text [not null]
   updated_at timestamptz [not null]
   Note: 'Đợt 2 (FR-08: AI tạm ngưng toàn hệ thống).'
@@ -398,10 +402,12 @@ Table email_outbox {
   priority smallint [not null, note: '1 = xác minh/đặt lại (ưu tiên), 2 = cảnh báo, 3 = thông báo']
   language ui_language [not null]
   request_ip inet [note: 'đếm giới hạn 10 lần/giờ mỗi IP']
-  status varchar(20) [not null, note: 'queued | sent | failed | deferred']
-  scheduled_for timestamptz [not null, note: 'dời sang ngày sau khi hết 100 email/ngày']
+  status varchar(20) [not null, note: 'queued | sent | failed | deferred | expired']
+  expires_at timestamptz [not null, note: 'hạn của yêu cầu gửi: reset 30 phút, xác minh 24 giờ, thông báo 7 ngày; quá hạn chưa gửi thì expired, không gửi']
+  last_error varchar(500) [note: 'lỗi lần gửi gần nhất, không chứa nội dung email']
+  scheduled_for timestamptz [not null, note: 'chỉ email thông báo được dời sang ngày sau khi hết 100 email/ngày (BR-29)']
   sent_at timestamptz
-  attempts int [not null, default: 0]
+  attempts int [not null, default: 0, note: 'tối đa 5 lần rồi failed']
   created_at timestamptz [not null]
 
   indexes {
@@ -410,7 +416,7 @@ Table email_outbox {
     (request_ip, created_at)
     user_id
   }
-  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Log hệ thống không ghi email (NFR-07); dòng đã gửi quá 30 ngày thì job xóa cứng (BR-36).'
+  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Không lưu token gốc: email có link (verify_email, reset_password) thì worker tạo one_time_tokens ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng đã gửi quá 30 ngày thì job xóa cứng (BR-36).'
 }
 
 // ───────────── Nhật ký hoạt động, xuất dữ liệu ─────────────
@@ -482,6 +488,7 @@ Ref: devices.user_id > users.id [delete: cascade]
 Ref: roadmaps.user_id > users.id [delete: cascade]
 Ref: weeks.(roadmap_id, user_id) > roadmaps.(id, user_id) [delete: cascade]
 Ref: items.(week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [delete: cascade]
+Ref: items.(prev_week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [note: 'MATCH SIMPLE: prev_week_id null thì không kiểm. ON DELETE SET NULL (prev_week_id) đặt ở erd-kiem-them.sql vì DBML không viết được danh sách cột (PostgreSQL 15+); hoàn tác chỉ chạy khi prev_week_id còn']
 
 Ref: error_logs.user_id > users.id [delete: cascade]
 Ref: error_logs.item_id > items.id [delete: set null]

@@ -37,3 +37,68 @@ BEGIN
       THEN RAISE EXCEPTION 'cascade xóa tài khoản sót dữ liệu'; END IF;
   END;
 END $$;
+
+-- Vòng 14: partial index cho job dọn (DBML không viết được WHERE)
+CREATE INDEX users_unverified_ix ON users (created_at) WHERE email_verified_at IS NULL;          -- BR-36: xóa tài khoản chưa xác minh quá 48 giờ
+CREATE INDEX email_outbox_sent_ix ON email_outbox (sent_at) WHERE status = 'sent';               -- BR-29 đếm hạn mức ngày, BR-36 dọn sau 30 ngày
+CREATE INDEX email_outbox_pending_ix ON email_outbox (expires_at) WHERE status IN ('queued', 'deferred'); -- đánh dấu expired
+CREATE INDEX one_time_tokens_expires_ix ON one_time_tokens (expires_at);                          -- BR-36
+CREATE INDEX sessions_revoked_ix ON sessions (revoked_at) WHERE revoked_at IS NOT NULL;          -- BR-36
+CREATE INDEX items_moved_ix ON items (updated_at) WHERE moved_batch_id IS NOT NULL;              -- xóa trắng cột hoàn tác quá hạn
+CREATE INDEX notes_trash_ix ON notes (deleted_at) WHERE deleted_at IS NOT NULL;                  -- xóa cứng thùng rác quá 30 ngày
+CREATE INDEX error_logs_trash_ix ON error_logs (deleted_at) WHERE deleted_at IS NOT NULL;
+CREATE INDEX items_trash_ix ON items (deleted_at) WHERE deleted_at IS NOT NULL;
+CREATE INDEX roadmaps_trash_ix ON roadmaps (deleted_at) WHERE deleted_at IS NOT NULL;
+CREATE INDEX weeks_trash_ix ON weeks (deleted_at) WHERE deleted_at IS NOT NULL;
+
+-- Vòng 14: FK hoàn tác: xóa cứng tuần cũ chỉ xóa trắng prev_week_id, giữ mục; moved_batch_id thừa do job dọn, hoàn tác chỉ chạy khi prev_week_id còn (PostgreSQL 15+: SET NULL theo danh sách cột)
+DO $$
+DECLARE c text;
+BEGIN
+  SELECT conname INTO c FROM pg_constraint WHERE conrelid = 'items'::regclass AND contype = 'f'
+    AND conkey[1] = (SELECT attnum FROM pg_attribute WHERE attrelid = 'items'::regclass AND attname = 'prev_week_id');
+  EXECUTE format('ALTER TABLE items DROP CONSTRAINT %I', c);
+END $$;
+ALTER TABLE items ADD CONSTRAINT items_prev_week_fk FOREIGN KEY (prev_week_id, roadmap_id, user_id)
+  REFERENCES weeks (id, roadmap_id, user_id) ON DELETE SET NULL (prev_week_id);
+DROP INDEX IF EXISTS items_moved_ix;
+CREATE INDEX items_moved_ix ON items (updated_at) WHERE moved_batch_id IS NOT NULL;
+
+-- Vòng 14: FK ghép của bảng con ghi chú chặn lệch chủ; prev_week_id phải cùng lộ trình
+DO $$
+DECLARE a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); n uuid := gen_random_uuid();
+        r uuid := gen_random_uuid(); w1 uuid := gen_random_uuid(); r2 uuid := gen_random_uuid(); w2 uuid := gen_random_uuid();
+BEGIN
+  INSERT INTO users (id, email, security_stamp, created_at, updated_at) VALUES (a, 'c@learnops.test', 's', now(), now()), (b, 'd@learnops.test', 's', now(), now());
+  INSERT INTO notes (id, user_id, title, content_md, created_at, updated_at) VALUES (n, a, 'N', 'x', now(), now());
+  BEGIN
+    INSERT INTO attachments (id, user_id, note_id, kind, storage_key, original_name, content_type, size_bytes, sha256, created_at)
+      VALUES (gen_random_uuid(), b, n, 'image', 'k', 'f.png', 'image/png', 1, '\x00', now());
+    RAISE EXCEPTION 'FK ghép attachments không chặn lệch chủ';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO ai_question_sets (id, user_id, note_id, note_row_version, provider, model, prompt_version, language, input_tokens, output_tokens, created_at)
+      VALUES (gen_random_uuid(), b, n, 0, 'p', 'm', 'v1', 'vi', 1, 1, now());
+    RAISE EXCEPTION 'FK ghép ai_question_sets không chặn lệch chủ';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+  INSERT INTO roadmaps (id, user_id, title, created_at, updated_at) VALUES (r, a, 'L1', now(), now()), (r2, a, 'L2', now(), now());
+  INSERT INTO weeks (id, roadmap_id, user_id, position, created_at, updated_at) VALUES (w1, r, a, 1, now(), now()), (w2, r2, a, 1, now(), now());
+  BEGIN
+    INSERT INTO items (id, week_id, roadmap_id, user_id, position, title, prev_week_id, moved_batch_id, created_at, updated_at)
+      VALUES (gen_random_uuid(), w1, r, a, 1, 'x', w2, gen_random_uuid(), now(), now());
+    RAISE EXCEPTION 'prev_week_id trỏ sang tuần của lộ trình khác mà không bị chặn';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+  DECLARE it uuid := gen_random_uuid(); w3 uuid := gen_random_uuid();
+  BEGIN
+    INSERT INTO weeks (id, roadmap_id, user_id, position, created_at, updated_at) VALUES (w3, r, a, 2, now(), now());
+    INSERT INTO items (id, week_id, roadmap_id, user_id, position, title, prev_week_id, moved_batch_id, created_at, updated_at)
+      VALUES (it, w1, r, a, 1, 'y', w3, gen_random_uuid(), now(), now());
+    DELETE FROM weeks WHERE id = w3;
+    IF NOT EXISTS (SELECT 1 FROM items WHERE id = it AND prev_week_id IS NULL AND roadmap_id = r)
+      THEN RAISE EXCEPTION 'xóa cứng tuần cũ không xóa trắng prev_week_id'; END IF;
+  END;
+  DELETE FROM users WHERE id IN (a, b);
+END $$;
