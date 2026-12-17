@@ -14,8 +14,8 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 11, 17/
 
 ## Quyết định
 Chọn phương án 2:
-- **Next.js** = giao diện + BFF. Không có nghiệp vụ, không truy cập DB.
-- **API .NET** = modular monolith: một project, chia module theo nghiệp vụ (Tài khoản, Lộ trình, Nhật ký lỗi, Ghi chú, AI, Hệ thống). Module gọi nhau qua interface trong cùng tiến trình. Chỉ API được truy cập DB và kho file.
+- **Next.js** = giao diện + BFF. Không có nghiệp vụ, không truy cập dữ liệu nghiệp vụ; chỉ đọc/ghi schema `bff` (token của BFF) bằng user DB riêng (ADR-0003, sửa đổi vòng 13).
+- **API .NET** = modular monolith: một project, chia module theo nghiệp vụ (Tài khoản, Lộ trình, Nhật ký lỗi, Ghi chú, AI, Hệ thống). Module gọi nhau qua interface trong cùng tiến trình. Chỉ API truy cập schema `public` (dữ liệu nghiệp vụ) và kho file.
 - **AI service FastAPI** = không trạng thái, không truy cập DB. Nhận nội dung + tham số, trả câu hỏi đúng schema. Có interface `LlmProvider` để đổi nhà cung cấp.
 - **Job nền** = Container Apps Job dùng chung code với API, chạy theo lịch 15 phút/lần (dọn quá hạn, xóa tài khoản quá hạn, gửi lại email lỗi). Không chạy trong API vì API ngủ khi không có request. Email gửi ngay trong request sau khi commit; job chỉ gửi lại email lỗi. Ước tính ~14.000 vCPU-giây/tháng trên gói free 180.000.
 - Giao tiếp: HTTPS + JSON, mang correlation ID (NFR-07). API ↔ AI service xác thực bằng khóa nội bộ trong secret.

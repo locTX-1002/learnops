@@ -1,0 +1,27 @@
+# ADR-0004: Truyền IP thật của người dùng từ BFF sang API
+
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 13, 17/12/2026) · Liên quan: SRS FR-01 (khóa theo tài khoản + IP), BR-24 (10 email/giờ/IP), FR-08 (chặn khu vực theo IP), FR-12 (IP phiên); [ADR-0003](0003-dang-nhap-bff.md)
+
+## Bối cảnh
+- Mọi request đi `Trình duyệt → proxy biên (ingress của nền tảng) → Next.js BFF → API .NET`. API chỉ thấy IP của BFF.
+- Nếu API dùng IP của BFF: mọi người chung một IP, khóa đăng nhập theo IP và giới hạn email theo IP khóa nhầm cả hệ thống.
+- Nếu API tin thẳng `X-Forwarded-For`: client tự gửi header giả để né khóa đăng nhập, né giới hạn email, né chặn khu vực.
+
+## Phương án
+1. **API đọc `X-Forwarded-For` trực tiếp** (ForwardedHeadersMiddleware, tin mọi nguồn): đơn giản nhưng giả mạo được.
+2. **BFF xác định IP, chuyển sang API qua header riêng có xác thực nội bộ** (chọn).
+3. **Mọi request trình duyệt gọi thẳng API**: trái mô hình BFF (ADR-0003).
+
+## Quyết định
+- **BFF lấy IP theo số bước proxy tin cậy:** cấu hình `TRUSTED_PROXY_HOPS` (mặc định 1 = ingress của nền tảng). BFF đọc `X-Forwarded-For` và lấy phần tử thứ `TRUSTED_PROXY_HOPS` **tính từ bên phải** (phần do proxy tin cậy thêm vào); mọi phần tử bên trái do client tự gửi bị bỏ qua. Khi dev không có proxy: dùng địa chỉ kết nối TCP.
+- **BFF → API:** header `X-LearnOps-Client-IP` + header khóa nội bộ `X-LearnOps-Internal-Key` (secret, xoay được). API **xóa** mọi `X-LearnOps-Client-IP` không đi kèm khóa hợp lệ và mọi `X-Forwarded-For` từ bên ngoài, rồi mới đọc.
+- **API chỉ nhận request từ BFF:** ingress của API để chế độ nội bộ (không mở ra internet) khi triển khai; khóa nội bộ là lớp thứ hai.
+- IP dùng cho: khóa đăng nhập, giới hạn email theo IP, chặn khu vực AI, cột `sessions.ip`, `email_outbox.request_ip`. Log hệ thống không ghi IP đầy đủ quá 30 ngày (NFR-07).
+
+## Hệ quả
+- Tốt: khóa và giới hạn theo IP hoạt động đúng; header giả từ client vô hiệu (TC-102); không cần thêm dịch vụ.
+- Xấu: phải cấu hình đúng `TRUSTED_PROXY_HOPS` cho từng môi trường, sai số này là sai IP; thêm một secret phải quản lý; khi đổi nền tảng triển khai (thêm CDN phía trước) phải tăng số bước.
+
+## Khi nào xem lại
+- Chốt nơi chạy Next.js (Container Apps hay Vercel) hoặc thêm CDN: kiểm lại proxy nào thêm `X-Forwarded-For` và số bước tin cậy (NOT VERIFIED cho tới khi chốt hạ tầng).
+- Có hơn 1 hop nội bộ giữa BFF và API: chuyển sang mTLS hoặc token ký.

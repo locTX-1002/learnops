@@ -1,11 +1,11 @@
 # ADR-0002: PostgreSQL làm database duy nhất
 
-Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 11, 17/12/2026) · Liên quan: SRS BR-19, BR-20, BR-25; [ERD 0.3](../erd.dbml)
+Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 11, 17/12/2026) · Liên quan: SRS BR-19, BR-20, BR-25; [ERD](../erd.dbml)
 
 ## Bối cảnh
 Cần lưu: tài khoản, phiên, lộ trình, nhật ký lỗi, ghi chú markdown, nhật ký hoạt động, outbox email, hạn mức AI. Yêu cầu đặc thù:
 - Tìm kiếm full-text không phân biệt dấu tiếng Việt (BR-25).
-- Unique chỉ áp cho bản ghi chưa xóa mềm (BR-20).
+- Ràng buộc unique không được chặn việc tạo lại dữ liệu đã xóa mềm (BR-20).
 - Tìm theo ý nghĩa (vector) ở giai đoạn RAG.
 - Ngân sách 0; gói free phải đủ ~0,4 GB (C4 mục 1).
 
@@ -16,10 +16,12 @@ Cần lưu: tài khoản, phiên, lộ trình, nhật ký lỗi, ghi chú markdo
 
 ## Quyết định
 - PostgreSQL là **nơi lưu duy nhất** cho dữ liệu có cấu trúc, kể cả những thứ thường đưa sang Redis/queue: outbox email, khóa đăng nhập (`login_lockouts`), hạn mức AI, cờ hệ thống.
-- Dùng tính năng riêng của Postgres: `citext` (email), `unaccent` + `tsvector` sinh tự động qua hàm `immutable_unaccent` (tìm không dấu), partial index, khóa ngoại ghép, pgvector khi làm RAG.
+- Dùng tính năng riêng của Postgres: `citext` (email), `unaccent` + `tsvector` sinh tự động qua hàm `immutable_unaccent` (tìm không dấu), khóa ngoại ghép, pgvector khi làm RAG.
 - File (ảnh, file gốc) **không** lưu trong DB mà ở kho file **Cloudflare R2** (gói free 10 GB không hết hạn, S3 API; Azure Blob phải dùng credit sinh viên có hạn). Khi dev lưu vào thư mục local qua cùng interface. 10 GB ÷ 100 MB mỗi người là lý do giới hạn 50 tài khoản (BR-37); DB chỉ giữ metadata (`attachments`).
+- Unique (BR-20): 3 trường unique hiện có (email, tài khoản Google/GitHub, tên tag) đều ở bảng **không xóa mềm** nên dùng unique thường. Bảng xóa mềm nào sau này cần unique thì bắt buộc dùng partial index `WHERE deleted_at IS NULL`.
+- Quyền DB tối thiểu (vòng 13): 3 user DB. `learnops_api` chỉ schema `public`; `learnops_bff` chỉ schema `bff`; `learnops_job` có schema `public` và đúng quyền `SELECT, DELETE` trên `bff.sessions` để dọn dòng sót (BR-36). Job là tiến trình riêng nên dùng chuỗi kết nối riêng; runtime API không chạm schema `bff`.
 - Giới hạn API 60 lần/phút (NFR-02) dùng rate limiter có sẵn của ASP.NET Core, lưu trong bộ nhớ, vì chỉ có 1 instance.
-- Dev và CI dùng PostgreSQL thật qua Docker/Testcontainers, không dùng SQLite hay in-memory, để test chạy đúng partial index, full-text, khóa ngoại.
+- Dev và CI dùng PostgreSQL thật qua Docker/Testcontainers, không dùng SQLite hay in-memory, để test chạy đúng full-text, `citext`, khóa ngoại ghép.
 
 ## Hệ quả
 - Tốt: một chỗ lưu, một chỗ sao lưu; ràng buộc nằm trong DB nên app có lỗi cũng không ghi sai được; học Postgres sâu (index, full-text, vector).

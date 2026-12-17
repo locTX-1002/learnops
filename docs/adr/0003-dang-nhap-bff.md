@@ -15,6 +15,8 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc, vòng 11, 17/
 ## Quyết định
 - Trình duyệt chỉ có cookie `__Host-` (HttpOnly, Secure, SameSite=Lax) chứa id phiên ngẫu nhiên. DB chỉ lưu hash (`bff.sessions.cookie_hash`).
 - Next.js (BFF) giữ access token + refresh token phía máy chủ, gắn vào request gọi API. Token lưu ở bảng `bff.sessions` (schema `bff` riêng trong cùng database, user DB của BFF chỉ có quyền schema này), mã hóa AES-GCM bằng khóa chỉ BFF biết; cookie trình duyệt chỉ là id ngẫu nhiên, DB lưu hash. Access token sống 5 phút, mang id phiên; API kiểm `sessions.revoked_at` mỗi request nên thu hồi có hiệu lực ngay (BR-17).
+- **Làm mới token chỉ chạy một lần mỗi phiên (single-flight, vòng 13):** khi nhiều request cùng gặp access token hết hạn (2 tab, dashboard + tự lưu), BFF khóa dòng `bff.sessions` bằng `SELECT … FOR UPDATE` trong transaction làm mới, cộng bảng nhớ trong tiến trình theo id phiên. Request đến sau chờ khóa rồi đọc lại token mới, không gửi lại refresh token cũ, nên không tự kích hoạt phát hiện dùng lại (BR-18, TC-101). Không thêm thời gian ân hạn ở API vì làm yếu khả năng phát hiện token bị đánh cắp.
+- IP thật của người dùng truyền từ BFF sang API theo [ADR-0004](0004-truyen-ip-that.md).
 - Phiên hết hạn khi 7 ngày không dùng hoặc 30 ngày từ lúc đăng nhập; thao tác nhạy cảm bắt xác thực lại nếu lần xác thực gần nhất quá 10 phút.
 - Danh tính: ASP.NET Core Identity (băm mật khẩu, khóa tài khoản, passkey của .NET 10 ở đợt 3). Google/GitHub qua OAuth 2.0 + PKCE (đợt 2).
 - Request làm thay đổi dữ liệu từ trình duyệt: SameSite=Lax + kiểm header `Origin` ở BFF (chống CSRF).
