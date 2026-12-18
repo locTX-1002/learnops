@@ -1,2 +1,9 @@
 dbml-error.log
 .impeccable/
+
+# Bản chốt xuất ra (docx/pdf), không đưa lên git
+/ban-chot/
+# Log crash của JVM
+replay_pid*.log
+hs_err_pid*.log
+node_modules/
