@@ -1,0 +1,153 @@
+# PATCH /api/weeks/{id} – Đổi tên tuần
+
+[TOC]
+
+---
+## Overview
+
+Đổi tên riêng của tuần, kiểm phiên bản của **tuần** (không phải cả lộ trình), nên hai nơi sửa hai tuần khác nhau không xung đột. Liên quan: FR-14, BR-23, TC-81.
+
+## API Specification
+
+| API        | URL             |
+| ---------- | --------------- |
+| PATCH      | /api/weeks/{id} |
+| Permission | Người dùng đã đăng nhập, chủ sở hữu dữ liệu |
+
+## Request sample
+
+```json
+{
+  "name": "EF Core nâng cao",
+  "version": 4
+}
+```
+
+| Field   | Description                       | Data Type | Examples           |
+| ------- | --------------------------------- | --------- | ------------------ |
+| name    | Tên mới, ≤ 100 ký tự, có thể rỗng | string?   | `EF Core nâng cao` |
+| version | Phiên bản tuần đang giữ           | int       | `4`                |
+
+## Response sample
+
+200 OK
+
+```json
+{
+  "id": "8c7b6a5f-4e3d-4c2b-9a1f-0e9d8c7b6a5f",
+  "name": "EF Core nâng cao",
+  "version": 5
+}
+```
+
+## Validation
+
+<table>
+    <th>Status code</th>
+    <th>Description</th>
+    <th>Examples</th>
+    <tbody>
+        <tr>
+            <td>400</td>
+            <td>Tên quá 100 ký tự</td>
+<td>
+
+```json
+{
+  "title": "Dữ liệu không hợp lệ",
+  "status": 400,
+  "code": "validation_failed",
+  "errors": {
+    "name": [
+      "Tên tuần tối đa 100 ký tự."
+    ]
+  },
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>404</td>
+            <td>Không có, đã ở thùng rác, hoặc của người khác</td>
+<td>
+
+```json
+{
+  "title": "Không tìm thấy",
+  "status": 404,
+  "code": "not_found",
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>409</td>
+            <td>Phiên bản gửi lên đã cũ (nơi khác vừa sửa)</td>
+<td>
+
+```json
+{
+  "title": "Dữ liệu vừa thay đổi ở nơi khác",
+  "status": 409,
+  "code": "version_conflict",
+  "currentVersion": 6,
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td colspan="3">Lỗi chung (401 hết phiên, 401 khóa nội bộ, 429 quá 60 lần/phút, 500, API đang ngủ): xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a></td>
+        </tr>
+    </tbody>
+</table>
+
+## Activity Diagram
+
+```mermaid
+flowchart TD
+  s([Bắt đầu]) --> c0
+  c0{"Tên hợp lệ?"}
+  c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
+  c0 -- Có --> c1
+  c1{"Tuần của mình?"}
+  c1 -- Không --> f1["Trả 404"] --> k([Kết thúc])
+  c1 -- Có --> c2
+  c2{"version khớp?"}
+  c2 -- Không --> f2["Trả 409"] --> k([Kết thúc])
+  c2 -- Có --> ok0
+  ok0["Cập nhật tên, tăng version, ghi nhật ký"] --> ok1
+  ok1["Trả 200"] --> k
+```
+
+## Sequence Diagram
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor N as Người dùng
+  participant B as Trình duyệt
+  participant F as BFF
+  participant A as API
+  participant D as PostgreSQL
+  N->>B: Sửa tên tuần
+  B->>F: PATCH /weeks/{id}
+  F->>A: PATCH /api/weeks/{id}
+  alt Tên quá dài
+    A-->>F: 400
+    F-->>B: Báo lỗi tại ô
+  else Không phải của mình
+    A-->>F: 404
+    F-->>B: Báo không tìm thấy
+  else Phiên bản lệch
+    A->>D: UPDATE ... WHERE row_version = 4: 0 dòng
+    A-->>F: 409
+    F-->>B: Báo vừa thay đổi, nút Tải lại
+  else Hợp lệ
+    A->>D: UPDATE tên, row_version + 1
+    A-->>F: 200
+    F-->>B: Hiện tên mới
+  end
+```

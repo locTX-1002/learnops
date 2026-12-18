@@ -1,0 +1,244 @@
+# POST /api/auth/signup/complete – Đặt mật khẩu, tạo tài khoản
+
+[TOC]
+
+---
+## Overview
+
+Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau khi nhập mã) cùng mật khẩu. Trong một transaction: kiểm lại còn chỗ (khóa để hai người không cùng lấy chỗ cuối), tạo tài khoản đã xác minh, vô hiệu link và mã, tạo phiên; trả token như đăng nhập nên người dùng **tự đăng nhập** và vào Tổng quan. Link thứ hai của cùng email dùng sau khi tài khoản đã có thì báo "bạn đã có tài khoản", không lỗi 500. Liên quan: FR-01, UC-01, BR-01, BR-03, BR-37, BR-39, TC-01, TC-104.
+
+## API Specification
+
+| API        | URL                       |
+| ---------- | ------------------------- |
+| POST       | /api/auth/signup/complete |
+| Permission | Khách (qua BFF: cần `X-LearnOps-Internal-Key`, `X-LearnOps-Client-IP`) |
+
+## Request sample
+
+```json
+{
+  "linkToken": "sg_Q2x...",
+  "completionToken": null,
+  "password": "mat-khau-moi-cua-loc",
+  "userAgent": "Mozilla/5.0 ..."
+}
+```
+
+| Field           | Description                                                     | Data Type | Examples               |
+| --------------- | --------------------------------------------------------------- | --------- | ---------------------- |
+| linkToken       | Token trong link email; có cái này thì bỏ trống completionToken | string?   | `sg_Q2x...`            |
+| completionToken | Vé từ bước nhập mã                                              | string?   | `ct_9Lm...`            |
+| password        | Mật khẩu, ≥ 8 ký tự, chưa bị lộ                                 | string    | `mat-khau-moi-cua-loc` |
+| userAgent       | User-Agent trình duyệt (cho danh sách thiết bị)                 | string    | `Mozilla/5.0 ...`      |
+
+## Response sample
+
+201 Created
+
+```json
+{
+  "sessionId": "7d0b6c2e-1f7a-4a59-9a8e-2b8f0c1d3e44",
+  "accessToken": "eyJhbGciOiJFUzI1NiIs...",
+  "accessTokenExpiresAt": "2026-12-18T10:05:00Z",
+  "refreshToken": "rt_5nq2v9...",
+  "refreshTokenExpiresAt": "2026-12-25T10:00:00Z",
+  "user": {
+    "id": "0f4c3a8e-9b1d-4c2e-8f6a-1d2e3f4a5b6c",
+    "email": "loc@example.com",
+    "uiLanguage": "vi",
+    "uiTheme": "system"
+  }
+}
+```
+
+| Field                 | Description                                         | Data Type | Examples               |
+| --------------------- | --------------------------------------------------- | --------- | ---------------------- |
+| sessionId             | Id phiên ở API, BFF lưu kèm `bff.sessions`          | uuid      | `7d0b6c2e-...`         |
+| accessToken           | JWT, sống 5 phút                                    | string    | `eyJhbGci...`          |
+| refreshToken          | Dùng một lần, xoay vòng (BR-18)                     | string    | `rt_5nq2v9...`         |
+| refreshTokenExpiresAt | Hết hạn nếu 7 ngày không dùng; phiên tối đa 90 ngày | datetime  | `2026-12-25T10:00:00Z` |
+| user                  | Thông tin để BFF dựng giao diện ngay                | object    |                        |
+
+## Validation
+
+<table>
+    <th>Status code</th>
+    <th>Description</th>
+    <th>Examples</th>
+    <tbody>
+        <tr>
+            <td>400</td>
+            <td>Thiếu cả hai hoặc gửi cả hai loại token</td>
+<td>
+
+```json
+{
+  "title": "Dữ liệu không hợp lệ",
+  "status": 400,
+  "code": "validation_failed",
+  "errors": {
+    "linkToken": [
+      "Cần đúng một trong linkToken hoặc completionToken."
+    ]
+  },
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>400</td>
+            <td>Mật khẩu dưới 8 ký tự (BR-01)</td>
+<td>
+
+```json
+{
+  "title": "Dữ liệu không hợp lệ",
+  "status": 400,
+  "code": "validation_failed",
+  "errors": {
+    "password": [
+      "Mật khẩu tối thiểu 8 ký tự."
+    ]
+  },
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>400</td>
+            <td>Mật khẩu nằm trong danh sách đã bị lộ (BR-03). Dịch vụ kiểm lỗi thì cho qua, ghi log</td>
+<td>
+
+```json
+{
+  "title": "Mật khẩu đã bị lộ",
+  "status": 400,
+  "code": "password_pwned",
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>409</td>
+            <td>Email đã có tài khoản (link thứ hai của cùng email, BR-39)</td>
+<td>
+
+```json
+{
+  "title": "Email đã có tài khoản",
+  "status": 409,
+  "code": "already_registered",
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>410</td>
+            <td>Link quá 24 giờ, vé quá hạn, hoặc đã dùng</td>
+<td>
+
+```json
+{
+  "title": "Link hoặc mã đã hết hạn",
+  "status": 410,
+  "code": "link_expired",
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>403</td>
+            <td>Đủ số tài khoản tối đa (kiểm lại trong transaction)</td>
+<td>
+
+```json
+{
+  "title": "LearnOps đang đủ chỗ",
+  "status": 403,
+  "code": "signup_closed",
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td colspan="3">Lỗi chung (401 khóa nội bộ, 500, API đang ngủ): xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a></td>
+        </tr>
+    </tbody>
+</table>
+
+## Activity Diagram
+
+```mermaid
+flowchart TD
+  s([Bắt đầu]) --> c0
+  c0{"Dữ liệu hợp lệ,<br/>mật khẩu ≥ 8 ký tự?"}
+  c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
+  c0 -- Có --> c1
+  c1{"Link hoặc vé còn hạn, chưa dùng?"}
+  c1 -- Không --> f1["Trả 410"] --> k([Kết thúc])
+  c1 -- Có --> c2
+  c2{"Mật khẩu chưa bị lộ<br/>hoặc HIBP lỗi?"}
+  c2 -- Không --> f2["Trả 400 password_pwned"] --> k([Kết thúc])
+  c2 -- Có --> c3
+  c3{"Email chưa có tài khoản?"}
+  c3 -- Không --> f3["Trả 409"] --> k([Kết thúc])
+  c3 -- Có --> c4
+  c4{"Còn chỗ (khóa đếm)?"}
+  c4 -- Không --> f4["Trả 403 signup_closed"] --> k([Kết thúc])
+  c4 -- Có --> ok0
+  ok0["Tạo tài khoản đã xác minh, vô hiệu link và mã"] --> ok1
+  ok1["Tạo phiên + refresh token"] --> ok2
+  ok2["Trả 201 + token"] --> k
+```
+
+## Sequence Diagram
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor K as Khách
+  participant B as Trình duyệt
+  participant F as BFF
+  participant A as API
+  participant D as PostgreSQL
+  participant H as Have I Been Pwned
+  K->>B: Nhập mật khẩu, bấm Lưu
+  B->>F: POST /signup/complete
+  F->>A: POST /api/auth/signup/complete
+  alt Thiếu dữ liệu hoặc mật khẩu ngắn
+    A-->>F: 400 validation_failed
+    F-->>B: Báo lỗi tại ô
+  else Hợp lệ
+    A->>D: Tìm link/vé theo hash
+    alt Hết hạn hoặc đã dùng
+      A-->>F: 410 link_expired
+      F-->>B: Báo hết hạn, nút Gửi lại
+    else Còn hạn
+      A->>H: 5 ký tự đầu SHA-1 mật khẩu
+      alt Mật khẩu đã lộ
+        A-->>F: 400 password_pwned
+        F-->>B: Giải thích, yêu cầu mật khẩu khác
+      else An toàn hoặc HIBP lỗi
+        A->>D: Transaction: kiểm chỗ, kiểm email, tạo tài khoản, phiên
+        alt Email đã có tài khoản
+          A-->>F: 409 already_registered
+          F-->>B: Báo bạn đã có tài khoản, nút Đăng nhập
+        else Đủ chỗ
+          A-->>F: 403 signup_closed
+          F-->>B: Báo LearnOps đang đủ chỗ
+        else Thành công
+          A-->>F: 201 + token
+          F->>D: Ghi bff.sessions
+          F-->>B: Cookie __Host-sid, vào Tổng quan
+        end
+      end
+    end
+  end
+```

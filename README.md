@@ -13,6 +13,7 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 | [ERD](docs/erd.dbml) + [phép thử thêm](docs/erd-kiem-them.sql) | 0.9, đã duyệt (17/12/2026); kiểm bằng skill `review-erd` |
 | [Sơ đồ](docs/so-do/) (use case, swimlane, tuần tự, trạng thái) | 0.3–0.5 (mỗi file ghi bản riêng) |
 | [C4](docs/kien-truc/c4.md) | 0.3, đã duyệt (17/12/2026) |
+| [API design đợt 1](docs/api/README.md) (44 API, theo template 7 mục) | 0.2, nháp: đủ 44 API, định dạng đã duyệt; chờ review nội dung |
 | [ADR](docs/adr/) 0001–0007 | Đã chấp nhận (0001–0006 Lộc duyệt 17/12/2026; 0007 tên miền email Lộc chọn 18/12/2026, chờ soát nội dung) |
 | [Wireframe](docs/wireframe/index.html) (3 màn) | Bản đen trắng |
 | [Moodboard](docs/moodboard.md) (5 mẫu) | 0.1, Lộc chọn hướng A "công cụ developer yên tĩnh" |
