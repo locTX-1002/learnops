@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên còn mục chưa xong) kèm danh sách mục để tích ngay; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên". Liên quan: FR-03, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123.
+Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên còn mục chưa xong) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên". Liên quan: FR-03, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123.
 
 ## API Specification
 
@@ -40,21 +40,46 @@ Không có body.
             "id": "3b1f8c2a-6d4e-4f1a-9c7b-2e5d8a0f1b3c",
             "title": "Quan hệ một-nhiều",
             "status": "in_progress",
-            "version": 3
+            "version": 3,
+            "noteCount": 2,
+            "errorLogCount": 1
           }
         ]
-      }
+      },
+      "weeks": [
+        {
+          "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "position": 1,
+          "name": "Nền tảng",
+          "state": "done"
+        },
+        {
+          "id": "8c7b6a5f-4e3d-4c2b-9a1f-0e9d8c7b6a5f",
+          "position": 2,
+          "name": "EF Core",
+          "state": "current"
+        },
+        {
+          "id": "7e6d5c4b-3a2f-4e1d-8c0b-9a8f7e6d5c4b",
+          "position": 3,
+          "name": null,
+          "state": "empty"
+        }
+      ]
     }
   ],
   "errorLogsLast7Days": 5
 }
 ```
 
-| Field                  | Description                                                      | Data Type | Examples |
-| ---------------------- | ---------------------------------------------------------------- | --------- | -------- |
-| roadmaps[].percent     | Số mục xong / tổng mục chưa xóa; `null` nếu lộ trình chưa có mục | int?      | `42`     |
-| roadmaps[].currentWeek | Tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết          | object?   |          |
-| errorLogsLast7Days     | Số lỗi tạo trong 7 ngày gần nhất (UTC+7), bỏ thùng rác           | int       | `5`      |
+| Field                                    | Description                                                                                  | Data Type | Examples  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- | --------- | --------- |
+| roadmaps[].percent                       | Số mục xong / tổng mục chưa xóa; `null` nếu lộ trình chưa có mục                             | int?      | `42`      |
+| roadmaps[].currentWeek                   | Tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết                                      | object?   |           |
+| roadmaps[].currentWeek.items[].noteCount | Số ghi chú gắn vào mục (hiện cạnh tên mục)                                                   | int       | `2`       |
+| roadmaps[].weeks[]                       | Mọi tuần chưa xóa của lộ trình, theo thứ tự, để vẽ các ga                                    | array     |           |
+| roadmaps[].weeks[].state                 | `done`: mọi mục đã xong · `current`: tuần hiện tại · `todo`: chưa tới · `empty`: chưa có mục | string    | `current` |
+| errorLogsLast7Days                       | Số lỗi tạo trong 7 ngày gần nhất (UTC+7), bỏ thùng rác                                       | int       | `5`       |
 
 ## Validation
 
@@ -77,7 +102,7 @@ flowchart TD
   c0{"Có lộ trình?"}
   c0 -- Không --> f0["Trả 200, roadmaps rỗng"] --> k([Kết thúc])
   c0 -- Có --> ok0
-  ok0["Tính % từng lộ trình, tìm tuần hiện tại"] --> ok1
+  ok0["Tính % từng lộ trình, tìm tuần hiện tại,<br/>trạng thái từng tuần"] --> ok1
   ok1["Đếm lỗi 7 ngày"] --> ok2
   ok2["Trả 200"] --> k
 ```
