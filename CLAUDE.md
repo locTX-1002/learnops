@@ -95,7 +95,7 @@ P1 Khảo sát & bằng chứng (READ) → P2 Phân tích/Thiết kế (READ) �
 
 ## 5. Runbook kỹ thuật & Lệnh kiểm chứng (Snapshot hiện tại)
 
-- **Hiện trạng repo:** đang ở **Tuần 1 (Đặc tả & Thiết kế)** (`docs/srs.md` v1.8, `docs/erd.dbml` 0.9, `docs/kien-truc/c4.md` 0.3, `docs/adr/0001..0006`, `docs/test-cases-dot-1.md` 0.9, `docs/so-do/`, `docs/wireframe/index.html`; phiên bản đúng nhất xem bảng trong `README.md`). Chưa khởi tạo source Web/API/AI/Docker.
+- **Hiện trạng repo:** đang ở **Tuần 1 (Đặc tả & Thiết kế)** (`docs/srs.md` v1.9, `docs/erd.dbml` 0.9, `docs/kien-truc/c4.md` 0.3, `docs/adr/0001..0007`, `docs/test-cases-dot-1.md` 0.10, `docs/so-do/`, `docs/wireframe/index.html`; phiên bản đúng nhất xem bảng trong `README.md`). Chưa khởi tạo source Web/API/AI/Docker.
 - **Lệnh kiểm chứng tài liệu (chạy từ `F:\learnops`):**
   ```powershell
   python scripts/doi-chieu-kien-truc.py

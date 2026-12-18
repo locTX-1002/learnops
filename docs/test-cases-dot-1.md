@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.9 · Ngày: 17/12/2026 · Dựa trên: SRS v1.8 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.10 · Ngày: 18/12/2026 · Dựa trên: SRS v1.9 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -214,3 +214,10 @@ Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128
 | TC-142 | I | a) Dòng `new_device` đã quá `expires_at`, đang `queued` b) Dòng `new_device` có `payload` | a) Chạy job b) Gửi 1 lần bằng API worker, 1 lần bằng job (2 dòng giống nhau) c) Dòng `sending` quá `claimed_until`, `attempts` = 3; chạy job | a) Không nhận, không gửi; job chuyển `expired` b) Hai email có tiêu đề và nội dung giống hệt nhau c) Chuyển `failed`, không gửi lại (ADR-0006) |
 | TC-143 | I | API nhận dòng D (`sending`, `claimed_until` = t); giả lập API treo quá t; job nhận lại D với `claimed_until` = t2 | API ghi kết quả `sent` cho D | Câu ghi của API cập nhật 0 dòng (điều kiện `claimed_until` = t không còn khớp); trạng thái D do job quyết (ADR-0006) |
 | TC-144 | I | `email_outbox` có dòng `sent`, `failed`, `expired` tạo cách đây 31 ngày và 1 dòng `failed` tạo cách đây 29 ngày | Chạy job dọn 2 lần | 3 dòng quá 30 ngày bị xóa; dòng 29 ngày còn; lần 2 không xóa thêm (BR-36) |
+
+## Vòng 16: nguồn IP trên Render và đổi tên miền email (ADR-0004, ADR-0007)
+
+| TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-145 | M | Web + BFF đã deploy lên Render; bật tạm endpoint trả lại header IP (chỉ bật bằng biến môi trường); 2 mạng có IP công khai khác nhau (wifi, 4G) | a) Từ mạng 1 gọi endpoint không kèm header lạ b) Từ mạng 1 gọi kèm `X-Forwarded-For: 9.9.9.9`, `CF-Connecting-IP: 9.9.9.9`, `True-Client-IP: 9.9.9.9` c) Lặp a, b từ mạng 2 d) Tắt endpoint, gọi lại | a), c) Ghi lại vị trí trong `X-Forwarded-For` và các header có IP thật của mạng gọi b) Có ít nhất một nguồn vẫn ra IP thật dù gửi `9.9.9.9`; nguồn đó thành cấu hình `TRUSTED_PROXY_HOPS`, ghi vào ADR-0004; không có nguồn nào thì giữ phần tử ngoài cùng bên phải và ghi rủi ro d) Endpoint trả 404 |
+| TC-146 | M | Tên miền T2 đã xác minh trên Resend bên cạnh tên miền đang dùng T1; trong outbox có 1 email thông báo đang chờ | Đổi `EMAIL_FROM` sang địa chỉ thuộc T2 trong secret của Render, deploy lại (không sửa code, không chạy migration); đăng ký `x@learnops.test`; chờ email đang chờ được gửi | Email đăng ký và email đang chờ đều tới, người gửi thuộc T2, link trong email mở được (gốc lấy từ `APP_BASE_URL`); kiểm header email thấy SPF và DKIM `pass` (ADR-0007) |
