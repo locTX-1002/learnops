@@ -7,3 +7,8 @@ dbml-error.log
 replay_pid*.log
 hs_err_pid*.log
 node_modules/
+
+# Biến môi trường thật (chỉ commit file mẫu)
+.env
+.env.*
+!.env.example
