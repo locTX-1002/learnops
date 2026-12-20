@@ -2,10 +2,10 @@
 name: ci-docs
 on:
   pull_request:
-    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', '.github/workflows/ci-docs.yml']
+    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', 'scripts/so-do/**', '.github/workflows/ci-docs.yml']
   push:
     branches: [main]
-    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', '.github/workflows/ci-docs.yml']
+    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', 'scripts/so-do/**', '.github/workflows/ci-docs.yml']
 
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Cài Pillow (ve-swimlane.py cần khi kiểm quy tắc swimlane)
+        run: python -m pip install --only-binary=pillow pillow==12.3.0
       - name: Đối chiếu kiến trúc
         run: python scripts/doi-chieu-kien-truc.py
         env:
