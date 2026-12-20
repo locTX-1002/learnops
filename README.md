@@ -11,11 +11,11 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 | [SRS](docs/srs.md) | v1.9 (v1.8 đã duyệt 17/12/2026; v1.9 chỉ thêm truy vết, chờ duyệt) |
 | [Test case đợt 1](docs/test-cases-dot-1.md) | 0.10, nháp, chờ Lộc duyệt |
 | [ERD](docs/erd.dbml) + [phép thử thêm](docs/erd-kiem-them.sql) | 0.9, đã duyệt (17/12/2026); kiểm bằng skill `review-erd` |
-| [Sơ đồ](docs/so-do/) (use case, swimlane, tuần tự, trạng thái) | 0.3–0.5 (mỗi file ghi bản riêng) |
+| [Sơ đồ](docs/so-do/) (use case, swimlane, tuần tự, trạng thái) | 0.4–0.7 (mỗi file ghi bản riêng); C4 lên 0.4 vì vẽ lại hình mức 2, chờ soát |
 | [C4](docs/kien-truc/c4.md) | 0.3, đã duyệt (17/12/2026) |
 | [API design đợt 1](docs/api/README.md) (44 API, theo template 7 mục) | 0.2, nháp: đủ 44 API, định dạng đã duyệt; chờ review nội dung |
 | [ADR](docs/adr/) 0001–0007 | Đã chấp nhận (0001–0006 Lộc duyệt 17/12/2026; 0007 tên miền email Lộc chọn 18/12/2026, chờ soát nội dung) |
-| [Wireframe](docs/wireframe/index.html) (3 màn) | Bản đen trắng |
+| [Wireframe](docs/wireframe/index.html) (3 màn) | Kiểu "tuyến tàu", Lộc chọn 18/12/2026 |
 | [Moodboard](docs/moodboard.md) (5 mẫu) | 0.1, Lộc chọn hướng A "công cụ developer yên tĩnh" |
 
 Ảnh sơ đồ, ERD, wireframe: [docs/so-do/anh](docs/so-do/anh/). Bản chốt để đọc/in (DOCX + PDF, không đưa lên git) dựng lại bằng `scripts/ban-chot/dung.ps1` sau mỗi lần sửa tài liệu, ra thư mục `ban-chot/`.

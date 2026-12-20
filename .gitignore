@@ -1,3 +1,7 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
 dbml-error.log
 .impeccable/
 

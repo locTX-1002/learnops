@@ -26,11 +26,14 @@ marked.setOptions({ gfm: true, renderer, headerIds: false, mangle: false });
 function md(file, { lui = 1 } = {}) {
   let t = fs.readFileSync(path.join(repo, file), 'utf8').replace(/\r\n/g, '\n');
   const anh = ds.filter(d => d.file === file);
+  t = t.replace(/<details>[\s\S]*?<\/details>\n?/g, '');  // bản mermaid chỉ để đối chiếu, không in
   let i = 0;
   t = t.replace(/```mermaid\n[\s\S]*?\n```/g, () => {
     const d = anh[i++]; return '\n' + img(d.ten, 'Hình: ' + d.tieu_de) + '\n';
   });
   if (i !== anh.length) throw new Error('số sơ đồ lệch ở ' + file);
+  // Ảnh vẽ ngoài mermaid: ![chú thích](.../so-do/anh/ten.png)
+  t = t.replace(/!\[([^\]]*)\]\((?:[^)]*\/)?anh\/([\w-]+)\.png\)/g, (_, c, ten) => img(ten, c));
   // Lùi heading ngoài khối code
   let trongCode = false;
   t = t.split('\n').map(l => {
@@ -61,7 +64,7 @@ pre { font-family: Consolas, monospace; font-size: 8pt; background: #f3f4f6; pad
 .phude { font-size: 14pt; color: #333; }
 `;
 
-const ngay = '18/12/2026';
+const ngay = '19/12/2026';
 let h = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>LearnOps - Bộ tài liệu tuần 1</title><style>${css}</style></head><body>`;
 h += `<p class="bia">LearnOps</p><p class="phude">Bộ tài liệu đặc tả và thiết kế, chốt tuần 1</p>`;
 h += `<p>Người viết: Lộc · Bản xuất ngày ${ngay} · Nguồn: repo <code>learnops</code>, thư mục <code>docs/</code> (bản Markdown là bản gốc; file này chỉ để đọc, in, ghi chú).</p>`;
@@ -76,7 +79,7 @@ h += `<h1>Phần 3. Cơ sở dữ liệu (ERD)</h1>` +
   `<h2>Bảng đợt 2–3 và các bảng đợt 1 liên quan</h2>` + img('erd-02-dot-2-3', 'Hình: ERD đợt 2–3');
 h += `<h1>Phần 4. Kiến trúc</h1>` + md('docs/kien-truc/c4.md') + adrs.map(f => md('docs/adr/' + f)).join('');
 h += `<h1>Phần 5. Test case đợt 1</h1>` + md('docs/test-cases-dot-1.md');
-h += `<h1>Phần 6. Giao diện</h1><h2>Wireframe (bản đen trắng)</h2>` +
+h += `<h1>Phần 6. Giao diện</h1><h2>Wireframe (kiểu tuyến tàu)</h2>` +
   ['dashboard', 'roadmap', 'note'].map(s =>
     `<h3>Màn ${{ dashboard: 'Tổng quan', roadmap: 'Sửa lộ trình', note: 'Soạn ghi chú' }[s]}</h3>` +
     img(`wireframe-${s}-desktop`, 'Máy tính, rộng 1280 px', 1) + img(`wireframe-${s}-mobile`, 'Điện thoại, rộng 360 px')).join('') +

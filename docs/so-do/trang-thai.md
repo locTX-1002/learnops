@@ -1,6 +1,6 @@
 # Sơ đồ trạng thái
 
-Bản 0.3 · 17/12/2026 · Dựa trên SRS v1.8, ERD 0.9.
+Bản 0.4 · 18/12/2026 · Dựa trên SRS v1.8, ERD 0.9.
 
 ## Tài khoản
 Không có trạng thái "chưa xác minh": tài khoản chỉ được tạo sau khi mở link/gõ mã và đặt mật khẩu (BR-39). "Chờ xóa" ở đợt 2 (FR-09).
@@ -17,21 +17,11 @@ stateDiagram-v2
 ```
 
 ## Mục học
-Trạng thái học của một mục (BR-21).
+Trạng thái học của một mục (BR-21) và chỗ nó nằm khi bị xóa. Ở giao diện: tích ô là Xong, bỏ tích về Chưa làm, Đang làm chọn trong menu ⋯ của mục (wireframe Lộ trình). Mục vào thùng rác vẫn giữ trạng thái học; khôi phục thì trở lại đúng trạng thái đó và phần trăm tính lại.
 
-```mermaid
-stateDiagram-v2
-  [*] --> ChuaLam: Tạo mục
-  ChuaLam --> DangLam
-  ChuaLam --> Xong
-  DangLam --> Xong
-  DangLam --> ChuaLam
-  Xong --> DangLam
-  Xong --> ChuaLam
-  ChuaLam: Chưa làm (tính 0)
-  DangLam: Đang làm (tính 0)
-  Xong: Xong (tính 1)
-```
+![Hình: Trạng thái mục học](anh/trang-thai-muc-hoc.png)
+
+Nguồn hình: [trang-thai-muc-hoc.html](trang-thai-muc-hoc.html).
 
 ## Bản ghi
 Vòng đời bản ghi xóa mềm: ghi chú, lỗi, mục học, tuần, lộ trình (FR-13).

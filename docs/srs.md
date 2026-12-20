@@ -29,42 +29,16 @@ Phiên bản: 1.9 · Ngày: 18/12/2026 · Người viết: Lộc · Trạng thá
 ## 2. Mô tả tổng quan
 - **2.1 Bối cảnh:** LearnOps là web app dùng qua trình duyệt. Sơ đồ dưới coi LearnOps là một hộp kín: chỉ thể hiện ai dùng và hệ thống bên ngoài nào trao đổi dữ liệu gì. Kiến trúc bên trong (container, service, database) thuộc tài liệu thiết kế: [C4 mức 2](kien-truc/c4.md#3-c4-mức-2-container), [ADR](adr/).
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 220}}}%%
-flowchart LR
-  guest["Khách"]:::person
-  user["Người dùng"]:::person
-  job["Job nền<br/>(theo lịch)"]:::person
-  lo["LearnOps"]:::sys
-  email["Dịch vụ email"]:::ext
-  hibp["Have I Been Pwned"]:::ext
-  bot["Cloudflare Turnstile<br/>(chống bot)"]:::ext
-  hc["Healthchecks.io<br/>(báo job ngừng)"]:::ext
-  oauth["Google / GitHub OAuth<br/>(đợt 2)"]:::ext
-  llm["Nhà cung cấp LLM<br/>(đợt 2)"]:::ext
-  blob["Kho file<br/>(đợt 2)"]:::ext
-  guest -->|"đăng ký, đăng nhập"| lo
-  user -->|"lộ trình, lỗi, ghi chú"| lo
-  job -->|"dọn dữ liệu quá hạn"| lo
-  job -->|"ping khi chạy xong"| hc
-  lo -->|"email đăng ký, đặt lại, cảnh báo"| email
-  lo -->|"5 ký tự đầu SHA-1"| hibp
-  lo -->|"kiểm token chống bot"| bot
-  lo -->|"xác thực OAuth + PKCE"| oauth
-  lo -->|"nội dung ghi chú"| llm
-  llm -->|"câu hỏi, token đã dùng"| lo
-  lo -->|"ảnh, file gốc"| blob
-  classDef person fill:#08427b,color:#fff,stroke:#052e56
-  classDef sys fill:#1168bd,color:#fff,stroke:#0b4884
-  classDef ext fill:#999,color:#fff,stroke:#6b6b6b
-```
+![Hình: Sơ đồ ngữ cảnh (C4 mức 1)](so-do/anh/ngu-canh-c4-muc-1.png)
+
+Nguồn: [so-do/ngu-canh.html](so-do/ngu-canh.html). Job nền là một phần của LearnOps (chạy theo lịch trên GitHub Actions, ADR-0006) nên không vẽ thành tác nhân.
 - **2.2 Actor:**
 
 | Actor | Mô tả | Quyền chính |
 |---|---|---|
 | Khách | Chưa đăng nhập | Đăng ký, đăng nhập, quên mật khẩu, đổi ngôn ngữ |
 | Người dùng | Đã đăng nhập | Toàn quyền trên dữ liệu của chính mình, không thấy dữ liệu người khác |
-| Job nền | Tác vụ chạy theo lịch | Xóa cứng dữ liệu quá hạn thùng rác, xóa tài khoản quá hạn chờ |
+| Lộc (vận hành) | Người duy nhất vận hành hệ thống | Nhận cảnh báo khi job nền ngừng (Healthchecks.io), không xem được dữ liệu người dùng qua giao diện |
 
 - **2.3 Giả định:** xem mục "Giả định AI tự đặt" cuối file.
 - **2.4 Ràng buộc:**
@@ -447,7 +421,7 @@ App chỉ public sau khi xong đợt 2.
 
 Sơ đồ vẽ bằng Mermaid trong `docs/so-do/` (dựng thử bằng mermaid-cli trước khi commit):
 - Bối cảnh: mục 2.1 (nguồn duy nhất, C4 mức 1 trỏ về đây).
-- [Use case](so-do/use-case.md): Khách, Người dùng, Job nền và các chức năng theo đợt.
+- [Use case](so-do/use-case.md): Khách, Người dùng và 10 use case đợt 1.
 - [Swimlane](so-do/swimlane.md): UC-01 đến UC-06.
 - [Tuần tự](so-do/tuan-tu.md): đăng nhập BFF, xoay vòng refresh token và phát hiện dùng lại, tự lưu bị xung đột.
 - [Trạng thái](so-do/trang-thai.md): tài khoản, mục học, bản ghi xóa mềm.

@@ -3,202 +3,313 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LearnOps – Wireframe 0.1</title>
-<!-- Wireframe đen trắng, bản 0.1 (17/12/2026). Mở: index.html#dashboard | #roadmap | #note, thêm ?lang=en để xem tiếng Anh.
-     Chưa phải giao diện thật: màu, font, khoảng cách chốt ở moodboard. Font thật: Be Vietnam Pro + JetBrains Mono (W3). -->
+<title>LearnOps - Wireframe đợt 1</title>
+<!-- Wireframe 3 màn: #dashboard, #roadmap, #note. ?lang=en đổi tiếng Anh, ?empty=1 xem Tổng quan khi chưa có lộ trình.
+     Hướng "tuyến tàu": mỗi lộ trình là một tuyến, mỗi tuần là một ga (Lộc chọn 18/12/2026). -->
 <style>
-  :root { --ink:#111; --mid:#555; --line:#888; --soft:#e6e6e6; --bg:#fff; --focus:#000; color-scheme:light; }
-  :root[data-theme=dark] { --ink:#eee; --mid:#b5b5b5; --line:#8a8a8a; --soft:#2a2a2a; --bg:#121212; --focus:#fff; color-scheme:dark; }
+  :root {
+    --bg:#fbfcfb; --surface:#ffffff; --ink:#1c2321; --mute:#56625f; --line:#e1e7e5; --line-soft:#eef2f1;
+    --acc:#0f766e; --acc-ink:#ffffff; --acc-soft:#e7f3f1; --rail:#dfe6e4; --r:10px;
+  }
+  [data-theme=dark] {
+    --bg:#121615; --surface:#1a201e; --ink:#e7ecea; --mute:#a3afab; --line:#2c3532; --line-soft:#232b28;
+    --acc:#2dd4bf; --acc-ink:#0b1a18; --acc-soft:#173430; --rail:#33403c;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.5 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  a { color:inherit; }
-  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
-  .skip { position:absolute; left:-999px; } .skip:focus { left:8px; top:8px; background:var(--bg); padding:8px; border:2px solid; z-index:9; }
-  .app { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
-  header.top { grid-column:1/-1; display:flex; align-items:center; gap:12px; padding:8px 16px; border-bottom:2px solid var(--ink); }
-  header.top .brand { font-weight:700; margin-right:auto; }
-  nav.side { border-right:2px solid var(--ink); padding:16px 8px; }
-  nav.side a { display:block; padding:10px 12px; text-decoration:none; border-radius:6px; min-height:44px; }
-  nav.side a[aria-current="page"] { background:var(--soft); font-weight:700; }
-  main { padding:16px 24px; max-width:1100px; }
-  h1 { font-size:1.5rem; margin:4px 0 16px; } h2 { font-size:1.1rem; margin:0 0 8px; }
-  .box { border:2px solid var(--ink); border-radius:8px; padding:12px; background:var(--bg); }
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  .bar { height:10px; border:1px solid var(--ink); border-radius:5px; overflow:hidden; } .bar > i { display:block; height:100%; background:var(--ink); }
-  .muted { color:var(--mid); font-size:.9rem; }
-  .big { font-size:2rem; font-weight:700; }
-  button, select { font:inherit; min-height:44px; min-width:44px; padding:6px 12px; border:2px solid var(--ink); border-radius:6px; background:var(--bg); color:var(--ink); cursor:pointer; }
-  button.primary { background:var(--ink); color:var(--bg); }
-  ul.plain { list-style:none; margin:0; padding:0; }
-  .week { margin-bottom:12px; }
-  .week-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .week-head h2 { margin:0 auto 0 0; }
-  .item { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 0; border-top:1px dashed var(--line); }
-  .item .title { flex:1 1 200px; }
-  .tag { display:inline-block; border:1px solid var(--ink); border-radius:999px; padding:2px 10px; font-size:.85rem; }
-  .empty { border:2px dashed var(--line); border-radius:8px; padding:12px; text-align:center; color:var(--mid); }
-  .editor { display:grid; grid-template-columns:1fr 6px 1fr; gap:0; min-height:420px; }
-  .editor textarea { width:100%; height:100%; min-height:420px; font:14px/1.5 ui-monospace, Consolas, monospace; border:2px solid var(--ink); border-radius:8px 0 0 8px; padding:12px; resize:none; }
-  .editor .split { background:var(--ink); cursor:col-resize; }
-  .editor .preview { border:2px solid var(--ink); border-left:0; border-radius:0 8px 8px 0; padding:12px; overflow:auto; }
-  .editor pre { background:var(--soft); padding:8px; border-radius:6px; overflow:auto; }
-  .tabs { display:none; gap:4px; margin-bottom:8px; }
-  .status { border:1px solid var(--ink); border-radius:999px; padding:4px 12px; font-size:.9rem; }
-  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
-  .toolbar input { font:inherit; min-height:44px; padding:6px 10px; border:2px solid var(--ink); border-radius:6px; flex:1 1 220px; }
-  .now label { display:flex; align-items:center; gap:10px; min-height:44px; }
-  .now input { width:20px; height:20px; }
-  dialog { border:2px solid var(--ink); border-radius:10px; max-width:440px; width:calc(100% - 32px); }
-  dialog::backdrop { background:rgba(0,0,0,.4); }
-  fieldset { border:0; padding:0; margin:12px 0; } label.opt { display:flex; gap:8px; align-items:flex-start; padding:6px 0; }
+  body { margin:0; font-family:"Segoe UI",system-ui,Arial,sans-serif; font-size:15px; color:var(--ink); background:var(--bg); }
+  button, input, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  .skip { position:absolute; left:-999px; } .skip:focus { left:12px; top:8px; z-index:9; background:var(--surface); padding:6px 10px; }
+
+  /* Thanh trên: logo, 4 mục menu, 1 nút chính, ảnh đại diện (menu chứa ngôn ngữ, sáng/tối, thùng rác, cài đặt) */
+  .top { position:sticky; top:0; z-index:5; height:60px; display:flex; align-items:center; gap:24px; padding:0 32px; background:var(--surface); border-bottom:1px solid var(--line); }
+  .logo { font-weight:700; }
+  .nav { display:flex; align-self:stretch; gap:22px; }
+  .nav a { display:flex; align-items:center; color:var(--mute); text-decoration:none; border-bottom:2px solid transparent; }
+  .nav a[aria-current=page] { color:var(--ink); font-weight:600; border-bottom-color:var(--ink); }
+  .sp { flex:1; }
+  .btn { height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); display:inline-flex; align-items:center; gap:6px; white-space:nowrap; text-decoration:none; }
+  .btn.pri { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .btn.ghost { border-color:transparent; background:none; color:var(--mute); padding:0 8px; }
+  .me { position:relative; }
+  .me > summary { list-style:none; width:34px; height:34px; border-radius:50%; background:var(--line); display:grid; place-items:center; font-weight:600; font-size:13px; color:var(--mute); cursor:pointer; }
+  .me > summary::-webkit-details-marker { display:none; }
+  .menu { position:absolute; right:0; top:44px; width:220px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:6px; box-shadow:0 12px 32px rgb(15 40 36 / .12); }
+  .menu a, .menu button { display:flex; width:100%; align-items:center; justify-content:space-between; height:38px; padding:0 10px; border:0; background:none; border-radius:6px; text-decoration:none; color:var(--ink); }
+  .menu a:hover, .menu button:hover { background:var(--line-soft); }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:6px 0; }
+  .menu .val { color:var(--mute); font-size:13px; }
+
+  main { max-width:1120px; margin:0 auto; padding:36px 32px 64px; }
   .screen { display:none; } .screen.on { display:block; }
-  .menu-btn { display:none; }
-  .note-anno { font-size:.8rem; border-left:4px solid var(--ink); padding-left:8px; margin:8px 0; color:var(--mid); }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:-.01em; }
+  .sub { color:var(--mute); margin:0 0 32px; }
+  .muted { color:var(--mute); font-size:14px; }
+
+  /* ---------- Tổng quan ---------- */
+  .dash { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:56px; }
+  .line { margin-bottom:44px; }
+  .lh { display:flex; align-items:baseline; gap:14px; margin-bottom:18px; }
+  .lh h2 { margin:0; font-size:18px; }
+  .lh a { margin-left:auto; color:var(--mute); font-size:14px; text-decoration:none; }
+  .track { position:relative; display:flex; align-items:flex-start; padding:0 4px; }
+  .track::before { content:""; position:absolute; left:18px; right:18px; top:16px; height:4px; background:var(--rail); border-radius:2px; }
+  .track .ran { position:absolute; left:18px; top:16px; height:4px; background:var(--acc); border-radius:2px; }
+  .st { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; font-size:12.5px; color:var(--mute); background:none; border:0; padding:0; text-decoration:none; }
+  .st i { width:14px; height:14px; margin-top:11px; border-radius:50%; background:var(--surface); border:3px solid var(--rail); }
+  .st.done i { background:var(--acc); border-color:var(--acc); }
+  .st.now i { width:28px; height:28px; margin-top:4px; border:5px solid var(--acc); }
+  .st.now { color:var(--acc); font-weight:700; }
+  .st.empty i { width:9px; height:9px; margin-top:13.5px; background:var(--rail); border:0; }
+  .st.more i { visibility:hidden; }
+  .ticket { position:relative; margin-top:14px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 20px 8px; }
+  .ticket::before { content:""; position:absolute; top:-8px; left:var(--notch,40px); width:14px; height:14px; background:var(--surface); border-left:1px solid var(--line); border-top:1px solid var(--line); transform:rotate(45deg); }
+  .tk { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
+  .tk b { font-size:15px; }
+  ul.items { list-style:none; margin:0; padding:0; }
+  ul.items li { display:flex; align-items:center; gap:12px; min-height:46px; padding:0 10px; margin:0 -10px; border-radius:8px; }
+  ul.items li + li { box-shadow:0 -1px 0 var(--line-soft); }
+  ul.items li.next { background:var(--acc-soft); box-shadow:none; }
+  ul.items li.next + li { box-shadow:none; }
+  .next-lbl { font-size:12.5px; color:var(--acc); font-weight:600; }
+  .cb { appearance:none; width:19px; height:19px; margin:0; flex:none; border:1.5px solid var(--mute); border-radius:5px; display:grid; place-items:center; }
+  .cb:checked { background:var(--acc); border-color:var(--acc); }
+  .cb:checked::after { content:"✓"; color:var(--acc-ink); font-size:12px; font-weight:700; }
+  .cb:checked + span { color:var(--mute); text-decoration:line-through; }
+  .meta { margin-left:auto; font-size:13px; color:var(--mute); white-space:nowrap; }
+  .doing { font-size:12.5px; color:var(--mute); border:1px solid var(--line); border-radius:999px; padding:1px 8px; }
+  .mini { display:none; }
+  aside.side { padding-top:4px; }
+  .stat { border-left:3px solid var(--acc); padding:2px 0 2px 18px; margin-bottom:28px; }
+  .stat .n { display:block; font-size:44px; font-weight:700; line-height:1; letter-spacing:-.02em; }
+  .stat p { margin:8px 0 10px; color:var(--mute); font-size:14px; }
+  .stat a { color:var(--acc); font-weight:600; font-size:14px; text-decoration:none; }
+  .empty-state { max-width:520px; padding:48px 0; }
+  .empty-state .rail-demo { display:flex; align-items:center; margin:28px 0; }
+  .empty-state .rail-demo i { width:14px; height:14px; border-radius:50%; border:3px dashed var(--rail); }
+  .empty-state .rail-demo b { flex:1; height:4px; background:var(--rail); }
+
+  /* ---------- Lộ trình ---------- */
+  .rhead { display:flex; align-items:center; gap:16px; margin-bottom:22px; }
+  .rhead h1 { margin:0; }
+  .rhead .pct { margin-left:auto; color:var(--mute); font-size:14px; }
+  .bar { height:4px; border-radius:2px; background:var(--rail); overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--acc); }
+  .full { overflow-x:auto; margin:0 -4px 28px; padding-bottom:6px; }
+  .full .track { min-width:620px; }
+  .week { border-top:1px solid var(--line); padding:18px 0 14px; }
+  .wh { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  .wh h2 { font-size:16px; margin:0; }
+  .wh .muted { margin-left:auto; }
+  .kebab { width:32px; height:32px; flex:none; border-radius:6px; border:0; background:none; color:var(--mute); font-size:18px; line-height:1; }
+  .kebab:hover { background:var(--line-soft); }
+  .add { display:flex; align-items:center; gap:12px; min-height:44px; color:var(--mute); }
+  .add input { flex:1; height:36px; border:1px dashed var(--line); border-radius:8px; background:none; padding:0 12px; }
+  .week.empty .hint { color:var(--mute); font-size:14px; margin:2px 0 6px; }
+  dialog { border:1px solid var(--line); border-radius:12px; padding:22px 24px; max-width:420px; background:var(--surface); color:var(--ink); }
+  dialog::backdrop { background:rgb(10 20 18 / .35); }
+  dialog h2 { margin:0 0 8px; font-size:18px; }
+  fieldset { border:0; padding:0; margin:12px 0; }
+  .opt { display:flex; gap:10px; align-items:center; min-height:40px; }
+  .row-end { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+
+  /* ---------- Ghi chú ---------- */
+  .nbar { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+  .nbar input.title { flex:1; min-width:0; height:44px; border:0; border-bottom:1px solid var(--line); background:none; font-size:22px; font-weight:600; padding:0 2px; }
+  .status { font-size:13px; color:var(--mute); white-space:nowrap; }
+  .chip { height:36px; border:1px solid var(--line); border-radius:999px; background:var(--surface); padding:0 14px; color:var(--mute); white-space:nowrap; }
+  .chip b { color:var(--ink); font-weight:600; }
+  .tabs { display:none; }
+  .editor { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:12px; overflow:hidden; min-height:420px; background:var(--surface); }
+  .editor textarea { display:block; width:100%; height:100%; min-height:420px; border:0; resize:none; padding:18px 20px; font-family:Consolas,monospace; font-size:14px; line-height:1.6; background:none; }
+  .preview { border-left:1px solid var(--line); padding:6px 24px 18px; }
+  .preview pre { background:var(--line-soft); padding:10px 12px; border-radius:8px; }
+
+  /* ---------- Điện thoại ---------- */
+  .tabbar { display:none; }
   @media (max-width:767px) {
-    .app { grid-template-columns:1fr; }
-    nav.side { display:none; border-right:0; border-bottom:2px solid var(--ink); } nav.side.open { display:block; }
-    .menu-btn { display:inline-flex; }
-    main { padding:12px; }
-    .grid { grid-template-columns:1fr; }
-    .editor { grid-template-columns:1fr; } .editor .split { display:none; }
-    .editor textarea { border-radius:8px; } .editor .preview { border:2px solid var(--ink); border-radius:8px; }
-    .editor [data-pane][hidden] { display:none; }
-    .tabs { display:flex; }
-    .hide-sm { display:none; }
+    .top { padding:0 16px; height:56px; }
+    .nav { display:none; }
+    .btn.pri span { display:none; }
+    main { padding:22px 16px 96px; }
+    h1 { font-size:22px; }
+    .sub { margin-bottom:20px; }
+    .dash { grid-template-columns:1fr; gap:20px; }
+    aside.side { order:-1; }
+    .stat { display:flex; align-items:baseline; gap:10px; border-left:0; padding:0 0 16px; margin:0; border-bottom:1px solid var(--line); }
+    .stat .n { font-size:28px; } .stat p { margin:0; } .stat a { margin-left:auto; }
+    .line { margin-bottom:32px; }
+    .line .track { display:none; }
+    .lh { flex-wrap:wrap; row-gap:4px; margin-bottom:10px; }
+    .lh a { display:none; }
+    .mini { display:flex; align-items:center; gap:10px; font-size:13.5px; color:var(--mute); }
+    .mini b { color:var(--acc); }
+    .mini .bar { flex:1; }
+    .ticket { margin-top:12px; padding:12px 14px 6px; } .ticket::before { display:none; }
+    .meta { display:none; }
+    .rhead { flex-wrap:wrap; row-gap:4px; margin-bottom:14px; }
+    .rhead h1 { font-size:20px; flex:1 1 calc(100% - 48px); }
+    .rhead .pct { order:3; margin-left:0; flex-basis:100%; }
+    .full { display:none; }
+    .road-mini { margin-bottom:20px; }
+    ul.items li .doing { margin-right:auto; }
+    .tabbar { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; height:60px; background:var(--surface); border-top:1px solid var(--line); }
+    .tabbar a { display:grid; place-items:center; font-size:13px; color:var(--mute); text-decoration:none; }
+    .tabbar a[aria-current=page] { color:var(--ink); font-weight:600; box-shadow:inset 0 2px 0 var(--ink); }
+    .nbar { flex-wrap:wrap; } .nbar input.title { flex-basis:100%; font-size:19px; }
+    .tabs { display:flex; gap:4px; margin-bottom:10px; }
+    .tabs button { height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:none; }
+    .tabs button[aria-selected=true] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+    .editor { grid-template-columns:1fr; min-height:0; }
+    .editor:not(.prev) #pane-prev, .editor.prev #pane-edit { display:none; }
+    .editor textarea { min-height:300px; }
+    .preview { border-left:0; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
 </style>
 </head>
 <body>
-<a class="skip" href="#main" data-t="skip">Bỏ qua tới nội dung</a>
-<div class="app">
-  <header class="top">
-    <button class="menu-btn" aria-expanded="false" aria-controls="side" data-t="menu" onclick="toggleMenu(this)">Menu</button>
-    <span class="brand">LearnOps</span>
-    <label class="hide-sm" for="lang" data-t="langLabel">Ngôn ngữ</label>
-    <select id="lang" aria-label="Ngôn ngữ" data-ta="lang" onchange="setLang(this.value)"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
-    <button aria-label="Đổi giao diện sáng/tối" data-ta="theme" title="Sáng/tối" aria-pressed="false" onclick="toggleTheme(this)">◐</button>
-  </header>
-  <nav class="side" id="side" aria-label="Điều hướng chính" data-ta="navLabel">
+<a class="skip" href="#main" data-t="skip">Bỏ qua, tới nội dung</a>
+<header class="top">
+  <span class="logo">LearnOps</span>
+  <nav class="nav" aria-label="Điều hướng chính" data-ta="navLabel">
     <a href="#dashboard" data-screen="dashboard" data-t="navDash">Tổng quan</a>
     <a href="#roadmap" data-screen="roadmap" data-t="navRoad">Lộ trình</a>
     <a href="#errors" data-t="navErr">Nhật ký lỗi</a>
     <a href="#note" data-screen="note" data-t="navNote">Ghi chú</a>
-    <a href="#trash" data-t="navTrash">Thùng rác</a>
-    <a href="#settings" data-t="navSet">Cài đặt</a>
   </nav>
+  <span class="sp"></span>
+  <button class="btn pri" aria-label="Ghi lỗi" data-ta="logErr">+<span data-t="logErr"> Ghi lỗi</span></button>
+  <details class="me">
+    <summary aria-label="Tài khoản" data-ta="account">L</summary>
+    <div class="menu">
+      <button onclick="setLang(document.documentElement.lang === 'vi' ? 'en' : 'vi')"><span data-t="mLang">Ngôn ngữ</span><span class="val" data-t="mLangVal">Tiếng Việt</span></button>
+      <button onclick="toggleTheme()"><span data-t="mTheme">Giao diện</span><span class="val" id="themeVal">Sáng</span></button>
+      <hr>
+      <a href="#trash" data-t="mTrash">Thùng rác</a>
+      <a href="#settings" data-t="mSet">Cài đặt</a>
+      <hr>
+      <button data-t="mOut">Đăng xuất</button>
+    </div>
+  </details>
+</header>
 
-  <main id="main" tabindex="-1">
-    <!-- ───── Màn 1: Dashboard (FR-03) ───── -->
-    <section class="screen" id="s-dashboard" aria-labelledby="h-dash">
-      <h1 id="h-dash" data-t="dashTitle">Tổng quan</h1>
-      <!-- FR-03: người dùng chưa có lộ trình (xem bằng ?empty=1) -->
-      <div class="box" id="dash-empty" hidden>
-        <h2 data-t="emptyTitle">Bắt đầu bằng một lộ trình</h2>
-        <p data-t="emptyBody">Chia mục tiêu học thành từng tuần, đánh dấu mục đã xong để thấy mình đang ở đâu.</p>
-        <button class="primary" onclick="location.hash='roadmap'" data-t="emptyCta">Tạo lộ trình đầu tiên</button>
-      </div>
-      <section class="box" id="dash-now" style="margin-bottom:16px" aria-labelledby="h-now">
-        <h2 id="h-now" data-t="nowTitle">Việc tuần này · Tuần 2 · EF Core</h2>
-        <ul class="plain now">
-          <li><label><input type="checkbox" checked> <span data-t="it1">Migration đầu tiên</span></label></li>
-          <li><label><input type="checkbox"> <span data-t="it2b">Quan hệ một-nhiều</span></label></li>
-        </ul>
-        <p class="muted" data-t="nowNote">Tích ngay ở đây, phần trăm cập nhật luôn (FR-03).</p>
-      </section>
-      <div class="grid" id="dash-grid">
-        <article class="box">
-          <h2>Fullstack .NET + Next.js</h2>
-          <p class="big">42%</p>
-          <div class="bar" role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100" aria-label="Fullstack .NET + Next.js"><i style="width:42%"></i></div>
-          <p class="muted" data-t="dashItems">10/24 mục xong · tuần 4/10</p>
-        </article>
-        <article class="box">
-          <h2>DevOps cơ bản</h2>
-          <p class="big">0%</p>
-          <div class="bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="DevOps cơ bản"><i style="width:0"></i></div>
-          <p class="muted" data-t="dashItems2">0/8 mục xong · tuần 1/4</p>
-        </article>
-        <article class="box">
-          <h2 data-t="dashErr">Lỗi 7 ngày gần nhất</h2>
-          <p class="big">5</p>
-          <p class="muted" data-t="dashErrNote">tính theo ngày tạo, không gồm thùng rác</p>
-          <a href="#errors" data-t="dashErrLink">Xem nhật ký lỗi →</a>
-        </article>
-      </div>
-      <h2 style="margin-top:20px" data-t="dashWeeks">Các tuần của "Fullstack .NET + Next.js"</h2>
-      <ul class="plain grid">
-        <li class="box"><strong data-t="w1">Tuần 1 · Nền tảng</strong><div class="bar" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Tuần 1"><i style="width:100%"></i></div><span class="muted">100%</span></li>
-        <li class="box"><strong data-t="w2">Tuần 2 · EF Core</strong><div class="bar" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" aria-label="Tuần 2"><i style="width:50%"></i></div><span class="muted">50%</span></li>
-        <li class="box"><strong data-t="w3">Tuần 3</strong><div class="empty" data-t="noItems">Chưa có mục</div></li>
-      </ul>
-      <p class="note-anno" data-t="annoDash">Ghi chú wireframe: tuần rỗng ghi "Chưa có mục", không tính 0% (FR-03). Biểu đồ để đợt 3.</p>
-    </section>
+<main id="main" tabindex="-1">
 
-    <!-- ───── Màn 2: Sửa lộ trình (FR-14) ───── -->
-    <section class="screen" id="s-roadmap" aria-labelledby="h-road">
-      <h1 id="h-road">Fullstack .NET + Next.js</h1>
-      <div class="toolbar">
-        <button class="primary" data-t="addWeek">+ Thêm tuần</button>
-        <span class="muted" data-t="roadPct">42% · 10/24 mục xong</span>
-      </div>
-      <section class="box week" aria-labelledby="wk2">
-        <div class="week-head">
-          <h2 id="wk2" data-t="w2">Tuần 2 · EF Core</h2>
-          <button aria-label="Đưa tuần lên" data-ta="up">↑</button>
-          <button aria-label="Đưa tuần xuống" data-ta="down">↓</button>
-          <button onclick="document.getElementById('dlg').showModal()" data-t="delWeek">Xóa tuần</button>
+  <!-- ───── Màn 1: Tổng quan (FR-03) ───── -->
+  <section class="screen" id="s-dashboard" aria-labelledby="h-dash">
+    <div class="empty-state" id="dash-empty" hidden>
+      <h1 data-t="emptyTitle">Mở tuyến đầu tiên</h1>
+      <p class="muted" data-t="emptyBody">Chia mục tiêu học thành từng tuần. Mỗi tuần là một ga, tích xong mục học để tàu chạy tới ga sau.</p>
+      <div class="rail-demo" aria-hidden="true"><i></i><b></b><i></i><b></b><i></i><b></b><i></i></div>
+      <a class="btn pri" href="#roadmap" data-t="emptyCta">Tạo lộ trình</a>
+    </div>
+    <div id="dash-full">
+      <h1 id="h-dash" data-t="dashTitle">Tuần này còn 4 mục</h1>
+      <p class="sub" data-t="dashSub">Tích xong ngay ở đây, tàu tự sang ga sau khi tuần đó xong hết.</p>
+      <div class="dash">
+        <div>
+          <section class="line" aria-labelledby="l1">
+            <div class="lh"><h2 id="l1">Fullstack .NET + Next.js</h2><span class="muted" data-t="l1pct">10/24 mục · 42%</span><a href="#roadmap" data-t="openRoad">Mở lộ trình →</a></div>
+            <div class="track" aria-label="10 tuần, đang ở tuần 2" data-ta="l1track">
+              <div class="ran" style="width:13%"></div>
+              <span class="st done"><i></i>T1</span>
+              <span class="st now" aria-current="step"><i></i>T2</span>
+              <span class="st"><i></i>T3</span><span class="st"><i></i>T4</span><span class="st"><i></i>T5</span>
+              <span class="st"><i></i>T6</span><span class="st empty"><i></i>T7</span>
+              <a class="st more" href="#roadmap"><i></i><span data-t="more3">+3 ga</span></a>
+            </div>
+            <div class="mini"><b data-t="mini1">Ga 2/10</b><div class="bar"><i style="width:42%"></i></div><span>42%</span></div>
+            <div class="ticket" style="--notch:calc(18.75% - 4px)">
+              <div class="tk"><b data-t="w2">Tuần 2 · EF Core</b><span class="muted" data-t="w2cnt">1/3 xong</span></div>
+              <ul class="items">
+                <li><input type="checkbox" class="cb" checked aria-labelledby="i1"><span id="i1" data-t="it1">Migration đầu tiên</span></li>
+                <li class="next"><input type="checkbox" class="cb" aria-labelledby="i2"><span id="i2" data-t="it2">Quan hệ một-nhiều</span><span class="next-lbl" data-t="nextLbl">Tiếp theo</span><span class="meta" data-t="it2meta">2 ghi chú, 1 lỗi</span></li>
+                <li><input type="checkbox" class="cb" aria-labelledby="i3"><span id="i3" data-t="it3">Truy vấn có Include và AsNoTracking</span></li>
+              </ul>
+            </div>
+          </section>
+          <section class="line" aria-labelledby="l2">
+            <div class="lh"><h2 id="l2">DevOps cơ bản</h2><span class="muted" data-t="l2pct">0/8 mục · 0%</span><a href="#roadmap" data-t="openRoad">Mở lộ trình →</a></div>
+            <div class="track" aria-label="4 tuần, đang ở tuần 1" data-ta="l2track">
+              <span class="st now" aria-current="step"><i></i>T1</span><span class="st"><i></i>T2</span><span class="st"><i></i>T3</span><span class="st"><i></i>T4</span>
+            </div>
+            <div class="mini"><b data-t="mini2">Ga 1/4</b><div class="bar"><i style="width:0%"></i></div><span>0%</span></div>
+            <div class="ticket" style="--notch:calc(12.5% - 10px)">
+              <div class="tk"><b data-t="d1">Tuần 1 · Docker</b><span class="muted" data-t="d1cnt">0/2 xong</span></div>
+              <ul class="items">
+                <li class="next"><input type="checkbox" class="cb" aria-labelledby="i4"><span id="i4" data-t="it4">Viết Dockerfile cho API</span><span class="next-lbl" data-t="nextLbl">Tiếp theo</span></li>
+                <li><input type="checkbox" class="cb" aria-labelledby="i5"><span id="i5" data-t="it5">docker compose cho Postgres</span></li>
+              </ul>
+            </div>
+          </section>
         </div>
-        <ul class="plain">
-          <li class="item">
-            <select aria-label="Trạng thái: Migration đầu tiên" data-ta="statusOf"><option data-t="stDone">Xong</option><option data-t="stDoing">Đang làm</option><option data-t="stTodo">Chưa làm</option></select>
-            <span class="title" data-t="it1">Migration đầu tiên</span>
-            <button aria-label="Chuyển sang tuần khác" data-t="move">Chuyển sang tuần…</button>
-            <button aria-label="Đưa mục lên" data-ta="up">↑</button><button aria-label="Đưa mục xuống" data-ta="down">↓</button>
-          </li>
-          <li class="item">
-            <select aria-label="Trạng thái: Quan hệ một-nhiều" data-ta="statusOf2"><option data-t="stDoing">Đang làm</option><option data-t="stDone">Xong</option><option data-t="stTodo">Chưa làm</option></select>
-            <span class="title"><span data-t="it2">Quan hệ một-nhiều</span> <span class="tag" data-t="cntNotes">2 ghi chú</span> <span class="tag" data-t="cntErr">1 lỗi</span></span>
-            <button aria-label="Chuyển sang tuần khác" data-t="move">Chuyển sang tuần…</button>
-            <button aria-label="Đưa mục lên" data-ta="up">↑</button><button aria-label="Đưa mục xuống" data-ta="down">↓</button>
-          </li>
-        </ul>
-        <button data-t="addItem">+ Thêm mục học</button>
-      </section>
-      <section class="box week" aria-labelledby="wk3">
-        <div class="week-head"><h2 id="wk3" data-t="w3">Tuần 3</h2></div>
-        <div class="empty" data-t="noItems">Chưa có mục</div>
-      </section>
-      <p class="note-anno" data-t="annoRoad">Ghi chú wireframe: chuyển mục bằng menu + nút lên/xuống (bàn phím, điện thoại); kéo thả để đợt 3. Lưu sau khi nơi khác đã sửa → báo "lộ trình vừa thay đổi ở nơi khác".</p>
+        <aside class="side">
+          <div class="stat"><span class="n">5</span><p data-t="errStat">lỗi ghi trong 7 ngày qua</p><a href="#errors" data-t="errLink">Xem nhật ký lỗi →</a></div>
+        </aside>
+      </div>
+    </div>
+  </section>
 
-      <dialog id="dlg" aria-labelledby="dlg-t">
-        <h2 id="dlg-t" data-t="dlgTitle">Xóa "Tuần 2 · EF Core"?</h2>
-        <p data-t="dlgBody">Tuần còn 2 mục học. Chọn cách xử lý:</p>
-        <fieldset>
-          <legend class="muted" data-t="dlgLegend">Các mục học trong tuần</legend>
-          <label class="opt"><input type="radio" name="m" checked> <span data-t="dlgMove">Chuyển sang tuần trước (Tuần 1)</span></label>
-          <label class="opt"><input type="radio" name="m"> <span data-t="dlgTrash">Cho vào thùng rác cùng tuần</span></label>
-        </fieldset>
-        <p class="muted" data-t="dlgNote">Tuần vào thùng rác 30 ngày, khôi phục được.</p>
-        <div class="toolbar"><button onclick="this.closest('dialog').close()" data-t="cancel">Hủy</button><button class="primary" onclick="this.closest('dialog').close()" data-t="confirmDel">Xóa tuần</button></div>
-      </dialog>
+  <!-- ───── Màn 2: Lộ trình (FR-03, FR-14) ───── -->
+  <section class="screen" id="s-roadmap" aria-labelledby="h-road">
+    <div class="rhead"><h1 id="h-road">Fullstack .NET + Next.js</h1><span class="pct" data-t="roadPct">10/24 mục · 42%</span><button class="kebab" aria-label="Thao tác lộ trình" data-ta="roadMenu">⋯</button></div>
+    <div class="full">
+      <div class="track" aria-label="Các tuần" data-ta="weeksNav">
+        <div class="ran" style="width:9%"></div>
+        <a class="st done" href="#roadmap"><i></i>T1</a><a class="st now" href="#roadmap" aria-current="step"><i></i>T2</a>
+        <span class="st"><i></i>T3</span><span class="st"><i></i>T4</span><span class="st"><i></i>T5</span><span class="st"><i></i>T6</span>
+        <span class="st empty"><i></i>T7</span><span class="st"><i></i>T8</span><span class="st"><i></i>T9</span><span class="st"><i></i>T10</span>
+      </div>
+    </div>
+    <div class="mini road-mini"><b data-t="mini1">Ga 2/10</b><div class="bar"><i style="width:42%"></i></div><span>42%</span></div>
+
+    <section class="week" aria-labelledby="wk2h">
+      <div class="wh"><h2 id="wk2h" data-t="w2">Tuần 2 · EF Core</h2><span class="muted" data-t="w2cnt">1/3 xong</span>
+        <button class="kebab" aria-label="Thao tác tuần: đổi tên, lên, xuống, xóa" data-ta="weekMenu" onclick="document.getElementById('dlg').showModal()">⋯</button></div>
+      <ul class="items">
+        <li><input type="checkbox" class="cb" checked aria-labelledby="r1"><span id="r1" data-t="it1">Migration đầu tiên</span><button class="kebab" style="margin-left:auto" aria-label="Thao tác mục" data-ta="itemMenu">⋯</button></li>
+        <li><input type="checkbox" class="cb" aria-labelledby="r2"><span id="r2" data-t="it2">Quan hệ một-nhiều</span><span class="doing" data-t="doing">Đang làm</span><span class="meta" data-t="it2meta">2 ghi chú, 1 lỗi</span><button class="kebab" aria-label="Thao tác mục: đang làm, chuyển tuần, lên, xuống, xóa" data-ta="itemMenu2">⋯</button></li>
+        <li><input type="checkbox" class="cb" aria-labelledby="r3"><span id="r3" data-t="it3">Truy vấn có Include và AsNoTracking</span><button class="kebab" style="margin-left:auto" aria-label="Thao tác mục" data-ta="itemMenu">⋯</button></li>
+      </ul>
+      <label class="add"><span aria-hidden="true">+</span><input data-tp="addItem" placeholder="Thêm mục học, Enter để lưu"></label>
     </section>
+    <section class="week empty" aria-labelledby="wk7h">
+      <div class="wh"><h2 id="wk7h" data-t="w7">Tuần 7</h2><button class="kebab" style="margin-left:auto" aria-label="Thao tác tuần" data-ta="weekMenu7">⋯</button></div>
+      <p class="hint" data-t="noItems">Ga này chưa có mục học, không tính vào phần trăm.</p>
+      <label class="add"><span aria-hidden="true">+</span><input data-tp="addItem" placeholder="Thêm mục học, Enter để lưu"></label>
+    </section>
+    <button class="btn ghost" data-t="addWeek">+ Thêm tuần</button>
 
-    <!-- ───── Màn 3: Soạn ghi chú (FR-05) ───── -->
-    <section class="screen" id="s-note" aria-labelledby="h-note">
-      <h1 id="h-note" class="hide-sm" data-t="noteTitle">Soạn ghi chú</h1>
-      <div class="toolbar">
-        <input aria-label="Tiêu đề (tùy chọn)" data-tp="titlePh" placeholder="Tiêu đề (tùy chọn)" value="Ghi chú Docker">
-        <span class="status" role="status" aria-live="polite" data-t="saved">Đã lưu</span>
-        <select aria-label="Gắn với mục học" data-ta="linkItem"><option data-t="noLink">Không gắn mục học</option><option data-t="it2">Quan hệ một-nhiều</option></select>
-      </div>
-      <div class="tabs" role="tablist" aria-label="Chế độ xem" data-ta="viewMode">
-        <button role="tab" aria-selected="true" aria-controls="pane-edit" id="tab-edit" onclick="tab('edit')" data-t="tabEdit">Soạn</button>
-        <button role="tab" aria-selected="false" aria-controls="pane-prev" id="tab-prev" onclick="tab('prev')" data-t="tabPrev">Xem trước</button>
-      </div>
-      <div class="editor">
-        <div data-pane="edit" id="pane-edit" role="tabpanel" aria-labelledby="tab-edit">
-          <textarea aria-label="Nội dung markdown" data-ta="mdLabel">## Cài Docker trên Windows
+    <dialog id="dlg" aria-labelledby="dlg-t">
+      <h2 id="dlg-t" data-t="dlgTitle">Xóa "Tuần 2 · EF Core"?</h2>
+      <p class="muted" data-t="dlgBody">Tuần còn 2 mục chưa xong.</p>
+      <fieldset>
+        <legend class="muted" data-t="dlgLegend">Các mục học trong tuần</legend>
+        <label class="opt"><input type="radio" name="m" checked> <span data-t="dlgMove">Chuyển sang Tuần 1</span></label>
+        <label class="opt"><input type="radio" name="m"> <span data-t="dlgTrash">Cho vào thùng rác cùng tuần</span></label>
+      </fieldset>
+      <div class="row-end"><button class="btn" onclick="this.closest('dialog').close()" data-t="cancel">Hủy</button><button class="btn pri" onclick="this.closest('dialog').close()" data-t="confirmDel">Xóa tuần</button></div>
+    </dialog>
+  </section>
+
+  <!-- ───── Màn 3: Soạn ghi chú (FR-05) ───── -->
+  <section class="screen" id="s-note" aria-labelledby="h-note">
+    <h1 id="h-note" class="skip" data-t="noteTitle">Soạn ghi chú</h1>
+    <div class="nbar">
+      <input class="title" aria-label="Tiêu đề (tùy chọn)" data-ta="titleLbl" data-tp="titlePh" placeholder="Tiêu đề (tùy chọn)" value="Ghi chú Docker">
+      <button class="chip" aria-label="Gắn với mục học" data-ta="linkItem"><span data-t="linkLbl">Gắn:</span> <b data-t="it2">Quan hệ một-nhiều</b></button>
+      <span class="status" role="status" aria-live="polite" data-t="saved">Đã lưu</span>
+      <button class="kebab" aria-label="Thao tác ghi chú: xóa" data-ta="noteMenu">⋯</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Chế độ xem" data-ta="viewMode">
+      <button role="tab" aria-selected="true" aria-controls="pane-edit" id="tab-edit" onclick="tab('edit')" data-t="tabEdit">Soạn</button>
+      <button role="tab" aria-selected="false" aria-controls="pane-prev" id="tab-prev" onclick="tab('prev')" data-t="tabPrev">Xem trước</button>
+    </div>
+    <div class="editor">
+      <div id="pane-edit" role="tabpanel" aria-labelledby="tab-edit">
+        <textarea aria-label="Nội dung markdown" data-ta="mdLabel">## Cài Docker trên Windows
 
 - Bật WSL 2
 - Cài Docker Desktop
@@ -206,64 +317,75 @@
 ```bash
 docker run hello-world
 ```</textarea>
-        </div>
-        <div class="split" role="separator" aria-orientation="vertical" aria-label="Kéo để đổi độ rộng" data-ta="resize" tabindex="0"></div>
-        <div class="preview" data-pane="prev" id="pane-prev" role="tabpanel" aria-labelledby="tab-prev">
-          <h2>Cài Docker trên Windows</h2>
-          <ul><li>Bật WSL 2</li><li>Cài Docker Desktop</li></ul>
-          <pre><code>docker run hello-world</code></pre>
-        </div>
       </div>
-      <p class="note-anno" data-t="annoNote">Ghi chú wireframe: tự lưu sau 2 giây ngừng gõ; trạng thái "Đã lưu / Đang lưu / Chưa lưu được, sẽ thử lại" (FR-05). Xung đột: hiện 2 bản + nút "Giữ bản của tôi" / "Dùng bản trên máy chủ". HTML và script trong markdown bị lọc khi xem trước.</p>
-    </section>
-  </main>
-</div>
+      <div class="preview" id="pane-prev" role="tabpanel" aria-labelledby="tab-prev">
+        <h2>Cài Docker trên Windows</h2>
+        <ul><li>Bật WSL 2</li><li>Cài Docker Desktop</li></ul>
+        <pre><code>docker run hello-world</code></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Điều hướng chính" data-ta="navLabel">
+  <a href="#dashboard" data-screen="dashboard" data-t="navDash">Tổng quan</a>
+  <a href="#roadmap" data-screen="roadmap" data-t="navRoad">Lộ trình</a>
+  <a href="#errors" data-t="navErr">Nhật ký lỗi</a>
+  <a href="#note" data-screen="note" data-t="navNote">Ghi chú</a>
+</nav>
+
 <script>
-const T = { en: {
-  skip:'Skip to content', menu:'Menu', langLabel:'Language', navDash:'Overview', navRoad:'Roadmaps', navErr:'Error log', navNote:'Notes', navTrash:'Trash', navSet:'Settings',
-  nowTitle:'This week · Week 2 · EF Core', it2b:'One-to-many relationships', nowNote:'Tick here and progress updates right away (FR-03).', dashTitle:'Overview', emptyTitle:'Start with a roadmap', emptyBody:'Split your learning goal into weeks and tick off items to see where you are.', emptyCta:'Create your first roadmap', dashItems:'10/24 items done · week 4/10', dashItems2:'0/8 items done · week 1/4', dashErr:'Errors in the last 7 days', dashErrNote:'by creation date, trash excluded', dashErrLink:'Open error log →',
-  dashWeeks:'Weeks of "Fullstack .NET + Next.js"', w1:'Week 1 · Foundations', w2:'Week 2 · EF Core', w3:'Week 3', noItems:'No items yet',
-  annoDash:'Wireframe note: an empty week shows "No items yet" instead of 0% (FR-03). Charts come in release 3.',
-  addWeek:'+ Add week', roadPct:'42% · 10/24 items done', delWeek:'Delete week', stDone:'Done', stDoing:'In progress', stTodo:'To do', it1:'First migration', it2:'One-to-many relationships', cntNotes:'2 notes', cntErr:'1 error',
-  move:'Move to week…', addItem:'+ Add item', annoRoad:'Wireframe note: move items with the menu and up/down buttons (keyboard, phone); drag and drop in release 3. Saving after another tab changed it → "this roadmap changed elsewhere".',
-  dlgTitle:'Delete "Week 2 · EF Core"?', dlgBody:'This week still has 2 items. Choose what to do:', dlgLegend:'Items in this week', dlgMove:'Move to the previous week (Week 1)', dlgTrash:'Move to trash with the week', dlgNote:'The week stays in trash for 30 days and can be restored.', cancel:'Cancel', confirmDel:'Delete week',
-  noteTitle:'Edit note', saved:'Saved', noLink:'Not linked to an item', tabEdit:'Write', tabPrev:'Preview',
-  annoNote:'Wireframe note: autosaves 2 seconds after typing stops; status "Saved / Saving / Not saved, will retry" (FR-05). Conflict: show both versions + "Keep mine" / "Use server version". HTML and scripts in markdown are stripped in preview.',
-  a_lang:'Language', a_theme:'Toggle light/dark theme', a_navLabel:'Main navigation', a_up:'Move up', a_down:'Move down', a_statusOf:'Status: First migration', a_statusOf2:'Status: One-to-many relationships', a_linkItem:'Link to an item', a_viewMode:'View mode', a_mdLabel:'Markdown content', a_resize:'Drag to resize', p_titlePh:'Title (optional)'
-}};
+const EN = {
+  skip:'Skip to content', navDash:'Overview', navRoad:'Roadmaps', navErr:'Error log', navNote:'Notes', logErr:' Log error',
+  mLang:'Language', mLangVal:'English', mTheme:'Theme', mTrash:'Trash', mSet:'Settings', mOut:'Sign out',
+  emptyTitle:'Open your first line', emptyBody:'Split a learning goal into weeks. Each week is a stop; tick off items and the train moves on.', emptyCta:'Create roadmap',
+  dashTitle:'4 items left this week', dashSub:'Tick them here. The train moves on once a week is done.', l1pct:'10/24 items · 42%', l2pct:'0/8 items · 0%', openRoad:'Open roadmap →',
+  more3:'+3 stops', mini1:'Stop 2/10', mini2:'Stop 1/4', w2:'Week 2 · EF Core', w2cnt:'1/3 done', d1:'Week 1 · Docker', d1cnt:'0/2 done', w7:'Week 7',
+  it1:'First migration', it2:'One-to-many relationships', it3:'Queries with Include and AsNoTracking', it4:'Write a Dockerfile for the API', it5:'docker compose for Postgres',
+  nextLbl:'Next', it2meta:'2 notes, 1 error', errStat:'errors logged in the last 7 days', errLink:'Open error log →',
+  roadPct:'10/24 items · 42%', doing:'In progress', noItems:'No items at this stop yet, not counted in the percentage.', addWeek:'+ Add week',
+  dlgTitle:'Delete "Week 2 · EF Core"?', dlgBody:'This week has 2 unfinished items.', dlgLegend:'Items in this week', dlgMove:'Move to Week 1', dlgTrash:'Move to trash with the week', cancel:'Cancel', confirmDel:'Delete week',
+  noteTitle:'Edit note', linkLbl:'Linked:', saved:'Saved', tabEdit:'Write', tabPrev:'Preview',
+  a_navLabel:'Main navigation', a_logErr:'Log error', a_account:'Account', a_l1track:'10 weeks, at week 2', a_l2track:'4 weeks, at week 1', a_roadMenu:'Roadmap actions', a_weeksNav:'Weeks',
+  a_weekMenu:'Week actions: rename, up, down, delete', a_weekMenu7:'Week actions', a_itemMenu:'Item actions', a_itemMenu2:'Item actions: in progress, move, up, down, delete', a_titleLbl:'Title (optional)', a_linkItem:'Link to an item', a_noteMenu:'Note actions: delete', a_viewMode:'View mode', a_mdLabel:'Markdown content',
+  p_addItem:'Add an item, Enter to save', p_titlePh:'Title (optional)'
+};
 const VI = {};
 document.querySelectorAll('[data-t]').forEach(e => VI[e.dataset.t] ??= e.innerHTML);
 document.querySelectorAll('[data-ta]').forEach(e => VI['a_' + e.dataset.ta] ??= e.getAttribute('aria-label'));
 document.querySelectorAll('[data-tp]').forEach(e => VI['p_' + e.dataset.tp] ??= e.placeholder);
 function setLang(l) {
-  const d = l === 'en' ? T.en : VI;
+  const d = l === 'en' ? EN : VI;
   document.documentElement.lang = l;
   document.querySelectorAll('[data-t]').forEach(e => e.innerHTML = d[e.dataset.t] ?? VI[e.dataset.t]);
   document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', d['a_' + e.dataset.ta] ?? VI['a_' + e.dataset.ta]));
   document.querySelectorAll('[data-tp]').forEach(e => e.placeholder = d['p_' + e.dataset.tp] ?? VI['p_' + e.dataset.tp]);
-  document.getElementById('lang').value = l;
+  applyTheme(document.documentElement.dataset.theme);
 }
 function show() {
-  const s = (location.hash.slice(1) || 'dashboard');
-  const id = ['dashboard','roadmap','note'].includes(s) ? s : 'dashboard';
+  const s = location.hash.slice(1) || 'dashboard';
+  const id = ['dashboard', 'roadmap', 'note'].includes(s) ? s : 'dashboard';
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's-' + id));
-  document.querySelectorAll('nav.side a').forEach(a => a.dataset.screen === id ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('[data-screen]').forEach(a => a.dataset.screen === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
-// BR-38: mặc định theo hệ điều hành, bấm nút thì đổi và lưu cookie (bản thật lưu cả vào tài khoản).
-function applyTheme(t) { document.documentElement.dataset.theme = t; const b = document.querySelector('[data-ta=theme]'); if (b) b.setAttribute('aria-pressed', t === 'dark'); }
+// BR-38: mặc định theo hệ điều hành; đổi trong menu tài khoản thì lưu cookie (bản thật lưu cả vào tài khoản).
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const en = document.documentElement.lang === 'en';
+  document.getElementById('themeVal').textContent = t === 'dark' ? (en ? 'Dark' : 'Tối') : (en ? 'Light' : 'Sáng');
+}
 function toggleTheme() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(t); document.cookie = 'theme=' + t + ';path=/;max-age=31536000;SameSite=Lax'; }
-applyTheme((document.cookie.match(/(?:^|; )theme=(dark|light)/) || [])[1] || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-function toggleMenu(b) { const n = document.getElementById('side'); const o = n.classList.toggle('open'); b.setAttribute('aria-expanded', o); }
 function tab(t) {
-  for (const [k, p] of [['edit','pane-edit'],['prev','pane-prev']]) {
+  for (const k of ['edit', 'prev']) {
     document.getElementById('tab-' + k).setAttribute('aria-selected', k === t);
-    if (matchMedia('(max-width:767px)').matches) document.getElementById(p).hidden = k !== t;
   }
+  document.querySelector('.editor').classList.toggle('prev', t === 'prev');
 }
+applyTheme((document.cookie.match(/(?:^|; )theme=(dark|light)/) || [])[1] || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 addEventListener('hashchange', show); show();
-if (matchMedia('(max-width:767px)').matches) tab('edit');
-setLang(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'vi');
-if (new URLSearchParams(location.search).get('empty') === '1') { document.getElementById('dash-empty').hidden = false; document.getElementById('dash-grid').hidden = true; document.getElementById('dash-now').hidden = true; }
+const q = new URLSearchParams(location.search);
+setLang(q.get('lang') === 'en' ? 'en' : 'vi');
+if (q.get('empty') === '1') { document.getElementById('dash-empty').hidden = false; document.getElementById('dash-full').hidden = true; }
 </script>
 </body>
 </html>

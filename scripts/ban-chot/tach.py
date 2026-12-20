@@ -9,11 +9,13 @@ def slug(s):
 ds=[]
 for f in files:
     lines = io.open(os.path.join(root,f),encoding='utf-8').read().splitlines()
-    head, i, n = '', 0, 0
+    head, i, n, an = '', 0, 0, False
     while i < len(lines):
         l = lines[i]
         if l.startswith('#'): head = l.lstrip('#').strip()
-        if l.strip() == '```mermaid':
+        if l.strip().startswith('<details'): an = True
+        if l.strip().startswith('</details>'): an = False
+        if l.strip() == '```mermaid' and not an:
             j = i+1
             while lines[j].strip() != '```': j += 1
             n += 1

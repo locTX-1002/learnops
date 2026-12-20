@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<!-- Hình C4 mức 2 (container). Nội dung phải khớp khối mermaid trong c4.md (doi-chieu-kien-truc.py so nhãn).
+     scripts/ban-chot/chup.cjs chụp thành docs/so-do/anh/c4-muc-2-container.png -->
+<title>LearnOps - C4 mức 2</title>
+<style>
+  body { margin: 0; background: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style></head>
+<body>
+<svg id="c" width="1700" height="980" viewBox="0 0 1700 980" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const svg = document.getElementById('c'), NS = 'http://www.w3.org/2000/svg';
+function el(tag, a, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (text != null) e.textContent = text;
+  svg.appendChild(e); return e;
+}
+const defs = el('defs', {});
+defs.innerHTML = '<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker>';
+
+const MAU = { person: ['#08427b', '#052e56', '#fff', '#dbe7f5'], cont: ['#438dd5', '#2e6295', '#fff', '#eaf2fb'],
+  ext: ['#8b8b8b', '#6b6b6b', '#fff', '#f2f2f2'], dot2: ['#f3f4f6', '#9ca3af', '#4b5563', '#6b7280'] };
+
+function hop(x, y, w, h, loai, ten, cn, vt, dot2) {
+  const [f, s, c1, c2] = dot2 ? MAU.dot2 : MAU[loai];
+  el('rect', { x, y, width: w, height: h, rx: 8, fill: f, stroke: s, 'stroke-width': 1.6, ...(dot2 ? { 'stroke-dasharray': '6 5' } : {}) });
+  chu(x + w / 2, y, h, ten, cn, vt, c1, c2);
+}
+function tru(x, y, w, h, ten, cn, vt, dot2) {  // hình trụ cho kho dữ liệu
+  const [f, s, c1, c2] = dot2 ? MAU.dot2 : MAU.cont, ry = 10, da = dot2 ? { 'stroke-dasharray': '6 5' } : {};
+  el('path', { d: `M${x},${y + ry} v${h - 2 * ry} a${w / 2},${ry} 0 0,0 ${w},0 v${-(h - 2 * ry)}`, fill: f, stroke: s, 'stroke-width': 1.6, ...da });
+  el('ellipse', { cx: x + w / 2, cy: y + ry, rx: w / 2, ry, fill: f, stroke: s, 'stroke-width': 1.6, ...da });
+  chu(x + w / 2, y + 8, h, ten, cn, vt, c1, c2);
+}
+function chu(cx, y, h, ten, cn, vt, c1, c2) {
+  const dong = [[ten, 15, 700, c1], [cn, 12, 400, c2]].concat(vt ? [[vt, 12.5, 400, c2]] : []);
+  let ty = y + h / 2 - (dong.length - 1) * 9 + 5;
+  for (const [t, sz, w, c] of dong) { el('text', { x: cx, y: ty, 'font-size': sz, 'font-weight': w, fill: c, 'text-anchor': 'middle' }, t); ty += 18; }
+}
+function day(d, nhan, lx, ly, anchor = 'middle', dot2 = false) {
+  el('path', { d, fill: 'none', stroke: '#4b5563', 'stroke-width': 1.6, 'marker-end': 'url(#a)', ...(dot2 ? { 'stroke-dasharray': '6 5' } : {}) });
+  [].concat(nhan).forEach((t, i) => el('text', { x: lx, y: ly + i * 15, 'font-size': 12.5, fill: '#1f2a37', 'text-anchor': anchor }, t));
+}
+
+el('text', { x: 30, y: 38, 'font-size': 22, 'font-weight': 700, fill: '#1f2a37' }, 'LearnOps · C4 mức 2: Container');
+el('text', { x: 30, y: 62, 'font-size': 13.5, fill: '#6b7280' }, 'Xanh đậm: người · xanh: bên trong LearnOps · xám: hệ thống ngoài · nét đứt: đợt 2.');
+
+// Ranh giới hệ thống
+el('rect', { x: 250, y: 196, width: 1140, height: 620, rx: 10, fill: 'none', stroke: '#6b7280', 'stroke-width': 1.4, 'stroke-dasharray': '8 5' });
+el('text', { x: 266, y: 218, 'font-size': 14, 'font-weight': 700, fill: '#374151' }, 'LearnOps');
+
+hop(720, 76, 200, 74, 'person', 'Người dùng / Khách', '[Người]', 'Trình duyệt');
+hop(720, 236, 200, 74, 'cont', 'Web + BFF', '[Next.js, TypeScript]', 'Giao diện, giữ token');
+hop(400, 400, 200, 90, 'cont', 'API', '[ASP.NET Core .NET 10]', 'Nghiệp vụ, đăng nhập');
+hop(400, 592, 200, 78, 'cont', 'AI service', '[FastAPI, Python]', 'Sinh câu hỏi (đợt 2)', true);
+hop(1040, 400, 200, 90, 'cont', 'Job nền', '[GitHub Actions, mỗi giờ]', 'Dọn quá hạn, gửi email đến hạn');
+tru(720, 560, 200, 100, 'Database', '[PostgreSQL, Neon]', 'schema public + bff');
+tru(720, 696, 200, 96, 'Kho file', '[Cloudflare R2]', 'File ghi chú (đợt 2)', true);
+
+hop(20, 390, 190, 60, 'ext', 'Cloudflare Turnstile', '[Hệ thống ngoài]');
+hop(20, 480, 190, 60, 'ext', 'Have I Been Pwned', '[Hệ thống ngoài]');
+hop(20, 600, 190, 60, 'ext', 'Nhà cung cấp LLM', '[Hệ thống ngoài]', null, true);
+hop(1480, 240, 200, 60, 'ext', 'Google / GitHub OAuth', '[Hệ thống ngoài]', null, true);
+hop(1480, 415, 200, 60, 'ext', 'Healthchecks.io', '[Hệ thống ngoài]');
+hop(720, 880, 200, 60, 'ext', 'Dịch vụ email', '[Hệ thống ngoài]');
+
+day('M820,150 V234', 'HTTPS, cookie phiên', 830, 178, 'start');
+day('M920,270 H1478', 'chuyển hướng đăng nhập', 1200, 262, 'middle', true);
+day('M720,292 H500 V398', 'access token, IP thật', 610, 284);
+day('M820,310 V558', 'chỉ schema bff', 830, 365, 'start');
+day('M600,425 H760 V560', 'chỉ schema public', 680, 417);
+day('M600,455 H670 V748 H718', 'S3 API', 635, 449, 'middle', true);
+day('M600,480 H630 V910 H718', ['gửi sau commit', '(worker trong API)'], 622, 836, 'end');
+day('M500,490 V590', 'khóa nội bộ', 508, 545, 'start');
+day('M400,420 H212', 'kiểm token chống bot', 326, 412);
+day('M400,470 H300 V510 H212', 'kiểm mật khẩu', 350, 462);
+day('M400,630 H212', 'HTTPS', 306, 622, 'middle', true);
+day('M1040,425 H880 V560', 'xóa cứng quá hạn', 960, 417);
+day('M1040,455 H970 V748 H922', 'xóa file', 1005, 449, 'middle', true);
+day('M1040,480 H1010 V910 H922', ['email thông báo không token,', 'cảnh báo cho Lộc'], 1018, 836, 'start');
+day('M1240,445 H1478', 'ping khi chạy xong', 1315, 437);
+</script>
+</body>
+</html>

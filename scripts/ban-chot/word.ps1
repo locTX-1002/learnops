@@ -30,6 +30,13 @@ try {
   # Tieu de luon dinh voi doan ngay sau (tranh tieu de mo coi cuoi trang)
   foreach ($i in -2..-7) { $d.Styles.Item($i).ParagraphFormat.KeepWithNext = $true }
   foreach ($p in @($d.Paragraphs)) { if ($p.OutlineLevel -lt 10) { $p.KeepWithNext = $true } }
+  # Hinh dinh voi chu thich ngay sau va doan dan ngay truoc (doan can giua la chu thich hinh truoc, bo qua)
+  foreach ($s in @($d.InlineShapes)) {
+    $p = $s.Range.Paragraphs.Item(1)
+    $p.KeepWithNext = $true
+    $truoc = $p.Previous()
+    if ($truoc -ne $null -and $truoc.Alignment -ne 1 -and -not $truoc.Range.Information(12)) { $truoc.KeepWithNext = $true }
+  }
   # So trang o chan trang
   $ft = $d.Sections.Item(1).Footers.Item(1)
   $ft.PageNumbers.Add(2, $true) | Out-Null

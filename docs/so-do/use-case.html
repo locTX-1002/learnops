@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<!-- Nguồn sơ đồ use case đợt 1 (UML). scripts/ban-chot/chup.cjs chụp thành docs/so-do/anh/use-case-dot-1.png -->
+<title>LearnOps - Sơ đồ use case đợt 1</title>
+<style>
+  body { margin: 0; background: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style></head>
+<body>
+<svg id="c" width="1360" height="900" viewBox="0 0 1360 900" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const svg = document.getElementById('c');
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  svg.appendChild(e); return e;
+}
+const INK = '#1f2a37', BLUE = '#1168bd', MUTE = '#6b7280';
+
+el('text', { x: 40, y: 44, 'font-size': 22, 'font-weight': 700, fill: INK }, 'LearnOps · Sơ đồ use case đợt 1');
+el('text', { x: 40, y: 70, 'font-size': 13.5, fill: MUTE }, 'Mã UC trùng tên luồng trong SRS. Job nền chạy bên trong LearnOps nên không vẽ thành actor (xem sơ đồ ngữ cảnh).');
+
+// Ranh giới hệ thống
+el('rect', { x: 220, y: 92, width: 940, height: 790, rx: 6, fill: '#fbfcfd', stroke: '#9aa5b1', 'stroke-width': 1.5 });
+el('text', { x: 236, y: 116, 'font-size': 15, 'font-weight': 700, fill: INK }, 'LearnOps');
+
+// Gói kiểu thư mục UML: thẻ tên phía trên
+function goi(x, y, w, h, ten) {
+  const tw = ten.length * 7.4 + 24;
+  el('path', { d: `M${x},${y} h${tw} v22 h${w - tw} v${h - 22} h${-w} z`, fill: '#fff', stroke: '#b7c3d0', 'stroke-width': 1.3 });
+  el('line', { x1: x, y1: y + 22, x2: x + tw, y2: y + 22, stroke: '#b7c3d0', 'stroke-width': 1.3 });
+  el('text', { x: x + 12, y: y + 16, 'font-size': 12.5, 'font-weight': 600, fill: '#44546a' }, ten);
+}
+const UC = {};
+function uc(id, cx, cy, ma, ten) {
+  UC[id] = { cx, cy, rx: 150, ry: 30 };
+  el('ellipse', { cx, cy, rx: 150, ry: 30, fill: '#fff', stroke: BLUE, 'stroke-width': 1.8 });
+  el('text', { x: cx, y: cy - 3, 'font-size': 12, 'font-weight': 700, fill: BLUE, 'text-anchor': 'middle' }, ma);
+  el('text', { x: cx, y: cy + 14, 'font-size': 13.5, fill: '#111', 'text-anchor': 'middle' }, ten);
+}
+function actor(x, y, ten) {
+  const g = { stroke: INK, 'stroke-width': 2, fill: 'none' };
+  el('circle', { cx: x, cy: y - 38, r: 12, ...g });
+  el('line', { x1: x, y1: y - 26, x2: x, y2: y + 8, ...g });
+  el('line', { x1: x - 20, y1: y - 14, x2: x + 20, y2: y - 14, ...g });
+  el('line', { x1: x, y1: y + 8, x2: x - 16, y2: y + 34, ...g });
+  el('line', { x1: x, y1: y + 8, x2: x + 16, y2: y + 34, ...g });
+  el('text', { x, y: y + 56, 'font-size': 15, 'font-weight': 600, fill: INK, 'text-anchor': 'middle' }, ten);
+  return { x, y: y - 10 };
+}
+function noi(a, id, phia) {
+  const u = UC[id];
+  const ex = phia === 'l' ? u.cx - u.rx : u.cx + u.rx;
+  el('line', { x1: a.x + (phia === 'l' ? 24 : -24), y1: a.y, x2: ex, y2: u.cy, stroke: '#4b5563', 'stroke-width': 1.5 });
+}
+
+goi(255, 140, 350, 300, 'Vào hệ thống');
+uc('u1', 430, 210, 'UC-01', 'Đăng ký (xác minh email trước)');
+uc('u2', 430, 300, 'UC-02', 'Đăng nhập email, mật khẩu');
+uc('u3q', 430, 390, 'UC-03', 'Quên mật khẩu');
+
+goi(775, 132, 350, 348, 'Học tập');
+uc('u7', 950, 200, 'UC-07', 'Tạo lộ trình, cập nhật tiến độ');
+uc('u4', 950, 280, 'UC-04', 'Xóa tuần trong lộ trình');
+uc('u8', 950, 360, 'UC-08', 'Ghi nhật ký lỗi');
+uc('u5', 950, 440, 'UC-05', 'Soạn ghi chú, tự lưu');
+
+goi(775, 500, 350, 90, 'Thùng rác');
+uc('u6', 950, 555, 'UC-06', 'Xóa, khôi phục, xóa vĩnh viễn');
+
+goi(575, 615, 350, 250, 'Tài khoản và cài đặt');
+uc('u9', 750, 680, 'UC-09', 'Đổi ngôn ngữ, sáng/tối');
+uc('u3d', 750, 755, 'UC-03', 'Đổi mật khẩu');
+uc('u10', 750, 830, 'UC-10', 'Đăng xuất, hết hạn phiên');
+
+const khach = actor(110, 410, 'Khách');
+const nd = actor(1262, 660, 'Người dùng');
+for (const id of ['u1', 'u2', 'u3q', 'u9']) noi(khach, id, 'l');
+for (const id of ['u7', 'u4', 'u8', 'u5', 'u6', 'u9', 'u3d', 'u10']) noi(nd, id, 'r');
+</script>
+</body>
+</html>

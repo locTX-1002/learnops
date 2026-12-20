@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<!-- Nguồn sơ đồ trạng thái mục học. scripts/ban-chot/chup.cjs chụp thành docs/so-do/anh/trang-thai-muc-hoc.png -->
+<title>LearnOps - Trạng thái mục học</title>
+<style>
+  body { margin: 0; background: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style></head>
+<body>
+<svg id="c" width="1280" height="500" viewBox="0 0 1280 500" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker>
+    <style>
+      .ln { stroke: #4b5563; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+      .lb { font-size: 13px; fill: #1f2a37; text-anchor: middle; }
+      .st { fill: #fff; stroke: #1168bd; stroke-width: 1.8; }
+      .sn { font-size: 15px; font-weight: 600; fill: #111; text-anchor: middle; }
+      .ss { font-size: 12px; fill: #6b7280; text-anchor: middle; }
+    </style>
+  </defs>
+  <text x="40" y="40" font-size="22" font-weight="700" fill="#1f2a37">LearnOps · Trạng thái mục học</text>
+  <text x="40" y="64" font-size="13.5" fill="#6b7280">Phần trăm = số mục Xong / số mục đang dùng (BR-21). Mục trong thùng rác giữ nguyên trạng thái học.</text>
+
+  <!-- Bắt đầu -->
+  <circle cx="60" cy="280" r="9" fill="#1f2a37"/>
+  <path class="ln" d="M69,280 H148"/>
+  <text class="lb" x="108" y="270">Thêm mục</text>
+
+  <!-- Trạng thái gộp: Đang dùng -->
+  <rect x="150" y="96" width="680" height="370" rx="14" fill="#f8fafc" stroke="#9aa5b1" stroke-width="1.5"/>
+  <text x="170" y="122" font-size="15" font-weight="700" fill="#1f2a37">Đang dùng</text>
+  <text x="262" y="122" font-size="12.5" fill="#6b7280">tính vào phần trăm</text>
+
+  <rect class="st" x="200" y="300" width="160" height="56" rx="12"/>
+  <text class="sn" x="280" y="324">Chưa làm</text><text class="ss" x="280" y="343">tính 0</text>
+  <rect class="st" x="410" y="140" width="160" height="56" rx="12"/>
+  <text class="sn" x="490" y="164">Đang làm</text><text class="ss" x="490" y="183">tính 0</text>
+  <rect class="st" x="620" y="300" width="160" height="56" rx="12"/>
+  <text class="sn" x="700" y="324">Xong</text><text class="ss" x="700" y="343">tính 1</text>
+
+  <!-- trạng thái đầu bên trong -->
+  <circle cx="280" cy="430" r="7" fill="#1f2a37"/>
+  <path class="ln" d="M280,423 V358"/>
+
+  <!-- Chưa làm <-> Đang làm -->
+  <path class="ln" d="M230,300 V160 H408"/>
+  <text class="lb" x="320" y="151">Chọn Đang làm</text>
+  <path class="ln" d="M450,196 V240 H300 V298"/>
+  <text class="lb" x="375" y="232">Chọn Chưa làm</text>
+  <!-- Đang làm <-> Xong -->
+  <path class="ln" d="M530,196 V240 H680 V298"/>
+  <text class="lb" x="605" y="232">Tích ô</text>
+  <path class="ln" d="M750,300 V160 H572"/>
+  <text class="lb" x="660" y="151">Chọn Đang làm</text>
+  <!-- Chưa làm <-> Xong -->
+  <path class="ln" d="M360,316 H618"/>
+  <text class="lb" x="490" y="308">Tích ô</text>
+  <path class="ln" d="M620,342 H362"/>
+  <text class="lb" x="490" y="362">Bỏ tích</text>
+
+  <!-- Thùng rác -->
+  <rect class="st" x="1040" y="240" width="190" height="62" rx="12" style="stroke:#b5543a; fill:#fff7f4"/>
+  <text class="sn" x="1135" y="267">Trong thùng rác</text><text class="ss" x="1135" y="287">không tính</text>
+  <path class="ln" d="M830,252 H1038"/>
+  <text class="lb" x="935" y="226">Xóa mục, hoặc xóa tuần /</text>
+  <text class="lb" x="935" y="243">lộ trình chứa nó</text>
+  <path class="ln" d="M1040,290 H832"/>
+  <text class="lb" x="935" y="310">Hoàn tác 10 giây hoặc</text>
+  <text class="lb" x="935" y="327">Khôi phục, giữ trạng thái cũ</text>
+
+  <!-- Kết thúc -->
+  <path class="ln" d="M1135,302 V406"/>
+  <circle cx="1135" cy="420" r="12" fill="none" stroke="#1f2a37" stroke-width="2"/>
+  <circle cx="1135" cy="420" r="7" fill="#1f2a37"/>
+  <text class="lb" x="1135" y="456">Xóa vĩnh viễn hoặc</text>
+  <text class="lb" x="1135" y="473">quá 30 ngày (xóa cứng)</text>
+</svg>
+</body>
+</html>

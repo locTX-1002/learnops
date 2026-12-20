@@ -26,6 +26,13 @@ for a, b in re.findall(r'(\w+) -->\|"[^"]*"\| (\w+)', c4):
     for x in (a, b):
         if x not in khai: loi.append(f'mũi tên dùng node chưa khai: {x}')
 if not re.search(r'-->\|', c4): loi.append('không có mũi tên nào có nhãn')
+# Hình C4 mức 2 vẽ tay (c4-muc-2.html) phải chứa mọi container và nhãn của bản mermaid.
+_gon = lambda s: re.sub(r'[\W_]+', '', s.lower())
+_hinh = _gon(re.sub(r"'\s*,\s*'", ' ', doc('docs/kien-truc/c4-muc-2.html')))
+for _n in re.findall(r'-->\|"([^"]*)"\|', c4):
+    if _gon(_n) not in _hinh: loi.append(f'hình C4 mức 2 thiếu nhãn: {_n}')
+for _n in nodes:
+    if _gon(_n[1]) not in _hinh: loi.append(f'hình C4 mức 2 thiếu container: {_n[1]}')
 for f, t in adrs.items():
     for muc in ['## Bối cảnh', '## Phương án', '## Quyết định', '## Hệ quả', '## Khi nào xem lại']:
         if muc not in t: loi.append(f'{f} thiếu {muc}')
@@ -43,6 +50,8 @@ mermaid = lambda t: re.findall(r'```mermaid\n(.*?)```', t, re.S)
 # 1. Sơ đồ bối cảnh nằm trong SRS 2.1, coi hệ thống là hộp kín (không lộ container bên trong).
 m21 = re.search(r'- \*\*2\.1 Bối cảnh:\*\*(.*?)(?=\n- \*\*2\.2)', srs, re.S)
 khoi = mermaid(m21.group(1)) if m21 else []
+if m21 and 'so-do/anh/ngu-canh-c4-muc-1.png' in m21.group(1):  # sơ đồ vẽ bằng SVG, đọc chữ từ file nguồn
+    khoi = [re.sub(r'<[^>]+>', ' ', doc('docs/so-do/ngu-canh.html'))]
 if not khoi: loi.append('SRS 2.1 chưa có sơ đồ bối cảnh')
 for k in khoi:
     for ten in ['Google', 'GitHub', 'email', 'LLM', 'Have I Been Pwned', 'Turnstile']:
@@ -64,26 +73,18 @@ for f in glob.glob('docs/**/*.md', recursive=True) + ['README.md']:
             if slug(neo) not in {slug(h) for h in re.findall(r'^#+ (.+)$', doc(tep), re.M)}:
                 loi.append(f'{f}: neo không có {dich}')
 
-# 3. Swimlane: không lane 1 ô, Kết thúc ngoài lane, ô ≤ 28 ký tự, ô thoi ≥ 2 nhánh, mọi ô (trừ kết thúc) có lối ra.
-for k in mermaid(so_do.get('docs/so-do/swimlane.md', '')):
-    o = dict(re.findall(r'^\s*(\w+)[\[\{(]+"([^"]+)"', k, re.M))
-    for ten, body in re.findall(r'subgraph (\w+)\[[^\]]*\]\n(.*?)\n\s*end', k, re.S):
-        so = len(re.findall(r'^\s*\w+[\[\{(]', body, re.M))
-        if so < 2: loi.append(f'swimlane: lane {ten} chỉ có {so} ô')
-        if re.search(r'\(\["', body): loi.append(f'swimlane: ô Kết thúc nằm trong lane {ten}')
-    for i, nhan in o.items():
-        if len(nhan) > 28: loi.append(f'swimlane: ô {i} dài {len(nhan)} ký tự: {nhan}')
-    canh = []
-    for dong in re.findall(r'^\s*(\w+ .*-->.*)$', k, re.M):
-        chuoi = re.split(r'\s*--(?: "[^"]*" --)?>\s*', dong)
-        canh += list(zip(chuoi, chuoi[1:]))
-    ra = {}
-    for a, b in canh: ra.setdefault(a, set()).add(b)
-    ket = {i for i in o if re.search(rf'^\s*{i}\(\["', k, re.M)}
-    for i in o:
-        if i in ket: continue
-        if i not in ra: loi.append(f'swimlane: ô {i} ({o[i]}) không có lối ra')
-        if re.search(rf'^\s*{i}\{{', k, re.M) and len(ra.get(i, ())) < 2: loi.append(f'swimlane: ô thoi {i} ít hơn 2 nhánh')
+# 3. Swimlane: vẽ bằng scripts/so-do/ve-swimlane.py; luật (lane >= 2 ô, 1 ô Kết thúc, ô thoi >= 2 nhánh,
+#    mọi ô có lối ra, dòng <= 28 ký tự) nằm ở kiem_tra(); doc phải trỏ đủ 6 ảnh và ảnh phải tồn tại.
+import importlib.util
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_spec = importlib.util.spec_from_file_location('ve_swimlane', os.path.join(ROOT, 'scripts', 'so-do', 've-swimlane.py'))
+_ve = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_ve)
+loi += ['swimlane: ' + l for l in _ve.kiem_tra()]
+_sw = so_do.get('docs/so-do/swimlane.md', '')
+for _ten in _ve.SO_DO:
+    if f'anh/{_ten}.png' not in _sw: loi.append(f'swimlane.md thiếu ảnh {_ten}')
+    elif not os.path.exists(os.path.join(ROOT, 'docs', 'so-do', 'anh', _ten + '.png')): loi.append(f'thiếu file ảnh {_ten}.png, chạy ve-swimlane.py')
+if mermaid(_sw): loi.append('swimlane.md còn khối mermaid cũ')
 
 # 4. Sơ đồ tuần tự: trình duyệt/tab không gọi thẳng API (SRS 2.1, ADR-0003).
 for k in mermaid(so_do.get('docs/so-do/tuan-tu.md', '')):
