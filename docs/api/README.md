@@ -1,0 +1,154 @@
+# API design – LearnOps đợt 1
+
+Bản 0.2 · 18/12/2026 · Dựa trên SRS v1.9, ADR-0003, ADR-0004 · Trạng thái: **Nháp**: định dạng và 6 quyết định đã chốt, đủ 44 API đợt 1, chờ Lộc review nội dung.
+
+Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
+
+## Quy ước chung
+
+- **Ai gọi API:** chỉ BFF (Next.js). Trình duyệt không gọi thẳng API (ADR-0003). Mọi request mang header `X-LearnOps-Internal-Key` và `X-LearnOps-Client-IP` (ADR-0004); request đã đăng nhập mang thêm `Authorization: Bearer <access token>`.
+- **Đường dẫn gốc:** `/api`. JSON, tên trường `camelCase`, thời gian ISO 8601 UTC (BR-44), id là UUID.
+- **Thành công:** trả thẳng dữ liệu, không bọc thêm lớp `result/isSuccess`.
+- **Lỗi:** Problem Details (RFC 9457), `Content-Type: application/problem+json`:
+
+```json
+{
+  "title": "Sai email hoặc mật khẩu",
+  "status": 401,
+  "code": "invalid_credentials",
+  "detail": "Email hoặc mật khẩu không đúng.",
+  "traceId": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+}
+```
+
+- **Danh sách dài** (ghi chú, bản ghi lỗi, thùng rác): phân trang theo con trỏ, `?limit=20&cursor=...`, trả `nextCursor` (`null` là hết). Không dùng số trang vì thêm/xóa trong lúc cuộn sẽ làm trùng hoặc sót dòng.
+- **Chống ghi đè:** bản ghi sửa được trả `version`; request sửa gửi lại `version` đang giữ, lệch thì 409 (BR-23, BR-42). Thao tác đổi cấu trúc lộ trình gửi `structureVersion`.
+
+`code` là mã cố định cho BFF xử lý; `title`/`detail` theo ngôn ngữ của người dùng. Lỗi theo trường thêm `errors: { "email": ["..."] }`.
+
+## Bảng mã phản hồi
+
+| Mã | `code` | Khi nào |
+|---|---|---|
+| 200 | | Đọc, sửa thành công, có dữ liệu trả về |
+| 201 | | Tạo mới (kèm header `Location`) |
+| 202 | | Yêu cầu gửi email (đăng ký, quên mật khẩu): luôn trả như nhau, không lộ email có tồn tại |
+| 204 | | Thành công, không có dữ liệu (đăng xuất, đổi cài đặt) |
+| 400 | `validation_failed` | Thiếu trường, sai dạng, quá dài, link không phải http/https |
+| 400 | `password_pwned` | Mật khẩu nằm trong danh sách đã lộ (BR-03) |
+| 400 | `invalid_code` | Mã 6 số sai, kèm số lần còn lại |
+| 401 | `unauthenticated` | Thiếu/hết hạn access token, phiên đã thu hồi |
+| 401 | `invalid_credentials` | Sai email hoặc mật khẩu |
+| 401 | `internal_key_invalid` | Thiếu hoặc sai khóa nội bộ (request không đến từ BFF) |
+| 403 | `turnstile_required` | Cần hoặc sai token chống bot (BR-46) |
+| 403 | `reauth_required` | Thao tác nhạy cảm, lần xác thực gần nhất quá 10 phút |
+| 403 | `signup_closed` | Đủ số tài khoản tối đa (BR-37), cùng một câu cho mọi email |
+| 404 | `not_found` | Không có, đã ở thùng rác, hoặc **của người khác** (không lộ tồn tại) |
+| 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm bản trên máy chủ |
+| 409 | `parent_in_trash` | Khôi phục mục khi lộ trình chứa nó còn trong thùng rác |
+| 409 | `already_registered` | Link đăng ký thứ hai của cùng email, tài khoản đã được tạo |
+| 410 | `link_expired` | Link/mã hết hạn hoặc đã dùng |
+| 410 | `undo_expired` | Hoàn tác quá 10 giây |
+| 413 | `payload_too_large` | Nội dung ghi chú hoặc bản ghi lỗi vượt 200 KB (UTF-8) |
+| 423 | `locked` | Đang khóa đăng nhập hoặc khóa nhập mã, kèm `retryAfterSeconds` |
+| 429 | `rate_limited` | Vượt giới hạn tần suất, kèm header `Retry-After` |
+| 429 | `email_quota_exhausted` | Hết hạn mức email toàn hệ thống (BR-29), kèm `Retry-After` |
+| 500 | `internal_error` | Lỗi không lường trước; chỉ trả `traceId`, không lộ chi tiết |
+
+**Ở BFF (trình duyệt nhận):** 403 `origin_rejected` khi header `Origin` sai; 502/504 khi API đang được Render đánh thức hoặc quá giờ: trình duyệt coi như mất mạng, giữ nháp và thử lại (BR-43).
+
+## Lỗi chung của mọi API
+
+Mỗi file API chỉ liệt kê lỗi riêng của nó. Các lỗi dưới đây áp dụng cho mọi API, không lặp lại:
+
+- 401 `internal_key_invalid` · 401 `unauthenticated` (API cần đăng nhập) · 429 `rate_limited` (60 lần/phút mỗi người dùng, NFR-02) · 500 `internal_error`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Trình duyệt
+  participant F as BFF
+  participant A as API
+  B->>F: Request
+  F->>A: Gọi API + khóa nội bộ + access token
+  alt Khóa nội bộ sai
+    A-->>F: 401 internal_key_invalid
+    F-->>B: 500, ghi log cảnh báo
+  else Access token hết hạn
+    A-->>F: 401 unauthenticated
+    F->>F: Làm mới token (ADR-0003) rồi gọi lại 1 lần
+    F-->>B: Kết quả lần gọi lại, hoặc về trang đăng nhập
+  else Vượt 60 lần/phút
+    A-->>F: 429 + Retry-After
+    F-->>B: 429, báo thử lại sau N giây
+  else API đang ngủ hoặc quá giờ
+    F-->>B: 504, trình duyệt giữ nháp và thử lại
+  else Lỗi máy chủ
+    A-->>F: 500 + traceId
+    F-->>B: 500, báo lỗi kèm mã tra cứu
+  end
+```
+
+## Danh sách API đợt 1
+
+Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **Đã viết** = viết theo đúng định dạng mẫu, chờ Lộc review nội dung.
+
+| # | API | Mô tả | Trạng thái |
+|---|---|---|---|
+| 1 | `POST /api/auth/signup` | [Nhập email đăng ký, gửi link + mã (kể cả gửi lại)](xac-thuc/dang-ky.md) | Đã viết |
+| 2 | `GET /api/auth/signup/links/{token}` | [Kiểm link còn hạn, không tiêu thụ](xac-thuc/kiem-link-dang-ky.md) | Đã viết |
+| 3 | `POST /api/auth/signup/verify-code` | [Kiểm mã 6 số, trả vé đặt mật khẩu](xac-thuc/nhap-ma-dang-ky.md) | Đã viết |
+| 4 | `POST /api/auth/signup/complete` | [Đặt mật khẩu, tạo tài khoản, đăng nhập](xac-thuc/hoan-tat-dang-ky.md) | Đã viết |
+| 5 | `POST /api/auth/login` | [Đăng nhập](xac-thuc/dang-nhap.md) | Mẫu, đã duyệt |
+| 6 | `POST /api/auth/refresh` | [Làm mới token, xoay vòng refresh token](xac-thuc/lam-moi-token.md) | Đã viết |
+| 7 | `POST /api/auth/logout` | [Thu hồi phiên hiện tại](xac-thuc/dang-xuat.md) | Đã viết |
+| 8 | `POST /api/auth/password-reset` | [Yêu cầu link đặt lại mật khẩu](xac-thuc/quen-mat-khau.md) | Đã viết |
+| 9 | `GET /api/auth/password-reset/links/{token}` | [Kiểm link đặt lại còn hạn](xac-thuc/kiem-link-dat-lai.md) | Đã viết |
+| 10 | `POST /api/auth/password-reset/complete` | [Đặt mật khẩu mới, thu hồi mọi phiên](xac-thuc/dat-lai-mat-khau.md) | Đã viết |
+| 11 | `POST /api/auth/password/change` | [Đổi mật khẩu khi đang đăng nhập](xac-thuc/doi-mat-khau.md) | Đã viết |
+| 12 | `POST /api/auth/reauthenticate` | [Xác thực lại trước thao tác nhạy cảm](xac-thuc/xac-thuc-lai.md) | Đã viết |
+| 13 | `GET /api/me` | [Thông tin tài khoản, ngôn ngữ, giao diện](tai-khoan/thong-tin.md) | Đã viết |
+| 14 | `PATCH /api/me/preferences` | [Đổi ngôn ngữ, sáng/tối](tai-khoan/doi-cai-dat.md) | Đã viết |
+| 15 | `GET /api/dashboard` | [Mục tuần hiện tại, % từng lộ trình, số lỗi 7 ngày](tong-quan/tong-quan.md) | Đã viết |
+| 16 | `GET /api/roadmaps` | [Danh sách lộ trình kèm %](lo-trinh/danh-sach.md) | Đã viết |
+| 17 | `POST /api/roadmaps` | [Tạo lộ trình](lo-trinh/tao.md) | Đã viết |
+| 18 | `GET /api/roadmaps/{id}` | [Lộ trình kèm tuần, mục học, %](lo-trinh/chi-tiet.md) | Đã viết |
+| 19 | `PATCH /api/roadmaps/{id}` | [Đổi tên lộ trình](lo-trinh/doi-ten.md) | Đã viết |
+| 20 | `DELETE /api/roadmaps/{id}` | [Cho lộ trình vào thùng rác](lo-trinh/xoa.md) | Đã viết |
+| 21 | `POST /api/roadmaps/{id}/weeks` | [Thêm/chèn tuần](lo-trinh/them-tuan.md) | Đã viết |
+| 22 | `PATCH /api/weeks/{id}` | [Đổi tên tuần](lo-trinh/doi-ten-tuan.md) | Đã viết |
+| 23 | `POST /api/weeks/{id}/move` | [Đổi thứ tự tuần](lo-trinh/doi-thu-tu-tuan.md) | Đã viết |
+| 24 | `DELETE /api/weeks/{id}` | [Xóa tuần, chuyển mục hoặc cho vào thùng rác](lo-trinh/xoa-tuan.md) | Đã viết |
+| 25 | `POST /api/weeks/{id}/items` | [Thêm mục học](lo-trinh/them-muc.md) | Đã viết |
+| 26 | `GET /api/items/{id}` | [Mục học kèm ghi chú, lỗi gắn vào](lo-trinh/chi-tiet-muc.md) | Đã viết |
+| 27 | `PATCH /api/items/{id}` | [Sửa tên, mô tả, link, trạng thái](lo-trinh/sua-muc.md) | Đã viết |
+| 28 | `POST /api/items/{id}/move` | [Chuyển tuần, đổi thứ tự](lo-trinh/chuyen-muc.md) | Đã viết |
+| 29 | `DELETE /api/items/{id}` | [Cho mục học vào thùng rác](lo-trinh/xoa-muc.md) | Đã viết |
+| 30 | `GET /api/error-logs` | [Tìm, lọc bản ghi lỗi](nhat-ky-loi/danh-sach.md) | Đã viết |
+| 31 | `POST /api/error-logs` | [Tạo bản ghi lỗi](nhat-ky-loi/tao.md) | Đã viết |
+| 32 | `GET /api/error-logs/{id}` | [Xem bản ghi lỗi](nhat-ky-loi/chi-tiet.md) | Đã viết |
+| 33 | `PUT /api/error-logs/{id}` | [Sửa/tự lưu bản ghi lỗi](nhat-ky-loi/tu-luu.md) | Đã viết |
+| 34 | `DELETE /api/error-logs/{id}` | [Cho bản ghi lỗi vào thùng rác](nhat-ky-loi/xoa.md) | Đã viết |
+| 35 | `GET /api/tags` | [Gợi ý tag đã dùng](nhat-ky-loi/goi-y-tag.md) | Đã viết |
+| 36 | `GET /api/notes` | [Tìm, lọc ghi chú](ghi-chu/danh-sach.md) | Đã viết |
+| 37 | `POST /api/notes` | [Tạo ghi chú](ghi-chu/tao.md) | Đã viết |
+| 38 | `GET /api/notes/{id}` | [Xem ghi chú](ghi-chu/chi-tiet.md) | Đã viết |
+| 39 | `PUT /api/notes/{id}` | [Tự lưu ghi chú](ghi-chu/tu-luu.md) | Mẫu, đã duyệt |
+| 40 | `DELETE /api/notes/{id}` | [Cho ghi chú vào thùng rác](ghi-chu/xoa.md) | Đã viết |
+| 41 | `POST /api/trash/batches/{batchId}/undo` | [Hoàn tác trong 10 giây](thung-rac/hoan-tac.md) | Đã viết |
+| 42 | `GET /api/trash` | [Danh sách thùng rác](thung-rac/danh-sach.md) | Đã viết |
+| 43 | `POST /api/trash/{type}/{id}/restore` | [Khôi phục](thung-rac/khoi-phuc.md) | Đã viết |
+| 44 | `DELETE /api/trash/{type}/{id}` | [Xóa vĩnh viễn](thung-rac/xoa-vinh-vien.md) | Đã viết |
+
+`GET /health` (đã có) không cần khóa nội bộ, Render dùng để kiểm sống.
+
+## Quyết định đã chốt
+
+Lộc đồng ý ngày 18/12/2026:
+
+1. **Định dạng lỗi:** Problem Details (RFC 9457, có sẵn trong ASP.NET Core) thay cho kiểu bọc `result/isSuccess/statusCode/message` của template mẫu Smart Parking; 7 mục của template giữ nguyên.
+2. **Giới hạn nội dung 200 KB** (413): PostgreSQL giới hạn mỗi `tsvector` dưới 1 MB, cột `search_vector` sinh từ nội dung nên giới hạn phải thấp hơn nhiều.
+3. **Không dùng 503 cho lỗi nghiệp vụ:** BFF và trình duyệt coi 502/503 là API đang ngủ và tự thử lại (BR-43). Đủ chỗ dùng 403 `signup_closed`, hết hạn mức email dùng 429 `email_quota_exhausted`.
+4. **Phân trang theo con trỏ**, mặc định 20, tối đa 50 dòng.
+5. **Hoàn tác:** máy chủ cho thêm 5 giây bù độ trễ mạng sau 10 giây trên giao diện; quá hạn trả 410 `undo_expired`, dữ liệu vẫn ở thùng rác.
+6. **Bản ghi lỗi không có nút "Giữ bản của tôi"** khi xung đột (SRS FR-04 chỉ ghi "Tải lại"), khác ghi chú.
