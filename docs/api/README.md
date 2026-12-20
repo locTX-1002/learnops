@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.3 · 20/12/2026 · Dựa trên SRS v1.10, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực **đã duyệt** (Lộc, 20/12/2026, duyệt qua bản tóm tắt); 32 API còn lại là **nháp**, chờ Lộc review nội dung theo từng nhóm.
+Bản 0.4 · 20/12/2026 · Dựa trên SRS v1.11, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực **đã duyệt** (Lộc, 20/12/2026, duyệt qua bản tóm tắt); 34 API còn lại là **nháp** (gồm 2 API lộ trình mẫu mới thêm), chờ Lộc review nội dung theo từng nhóm.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -139,6 +139,8 @@ Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **�
 | 42 | `GET /api/trash` | [Danh sách thùng rác](thung-rac/danh-sach.md) | Đã viết |
 | 43 | `POST /api/trash/{type}/{id}/restore` | [Khôi phục](thung-rac/khoi-phuc.md) | Đã viết |
 | 44 | `DELETE /api/trash/{type}/{id}` | [Xóa vĩnh viễn](thung-rac/xoa-vinh-vien.md) | Đã viết |
+| 45 | `GET /api/roadmap-templates` | [Danh sách lộ trình mẫu, xem trước](lo-trinh/mau-danh-sach.md) | Đã viết |
+| 46 | `POST /api/roadmaps/from-template` | [Tạo lộ trình từ mẫu](lo-trinh/mau-su-dung.md) | Đã viết |
 
 `GET /health` (đã có) không cần khóa nội bộ, Render dùng để kiểm sống.
 

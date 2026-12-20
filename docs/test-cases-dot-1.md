@@ -1,8 +1,8 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.11 · Ngày: 20/12/2026 · Dựa trên: SRS v1.10 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.12 · Ngày: 20/12/2026 · Dựa trên: SRS v1.11 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
 
-Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
+Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
 Dữ liệu seed chung: tài khoản **A** `a@learnops.test` và **B** `b@learnops.test`, mật khẩu `Learn@2026x`, đã xác minh email.
 
@@ -233,3 +233,14 @@ Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128
 | TC-151 | I | Từ IP 1, trong 1 phút | Gửi 30 request trộn 5 API (kiểm link đăng ký, kiểm link đặt lại, nhập mã, hoàn tất đăng ký, hoàn tất đặt lại) rồi gửi request thứ 31 | 30 lần đầu trả lỗi nghiệp vụ bình thường; lần 31 trả 429 + `Retry-After`; IP 2 không bị ảnh hưởng |
 | TC-152 | I | Có link đăng ký, link đặt lại còn hạn; A đăng nhập | Đặt mật khẩu 7, 8, 128, 129 ký tự ở đăng ký, đặt lại và đổi mật khẩu | 7 và 129 ký tự: 400 `validation_failed`, link chưa bị dùng; 8 và 128 ký tự: được nhận |
 | TC-153 | I | Đăng nhập A, access token vừa hết hạn; API đổi token xong nhưng giả lập mất phản hồi về BFF | a) Gửi request, rồi gửi lại b) Gửi tiếp token cũ lần nữa | a) Lần đầu báo lỗi tạm thời; lần sau nhận `reused`, phiên bị thu hồi, về trang đăng nhập, nháp còn nguyên; BFF ghi log cả hai lần b) 401 `expired`, vẫn chỉ 1 email cảnh báo |
+
+## Vòng 18: lộ trình mẫu (FR-16)
+
+| TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-154 | I | A để giao diện tiếng Việt, B tiếng Anh | Mỗi người gọi danh sách mẫu; gọi lại khi chưa đăng nhập | Mỗi người thấy đủ 3 mẫu theo ngôn ngữ của mình, kèm tuần và mục; số tuần, số mục khớp nội dung; chưa đăng nhập thì 401 |
+| TC-155 | I | Đăng nhập A | Dùng mẫu `devops` 2 lần, rồi mở từng lộ trình; B mở lộ trình của A | Có 2 lộ trình độc lập, đủ tuần và mục đúng thứ tự, mọi mục `todo`, 0%; B nhận 404 |
+| TC-156 | I | A và B cùng dùng mẫu `devops` | A đổi tên tuần 1, xóa tuần 2, tích xong 1 mục; xem lại danh sách mẫu và lộ trình của B; A đổi giao diện sang tiếng Anh | Mẫu và lộ trình của B không đổi; phần trăm của A tính đúng (BR-21); lộ trình của A vẫn giữ tiếng Việt |
+| TC-157 | I | Đăng nhập A | a) Dùng mẫu `khong-co` b) Giả lập DB lỗi khi đang ghi mục | a) 404 `not_found` b) 500; không còn dòng `roadmaps`, `weeks`, `items` nào của lần đó |
+| TC-158 | E | Tài khoản mới, chưa có lộ trình | Mở Tổng quan, bấm "Chọn lộ trình mẫu", xem trước một mẫu, bấm đúp "Dùng mẫu này" | Mở đúng lộ trình mới; chỉ tạo 1 lộ trình; làm hết được bằng bàn phím; axe không báo lỗi |
+| TC-159 | U | Các file mẫu trong mã nguồn | Kiểm mọi mẫu ở cả hai ngôn ngữ | Mã mẫu không trùng; ≤ 12 tuần, ≤ 60 mục, không tuần rỗng; tên tuần ≤ 100, tên mục ≤ 200 ký tự; link là `https`; bản Việt và Anh cùng số tuần, số mục |

@@ -8,12 +8,12 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 
 | Tài liệu | Trạng thái |
 |---|---|
-| [SRS](docs/srs.md) | v1.10 (v1.8 đã duyệt 17/12/2026; v1.9 chỉ thêm truy vết, chờ duyệt; v1.10 ghi 7 điểm xác thực Lộc chốt 20/12/2026) |
-| [Test case đợt 1](docs/test-cases-dot-1.md) | 0.11, nháp, chờ Lộc duyệt |
+| [SRS](docs/srs.md) | v1.11 (v1.8 đã duyệt 17/12/2026; v1.9 chỉ thêm truy vết, chờ duyệt; v1.10 ghi 7 điểm xác thực Lộc chốt 20/12/2026; v1.11 thêm lộ trình mẫu, chờ duyệt nội dung) |
+| [Test case đợt 1](docs/test-cases-dot-1.md) | 0.12, nháp, chờ Lộc duyệt |
 | [ERD](docs/erd.dbml) + [phép thử thêm](docs/erd-kiem-them.sql) | 0.10 (0.9 đã duyệt 17/12/2026; 0.10 thêm vé đặt mật khẩu theo chốt 20/12/2026); kiểm bằng skill `review-erd` |
 | [Sơ đồ](docs/so-do/) (use case, swimlane, tuần tự, trạng thái) | 0.4–0.7 (mỗi file ghi bản riêng); C4 lên 0.4 vì vẽ lại hình mức 2, chờ soát |
 | [C4](docs/kien-truc/c4.md) | 0.3, đã duyệt (17/12/2026) |
-| [API design đợt 1](docs/api/README.md) (44 API, theo template 7 mục) | 0.3: 12 API xác thực đã duyệt (20/12/2026); 32 API còn lại chờ review nội dung |
+| [API design đợt 1](docs/api/README.md) (46 API, theo template 7 mục) | 0.4: 12 API xác thực đã duyệt (20/12/2026); 34 API còn lại chờ review nội dung |
 | [STRIDE xác thực](docs/bao-mat/stride-dang-nhap.md) | 0.1, nháp, chờ Lộc duyệt |
 | [ADR](docs/adr/) 0001–0007 | Đã chấp nhận (0001–0006 Lộc duyệt 17/12/2026; 0007 tên miền email Lộc chọn 18/12/2026, chờ soát nội dung) |
 | [Wireframe](docs/wireframe/index.html) (3 màn) | Kiểu "tuyến tàu", Lộc chọn 18/12/2026 |

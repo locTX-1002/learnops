@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.10 · Ngày: 20/12/2026 · Người viết: Lộc · Trạng thái: **v1.8 Đã duyệt** (Lộc, 17/12/2026, đóng tuần 1); v1.9 chỉ thêm truy vết TC-145, TC-146 và nhật ký vòng 16, chờ Lộc duyệt; v1.10 ghi 7 điểm của nhóm xác thực Lộc chốt 20/12/2026 (vòng 17)
+Phiên bản: 1.11 · Ngày: 20/12/2026 · Người viết: Lộc · Trạng thái: **v1.8 Đã duyệt** (Lộc, 17/12/2026, đóng tuần 1); v1.9 chỉ thêm truy vết TC-145, TC-146 và nhật ký vòng 16, chờ Lộc duyệt; v1.10 ghi 7 điểm của nhóm xác thực Lộc chốt 20/12/2026 (vòng 17); v1.11 thêm FR-16 Lộ trình mẫu, Lộc đồng ý thêm vào đợt 1, nội dung chờ duyệt (vòng 18)
 
 > Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Lộc đã soát qua 6 vòng grilling và duyệt bản 1.0. Thay đổi sau này tăng phiên bản và ghi vào nhật ký cuối file.
 
@@ -51,7 +51,7 @@ Nguồn: [so-do/ngu-canh.html](so-do/ngu-canh.html). Job nền là một phần 
 
 | Đợt | Thời gian | Nội dung |
 |---|---|---|
-| **1 – MVP** | Tuần 2–8 (~70 giờ) | Đăng nhập email/mật khẩu, quên/đổi mật khẩu, BFF và phiên cơ bản, lộ trình + sửa lộ trình (menu chuyển mục), nhật ký lỗi, ghi chú (tự lưu, tìm kiếm), thùng rác, song ngữ |
+| **1 – MVP** | Tuần 2–8 (~70 giờ) | Đăng nhập email/mật khẩu, quên/đổi mật khẩu, BFF và phiên cơ bản, lộ trình + sửa lộ trình (menu chuyển mục), lộ trình mẫu, nhật ký lỗi, ghi chú (tự lưu, tìm kiếm), thùng rác, song ngữ |
 | **2 – Trước khi public** | Tháng 4–5 | Google/GitHub, trang thiết bị + email cảnh báo, xóa tài khoản, tải toàn bộ dữ liệu, chính sách quyền riêng tư, nhập/xuất file, AI sinh câu hỏi |
 | **3 – Sau khi public** | Sau tháng 5 | Passkey, lịch sử lộ trình, kéo thả, biểu đồ dashboard |
 
@@ -191,6 +191,29 @@ App chỉ public sau khi xong đợt 2.
 - **Luồng lỗi:**
   - E1. Lộ trình vừa đổi cấu trúc ở nơi khác: từ chối, báo "lộ trình vừa thay đổi ở nơi khác, tải lại để xem". → TC-20
   - E2. Gọi bằng id tuần hoặc mục của người khác: trả 404. → TC-98
+
+### FR-16: Lộ trình mẫu
+- **User story:** Là người mới bắt đầu, tôi muốn chọn một lộ trình có sẵn rồi sửa theo ý mình, để học được ngay mà không phải tự soạn từ đầu.
+- **Acceptance criteria:**
+  - Given đã đăng nhập, When mở "Lộ trình mẫu" từ trang Lộ trình, Then thấy danh sách mẫu kèm mô tả ngắn, số tuần, số mục, và xem trước được mọi tuần, mục của từng mẫu trước khi dùng.
+  - Given một mẫu, When bấm "Dùng mẫu này", Then tạo một lộ trình riêng của người dùng gồm đủ tuần và mục theo đúng thứ tự, mọi mục ở trạng thái chưa làm, rồi mở lộ trình đó.
+  - Given lộ trình tạo từ mẫu, When sửa, xóa, tích xong, Then hoạt động y như lộ trình tự tạo (FR-03, FR-14, FR-13); không ảnh hưởng mẫu và người dùng khác.
+  - Given người dùng chưa có lộ trình nào, When mở Tổng quan, Then cạnh nút "Tạo lộ trình đầu tiên" có thêm nút "Chọn lộ trình mẫu".
+  - Given giao diện đang là tiếng Việt hoặc tiếng Anh, When xem hoặc dùng mẫu, Then nội dung theo ngôn ngữ đó; sau khi tạo thì là nội dung của người dùng, đổi ngôn ngữ không dịch lại (BR-14).
+- **Business rule:** BR-48 mẫu là dữ liệu chỉ đọc đi kèm mã nguồn API, có bản tiếng Việt và tiếng Anh, không lưu trong DB; sửa mẫu bằng cách phát hành bản mới, lộ trình đã tạo không đổi theo. Đợt 1 có 3 mẫu: Fullstack .NET, DevOps, AI Engineer ([nội dung](lo-trinh-mau.md)), tự soạn, không chép từ nguồn khác. Mỗi mẫu tối đa 12 tuần và 60 mục, tên và link theo BR-30. Dùng mẫu chạy trong một transaction: tạo đủ hoặc không tạo gì. Dùng cùng một mẫu nhiều lần thì được nhiều lộ trình (tên được trùng, BR-20).
+- **Ưu tiên:** Should · **Đợt 1**
+
+
+#### Luồng UC-11: Dùng lộ trình mẫu
+- **Actor:** Người dùng · **Tiền điều kiện:** đã đăng nhập · **Hậu điều kiện:** có một lộ trình riêng giống mẫu, 0% hoàn thành
+- **Luồng chính:**
+  1. Người dùng mở "Lộ trình mẫu" từ trang Lộ trình hoặc từ Tổng quan trống. → TC-154, TC-158
+  2. Hệ thống hiện các mẫu; người dùng mở xem trước tuần và mục.
+  3. Người dùng bấm "Dùng mẫu này"; nút khóa lại trong lúc chờ để không tạo hai lần.
+  4. Hệ thống tạo lộ trình, tuần, mục trong một transaction rồi mở lộ trình mới. → TC-155, TC-156
+- **Luồng lỗi:**
+  - E1. Mẫu không có (bản mới đã bỏ mẫu đó): 404, báo mẫu không còn và tải lại danh sách. → TC-157
+  - E2. Lỗi giữa chừng: không tạo gì, người dùng bấm lại được. → TC-157
 
 ### FR-04: Nhật ký lỗi
 - **User story:** Là người dùng, tôi muốn ghi lại lỗi đã gặp, nguyên nhân gốc và cách sửa để lần sau tra lại nhanh.
@@ -451,6 +474,7 @@ Sơ đồ vẽ bằng Mermaid trong `docs/so-do/` (dựng thử bằng mermaid-c
 | FR-02 | API Auth, Google/GitHub OAuth, Identity passkey | TC-06 tạo tài khoản qua OAuth · TC-07 không tự gộp · TC-08 liên kết và gỡ · TC-09 đặt mật khẩu cho tài khoản OAuth · TC-10 đăng nhập passkey |
 | FR-03 | API Lộ trình, web Lộ trình, dashboard | TC-11 tạo lộ trình · TC-11b dữ liệu mục sai · TC-109 link `javascript:` bị từ chối/không bấm được · TC-12 phần trăm hoàn thành · TC-13 dashboard + tuần rỗng · TC-116 Tổng quan trống có nút tạo lộ trình · TC-123 tích mục tuần hiện tại ngay trên Tổng quan · TC-125 đóng tab khi đang tạo lộ trình không mất phần đã nhập · TC-14 xóa mục học gỡ liên kết · TC-94 số lỗi 7 ngày theo ngày tạo, bỏ thùng rác |
 | FR-14 | API Lộ trình, bảng nhật ký hoạt động, web | TC-15 sửa lộ trình tính lại %, giữ trạng thái xong · TC-16 đánh số lại tuần · TC-17 chuyển mục bằng bàn phím · TC-18 xóa tuần chuyển mục/thùng rác (TC-18a, TC-18b) · TC-111 hoàn tác đưa mục đã chuyển về tuần và vị trí cũ · TC-118 hoàn tác quá 10 giây bị máy chủ từ chối · TC-19 lịch sử ghi trước/sau · TC-20 lưu đồng thời bị từ chối · TC-81 sửa hai mục khác nhau ở hai nơi không xung đột · TC-81b |
+| FR-16 | API Lộ trình, file mẫu đi kèm API, web Lộ trình | TC-154 xem danh sách và xem trước · TC-155 dùng mẫu tạo lộ trình riêng · TC-156 sửa bản của mình không ảnh hưởng mẫu · TC-157 mẫu không có, lỗi giữa chừng · TC-158 nút ở Tổng quan trống · TC-159 file mẫu hợp lệ |
 | FR-04 | API Nhật ký lỗi | TC-21 tạo · TC-21b tag quá số/quá dài/trùng hoa thường · TC-22 tìm và lọc bỏ thùng rác · TC-23 lưu đồng thời bị từ chối, giữ phần đang nhập · TC-121 tạo lỗi/ghi chú từ mục học tự gắn mục · TC-122 bản ghi lỗi tự lưu và giữ nháp · TC-91 trường markdown lọc script |
 | FR-05 | Web Ghi chú, full-text search | TC-24 xem trước lọc script · TC-25 lưu markdown gốc · TC-26 tự lưu + cảnh báo đóng tab (TC-26a, TC-26b) · TC-27 xung đột hiện 2 bản · TC-28 tìm kiếm bỏ thùng rác · TC-82 tìm không dấu · TC-126 tìm/lọc giữ nguyên khi quay lại · TC-83 hai nút khi xung đột · TC-84 nháp khi mất mạng · TC-90 tiêu đề trống hiện dòng đầu |
 | FR-06 | API File, kho lưu file | TC-29 nhập 4 định dạng · TC-30 ảnh · TC-31 file quá cỡ/sai loại · TC-32 PDF scan · TC-33 hết 100 MB · TC-34 zip bomb |
@@ -510,3 +534,5 @@ Những điểm dưới đây không có trong quyết định ban đầu, AI t�
 **Vòng 16 (18/12/2026), xử lý các việc còn treo sau tuần 1, Lộc chọn tên miền is-a.dev và yêu cầu đổi được về sau:** tên miền gửi email là tên miền con `<tên>.is-a.dev`, Lộc tự viết PR, đổi tên miền hay nhà cung cấp chỉ bằng cấu hình (ADR-0007, TC-146); Render free chặn SMTP nên chỉ gửi qua HTTPS API; nguồn IP thật trên Render chưa có tài liệu, chốt bằng TC-145 ở tuần 2 (ADR-0004); đã tra cấu hình máy free 0,1 CPU/512 MB, Healthchecks.io free 20 check, Resend có `Idempotency-Key` (ADR-0006). Không đổi FR, BR, NFR.
 
 **Vòng 17 (20/12/2026), đối chiếu 12 API xác thực với SRS, ERD, ADR, Lộc đồng ý cả 7 điểm:** bước nhập mã không lộ email đã có tài khoản (BR-45); vé đặt mật khẩu 15 phút từ lúc gõ đúng mã (BR-45); đổi mật khẩu tính chung bộ đếm khóa với đăng nhập (FR-10); link đăng ký cũ vẫn dùng được sau khi gửi lại (BR-39); 30 lần/phút mỗi IP cho các API dùng link, mã, vé (BR-40); mật khẩu tối đa 128 ký tự (BR-01); chấp nhận phải đăng nhập lại khi mất phản hồi lúc làm mới token (ADR-0003). Thêm TC-147..TC-153 → **v1.10**.
+
+**Vòng 18 (20/12/2026), Lộc muốn kết hợp web với roadmap và đồng ý thêm lộ trình mẫu vào đợt 1:** FR-16, BR-48, UC-11, TC-154..TC-159; mẫu là file đi kèm API nên ERD không đổi. Để đợt sau: dán markdown để tạo lộ trình (đợt 2), bản đồ dạng cây có quan hệ học trước/học sau (đợt 3), AI gợi ý lộ trình (sau phần AI) → **v1.11**.
