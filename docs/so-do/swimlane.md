@@ -1,8 +1,8 @@
 # Swimlane – 6 luồng đợt 1
 
-Bản 0.4 · 18/12/2026 · Dựa trên SRS v1.8 (UC-01..UC-06).
+Bản 0.5 · 20/12/2026 · Dựa trên SRS v1.8 (UC-01..UC-06).
 
-Vẽ bằng [scripts/so-do/ve-swimlane.py](../../scripts/so-do/ve-swimlane.py) (`python scripts/so-do/ve-swimlane.py`), một bảng liền theo lane: Người dùng/Khách · Web + BFF · API · Email hoặc Job nền (chỉ có khi lane đó làm ít nhất 2 việc). Ô vàng là điểm rẽ, ô đỏ là kết cục thất bại, chỉ một ô Kết thúc màu xanh. Không ghi mã BR/TC trên hình; chi tiết từng bước và test case xem luồng trong SRS, mã phản hồi xem bộ thiết kế API (`docs/api/`).
+Vẽ bằng [scripts/so-do/ve-swimlane.py](../../scripts/so-do/ve-swimlane.py) (`python scripts/so-do/ve-swimlane.py`), một bảng liền theo lane: Người dùng/Khách · Web + BFF · API · Email hoặc Job nền (chỉ có khi lane đó làm ít nhất 2 việc). Ô vàng là điểm rẽ, ô đỏ là kết cục thất bại, chỉ một ô Kết thúc màu xanh. Nhãn dây chỉ có Có/Không, nằm sát ô thoi. Không ghi mã BR/TC trên hình; chi tiết từng bước và test case xem luồng trong SRS, mã phản hồi xem bộ thiết kế API (`docs/api/`).
 
 ## UC-01
 Đăng ký kiểu xác minh email trước: tài khoản chỉ được tạo khi đặt mật khẩu.

@@ -21,7 +21,7 @@ STYLE = {  # fill, stroke, dashed, shape
 }
 HEADER = 44
 TOP = 70
-GAP = 44
+GAP = 52
 PAD = 14
 
 
@@ -131,18 +131,15 @@ class Diagram:
             pts = self.route(e)
             self._poly(d, pts, e['dashed'])
             if e['label']:
-                segs = list(zip(pts, pts[1:]))
-                (p, q) = max(segs, key=lambda s: math.dist(*s))
-                lx, ly = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+                # nhãn luôn nằm sát ô thoi, ở đoạn đầu của dây, để biết ngay là nhánh nào
+                p, q = pts[0], pts[1]
+                tw, th = tsize(e['label'], 12, True)
                 if abs(p[1] - q[1]) < 1:
-                    ly += 12 if e.get('lbelow') else -11
+                    huong = 1 if q[0] > p[0] else -1
+                    cx, cy = p[0] + huong * (tw / 2 + 4), p[1] - 12
                 else:
-                    lx += 6
-                tw, th = tsize(e['label'], 10)
-                anchor_left = abs(p[1] - q[1]) >= 1
-                cx = lx + tw / 2 if anchor_left else lx
-                d.rectangle([Z(cx - tw / 2 - 3), Z(ly - th / 2 - 1), Z(cx + tw / 2 + 3), Z(ly + th / 2 + 1)], fill='white')
-                self._text(d, cx, ly, e['label'], 10, False, '#33475B')
+                    cx, cy = p[0] + tw / 2 + 8, p[1] + 12
+                self._text(d, cx, cy, e['label'], 12, True, '#1B2A3A')
         for nodes in self.rows:
             for n in nodes:
                 self._node(d, n)

@@ -64,7 +64,7 @@ pre { font-family: Consolas, monospace; font-size: 8pt; background: #f3f4f6; pad
 .phude { font-size: 14pt; color: #333; }
 `;
 
-const ngay = '19/12/2026';
+const ngay = '20/12/2026';
 let h = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>LearnOps - Bộ tài liệu tuần 1</title><style>${css}</style></head><body>`;
 h += `<p class="bia">LearnOps</p><p class="phude">Bộ tài liệu đặc tả và thiết kế, chốt tuần 1</p>`;
 h += `<p>Người viết: Lộc · Bản xuất ngày ${ngay} · Nguồn: repo <code>learnops</code>, thư mục <code>docs/</code> (bản Markdown là bản gốc; file này chỉ để đọc, in, ghi chú).</p>`;
