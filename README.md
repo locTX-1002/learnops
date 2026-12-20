@@ -20,3 +20,18 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 Ảnh sơ đồ, ERD, wireframe: [docs/so-do/anh](docs/so-do/anh/). Bản chốt để đọc/in (DOCX + PDF, không đưa lên git) dựng lại bằng `scripts/ban-chot/dung.ps1` sau mỗi lần sửa tài liệu, ra thư mục `ban-chot/`.
 
 Kiểm tài liệu: `python scripts/doi-chieu-kien-truc.py`. Cách làm việc với AI trong repo: [CLAUDE.md](CLAUDE.md).
+
+## Chạy local
+
+Cần Docker Desktop (có Docker Compose v2).
+
+```bash
+cp .env.example .env   # điền POSTGRES_PASSWORD và mật khẩu trong ConnectionStrings__Owner
+docker compose up -d   # Postgres 18 + Mailpit
+```
+
+- Postgres: `127.0.0.1:5432`, database `learnops`, user `learnops_owner` (chỉ cho migration).
+- Mail gửi từ app khi dev vào Mailpit: http://localhost:8025. Muốn nhận vào Gmail thật thì làm theo khối Gmail trong `.env.example`.
+- Dừng: `docker compose stop`. Không dùng `docker compose down -v` (xóa dữ liệu DB).
+
+API (.NET 10, thư mục `apps/api`): `dotnet build`, `dotnet test` (cần Docker đang chạy vì test tích hợp dùng Postgres thật qua Testcontainers). Mỗi PR chạy CI trên GitHub Actions: `ci-api` (format, build, test, quét gói lỗi) và `ci-docs` (đối chiếu tài liệu).

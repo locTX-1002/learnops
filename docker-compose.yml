@@ -1,0 +1,41 @@
+# Hạ tầng chạy local (ADR-0002, ADR-0007). Chỉ dùng khi dev, không deploy.
+# Chạy:   docker compose up -d
+# Dừng:   docker compose stop   (giữ dữ liệu; KHÔNG dùng "down -v" vì xóa volume DB)
+# Biến lấy từ file .env cùng thư mục (chép từ .env.example).
+
+name: learnops
+
+services:
+  postgres:
+    # Cùng major với Neon (mặc định Postgres 18 cho project mới, tra 18/12/2026).
+    image: postgres:18.7-alpine3.25
+    environment:
+      POSTGRES_DB: learnops
+      # User chủ sở hữu, chỉ dùng cho migration (ADR-0002). 3 user runtime tạo bằng db/roles.sql ở bước sau.
+      POSTGRES_USER: learnops_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Chưa đặt POSTGRES_PASSWORD trong .env}
+    ports:
+      # Chỉ mở cho máy này, không lộ ra mạng LAN.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Từ Postgres 18 image dùng /var/lib/postgresql (dữ liệu nằm trong thư mục con theo major).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U learnops_owner -d learnops"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    # Hộp thư giả: nhận mọi mail gửi qua SMTP cổng 1025, xem ở http://localhost:8025. Không gửi ra ngoài.
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    environment:
+      MP_MAX_MESSAGES: 500
+    restart: unless-stopped
+
+volumes:
+  pgdata:

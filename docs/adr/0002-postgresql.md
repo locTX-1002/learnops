@@ -10,7 +10,7 @@ Cần lưu: tài khoản, phiên, lộ trình, nhật ký lỗi, ghi chú markdo
 - Ngân sách 0; gói free phải đủ ~0,4 GB (C4 mục 1).
 
 ## Phương án
-1. **PostgreSQL** (Neon gói free 1 GB, Docker khi dev) (chọn).
+1. **PostgreSQL** (Neon gói free 1 GB, Docker khi dev) (chọn). Phiên bản: **Postgres 18** (mặc định của Neon cho project mới, tra 18/12/2026); Docker local ghim `postgres:18.7-alpine3.25` cùng major, khi tạo project Neon chọn đúng 18 (đổi major trên Neon phải tạo project mới).
 2. **SQL Server** (Azure SQL Database gói free): Lộc đã quen từ dự án khác, EF Core hỗ trợ tốt. Nhưng full-text không dấu phải tự xử lý collation; vector chưa phổ biến bằng pgvector; không học thêm được gì mới.
 3. **MongoDB**: ghi chú hợp dạng document. Nhưng dữ liệu có quan hệ chặt (lộ trình → tuần → mục, khóa ngoại ghép chống lệch chủ), cần transaction và ràng buộc; mất cả ràng buộc khóa ngoại.
 

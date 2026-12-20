@@ -1,0 +1,55 @@
+# CI cho API .NET: format -> build -> test (Postgres 18 thật qua Testcontainers, ADR-0002) -> quét gói lỗi.
+name: ci-api
+on:
+  pull_request:
+    paths: ['apps/api/**', '.github/workflows/ci-api.yml']
+  push:
+    branches: [main]
+    paths: ['apps/api/**', '.github/workflows/ci-api.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-api-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/api
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: apps/api/global.json
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('apps/api/**/*.csproj', 'apps/api/Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - run: dotnet restore
+
+      - name: Format
+        run: dotnet format --verify-no-changes --no-restore
+
+      - run: dotnet build -c Release --no-restore
+
+      # Docker có sẵn trên runner ubuntu nên Testcontainers chạy được, không cần service container.
+      - name: Test
+        run: dotnet test -c Release --no-build
+
+      - name: Gói có lỗ hổng?
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vuln.txt
+          ! grep -qi "has the following vulnerable packages" vuln.txt
