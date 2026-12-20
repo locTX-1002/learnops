@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-BFF gọi khi access token hết hạn. Refresh token dùng một lần: mỗi lần làm mới, API đánh dấu token cũ đã dùng và cấp token mới (xoay vòng). Token đã dùng mà bị gửi lại nghĩa là bị đánh cắp: thu hồi cả phiên, hẹn email cảnh báo. BFF bảo đảm mỗi phiên chỉ làm mới một lần cùng lúc (single-flight, ADR-0003), nên không tự kích hoạt phát hiện dùng lại. Liên quan: FR-12, UC-02 A1–A2, BR-17, BR-18, TC-58, TC-101.
+BFF gọi khi access token hết hạn. Refresh token dùng một lần: mỗi lần làm mới, API đánh dấu token cũ đã dùng và cấp token mới (xoay vòng). Token đã dùng mà bị gửi lại nghĩa là bị đánh cắp: thu hồi cả phiên, hẹn email cảnh báo. BFF bảo đảm mỗi phiên chỉ làm mới một lần cùng lúc (single-flight, ADR-0003), nên không tự kích hoạt phát hiện dùng lại. Phiên đã thu hồi hoặc hết hạn thì trả `expired` luôn, không gửi thêm email cảnh báo. API đã đổi token mà BFF không nhận được trả lời (mất mạng, quá giờ) thì lần sau bị coi là dùng lại, người dùng phải đăng nhập lại: rủi ro đã chấp nhận (ADR-0003). Liên quan: FR-12, UC-02 A1–A2, BR-17, BR-18, TC-58, TC-101, TC-153.
 
 ## API Specification
 
@@ -100,11 +100,11 @@ flowchart TD
   c0{"Hash token có trong DB?"}
   c0 -- Không --> f0["Trả 401"] --> k([Kết thúc])
   c0 -- Có --> c1
-  c1{"Token chưa dùng?"}
-  c1 -- Không --> f1["Thu hồi phiên, hẹn email cảnh báo.<br/>Trả 401 reused"] --> k([Kết thúc])
+  c1{"Phiên còn hạn, chưa thu hồi?"}
+  c1 -- Không --> f1["Trả 401 expired"] --> k([Kết thúc])
   c1 -- Có --> c2
-  c2{"Phiên còn hạn, chưa thu hồi?"}
-  c2 -- Không --> f2["Trả 401 expired"] --> k([Kết thúc])
+  c2{"Token chưa dùng?"}
+  c2 -- Không --> f2["Thu hồi phiên, hẹn email cảnh báo.<br/>Trả 401 reused"] --> k([Kết thúc])
   c2 -- Có --> ok0
   ok0["Đánh dấu token cũ đã dùng, tạo token mới"] --> ok1
   ok1["Trả 200 + cặp token mới"] --> k

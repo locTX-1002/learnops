@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.10 · Ngày: 18/12/2026 · Dựa trên: SRS v1.9 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.11 · Ngày: 20/12/2026 · Dựa trên: SRS v1.10 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -221,3 +221,15 @@ Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128
 |---|---|---|---|---|
 | TC-145 | M | Web + BFF đã deploy lên Render; bật tạm endpoint trả lại header IP (chỉ bật bằng biến môi trường); 2 mạng có IP công khai khác nhau (wifi, 4G) | a) Từ mạng 1 gọi endpoint không kèm header lạ b) Từ mạng 1 gọi kèm `X-Forwarded-For: 9.9.9.9`, `CF-Connecting-IP: 9.9.9.9`, `True-Client-IP: 9.9.9.9` c) Lặp a, b từ mạng 2 d) Tắt endpoint, gọi lại | a), c) Ghi lại vị trí trong `X-Forwarded-For` và các header có IP thật của mạng gọi b) Có ít nhất một nguồn vẫn ra IP thật dù gửi `9.9.9.9`; nguồn đó thành cấu hình `TRUSTED_PROXY_HOPS`, ghi vào ADR-0004; không có nguồn nào thì giữ phần tử ngoài cùng bên phải và ghi rủi ro d) Endpoint trả 404 |
 | TC-146 | M | Tên miền T2 đã xác minh trên Resend bên cạnh tên miền đang dùng T1; trong outbox có 1 email thông báo đang chờ | Đổi `EMAIL_FROM` sang địa chỉ thuộc T2 trong secret của Render, deploy lại (không sửa code, không chạy migration); đăng ký `x@learnops.test`; chờ email đang chờ được gửi | Email đăng ký và email đang chờ đều tới, người gửi thuộc T2, link trong email mở được (gốc lấy từ `APP_BASE_URL`); kiểm header email thấy SPF và DKIM `pass` (ADR-0007) |
+
+## Vòng 17: nhóm API xác thực (Lộc chốt 20/12/2026)
+
+| TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-147 | I | `a@learnops.test` đã có tài khoản; `new@learnops.test` chưa có | Với mỗi email: đăng ký, chờ worker gửi, gõ mã sai 5 lần, rồi gõ lần 6 | Hai email nhận cùng chuỗi phản hồi: 400 `invalid_code` với số lần còn lại giảm dần, rồi 423; A không nhận mã nào, mật khẩu và phiên của A không đổi |
+| TC-148 | I | Email E chưa có tài khoản, giả lập đồng hồ | a) Gõ đúng mã ở phút 14:50, đặt mật khẩu ở phút 20 b) Lần khác: đặt mật khẩu sau khi gõ đúng mã 15 phút 1 giây c) Gõ lại mã đã dùng d) Dùng lại vé đã tạo tài khoản e) Đọc DB | a) Tạo tài khoản, tự đăng nhập b), c), d) 410 `link_expired` e) Chỉ có hash của vé |
+| TC-149 | I | A đăng nhập từ IP 1 cách đây 5 phút | a) Đổi mật khẩu, gõ sai mật khẩu cũ 5 lần, lần 6 gõ đúng b) Đăng nhập đúng mật khẩu từ IP 1, rồi từ IP 2 c) Gọi API khác bằng phiên hiện tại d) Sau 15 phút: xác thực lại bằng mật khẩu sai 1 lần rồi đúng, đổi mật khẩu | a) 5 lần đầu 400, lần 6 nhận 423 b) IP 1 nhận 423, IP 2 đăng nhập được c) Vẫn dùng bình thường d) Lần sai nhận 401, không bị khóa lại; lần đúng nhận 204 và đổi được |
+| TC-150 | I | Email E chưa có tài khoản; đăng ký rồi bấm Gửi lại, có link L1 (cũ) và L2 | a) Kiểm L1 b) Đặt mật khẩu bằng L1 c) Kiểm L2 d) Kiểm lại L1 | a) 200 b) Tạo tài khoản c) 409 `already_registered` d) 410 `link_expired` |
+| TC-151 | I | Từ IP 1, trong 1 phút | Gửi 30 request trộn 5 API (kiểm link đăng ký, kiểm link đặt lại, nhập mã, hoàn tất đăng ký, hoàn tất đặt lại) rồi gửi request thứ 31 | 30 lần đầu trả lỗi nghiệp vụ bình thường; lần 31 trả 429 + `Retry-After`; IP 2 không bị ảnh hưởng |
+| TC-152 | I | Có link đăng ký, link đặt lại còn hạn; A đăng nhập | Đặt mật khẩu 7, 8, 128, 129 ký tự ở đăng ký, đặt lại và đổi mật khẩu | 7 và 129 ký tự: 400 `validation_failed`, link chưa bị dùng; 8 và 128 ký tự: được nhận |
+| TC-153 | I | Đăng nhập A, access token vừa hết hạn; API đổi token xong nhưng giả lập mất phản hồi về BFF | a) Gửi request, rồi gửi lại b) Gửi tiếp token cũ lần nữa | a) Lần đầu báo lỗi tạm thời; lần sau nhận `reused`, phiên bị thu hồi, về trang đăng nhập, nháp còn nguyên; BFF ghi log cả hai lần b) 401 `expired`, vẫn chỉ 1 email cảnh báo |

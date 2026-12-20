@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Hộp thoại xác thực lại gọi trước thao tác nhạy cảm (đổi mật khẩu; đợt 2: liên kết/gỡ đăng nhập, xóa tài khoản) khi lần xác thực gần nhất quá 10 phút. Đúng mật khẩu thì cập nhật `auth_time` của phiên; trình duyệt gửi lại thao tác đang dở. Sai mật khẩu tính chung bộ đếm khóa với đăng nhập. Liên quan: FR-12, TC-60, TC-127.
+Hộp thoại xác thực lại gọi trước thao tác nhạy cảm (đổi mật khẩu; đợt 2: liên kết/gỡ đăng nhập, xóa tài khoản) khi lần xác thực gần nhất quá 10 phút. Đúng mật khẩu thì cập nhật `auth_time` của phiên; trình duyệt gửi lại thao tác đang dở. Sai mật khẩu tính chung bộ đếm khóa với đăng nhập và đổi mật khẩu. Liên quan: FR-12, TC-60, TC-127.
 
 ## API Specification
 

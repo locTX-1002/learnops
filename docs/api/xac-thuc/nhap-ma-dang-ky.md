@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Cách thay cho bấm link (đăng ký trên máy tính, đọc email trên điện thoại). Mã đúng thì trả vé đặt mật khẩu dùng một lần. Sai thì tăng số lần sai bằng một câu UPDATE có điều kiện (gõ song song không vượt 5). Số lần sai tính theo email, xuyên các lần gửi lại: sai 5 lần thì hủy mã và khóa nhập mã 15 phút; tổng 10 lần trong 24 giờ thì khóa 24 giờ. Link trong email vẫn dùng được khi đang khóa nhập mã. Liên quan: FR-01, UC-01 A3, BR-45, TC-113, TC-129.
+Cách thay cho bấm link (đăng ký trên máy tính, đọc email trên điện thoại). Mã đúng thì trả vé đặt mật khẩu dùng một lần, sống 15 phút tính từ lúc gõ đúng. Email đã có tài khoản phản hồi như email mới (mã sai, số lần còn lại, khóa), nên không dò được email nào tồn tại. Sai thì tăng số lần sai bằng một câu UPDATE có điều kiện (gõ song song không vượt 5). Số lần sai tính theo email, xuyên các lần gửi lại: sai 5 lần thì hủy mã và khóa nhập mã 15 phút; tổng 10 lần trong 24 giờ thì khóa 24 giờ. Link trong email vẫn dùng được khi đang khóa nhập mã. Liên quan: FR-01, UC-01 A3, BR-40, BR-45, TC-113, TC-129, TC-147, TC-148, TC-151.
 
 ## API Specification
 
@@ -35,14 +35,14 @@ Cách thay cho bấm link (đăng ký trên máy tính, đọc email trên đi�
 ```json
 {
   "completionToken": "ct_9Lm...",
-  "expiresAt": "2026-12-18T10:15:00Z"
+  "expiresAt": "2026-12-18T10:29:00Z"
 }
 ```
 
 | Field           | Description                                   | Data Type | Examples               |
 | --------------- | --------------------------------------------- | --------- | ---------------------- |
 | completionToken | Vé đặt mật khẩu, dùng một lần ở bước complete | string    | `ct_9Lm...`            |
-| expiresAt       | Hạn của vé (bằng hạn của mã)                  | datetime  | `2026-12-18T10:15:00Z` |
+| expiresAt       | Hạn của vé: 15 phút từ lúc gõ đúng mã         | datetime  | `2026-12-18T10:29:00Z` |
 
 ## Validation
 
@@ -104,7 +104,7 @@ Cách thay cho bấm link (đăng ký trên máy tính, đọc email trên đi�
         </tr>
         <tr>
             <td>423</td>
-            <td>Sai 5 lần (khóa 15 phút) hoặc 10 lần trong 24 giờ (khóa 24 giờ)</td>
+            <td>Sai 5 lần (khóa 15 phút) hoặc 10 lần trong 24 giờ (khóa 24 giờ). Kiểm trước hạn của mã</td>
 <td>
 
 ```json
@@ -113,6 +113,22 @@ Cách thay cho bấm link (đăng ký trên máy tính, đọc email trên đi�
   "status": 423,
   "code": "locked",
   "retryAfterSeconds": 900,
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>429</td>
+            <td>Một IP gọi quá 30 lần/phút, tính chung các API dùng link, mã và vé (BR-40). Header <code>Retry-After</code></td>
+<td>
+
+```json
+{
+  "title": "Thử quá nhiều lần",
+  "status": 429,
+  "code": "rate_limited",
+  "retryAfterSeconds": 37,
   "traceId": "00-4bf9...-01"
 }
 ```
@@ -128,20 +144,23 @@ Cách thay cho bấm link (đăng ký trên máy tính, đọc email trên đi�
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
+  s([Bắt đầu]) --> ip
+  ip{"IP quá 30 lần/phút?"}
+  ip -- Có --> fip["Trả 429"] --> k([Kết thúc])
+  ip -- Không --> c0
   c0{"Dữ liệu hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"Có yêu cầu còn hạn?"}
-  c1 -- Không --> f1["Trả 410"] --> k([Kết thúc])
-  c1 -- Có --> c2
-  c2{"Đang khóa nhập mã?"}
+  c0 -- Có --> c2
+  c2{"Email đang khóa nhập mã?"}
   c2 -- Có --> f2["Trả 423"] --> k([Kết thúc])
-  c2 -- Không --> c3
+  c2 -- Không --> c1
+  c1{"Mã mới nhất còn hạn, chưa dùng?"}
+  c1 -- Không --> f1["Trả 410"] --> k([Kết thúc])
+  c1 -- Có --> c3
   c3{"HMAC mã khớp?"}
   c3 -- Không --> f3["Tăng số lần sai có điều kiện;<br/>đủ 5 thì hủy mã, khóa. Trả 400 hoặc 423"] --> k([Kết thúc])
   c3 -- Có --> ok0
-  ok0["Đánh dấu mã đã dùng, tạo vé"] --> ok1
+  ok0["Đánh dấu mã đã dùng, tạo vé 15 phút (lưu hash)"] --> ok1
   ok1["Trả 200 + vé"] --> k
 ```
 
@@ -158,20 +177,28 @@ sequenceDiagram
   K->>B: Gõ mã 6 số
   B->>F: POST /signup/verify-code
   F->>A: POST /api/auth/signup/verify-code
-  A->>D: Đọc yêu cầu mới nhất của email
-  alt Không có hoặc hết hạn
-    A-->>F: 410 link_expired
-    F-->>B: Báo mã hết hạn, nút Gửi lại
-  else Đang khóa nhập mã
-    A-->>F: 423 + retryAfterSeconds
-    F-->>B: Báo chờ, nhắc dùng link trong email
-  else Mã sai
-    A->>D: UPDATE code_attempts = code_attempts + 1 WHERE code_attempts < 5
-    A-->>F: 400 invalid_code + attemptsLeft (hoặc 423 nếu vừa đủ 5)
-    F-->>B: Báo sai, còn N lần
-  else Mã đúng
-    A->>D: Đánh dấu đã dùng, tạo vé
-    A-->>F: 200 + completionToken
-    F-->>B: Form đặt mật khẩu
+  alt IP quá 30 lần/phút
+    A-->>F: 429 + Retry-After
+    F-->>B: Báo thử lại sau N giây
+  else Không phải 6 chữ số
+    A-->>F: 400 validation_failed
+    F-->>B: Báo lỗi tại ô mã
+  else Hợp lệ
+    A->>D: Đọc yêu cầu mới nhất của email
+    alt Đang khóa nhập mã
+      A-->>F: 423 + retryAfterSeconds
+      F-->>B: Báo chờ, nhắc dùng link trong email
+    else Không có, hết hạn hoặc đã dùng
+      A-->>F: 410 link_expired
+      F-->>B: Báo mã hết hạn, nút Gửi lại
+    else Mã sai
+      A->>D: UPDATE code_attempts = code_attempts + 1 WHERE code_attempts < 5
+      A-->>F: 400 invalid_code + attemptsLeft (hoặc 423 nếu vừa đủ 5)
+      F-->>B: Báo sai, còn N lần
+    else Mã đúng
+      A->>D: Đánh dấu đã dùng, tạo vé 15 phút (lưu hash)
+      A-->>F: 200 + completionToken
+      F-->>B: Form đặt mật khẩu
+    end
   end
 ```

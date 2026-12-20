@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Thu hồi phiên hiện tại ở máy chủ (có hiệu lực ngay, BR-17). Gọi lại khi phiên đã thu hồi vẫn trả 204 (idempotent). BFF xóa dòng `bff.sessions` và cookie sau khi API trả lời; API lỗi thì BFF vẫn xóa phía mình. Việc hỏi "còn N thay đổi chưa lưu" làm ở trình duyệt trước khi gọi. Liên quan: FR-12, UC-10, TC-56, TC-131.
+Thu hồi phiên hiện tại ở máy chủ (có hiệu lực ngay, BR-17). Gọi lại khi phiên đã thu hồi vẫn trả 204 (idempotent). BFF xóa dòng `bff.sessions` và cookie sau khi API trả lời; API lỗi thì BFF vẫn xóa phía mình. Access token đã hết hạn thì BFF làm mới token trước rồi mới gọi API này; làm mới bị từ chối nghĩa là phiên đã hết, BFF chỉ cần xóa phía mình. Việc hỏi "còn N thay đổi chưa lưu" làm ở trình duyệt trước khi gọi. Liên quan: FR-12, UC-10, TC-56, TC-131.
 
 ## API Specification
 
@@ -30,7 +30,7 @@ Không có body. Phiên lấy từ access token.
     <th>Examples</th>
     <tbody>
         <tr>
-            <td colspan="3">Lỗi chung (401 khóa nội bộ, 429, 500, API đang ngủ). Access token hết hạn thì BFF dùng refresh token để thu hồi: xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a></td>
+            <td colspan="3">Lỗi chung (401 khóa nội bộ, 429, 500, API đang ngủ). Access token hết hạn thì BFF làm mới rồi gọi lại: xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a></td>
         </tr>
     </tbody>
 </table>

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Khách bấm link đặt lại trong email; BFF hỏi API link còn dùng được không trước khi hiện form mật khẩu mới. Không tiêu thụ link (bộ quét link của hộp thư mở trước vẫn an toàn). Liên quan: FR-10, UC-03, TC-49.
+Khách bấm link đặt lại trong email; BFF hỏi API link còn dùng được không trước khi hiện form mật khẩu mới. Không tiêu thụ link (bộ quét link của hộp thư mở trước vẫn an toàn). Liên quan: FR-10, UC-03, BR-40, TC-49, TC-151.
 
 ## API Specification
 
@@ -62,7 +62,7 @@ Không có body.
         </tr>
         <tr>
             <td>429</td>
-            <td>Một IP thử quá nhiều link</td>
+            <td>Một IP gọi quá 30 lần/phút, tính chung các API dùng link, mã và vé (BR-40). Header <code>Retry-After</code></td>
 <td>
 
 ```json
@@ -87,7 +87,7 @@ Không có body.
 ```mermaid
 flowchart TD
   s([Bắt đầu]) --> c0
-  c0{"IP trong giới hạn?"}
+  c0{"IP trong giới hạn 30 lần/phút?"}
   c0 -- Không --> f0["Trả 429"] --> k([Kết thúc])
   c0 -- Có --> c1
   c1{"Link có, chưa dùng, còn hạn?"}
@@ -109,8 +109,11 @@ sequenceDiagram
   K->>B: Bấm link đặt lại trong email
   B->>F: GET /reset-password?token=...
   F->>A: GET /api/auth/password-reset/links/{token}
-  A->>D: Tìm theo hash token
-  alt Hết hạn hoặc đã dùng
+  A->>D: Tìm theo hash token (bỏ qua nếu vượt giới hạn IP)
+  alt IP quá 30 lần/phút
+    A-->>F: 429 + Retry-After
+    F-->>B: Báo thử lại sau N giây
+  else Hết hạn hoặc đã dùng
     A-->>F: 410 link_expired
     F-->>B: Báo hết hạn, nút Yêu cầu link mới
   else Còn hạn

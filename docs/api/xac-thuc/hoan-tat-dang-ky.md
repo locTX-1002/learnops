@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau khi nhập mã) cùng mật khẩu. Trong một transaction: kiểm lại còn chỗ (khóa để hai người không cùng lấy chỗ cuối), tạo tài khoản đã xác minh, vô hiệu link và mã, tạo phiên; trả token như đăng nhập nên người dùng **tự đăng nhập** và vào Tổng quan. Link thứ hai của cùng email dùng sau khi tài khoản đã có thì báo "bạn đã có tài khoản", không lỗi 500. Liên quan: FR-01, UC-01, BR-01, BR-03, BR-37, BR-39, TC-01, TC-104.
+Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau khi nhập mã) cùng mật khẩu. Trong một transaction: kiểm lại còn chỗ (khóa để hai người không cùng lấy chỗ cuối), tạo tài khoản đã xác minh, vô hiệu link và mã, tạo phiên; trả token như đăng nhập nên người dùng **tự đăng nhập** và vào Tổng quan. Link thứ hai của cùng email dùng sau khi tài khoản đã có thì báo "bạn đã có tài khoản", không lỗi 500. Liên quan: FR-01, UC-01, BR-01, BR-03, BR-37, BR-39, BR-40, TC-01, TC-104, TC-148, TC-151, TC-152.
 
 ## API Specification
 
@@ -29,7 +29,7 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
 | --------------- | --------------------------------------------------------------- | --------- | ---------------------- |
 | linkToken       | Token trong link email; có cái này thì bỏ trống completionToken | string?   | `sg_Q2x...`            |
 | completionToken | Vé từ bước nhập mã                                              | string?   | `ct_9Lm...`            |
-| password        | Mật khẩu, ≥ 8 ký tự, chưa bị lộ                                 | string    | `mat-khau-moi-cua-loc` |
+| password        | Mật khẩu, 8–128 ký tự, chưa bị lộ                               | string    | `mat-khau-moi-cua-loc` |
 | userAgent       | User-Agent trình duyệt (cho danh sách thiết bị)                 | string    | `Mozilla/5.0 ...`      |
 
 ## Response sample
@@ -89,7 +89,7 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
         </tr>
         <tr>
             <td>400</td>
-            <td>Mật khẩu dưới 8 ký tự (BR-01)</td>
+            <td>Mật khẩu dưới 8 hoặc trên 128 ký tự (BR-01)</td>
 <td>
 
 ```json
@@ -99,7 +99,7 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
   "code": "validation_failed",
   "errors": {
     "password": [
-      "Mật khẩu tối thiểu 8 ký tự."
+      "Mật khẩu từ 8 đến 128 ký tự."
     ]
   },
   "traceId": "00-4bf9...-01"
@@ -139,7 +139,7 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
         </tr>
         <tr>
             <td>410</td>
-            <td>Link quá 24 giờ, vé quá hạn, hoặc đã dùng</td>
+            <td>Link quá 24 giờ, vé quá 15 phút, hoặc đã dùng</td>
 <td>
 
 ```json
@@ -168,6 +168,22 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
 </td>
         </tr>
         <tr>
+            <td>429</td>
+            <td>Một IP gọi quá 30 lần/phút, tính chung các API dùng link, mã và vé (BR-40). Header <code>Retry-After</code></td>
+<td>
+
+```json
+{
+  "title": "Thử quá nhiều lần",
+  "status": 429,
+  "code": "rate_limited",
+  "retryAfterSeconds": 37,
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
             <td colspan="3">Lỗi chung (401 khóa nội bộ, 500, API đang ngủ): xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a></td>
         </tr>
     </tbody>
@@ -177,8 +193,11 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Dữ liệu hợp lệ,<br/>mật khẩu ≥ 8 ký tự?"}
+  s([Bắt đầu]) --> ip
+  ip{"IP quá 30 lần/phút?"}
+  ip -- Có --> fip["Trả 429"] --> k([Kết thúc])
+  ip -- Không --> c0
+  c0{"Dữ liệu hợp lệ,<br/>mật khẩu 8–128 ký tự?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> c1
   c1{"Link hoặc vé còn hạn, chưa dùng?"}
@@ -212,7 +231,10 @@ sequenceDiagram
   K->>B: Nhập mật khẩu, bấm Lưu
   B->>F: POST /signup/complete
   F->>A: POST /api/auth/signup/complete
-  alt Thiếu dữ liệu hoặc mật khẩu ngắn
+  alt IP quá 30 lần/phút
+    A-->>F: 429 + Retry-After
+    F-->>B: Báo thử lại sau N giây
+  else Thiếu dữ liệu hoặc mật khẩu sai độ dài
     A-->>F: 400 validation_failed
     F-->>B: Báo lỗi tại ô
   else Hợp lệ

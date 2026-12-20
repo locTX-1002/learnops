@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Khách gửi link token + mật khẩu mới. Trong một transaction: đổi mật khẩu, vô hiệu link, **thu hồi mọi phiên cũ**, mở khóa đăng nhập của email, rồi tạo phiên mới để **tự đăng nhập** trên thiết bị này. Liên quan: FR-10, UC-03, TC-48, TC-03d.
+Khách gửi link token + mật khẩu mới. Trong một transaction: đổi mật khẩu, vô hiệu link, **thu hồi mọi phiên cũ**, mở khóa đăng nhập của email, rồi tạo phiên mới để **tự đăng nhập** trên thiết bị này. Liên quan: FR-10, UC-03, BR-40, TC-48, TC-03d, TC-151, TC-152.
 
 ## API Specification
 
@@ -27,7 +27,7 @@ Khách gửi link token + mật khẩu mới. Trong một transaction: đổi m�
 | Field     | Description                         | Data Type | Examples               |
 | --------- | ----------------------------------- | --------- | ---------------------- |
 | token     | Token trong link email              | string    | `pr_7Hk...`            |
-| password  | Mật khẩu mới, ≥ 8 ký tự, chưa bị lộ | string    | `mat-khau-moi-cua-loc` |
+| password  | Mật khẩu mới, 8–128 ký tự, chưa bị lộ | string    | `mat-khau-moi-cua-loc` |
 | userAgent | User-Agent trình duyệt              | string    | `Mozilla/5.0 ...`      |
 
 ## Response sample
@@ -67,7 +67,7 @@ Khách gửi link token + mật khẩu mới. Trong một transaction: đổi m�
     <tbody>
         <tr>
             <td>400</td>
-            <td>Mật khẩu dưới 8 ký tự (BR-01)</td>
+            <td>Mật khẩu dưới 8 hoặc trên 128 ký tự (BR-01)</td>
 <td>
 
 ```json
@@ -77,7 +77,7 @@ Khách gửi link token + mật khẩu mới. Trong một transaction: đổi m�
   "code": "validation_failed",
   "errors": {
     "password": [
-      "Mật khẩu tối thiểu 8 ký tự."
+      "Mật khẩu từ 8 đến 128 ký tự."
     ]
   },
   "traceId": "00-4bf9...-01"
@@ -116,6 +116,22 @@ Khách gửi link token + mật khẩu mới. Trong một transaction: đổi m�
 </td>
         </tr>
         <tr>
+            <td>429</td>
+            <td>Một IP gọi quá 30 lần/phút, tính chung các API dùng link, mã và vé (BR-40). Header <code>Retry-After</code></td>
+<td>
+
+```json
+{
+  "title": "Thử quá nhiều lần",
+  "status": 429,
+  "code": "rate_limited",
+  "retryAfterSeconds": 37,
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
             <td colspan="3">Lỗi chung (401 khóa nội bộ, 500, API đang ngủ): xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a></td>
         </tr>
     </tbody>
@@ -125,8 +141,11 @@ Khách gửi link token + mật khẩu mới. Trong một transaction: đổi m�
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Mật khẩu ≥ 8 ký tự?"}
+  s([Bắt đầu]) --> ip
+  ip{"IP quá 30 lần/phút?"}
+  ip -- Có --> fip["Trả 429"] --> k([Kết thúc])
+  ip -- Không --> c0
+  c0{"Mật khẩu 8–128 ký tự?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> c1
   c1{"Link còn hạn, chưa dùng?"}
@@ -154,7 +173,10 @@ sequenceDiagram
   K->>B: Nhập mật khẩu mới
   B->>F: POST /reset-password
   F->>A: POST /api/auth/password-reset/complete
-  alt Mật khẩu ngắn
+  alt IP quá 30 lần/phút
+    A-->>F: 429 + Retry-After
+    F-->>B: Báo thử lại sau N giây
+  else Mật khẩu sai độ dài
     A-->>F: 400 validation_failed
     F-->>B: Báo lỗi tại ô
   else Hợp lệ

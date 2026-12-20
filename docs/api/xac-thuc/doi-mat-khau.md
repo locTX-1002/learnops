@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. Lần xác thực gần nhất quá 10 phút thì phải xác thực lại trước (hộp thoại tại chỗ, không mất dữ liệu đã nhập). Đổi xong thì **thu hồi mọi phiên khác, giữ phiên hiện tại**. Liên quan: FR-10, UC-03 A1, FR-12, TC-50, TC-60, TC-127.
+Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. Lần xác thực gần nhất quá 10 phút thì phải xác thực lại trước (hộp thoại tại chỗ, không mất dữ liệu đã nhập). Đổi xong thì **thu hồi mọi phiên khác, giữ phiên hiện tại**. Sai mật khẩu hiện tại tính chung bộ đếm khóa với đăng nhập (cặp email + IP), để người chiếm được phiên không thử mật khẩu vô hạn; đổi được thì bộ đếm về 0. Liên quan: FR-10, UC-03 A1, FR-12, TC-50, TC-60, TC-127, TC-149, TC-152.
 
 ## API Specification
 
@@ -26,7 +26,7 @@ Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. 
 | Field           | Description                         | Data Type | Examples               |
 | --------------- | ----------------------------------- | --------- | ---------------------- |
 | currentPassword | Mật khẩu hiện tại                   | string    | `mat-khau-cu`          |
-| newPassword     | Mật khẩu mới, ≥ 8 ký tự, chưa bị lộ | string    | `mat-khau-moi-cua-loc` |
+| newPassword     | Mật khẩu mới, 8–128 ký tự, chưa bị lộ | string    | `mat-khau-moi-cua-loc` |
 
 ## Response sample
 
@@ -41,7 +41,7 @@ Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. 
     <tbody>
         <tr>
             <td>400</td>
-            <td>Sai mật khẩu hiện tại</td>
+            <td>Sai mật khẩu hiện tại; tăng bộ đếm như đăng nhập</td>
 <td>
 
 ```json
@@ -61,7 +61,7 @@ Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. 
         </tr>
         <tr>
             <td>400</td>
-            <td>Mật khẩu mới dưới 8 ký tự</td>
+            <td>Mật khẩu mới dưới 8 hoặc trên 128 ký tự</td>
 <td>
 
 ```json
@@ -71,7 +71,7 @@ Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. 
   "code": "validation_failed",
   "errors": {
     "newPassword": [
-      "Mật khẩu tối thiểu 8 ký tự."
+      "Mật khẩu từ 8 đến 128 ký tự."
     ]
   },
   "traceId": "00-4bf9...-01"
@@ -110,6 +110,22 @@ Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. 
 </td>
         </tr>
         <tr>
+            <td>423</td>
+            <td>Đã sai 5 lần liên tiếp từ IP này: khóa 15 phút, kể cả gõ đúng. Phiên hiện tại vẫn dùng được</td>
+<td>
+
+```json
+{
+  "title": "Tạm khóa",
+  "status": 423,
+  "code": "locked",
+  "retryAfterSeconds": 812,
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
             <td colspan="3">Lỗi chung (401 hết phiên, 401 khóa nội bộ, 429 quá 60 lần/phút, 500, API đang ngủ): xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a></td>
         </tr>
     </tbody>
@@ -123,16 +139,19 @@ flowchart TD
   c0{"Xác thực trong 10 phút?"}
   c0 -- Không --> f0["Trả 403 reauth_required"] --> k([Kết thúc])
   c0 -- Có --> c1
-  c1{"Mật khẩu mới ≥ 8 ký tự?"}
+  c1{"Mật khẩu mới 8–128 ký tự?"}
   c1 -- Không --> f1["Trả 400"] --> k([Kết thúc])
-  c1 -- Có --> c2
+  c1 -- Có --> cl
+  cl{"Email + IP đang bị khóa?"}
+  cl -- Có --> fl["Trả 423"] --> k([Kết thúc])
+  cl -- Không --> c2
   c2{"Mật khẩu hiện tại đúng?"}
-  c2 -- Không --> f2["Trả 400"] --> k([Kết thúc])
+  c2 -- Không --> f2["Tăng bộ đếm, đủ 5 thì khóa 15 phút.<br/>Trả 400"] --> k([Kết thúc])
   c2 -- Có --> c3
   c3{"Mật khẩu mới chưa bị lộ?"}
   c3 -- Không --> f3["Trả 400 password_pwned"] --> k([Kết thúc])
   c3 -- Có --> ok0
-  ok0["Đổi mật khẩu, thu hồi mọi phiên khác"] --> ok1
+  ok0["Đổi mật khẩu, xóa bộ đếm,<br/>thu hồi mọi phiên khác"] --> ok1
   ok1["Trả 204"] --> k
 ```
 
@@ -152,7 +171,14 @@ sequenceDiagram
   alt Quá 10 phút chưa xác thực lại
     A-->>F: 403 reauth_required
     F-->>B: Hộp thoại xác thực lại, giữ dữ liệu đã nhập
-  else Sai mật khẩu cũ hoặc mật khẩu mới không đạt
+  else Đang bị khóa
+    A-->>F: 423 + retryAfterSeconds
+    F-->>B: Báo thời gian chờ
+  else Sai mật khẩu cũ
+    A->>D: Tăng bộ đếm sai
+    A-->>F: 400 validation_failed
+    F-->>B: Báo lỗi tại ô
+  else Mật khẩu mới sai độ dài hoặc đã lộ
     A-->>F: 400
     F-->>B: Báo lỗi tại ô
   else Hợp lệ

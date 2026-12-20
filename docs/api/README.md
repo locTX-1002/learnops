@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.2 · 18/12/2026 · Dựa trên SRS v1.9, ADR-0003, ADR-0004 · Trạng thái: **Nháp**: định dạng và 6 quyết định đã chốt, đủ 44 API đợt 1, chờ Lộc review nội dung.
+Bản 0.3 · 20/12/2026 · Dựa trên SRS v1.10, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực **đã duyệt** (Lộc, 20/12/2026, duyệt qua bản tóm tắt); 32 API còn lại là **nháp**, chờ Lộc review nội dung theo từng nhóm.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -46,11 +46,11 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 404 | `not_found` | Không có, đã ở thùng rác, hoặc **của người khác** (không lộ tồn tại) |
 | 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm bản trên máy chủ |
 | 409 | `parent_in_trash` | Khôi phục mục khi lộ trình chứa nó còn trong thùng rác |
-| 409 | `already_registered` | Link đăng ký thứ hai của cùng email, tài khoản đã được tạo |
+| 409 | `already_registered` | Link đăng ký khác của cùng email khi tài khoản đã được tạo (cả lúc kiểm link và lúc đặt mật khẩu) |
 | 410 | `link_expired` | Link/mã hết hạn hoặc đã dùng |
 | 410 | `undo_expired` | Hoàn tác quá 10 giây |
 | 413 | `payload_too_large` | Nội dung ghi chú hoặc bản ghi lỗi vượt 200 KB (UTF-8) |
-| 423 | `locked` | Đang khóa đăng nhập hoặc khóa nhập mã, kèm `retryAfterSeconds` |
+| 423 | `locked` | Đang khóa kiểm mật khẩu (đăng nhập, xác thực lại, đổi mật khẩu) hoặc khóa nhập mã, kèm `retryAfterSeconds` |
 | 429 | `rate_limited` | Vượt giới hạn tần suất, kèm header `Retry-After` |
 | 429 | `email_quota_exhausted` | Hết hạn mức email toàn hệ thống (BR-29), kèm `Retry-After` |
 | 500 | `internal_error` | Lỗi không lường trước; chỉ trả `traceId`, không lộ chi tiết |
@@ -91,22 +91,22 @@ sequenceDiagram
 
 ## Danh sách API đợt 1
 
-Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **Đã viết** = viết theo đúng định dạng mẫu, chờ Lộc review nội dung.
+Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **Đã duyệt** = Lộc duyệt nội dung 20/12; **Đã viết** = viết theo đúng định dạng mẫu, chờ Lộc review nội dung.
 
 | # | API | Mô tả | Trạng thái |
 |---|---|---|---|
-| 1 | `POST /api/auth/signup` | [Nhập email đăng ký, gửi link + mã (kể cả gửi lại)](xac-thuc/dang-ky.md) | Đã viết |
-| 2 | `GET /api/auth/signup/links/{token}` | [Kiểm link còn hạn, không tiêu thụ](xac-thuc/kiem-link-dang-ky.md) | Đã viết |
-| 3 | `POST /api/auth/signup/verify-code` | [Kiểm mã 6 số, trả vé đặt mật khẩu](xac-thuc/nhap-ma-dang-ky.md) | Đã viết |
-| 4 | `POST /api/auth/signup/complete` | [Đặt mật khẩu, tạo tài khoản, đăng nhập](xac-thuc/hoan-tat-dang-ky.md) | Đã viết |
+| 1 | `POST /api/auth/signup` | [Nhập email đăng ký, gửi link + mã (kể cả gửi lại)](xac-thuc/dang-ky.md) | Đã duyệt |
+| 2 | `GET /api/auth/signup/links/{token}` | [Kiểm link còn hạn, không tiêu thụ](xac-thuc/kiem-link-dang-ky.md) | Đã duyệt |
+| 3 | `POST /api/auth/signup/verify-code` | [Kiểm mã 6 số, trả vé đặt mật khẩu](xac-thuc/nhap-ma-dang-ky.md) | Đã duyệt |
+| 4 | `POST /api/auth/signup/complete` | [Đặt mật khẩu, tạo tài khoản, đăng nhập](xac-thuc/hoan-tat-dang-ky.md) | Đã duyệt |
 | 5 | `POST /api/auth/login` | [Đăng nhập](xac-thuc/dang-nhap.md) | Mẫu, đã duyệt |
-| 6 | `POST /api/auth/refresh` | [Làm mới token, xoay vòng refresh token](xac-thuc/lam-moi-token.md) | Đã viết |
-| 7 | `POST /api/auth/logout` | [Thu hồi phiên hiện tại](xac-thuc/dang-xuat.md) | Đã viết |
-| 8 | `POST /api/auth/password-reset` | [Yêu cầu link đặt lại mật khẩu](xac-thuc/quen-mat-khau.md) | Đã viết |
-| 9 | `GET /api/auth/password-reset/links/{token}` | [Kiểm link đặt lại còn hạn](xac-thuc/kiem-link-dat-lai.md) | Đã viết |
-| 10 | `POST /api/auth/password-reset/complete` | [Đặt mật khẩu mới, thu hồi mọi phiên](xac-thuc/dat-lai-mat-khau.md) | Đã viết |
-| 11 | `POST /api/auth/password/change` | [Đổi mật khẩu khi đang đăng nhập](xac-thuc/doi-mat-khau.md) | Đã viết |
-| 12 | `POST /api/auth/reauthenticate` | [Xác thực lại trước thao tác nhạy cảm](xac-thuc/xac-thuc-lai.md) | Đã viết |
+| 6 | `POST /api/auth/refresh` | [Làm mới token, xoay vòng refresh token](xac-thuc/lam-moi-token.md) | Đã duyệt |
+| 7 | `POST /api/auth/logout` | [Thu hồi phiên hiện tại](xac-thuc/dang-xuat.md) | Đã duyệt |
+| 8 | `POST /api/auth/password-reset` | [Yêu cầu link đặt lại mật khẩu](xac-thuc/quen-mat-khau.md) | Đã duyệt |
+| 9 | `GET /api/auth/password-reset/links/{token}` | [Kiểm link đặt lại còn hạn](xac-thuc/kiem-link-dat-lai.md) | Đã duyệt |
+| 10 | `POST /api/auth/password-reset/complete` | [Đặt mật khẩu mới, thu hồi mọi phiên](xac-thuc/dat-lai-mat-khau.md) | Đã duyệt |
+| 11 | `POST /api/auth/password/change` | [Đổi mật khẩu khi đang đăng nhập](xac-thuc/doi-mat-khau.md) | Đã duyệt |
+| 12 | `POST /api/auth/reauthenticate` | [Xác thực lại trước thao tác nhạy cảm](xac-thuc/xac-thuc-lai.md) | Đã duyệt |
 | 13 | `GET /api/me` | [Thông tin tài khoản, ngôn ngữ, giao diện](tai-khoan/thong-tin.md) | Đã viết |
 | 14 | `PATCH /api/me/preferences` | [Đổi ngôn ngữ, sáng/tối](tai-khoan/doi-cai-dat.md) | Đã viết |
 | 15 | `GET /api/dashboard` | [Mục tuần hiện tại, % từng lộ trình, số lỗi 7 ngày](tong-quan/tong-quan.md) | Đã viết |
@@ -152,3 +152,13 @@ Lộc đồng ý ngày 18/12/2026:
 4. **Phân trang theo con trỏ**, mặc định 20, tối đa 50 dòng.
 5. **Hoàn tác:** máy chủ cho thêm 5 giây bù độ trễ mạng sau 10 giây trên giao diện; quá hạn trả 410 `undo_expired`, dữ liệu vẫn ở thùng rác.
 6. **Bản ghi lỗi không có nút "Giữ bản của tôi"** khi xung đột (SRS FR-04 chỉ ghi "Tải lại"), khác ghi chú.
+
+Lộc đồng ý ngày 20/12/2026 (nhóm xác thực):
+
+7. **Không lộ email qua bước nhập mã:** email đã có tài khoản vẫn có một yêu cầu đăng ký với mã không gửi cho ai, nên gõ mã nhận phản hồi như email mới.
+8. **Vé đặt mật khẩu** sống 15 phút từ lúc gõ đúng mã, lưu hash trong `signup_requests`.
+9. **Đổi mật khẩu** tính chung bộ đếm khóa với đăng nhập và xác thực lại.
+10. **Link đăng ký cũ** vẫn dùng được sau khi gửi lại; chỉ mã 6 số cũ mất hiệu lực.
+11. **30 lần/phút mỗi IP** tính chung 5 API: 2 API kiểm link, nhập mã, 2 API đặt mật khẩu bằng link/vé.
+12. **Mật khẩu tối đa 128 ký tự.**
+13. **Mất phản hồi khi làm mới token** thì phải đăng nhập lại: giữ thiết kế, không thêm thời gian ân hạn (ADR-0003).

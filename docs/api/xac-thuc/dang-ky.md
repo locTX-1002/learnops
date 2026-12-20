@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Khách nhập email (bước 1 của đăng ký kiểu xác minh email trước). API ghi yêu cầu gửi email vào outbox; worker gửi link (hạn 24 giờ) và mã 6 số (hạn 15 phút). **Chưa tạo tài khoản.** Email đã có tài khoản thì gửi email "bạn đã có tài khoản" thay cho link, còn phản hồi y hệt đăng ký mới. Gọi lại để "Gửi lại": mã cũ hết hiệu lực ngay. Vượt BR-24 (3 lần/giờ mỗi email, 10 lần/giờ mỗi IP tính chung với đặt lại mật khẩu) vẫn trả 202 như thường, chỉ không gửi. Liên quan: FR-01, UC-01, BR-24, BR-29, BR-37, BR-40, BR-46.
+Khách nhập email (bước 1 của đăng ký kiểu xác minh email trước). API ghi yêu cầu gửi email vào outbox; worker gửi link (hạn 24 giờ) và mã 6 số (hạn 15 phút). **Chưa tạo tài khoản.** Email đã có tài khoản thì gửi email "bạn đã có tài khoản" thay cho link, còn phản hồi y hệt đăng ký mới; worker vẫn ghi một dòng `signup_requests` với link và mã không gửi cho ai, để bước nhập mã cũng phản hồi như email mới (BR-45). Gọi lại để "Gửi lại": mã cũ hết hiệu lực ngay, link cũ vẫn dùng được đủ 24 giờ (BR-39). Vượt BR-24 (3 lần/giờ mỗi email, 10 lần/giờ mỗi IP tính chung với đặt lại mật khẩu) vẫn trả 202 như thường, chỉ không gửi. Liên quan: FR-01, UC-01, BR-24, BR-29, BR-37, BR-40, BR-46.
 
 ## API Specification
 

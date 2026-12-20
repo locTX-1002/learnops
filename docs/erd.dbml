@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.9 (17/12/2026), dựa trên SRS v1.8
-// Người viết: AI · Người review: Lộc · Trạng thái: đã duyệt (Lộc, 17/12/2026, đóng tuần 1)
+// ERD LearnOps – bản 0.10 (20/12/2026), dựa trên SRS v1.10
+// Người viết: AI · Người review: Lộc · Trạng thái: 0.9 đã duyệt (Lộc, 17/12/2026, đóng tuần 1); 0.10 theo 7 điểm Lộc chốt 20/12/2026
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.9 → 0.10 (vòng 17): signup_requests thêm completion_token_hash, completion_expires_at (vé đặt mật khẩu); email đã có tài khoản cũng có dòng signup_requests với link, mã không gửi cho ai.
 // 0.8 → 0.9 (sau vòng 15, review ngoài): login_lockouts thêm index updated_at, job dọn mọi dòng im quá 1 ngày (kể cả chưa khóa); bỏ index items_moved_ix tạo trùng trong file kiểm thêm; email_outbox thêm status sending + claimed_until (job gửi email thông báo không token); bff.sessions thêm token_version, bỏ SELECT FOR UPDATE khi làm mới token (ADR-0003).
 // 0.7 → 0.8 (vòng 15): login_lockouts khóa theo email (bỏ user_id, FK); signup_requests mã dạng HMAC, sai tính theo email; ai_question_sets thêm status, completed_at (sinh tiếp khi rời trang); đăng ký xác minh email trước: thêm signup_requests, users.email_verified_at not null, one_time_tokens bỏ verify_email, outbox kind signup_link; items.prev_position; phiên tối đa 90 ngày; login_lockouts.ip lưu dải /64 cho IPv6.
 // 0.6 → 0.7 (vòng 14): email_outbox thêm expires_at, last_error, status expired (worker sinh token lúc gửi); items thêm moved_batch_id, prev_week_id (hoàn tác chuyển mục); system_flags bỏ email_quota_date; partial index cho job ở erd-kiem-them.sql; Identity dùng store tự viết, không có bảng AspNet*.
@@ -119,22 +120,25 @@ Table signup_requests {
   code_locked_until timestamptz [note: 'khóa nhập mã của email; yêu cầu mới chép giá trị này; link vẫn dùng được']
   code_expires_at timestamptz [not null, note: '15 phút từ lúc gửi']
   expires_at timestamptz [not null, note: 'link 24 giờ từ lúc gửi']
-  used_at timestamptz [note: 'đã tạo tài khoản hoặc email đã có tài khoản']
+  completion_token_hash bytea [note: 'hash của vé đặt mật khẩu, có khi gõ đúng mã; khác null nghĩa là mã đã dùng']
+  completion_expires_at timestamptz [note: '15 phút từ lúc gõ đúng mã']
+  used_at timestamptz [note: 'đã tạo tài khoản bằng chính yêu cầu này (link hoặc vé)']
   language ui_language [not null, note: 'ngôn ngữ của email và tài khoản tạo ra']
   request_ip inet
   created_at timestamptz [not null]
 
   indexes {
     token_hash [unique]
+    completion_token_hash [unique]
     (email, created_at)
   }
-  Note: 'Đợt 1 (FR-01, BR-39). Đăng ký kiểu xác minh email trước: chưa có dòng users cho tới khi mở link/gõ mã và đặt mật khẩu. Không FK sang users (chưa có tài khoản). Đã dùng hoặc hết hạn quá 1 ngày thì job xóa (BR-36).'
+  Note: 'Đợt 1 (FR-01, BR-39). Đăng ký kiểu xác minh email trước: chưa có dòng users cho tới khi mở link/gõ mã và đặt mật khẩu. Không FK sang users (chưa có tài khoản). Email đã có tài khoản: worker vẫn ghi một dòng lúc gửi email already_registered, token_hash và code_hash tính từ chuỗi ngẫu nhiên 32 byte nên không mã 6 số nào khớp; nhờ vậy gõ mã nhận phản hồi như email mới (BR-45). Đã dùng hoặc hết hạn quá 1 ngày thì job xóa (BR-36).'
 }
 
 Table login_lockouts {
   email citext [not null, note: 'khóa theo email, kể cả email chưa có tài khoản, để không lộ email tồn tại']
   ip inet [not null, note: 'IPv4: địa chỉ; IPv6: dải /64 đã chuẩn hóa (ADR-0004)']
-  failed_count int [not null, default: 0]
+  failed_count int [not null, default: 0, note: 'sai mật khẩu liên tiếp, tính chung đăng nhập, xác thực lại, đổi mật khẩu; về 0 khi đúng hoặc khi hết khóa']
   locked_until timestamptz
   updated_at timestamptz [not null, note: 'đặt now() ở mọi lần sai, mỗi lần khóa hoặc đặt lại bộ đếm']
 
