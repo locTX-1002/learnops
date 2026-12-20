@@ -10,3 +10,7 @@ updates:
     schedule: { interval: weekly }
     groups:
       minor-patch: { update-types: [minor, patch] }
+    ignore:
+      # Provider EF Core của .NET 10 đi với Npgsql 10; nâng bản lớn cùng lúc với .NET và EF Core.
+      - dependency-name: Npgsql
+        update-types: ['version-update:semver-major']
