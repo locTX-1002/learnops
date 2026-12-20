@@ -1,0 +1,29 @@
+# Đối chiếu tài liệu kiến trúc (CLAUDE.md: chạy sau mỗi lần sửa docs).
+name: ci-docs
+on:
+  pull_request:
+    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', '.github/workflows/ci-docs.yml']
+  push:
+    branches: [main]
+    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', '.github/workflows/ci-docs.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  doi-chieu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Đối chiếu kiến trúc
+        run: python scripts/doi-chieu-kien-truc.py
+        env:
+          PYTHONIOENCODING: utf-8

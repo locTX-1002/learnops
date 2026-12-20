@@ -95,7 +95,15 @@ P1 Khảo sát & bằng chứng (READ) → P2 Phân tích/Thiết kế (READ) �
 
 ## 5. Runbook kỹ thuật & Lệnh kiểm chứng (Snapshot hiện tại)
 
-- **Hiện trạng repo:** đang ở **Tuần 1 (Đặc tả & Thiết kế)** (`docs/srs.md` v1.9, `docs/erd.dbml` 0.9, `docs/kien-truc/c4.md` 0.3, `docs/adr/0001..0007`, `docs/test-cases-dot-1.md` 0.10, `docs/so-do/`, `docs/wireframe/index.html`; phiên bản đúng nhất xem bảng trong `README.md`). **Tuần 2 bắt đầu 18/12:** đã có hạ tầng local (`docker-compose.yml`: Postgres 18 + Mailpit; `.env.example`); chưa khởi tạo source Web/API/AI.
+- **Hiện trạng repo:** đang ở **Tuần 1 (Đặc tả & Thiết kế)** (`docs/srs.md` v1.9, `docs/erd.dbml` 0.9, `docs/kien-truc/c4.md` 0.3, `docs/adr/0001..0007`, `docs/test-cases-dot-1.md` 0.10, `docs/so-do/`, `docs/wireframe/index.html`; phiên bản đúng nhất xem bảng trong `README.md`). **Tuần 2 bắt đầu 18/12:** đã có hạ tầng local (`docker-compose.yml`: Postgres 18 + Mailpit; `.env.example`); khung API rỗng `apps/api` (chỉ `/health`) + CI GitHub Actions; chưa có Web/AI.
+- **API .NET (chạy từ `F:\learnops\apps\api`; SDK ghim trong `global.json`, test chạy bằng Microsoft.Testing.Platform):**
+  ```powershell
+  dotnet build                          # warning = lỗi (Directory.Build.props)
+  dotnet test                           # cần Docker đang chạy: test tích hợp dùng Testcontainers postgres:18.7-alpine3.25
+  dotnet format --verify-no-changes     # CI chạy đúng lệnh này
+  dotnet list package --vulnerable --include-transitive
+  ```
+  Phiên bản NuGet ghim tập trung ở `Directory.Packages.props`. CI: `.github/workflows/ci-api.yml` (khi đổi `apps/api/`), `ci-docs.yml` (khi đổi docs, chạy script đối chiếu); Dependabot mỗi tuần.
 - **Hạ tầng local (chạy từ `F:\learnops`):**
   ```powershell
   cp .env.example .env        # rồi tự điền POSTGRES_PASSWORD, mật khẩu trong ConnectionStrings__Owner; .env không commit, AI không đọc/in
