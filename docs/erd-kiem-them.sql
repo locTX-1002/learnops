@@ -46,6 +46,8 @@ CREATE INDEX email_outbox_pending_ix ON email_outbox (expires_at) WHERE status I
 CREATE INDEX one_time_tokens_expires_ix ON one_time_tokens (expires_at);                          -- BR-36
 CREATE INDEX sessions_revoked_ix ON sessions (revoked_at) WHERE revoked_at IS NOT NULL;          -- BR-36
 CREATE INDEX items_moved_ix ON items (updated_at) WHERE moved_batch_id IS NOT NULL;              -- xóa trắng cột hoàn tác quá hạn
+CREATE INDEX notes_unlinked_ix ON notes (unlinked_at) WHERE unlinked_batch_id IS NOT NULL;       -- vòng 20: xóa trắng liên kết chờ hoàn tác
+CREATE INDEX error_logs_unlinked_ix ON error_logs (unlinked_at) WHERE unlinked_batch_id IS NOT NULL;
 CREATE INDEX notes_trash_ix ON notes (deleted_at) WHERE deleted_at IS NOT NULL;                  -- xóa cứng thùng rác quá 30 ngày
 CREATE INDEX error_logs_trash_ix ON error_logs (deleted_at) WHERE deleted_at IS NOT NULL;
 CREATE INDEX items_trash_ix ON items (deleted_at) WHERE deleted_at IS NOT NULL;
@@ -98,6 +100,16 @@ BEGIN
     DELETE FROM weeks WHERE id = w3;
     IF NOT EXISTS (SELECT 1 FROM items WHERE id = it AND prev_week_id IS NULL AND roadmap_id = r)
       THEN RAISE EXCEPTION 'xóa cứng tuần cũ không xóa trắng prev_week_id'; END IF;
+  END;
+  -- Vòng 20: xóa cứng mục cũ chỉ xóa trắng prev_item_id, giữ ghi chú/lỗi; unlinked_batch_id thừa do job dọn
+  DECLARE it2 uuid := gen_random_uuid(); n2 uuid := gen_random_uuid(); e2 uuid := gen_random_uuid();
+  BEGIN
+    INSERT INTO items (id, week_id, roadmap_id, user_id, position, title, created_at, updated_at) VALUES (it2, w1, r, a, 2, 'z', now(), now());
+    INSERT INTO notes (id, user_id, prev_item_id, unlinked_batch_id, unlinked_at, created_at, updated_at) VALUES (n2, a, it2, gen_random_uuid(), now(), now(), now());
+    INSERT INTO error_logs (id, user_id, symptom, prev_item_id, unlinked_batch_id, unlinked_at, created_at, updated_at) VALUES (e2, a, 's', it2, gen_random_uuid(), now(), now(), now());
+    DELETE FROM items WHERE id = it2;
+    IF NOT EXISTS (SELECT 1 FROM notes WHERE id = n2 AND prev_item_id IS NULL) OR NOT EXISTS (SELECT 1 FROM error_logs WHERE id = e2 AND prev_item_id IS NULL)
+      THEN RAISE EXCEPTION 'xóa cứng mục cũ không xóa trắng prev_item_id'; END IF;
   END;
   DELETE FROM users WHERE id IN (a, b);
 END $$;

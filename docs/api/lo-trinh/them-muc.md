@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Thêm mục học vào cuối tuần, lưu ngay khi Enter hoặc rời ô. Link tài liệu chỉ nhận `http`/`https` (`javascript:`, `data:` bị từ chối). Trả phần trăm mới vì thêm mục làm giảm phần trăm. Liên quan: FR-03, BR-30, TC-11b, TC-109.
+Thêm mục học vào cuối tuần, lưu ngay khi Enter hoặc rời ô. Link tài liệu chỉ nhận `http`/`https` (`javascript:`, `data:` bị từ chối). Trả phần trăm mới vì thêm mục làm giảm phần trăm. Khóa dòng tuần để không thêm vào tuần đang bị xóa (BR-23, TC-162). Liên quan: FR-03, BR-30, TC-11b, TC-109.
 
 ## API Specification
 
@@ -27,12 +27,12 @@ Thêm mục học vào cuối tuần, lưu ngay khi Enter hoặc rời ô. Link 
 | Field         | Description                                        | Data Type | Examples                          |
 | ------------- | -------------------------------------------------- | --------- | --------------------------------- |
 | title         | Tên, bắt buộc, ≤ 200 ký tự                         | string    | `Migration đầu tiên`              |
-| descriptionMd | Mô tả markdown ngắn, tùy chọn                      | string?   | `Đọc docs EF Core`                |
+| descriptionMd | Mô tả markdown, tùy chọn, ≤ 10.000 ký tự           | string?   | `Đọc docs EF Core`                |
 | resourceUrl   | Link tài liệu, tùy chọn, http/https, ≤ 2.000 ký tự | string?   | `https://learn.microsoft.com/...` |
 
 ## Response sample
 
-201 Created
+201 Created (header `Location: /api/items/{id}`)
 
 ```json
 {
@@ -62,7 +62,7 @@ Thêm mục học vào cuối tuần, lưu ngay khi Enter hoặc rời ô. Link 
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tên rỗng/quá 200 ký tự, link sai dạng hoặc không phải http/https</td>
+            <td>Tên rỗng/quá 200 ký tự, mô tả quá 10.000 ký tự, link sai dạng hoặc không phải http/https</td>
 <td>
 
 ```json
@@ -105,16 +105,11 @@ Thêm mục học vào cuối tuần, lưu ngay khi Enter hoặc rời ô. Link 
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Dữ liệu hợp lệ?"}
+  s([Bắt đầu]) --> c0{"Dữ liệu hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"Tuần của mình?"}
-  c1 -- Không --> f1["Trả 404"] --> k([Kết thúc])
-  c1 -- Có --> ok0
-  ok0["Thêm mục vào cuối tuần, ghi nhật ký"] --> ok1
-  ok1["Tính lại %"] --> ok2
-  ok2["Trả 201"] --> k
+  c0 -- Có --> lk["Transaction: khóa lộ trình FOR SHARE rồi tuần FOR UPDATE<br/>(của mình, chưa xóa)"] --> c1{"Khóa được?"}
+  c1 -- Không --> f1["Trả 404"] --> k
+  c1 -- Có --> ok0["Thêm mục cuối tuần (position = max + 1), ghi nhật ký"] --> ok1["Tính lại %"] --> ok2["Trả 201"] --> k
 ```
 
 ## Sequence Diagram
@@ -132,13 +127,17 @@ sequenceDiagram
   F->>A: POST /api/weeks/{id}/items
   alt Dữ liệu sai
     A-->>F: 400
-    F-->>B: Chỉ đúng trường sai
-  else Tuần không phải của mình
-    A-->>F: 404
-    F-->>B: Báo không tìm thấy
-  else Hợp lệ
-    A->>D: Thêm items, ghi nhật ký
-    A-->>F: 201 + % mới
-    F-->>B: Hiện mục, cập nhật %
+    F-->>B: Báo lỗi tại ô
+  else Dữ liệu hợp lệ
+    A->>D: BEGIN, SELECT roadmaps (của tuần) WHERE user_id, deleted_at IS NULL FOR SHARE, rồi SELECT weeks WHERE id, user_id, deleted_at IS NULL FOR UPDATE
+    alt Không có dòng (không có, đã xóa hoặc của người khác)
+      A->>D: ROLLBACK
+      A-->>F: 404
+      F-->>B: Báo không tìm thấy
+    else Khóa được
+      A->>D: INSERT mục (position = max + 1), ghi nhật ký, COMMIT
+      A-->>F: 201 + Location + % mới
+      F-->>B: Hiện mục, cập nhật %
+    end
   end
 ```

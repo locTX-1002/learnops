@@ -108,18 +108,13 @@
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Tên hợp lệ?"}
+  s([Bắt đầu]) --> c0{"Tên hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"Tuần của mình?"}
-  c1 -- Không --> f1["Trả 404"] --> k([Kết thúc])
-  c1 -- Có --> c2
-  c2{"version khớp?"}
-  c2 -- Không --> f2["Trả 409"] --> k([Kết thúc])
-  c2 -- Có --> ok0
-  ok0["Cập nhật tên, tăng version, ghi nhật ký"] --> ok1
-  ok1["Trả 200"] --> k
+  c0 -- Có --> u["UPDATE có điều kiện: của mình,<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
+  c1 -- Có --> ok0["Ghi nhật ký, trả 200"] --> k
+  c1 -- Không --> r["Đọc lại theo id + user_id"] --> c2{"Còn, chưa xóa?"}
+  c2 -- Không --> f404["Trả 404"] --> k
+  c2 -- Có --> f409["Trả 409"] --> k
 ```
 
 ## Sequence Diagram
@@ -138,16 +133,21 @@ sequenceDiagram
   alt Tên quá dài
     A-->>F: 400
     F-->>B: Báo lỗi tại ô
-  else Không phải của mình
-    A-->>F: 404
-    F-->>B: Báo không tìm thấy
-  else Phiên bản lệch
-    A->>D: UPDATE ... WHERE row_version = 4: 0 dòng
-    A-->>F: 409
-    F-->>B: Báo vừa thay đổi, nút Tải lại
-  else Hợp lệ
-    A->>D: UPDATE tên, row_version + 1
-    A-->>F: 200
-    F-->>B: Hiện tên mới
+  else Tên hợp lệ
+    A->>D: UPDATE weeks SET name, row_version + 1 WHERE id, user_id, deleted_at IS NULL, row_version = 4
+    alt 1 dòng
+      A->>D: Ghi nhật ký
+      A-->>F: 200
+      F-->>B: Hiện tên mới
+    else 0 dòng
+      A->>D: Đọc lại tuần theo id + user_id
+      alt Không có, đã xóa hoặc của người khác
+        A-->>F: 404
+        F-->>B: Báo không tìm thấy
+      else Còn, phiên bản đã đổi
+        A-->>F: 409
+        F-->>B: Báo vừa thay đổi, nút Tải lại
+      end
+    end
   end
 ```

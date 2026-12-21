@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Xóa một tuần. Tuần còn mục thì giao diện hỏi trước: chuyển các mục sang tuần khác (mặc định tuần trước) hay cho vào thùng rác cùng tuần. Trong một transaction: xóa mềm tuần, chuyển hoặc xóa mềm mục (cùng một lô, nhớ tuần và vị trí cũ để hoàn tác), đánh số lại tuần sau, ghi nhật ký. Liên quan: FR-14, UC-04, TC-18a, TC-18b, TC-111.
+Xóa một tuần. Tuần còn mục thì giao diện hỏi trước: chuyển các mục sang tuần khác (mặc định tuần trước) hay cho vào thùng rác cùng tuần. Trong một transaction (BR-23, TC-162): khóa dòng lộ trình trước bằng câu UPDATE tăng `structure_version` (hai lần xóa tuần trong cùng lộ trình, kể cả chuyển mục ngược chiều nhau, chạy lần lượt nên không kẹt chéo), rồi khóa tuần bị xóa và tuần đích `FOR UPDATE` theo id tăng dần (thêm, chuyển, khôi phục mục vào các tuần này phải chờ), xóa mềm tuần, chuyển hoặc xóa mềm mục (cùng một lô, nhớ tuần và vị trí cũ để hoàn tác), đánh số lại tuần sau, ghi nhật ký. Liên quan: FR-14, UC-04, TC-18a, TC-18b, TC-111. Mục bị xóa mềm theo tuần cũng gỡ liên kết ghi chú/lỗi như xóa mục: lưu `prev_item_id`, `unlinked_batch_id` để Hoàn tác gắn lại (TC-163).
 
 ## API Specification
 
@@ -44,6 +44,8 @@ Không có body; tham số trên query: `DELETE /api/weeks/{id}?itemsAction=move
 | batchId        | Lô xóa, dùng để hoàn tác                           | uuid      | `b47a2c1d...`          |
 | undoExpiresAt  | Hạn hoàn tác: 10 giây sau khi xóa, máy chủ tự kiểm | datetime  | `2026-12-18T10:00:10Z` |
 | roadmapPercent | Phần trăm lộ trình sau khi xóa                     | int?      | `45`                   |
+| unlinkedNotes     | Số ghi chú đã gỡ liên kết khi mục bị bỏ vào thùng rác (hiện trong thông báo Hoàn tác) | int | `2` |
+| unlinkedErrorLogs | Số bản ghi lỗi đã gỡ liên kết                                | int | `1` |
 
 ## Validation
 
@@ -54,7 +56,7 @@ Không có body; tham số trên query: `DELETE /api/weeks/{id}?itemsAction=move
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tuần còn mục mà thiếu itemsAction, hoặc targetWeekId không thuộc cùng lộ trình</td>
+            <td><code>itemsAction</code> khác <code>move</code>/<code>trash</code>; tuần còn mục mà thiếu <code>itemsAction</code>; <code>move</code> mà thiếu <code>targetWeekId</code>, <code>targetWeekId</code> trùng tuần đang xóa, hoặc tuần đích không thuộc cùng lộ trình, đã ở thùng rác hay của người khác (cùng một câu báo, không lộ tồn tại)</td>
 <td>
 
 ```json
@@ -113,19 +115,15 @@ Không có body; tham số trên query: `DELETE /api/weeks/{id}?itemsAction=move
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Tuần của mình?"}
-  c0 -- Không --> f0["Trả 404"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"Tuần còn mục thì có<br/>itemsAction hợp lệ?"}
-  c1 -- Không --> f1["Trả 400"] --> k([Kết thúc])
-  c1 -- Có --> c2
-  c2{"structureVersion khớp?"}
-  c2 -- Không --> f2["Trả 409"] --> k([Kết thúc])
-  c2 -- Có --> ok0
-  ok0["Transaction: xóa mềm tuần, chuyển hoặc xóa mềm mục cùng lô"] --> ok1
-  ok1["Đánh số lại, tính lại %, ghi nhật ký"] --> ok2
-  ok2["Trả 200 + lô"] --> k
+  s([Bắt đầu]) --> c0{"Tham số đúng dạng?"}
+  c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
+  c0 -- Có --> u["Transaction: UPDATE roadmaps của tuần, tăng structureVersion<br/>nếu của mình, chưa xóa, phiên bản khớp (giữ khóa dòng)"] --> c1{"Cập nhật 1 dòng?"}
+  c1 -- Không --> r["Hủy transaction, đọc lại tuần, lộ trình"] --> c2{"Còn, chưa xóa?"}
+  c2 -- Không --> f404["Trả 404"] --> k
+  c2 -- Có --> f409["Trả 409"] --> k
+  c1 -- Có --> lk["Khóa FOR UPDATE tuần bị xóa và tuần đích<br/>theo id tăng dần"] --> c3{"Còn mục thì có itemsAction;<br/>tuần đích cùng lộ trình, chưa xóa?"}
+  c3 -- Không --> f3["Hủy transaction, trả 400"] --> k
+  c3 -- Có --> ok0["Xóa mềm tuần; chuyển mục (row_version + 1, lưu tuần và vị trí cũ)<br/>hoặc xóa mềm mục rồi gỡ liên kết ghi chú/lỗi, cùng lô"] --> ok1["Đánh số lại, tính lại %, ghi nhật ký"] --> ok2["Trả 200 + lô"] --> k
 ```
 
 ## Sequence Diagram
@@ -141,19 +139,31 @@ sequenceDiagram
   N->>B: Xóa tuần, chọn chuyển mục sang tuần trước
   B->>F: DELETE /weeks/{id}?itemsAction=move...
   F->>A: DELETE /api/weeks/{id}
-  alt Không phải của mình
-    A-->>F: 404
-    F-->>B: Báo không tìm thấy
-  else Thiếu cách xử lý mục
+  alt Tham số sai dạng
     A-->>F: 400
     F-->>B: Mở lại hộp thoại chọn
-  else Cấu trúc đã đổi
-    A->>D: Kiểm structure_version: lệch
-    A-->>F: 409
-    F-->>B: Báo vừa thay đổi, nút Tải lại
-  else Hợp lệ
-    A->>D: Xóa mềm tuần, xử lý mục, đánh số lại, ghi nhật ký
-    A-->>F: 200 + batchId
-    F-->>B: Tính lại %, thông báo Hoàn tác 10 giây
+  else Đúng dạng
+    A->>D: BEGIN, UPDATE roadmaps SET structure_version + 1 (lộ trình của tuần) WHERE user_id, chưa xóa, structure_version = 5
+    alt 0 dòng
+      A->>D: ROLLBACK, đọc lại tuần, lộ trình
+      alt Không có, đã xóa hoặc của người khác
+        A-->>F: 404
+        F-->>B: Báo không tìm thấy
+      else Cấu trúc đã đổi
+        A-->>F: 409
+        F-->>B: Báo vừa thay đổi, nút Tải lại
+      end
+    else 1 dòng
+      A->>D: SELECT weeks WHERE id IN (bị xóa, đích) AND user_id AND roadmap_id AND deleted_at IS NULL ORDER BY id FOR UPDATE
+      alt Thiếu cách xử lý mục hoặc tuần đích không hợp lệ
+        A->>D: ROLLBACK
+        A-->>F: 400
+        F-->>B: Mở lại hộp thoại chọn
+      else Hợp lệ
+        A->>D: Xóa mềm tuần, chuyển mục hoặc xóa mềm mục rồi gỡ liên kết ghi chú/lỗi, cùng lô, đánh số lại, ghi nhật ký, COMMIT
+        A-->>F: 200 + batchId
+        F-->>B: Tính lại %, thông báo Hoàn tác 10 giây
+      end
+    end
   end
 ```

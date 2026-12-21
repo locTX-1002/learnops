@@ -1,6 +1,6 @@
 # ADR-0007: Tên miền gửi email
 
-Ngày: 18/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn phương án 1, 18/12/2026; nội dung chi tiết chờ Lộc soát) · Liên quan: FR-01, FR-10, BR-29, NFR-04, TC-146; [ADR-0006](0006-ha-tang-render.md)
+Ngày: 18/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn phương án 1, 18/12/2026; Lộc soát nội dung 21/12/2026) · Liên quan: FR-01, FR-10, BR-29, NFR-04, TC-146; [ADR-0006](0006-ha-tang-render.md)
 
 ## Bối cảnh
 - Email (đăng ký, đặt lại mật khẩu, thông báo) gửi qua Resend gói free: 100 email/ngày, 3.000/tháng, tối đa 3 tên miền đã xác minh (tra tài liệu Resend 18/12/2026). Khi chưa xác minh tên miền, Resend chỉ cho gửi tới email của chủ tài khoản, nên chưa dùng thật được.
@@ -27,6 +27,8 @@ Ngày: 18/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn phươn
 ## Hệ quả
 - Tốt: 0 đồng, không hết hạn; Lộc học thật cách SPF, DKIM, DMARC hoạt động; đổi sang tên miền khác chỉ là việc cấu hình.
 - Xấu: is-a.dev cung cấp "như hiện có", không cam kết hoạt động liên tục, có thể từ chối hoặc thu hồi tên miền bất cứ lúc nào; khi đó email ngừng tới lúc đổi tên miền xong. Tên miền con trên miền dùng chung nên dễ bị lọc vào spam hơn tên miền riêng (màn hình chờ đã nhắc kiểm thư mục spam, TC-120). Phụ thuộc thời gian duyệt PR.
+
+- Trần 3.000 email/tháng: BR-29 chừa 100 email cuối tháng cho đặt lại mật khẩu và cảnh báo bảo mật; hết trần thì dừng gửi tới tháng sau (Lộc chọn 21/12/2026, TC-167).
 
 ## Khi nào xem lại
 - PR bị từ chối, hoặc bản ghi `resend._domainkey` không được duyệt: chuyển phương án 2.

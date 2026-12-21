@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Xóa không hỏi lại: lộ trình cùng tuần và mục học vào thùng rác trong **một lô** (xóa mềm 30 ngày); ghi chú và lỗi gắn vào được giữ, chỉ gỡ liên kết. Trả số liên kết đã gỡ để thông báo Hoàn tác hiển thị. Liên quan: FR-03, FR-13, UC-06, TC-14, TC-61.
+Xóa không hỏi lại: lộ trình cùng tuần và mục học vào thùng rác trong **một lô** (xóa mềm 30 ngày); ghi chú và lỗi gắn vào được giữ, chỉ gỡ liên kết. Trả số liên kết đã gỡ để thông báo Hoàn tác hiển thị. Liên quan: FR-03, FR-13, UC-06, TC-14, TC-61. Gỡ liên kết ghi chú/lỗi thì lưu mục cũ và lô vào `prev_item_id`, `unlinked_batch_id` để Hoàn tác gắn lại (FR-13, TC-163); job xóa trắng hai cột này khi quá hạn hoàn tác. Thứ tự trong transaction (BR-23): khóa và xóa mềm lộ trình → tuần → mục (id tăng dần) trước, rồi mới gỡ liên kết bằng `UPDATE notes, error_logs SET prev_item_id = item_id, item_id = NULL, unlinked_batch_id = lô, unlinked_at = now() WHERE item_id IN (...) AND deleted_at IS NULL` (không đổi `updated_at`, `row_version`).
 
 ## API Specification
 
@@ -96,7 +96,7 @@ sequenceDiagram
     A-->>F: 404
     F-->>B: Báo không tìm thấy
   else Có
-    A->>D: Xóa mềm cả lô, gỡ liên kết, ghi nhật ký
+    A->>D: Khóa, xóa mềm lộ trình → tuần → mục (id tăng dần), rồi gỡ liên kết ghi chú/lỗi, ghi nhật ký
     A-->>F: 200 + batchId, số liên kết đã gỡ
     F-->>B: Thông báo có nút Hoàn tác 10 giây
   end

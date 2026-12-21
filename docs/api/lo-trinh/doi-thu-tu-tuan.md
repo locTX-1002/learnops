@@ -120,19 +120,15 @@ Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Vị trí hợp lệ?"}
+  s([Bắt đầu]) --> c0{"position ≥ 1?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"Tuần của mình?"}
-  c1 -- Không --> f1["Trả 404"] --> k([Kết thúc])
-  c1 -- Có --> c2
-  c2{"structureVersion khớp?"}
-  c2 -- Không --> f2["Trả 409"] --> k([Kết thúc])
-  c2 -- Có --> ok0
-  ok0["Đổi vị trí, đánh số lại"] --> ok1
-  ok1["Tăng structureVersion, ghi nhật ký"] --> ok2
-  ok2["Trả 200"] --> k
+  c0 -- Có --> u["Transaction: UPDATE roadmaps của tuần, tăng structureVersion<br/>nếu của mình, chưa xóa, phiên bản khớp (giữ khóa dòng)"] --> c1{"Cập nhật 1 dòng?"}
+  c1 -- Không --> r["Đọc lại tuần, lộ trình"] --> c2{"Còn, chưa xóa?"}
+  c2 -- Không --> f404["Trả 404"] --> k
+  c2 -- Có --> f409["Trả 409"] --> k
+  c1 -- Có --> c3{"position ≤ số tuần?"}
+  c3 -- Không --> f3["Hủy transaction, trả 400"] --> k
+  c3 -- Có --> ok0["Đổi vị trí, đánh số lại, ghi nhật ký"] --> ok1["Trả 200"] --> k
 ```
 
 ## Sequence Diagram
@@ -148,19 +144,28 @@ sequenceDiagram
   N->>B: Bấm Lên ở menu tuần
   B->>F: POST /weeks/{id}/move
   F->>A: POST /api/weeks/{id}/move
-  alt Vị trí sai
+  alt Vị trí sai dạng
     A-->>F: 400
     F-->>B: Báo lỗi
-  else Không phải của mình
-    A-->>F: 404
-    F-->>B: Báo không tìm thấy
-  else Cấu trúc đã đổi
-    A->>D: UPDATE roadmaps ... WHERE structure_version = 5: 0 dòng
-    A-->>F: 409
-    F-->>B: Báo vừa thay đổi, nút Tải lại
-  else Hợp lệ
-    A->>D: Đổi position, tăng structure_version
-    A-->>F: 200 + thứ tự mới
-    F-->>B: Hiện thứ tự mới
+  else Đúng dạng
+    A->>D: BEGIN, UPDATE roadmaps SET structure_version + 1 (lộ trình của tuần) WHERE user_id, chưa xóa, structure_version = 5
+    alt 0 dòng
+      A->>D: ROLLBACK, đọc lại tuần và lộ trình (deleted_at, structure_version) theo id + user_id
+      alt Không có, đã xóa hoặc của người khác
+        A-->>F: 404
+        F-->>B: Báo không tìm thấy
+      else Còn, phiên bản đã đổi
+        A-->>F: 409
+        F-->>B: Báo vừa thay đổi, nút Tải lại
+      end
+    else 1 dòng, vị trí quá số tuần
+      A->>D: ROLLBACK
+      A-->>F: 400
+      F-->>B: Báo lỗi
+    else 1 dòng, hợp lệ
+      A->>D: Đổi position, đánh số lại, ghi nhật ký, COMMIT
+      A-->>F: 200 + thứ tự mới
+      F-->>B: Hiện thứ tự mới
+    end
   end
 ```

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Khôi phục một dòng từ thùng rác. Lộ trình: khôi phục cả tuần và mục cùng lô; liên kết ghi chú/lỗi đã gỡ **không** tự gắn lại. Mục học mà tuần cũng trong thùng rác: đưa về cuối tuần liền trước gần nhất còn tồn tại (không có thì tuần liền sau gần nhất); lộ trình cũng trong thùng rác thì báo "khôi phục lộ trình trước". Liên quan: FR-13, TC-62, TC-112.
+Khôi phục một dòng từ thùng rác. Lộ trình: khôi phục cả tuần và mục cùng lô; liên kết ghi chú/lỗi đã gỡ **không** tự gắn lại. Mục học mà tuần cũng trong thùng rác: đưa về cuối tuần liền trước gần nhất còn tồn tại (không có thì tuần liền sau gần nhất); lộ trình cũng trong thùng rác thì báo "khôi phục lộ trình trước". Khóa dòng tuần nhận mục để không đưa mục vào tuần đang bị xóa (BR-23, TC-162). Liên quan: FR-13, TC-62, TC-112.
 
 ## API Specification
 

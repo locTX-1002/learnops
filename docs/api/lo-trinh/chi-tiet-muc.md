@@ -35,7 +35,7 @@ Không có body.
   "notes": [
     {
       "id": "9a2c4e6f-0b1d-4c3e-8f5a-7b9d1e3f5a7c",
-      "title": "Ghi chú Docker"
+      "displayTitle": "Ghi chú Docker"
     }
   ],
   "errorLogs": [
@@ -46,6 +46,10 @@ Không có body.
   ]
 }
 ```
+
+| Field                 | Description                                                         | Data Type | Examples         |
+| --------------------- | ------------------------------------------------------------------- | --------- | ---------------- |
+| notes[].displayTitle  | Tiêu đề, hoặc dòng đầu nội dung nếu trống, như danh sách ghi chú (BR-34) | string    | `Ghi chú Docker` |
 
 ## Validation
 

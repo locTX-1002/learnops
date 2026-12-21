@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Xóa không hỏi lại: mục vào thùng rác (một lô riêng), ghi chú và lỗi gắn vào được giữ, chỉ gỡ liên kết; thông báo Hoàn tác ghi số liên kết đã gỡ. Liên quan: FR-03, FR-13, TC-14, TC-61.
+Xóa không hỏi lại: mục vào thùng rác (một lô riêng), ghi chú và lỗi gắn vào được giữ, chỉ gỡ liên kết; thông báo Hoàn tác ghi số liên kết đã gỡ. Gỡ liên kết ghi chú/lỗi thì lưu mục cũ và lô vào `prev_item_id`, `unlinked_batch_id` để Hoàn tác gắn lại (FR-13, TC-163); job xóa trắng hai cột này khi quá hạn hoàn tác. Liên quan: FR-03, FR-13, TC-14, TC-61. Thứ tự trong transaction (BR-23): khóa và xóa mềm mục (`FOR UPDATE`) trước, rồi mới gỡ liên kết bằng `UPDATE notes, error_logs SET prev_item_id = item_id, item_id = NULL, unlinked_batch_id = lô, unlinked_at = now() WHERE item_id IN (...) AND deleted_at IS NULL` (không đổi `updated_at`, `row_version`).
 
 ## API Specification
 
@@ -40,7 +40,7 @@ Không có body.
 | unlinkedNotes     | Số ghi chú đã gỡ liên kết (hiện trong thông báo Hoàn tác)  | int       | `2`                    |
 | unlinkedErrorLogs | Số bản ghi lỗi đã gỡ liên kết                              | int       | `1`                    |
 | weekPercent       | Phần trăm tuần sau thay đổi; `null` nếu tuần không còn mục | int?      | `50`                   |
-| roadmapPercent    | Phần trăm lộ trình (BR-21)                                 | int       | `42`                   |
+| roadmapPercent    | Phần trăm lộ trình (BR-21); `null` nếu lộ trình không còn mục                                  | int?      | `42`                   |
 
 ## Validation
 
@@ -100,7 +100,7 @@ sequenceDiagram
     A-->>F: 404
     F-->>B: Báo không tìm thấy
   else Có
-    A->>D: Xóa mềm, gỡ liên kết, ghi nhật ký
+    A->>D: Khóa và xóa mềm mục, rồi gỡ liên kết ghi chú/lỗi (lưu prev_item_id, unlinked_batch_id, unlinked_at), ghi nhật ký
     A-->>F: 200 + batchId
     F-->>B: Cập nhật %, thông báo Hoàn tác 10 giây
   end

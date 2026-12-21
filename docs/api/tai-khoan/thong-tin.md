@@ -79,5 +79,9 @@ sequenceDiagram
     A->>D: Đọc users
     A-->>F: 200 + thông tin
     F-->>B: Dựng giao diện theo ngôn ngữ, sáng/tối
+
+  else Hết phiên
+    A-->>F: 401
+    F-->>B: Về trang đăng nhập
   end
 ```

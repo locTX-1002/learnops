@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.4 · 20/12/2026 · Dựa trên SRS v1.11, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực **đã duyệt** (Lộc, 20/12/2026, duyệt qua bản tóm tắt); 34 API còn lại là **nháp** (gồm 2 API lộ trình mẫu mới thêm), chờ Lộc review nội dung theo từng nhóm.
+Bản 0.5 · 21/12/2026 · Dựa trên SRS v1.13, ERD 0.11, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 34 API còn lại là **nháp**, đã soát vòng 20 (Claude + review độc lập agy: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết), chờ Lộc review nội dung.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -44,7 +44,7 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 403 | `reauth_required` | Thao tác nhạy cảm, lần xác thực gần nhất quá 10 phút |
 | 403 | `signup_closed` | Đủ số tài khoản tối đa (BR-37), cùng một câu cho mọi email |
 | 404 | `not_found` | Không có, đã ở thùng rác, hoặc **của người khác** (không lộ tồn tại) |
-| 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm bản trên máy chủ |
+| 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm `currentVersion`; riêng tự lưu ghi chú kèm cả bản trên máy chủ (`server`) |
 | 409 | `parent_in_trash` | Khôi phục mục khi lộ trình chứa nó còn trong thùng rác |
 | 409 | `already_registered` | Link đăng ký khác của cùng email khi tài khoản đã được tạo (cả lúc kiểm link và lúc đặt mật khẩu) |
 | 410 | `link_expired` | Link/mã hết hạn hoặc đã dùng |

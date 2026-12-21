@@ -83,5 +83,9 @@ sequenceDiagram
     A->>D: Đọc roadmaps + đếm mục
     A-->>F: 200 + danh sách
     F-->>B: Hiện danh sách
+
+  else Hết phiên
+    A-->>F: 401
+    F-->>B: Về trang đăng nhập
   end
 ```

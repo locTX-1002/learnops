@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, tự gắn mục). Tạo được ghi chú rỗng: sau đó tự lưu bằng PUT. Markdown lưu nguyên byte (TC-25). Liên quan: FR-05, BR-06, TC-121.
+Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, tự gắn mục). Tạo được ghi chú rỗng: sau đó tự lưu bằng PUT. Markdown lưu nguyên byte (TC-25). Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165). Kiểm kích thước trước khi đọc DB. Liên quan: FR-05, BR-06, TC-121, TC-165.
 
 ## API Specification
 
@@ -115,18 +115,13 @@ Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, t�
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Tiêu đề hợp lệ?"}
+  s([Bắt đầu]) --> c0{"Tiêu đề hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"itemId là mục của mình?"}
-  c1 -- Không --> f1["Trả 400"] --> k([Kết thúc])
-  c1 -- Có --> c2
-  c2{"Nội dung ≤ 200 KB?"}
-  c2 -- Không --> f2["Trả 413"] --> k([Kết thúc])
-  c2 -- Có --> ok0
-  ok0["Tạo notes"] --> ok1
-  ok1["Trả 201"] --> k
+  c0 -- Có --> c1{"Tổng nội dung ≤ 200 KB?"}
+  c1 -- Không --> f1["Trả 413"] --> k
+  c1 -- Có --> c2{"Có itemId thì khóa được mục<br/>(FOR SHARE, của mình, chưa xóa)?"}
+  c2 -- Không --> f2["Hủy transaction, trả 400"] --> k
+  c2 -- Có --> ok0["Tạo notes"] --> ok1["Trả 201"] --> k
 ```
 
 ## Sequence Diagram
@@ -142,15 +137,22 @@ sequenceDiagram
   N->>B: Bấm Thêm ghi chú
   B->>F: POST /notes
   F->>A: POST /api/notes
-  alt Dữ liệu sai
+  alt Tiêu đề sai
     A-->>F: 400
     F-->>B: Báo lỗi
   else Quá 200 KB
     A-->>F: 413
     F-->>B: Báo quá dài, giữ nháp
-  else Hợp lệ
-    A->>D: Tạo notes
-    A-->>F: 201 + id, version 0
-    F-->>B: Mở trình soạn
+  else Đúng dạng
+    A->>D: BEGIN, SELECT items ... FOR SHARE (nếu có itemId)
+    alt Mục không phải của mình hoặc đã xóa
+      A->>D: ROLLBACK
+      A-->>F: 400
+      F-->>B: Báo mục học không hợp lệ
+    else Hợp lệ
+      A->>D: Tạo notes, COMMIT
+      A-->>F: 201 + Location, version 0
+      F-->>B: Mở trình soạn
+    end
   end
 ```

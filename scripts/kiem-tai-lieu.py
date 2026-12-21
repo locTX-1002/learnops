@@ -107,7 +107,7 @@ def parse_date(text: str) -> datetime:
 
 
 def current_version(head: str) -> str | None:
-    match = re.search(r"(?:Phiên bản: |^Bản |^// [^\n]*Bản )v?(\d+\.\d+)", head, re.M)
+    match = re.search(r"(?:Phiên bản: |^[Bb]ản |^// [^\n]*?[Bb]ản )v?(\d+\.\d+)", head, re.M)
     return match.group(1) if match else None
 
 

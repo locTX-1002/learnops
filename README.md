@@ -8,21 +8,21 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 
 | Tài liệu | Trạng thái |
 |---|---|
-| [SRS](docs/srs.md) | v1.12, đã duyệt (21/12/2026) |
-| [Test case đợt 1](docs/test-cases-dot-1.md) | 0.13, nháp (riêng vòng 19 đã duyệt 21/12/2026); Lộc duyệt từng nhóm khi code nhóm đó |
-| [ERD](docs/erd.dbml) + [phép thử thêm](docs/erd-kiem-them.sql) | 0.10, đã duyệt (21/12/2026); kiểm bằng `scripts/kiem-erd` (chạy trong CI) |
+| [SRS](docs/srs.md) | v1.13 đã duyệt (21/12/2026) |
+| [Test case đợt 1](docs/test-cases-dot-1.md) | 0.14 đã duyệt (21/12/2026) |
+| [ERD](docs/erd.dbml) + [phép thử thêm](docs/erd-kiem-them.sql) | 0.11 đã duyệt (21/12/2026); kiểm bằng `scripts/kiem-erd` (chạy trong CI) |
 | [Sơ đồ](docs/so-do/) (use case, swimlane, tuần tự, trạng thái) | 0.4–0.7 (mỗi file ghi bản riêng) |
-| [C4](docs/kien-truc/c4.md) | 0.3 đã duyệt (17/12/2026); 0.4 vẽ lại hình mức 2, chờ soát |
-| [API design đợt 1](docs/api/README.md) (46 API, theo template 7 mục) | 0.4: 12 API xác thực đã duyệt (20/12/2026); 34 API còn lại chờ review nội dung |
+| [C4](docs/kien-truc/c4.md) | 0.4 đã duyệt (21/12/2026; 0.4 chỉ vẽ lại hình mức 2) |
+| [API design đợt 1](docs/api/README.md) (46 API, theo template 7 mục) | 0.5: 12 API xác thực đã duyệt (20/12/2026); 34 API còn lại đã soát vòng 20, chờ Lộc review nội dung |
 | [STRIDE xác thực](docs/bao-mat/stride-dang-nhap.md) | 0.2, đã duyệt (21/12/2026) |
 | [Lộ trình mẫu](docs/lo-trinh-mau.md) (3 mẫu) | 0.1, đã duyệt (21/12/2026) |
-| [ADR](docs/adr/) 0001–0007 | Đã chấp nhận (0001–0006 Lộc duyệt 17/12/2026; 0007 tên miền email Lộc chọn 18/12/2026, chờ soát nội dung) |
-| [Wireframe](docs/wireframe/index.html) (3 màn) | Kiểu "tuyến tàu", Lộc chọn 18/12/2026 |
+| [ADR](docs/adr/) 0001–0007 | Đã chấp nhận (0001–0006 Lộc duyệt 17/12/2026; 0007 tên miền email Lộc chọn 18/12/2026, soát nội dung 21/12/2026) |
+| [Wireframe](docs/wireframe/index.html) (4 màn) | Kiểu "tuyến tàu", Lộc chọn 18/12/2026 |
 | [Moodboard](docs/moodboard.md) (5 mẫu) | 0.1, Lộc chọn hướng A "công cụ developer yên tĩnh" |
 
-Ảnh sơ đồ, ERD, wireframe: [docs/so-do/anh](docs/so-do/anh/). Bản chốt để đọc/in (DOCX + PDF, không đưa lên git) dựng lại bằng `scripts/ban-chot/dung.ps1` sau mỗi lần sửa tài liệu, ra thư mục `ban-chot/`.
+Ảnh sơ đồ, ERD, wireframe: [docs/so-do/anh](docs/so-do/anh/). Bản chốt để đọc/in (DOCX + PDF gồm SRS, sơ đồ, ERD, kiến trúc, STRIDE, 46 spec API, test case, giao diện; không đưa lên git) dựng lại bằng `scripts/ban-chot/dung.ps1` sau mỗi lần sửa tài liệu, ra thư mục `ban-chot/`.
 
-Kiểm tài liệu (CI `ci-docs` chạy cả ba): `python scripts/doi-chieu-kien-truc.py`, `python scripts/kiem-tai-lieu.py`, và ERD: `cd scripts/kiem-erd && npm ci --ignore-scripts && node kiem-erd.mjs --strict ../../docs/erd.dbml ../../docs/erd-kiem-them.sql`. Cách làm việc với AI trong repo: [CLAUDE.md](CLAUDE.md).
+Kiểm tài liệu (CI `ci-docs` chạy cả bốn): `python scripts/doi-chieu-kien-truc.py`, `python scripts/kiem-tai-lieu.py`, `python scripts/kiem-api.py`, và ERD: `cd scripts/kiem-erd && npm ci --ignore-scripts && node kiem-erd.mjs --strict ../../docs/erd.dbml ../../docs/erd-kiem-them.sql`. Cách làm việc với AI trong repo: [CLAUDE.md](CLAUDE.md).
 
 ## Chạy local
 

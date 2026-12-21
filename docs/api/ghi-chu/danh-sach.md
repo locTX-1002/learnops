@@ -20,10 +20,10 @@ Không có body; `GET /api/notes?q=docker&itemId=...&limit=20`.
 
 | Field  | Description                                                               | Data Type | Examples              |
 | ------ | ------------------------------------------------------------------------- | --------- | --------------------- |
-| q      | Từ khóa, không phân biệt dấu và hoa thường (BR-25); bỏ trống là không lọc | string?   | `ghi chu`             |
+| q      | Từ khóa, không phân biệt dấu và hoa thường (BR-25), ≤ 200 ký tự; bỏ trống là không lọc | string?   | `ghi chu`             |
 | limit  | Số dòng mỗi trang, 1–50, mặc định 20                                      | int?      | `20`                  |
 | cursor | Con trỏ trang sau, lấy từ `nextCursor` lần trước                          | string?   | `eyJ1IjoiMjAyNi0x...` |
-| itemId | Lọc theo mục học                                                          | uuid?     | `3b1f8c2a...`         |
+| itemId | Lọc theo mục học; mục không phải của mình hoặc đã xóa thì trả danh sách rỗng (không lộ tồn tại) | uuid?     | `3b1f8c2a...`         |
 
 ## Response sample
 
@@ -50,7 +50,7 @@ Không có body; `GET /api/notes?q=docker&itemId=...&limit=20`.
 | items[].displayTitle | Tiêu đề, hoặc dòng đầu nội dung nếu trống (BR-34)       | string    | `Docker`              |
 | items[].hasTitle     | `false` thì giao diện hiện chữ nhạt để biết là dòng đầu | bool      | `false`               |
 | items[].excerpt      | Tối đa 200 ký tự đầu nội dung, đã bỏ cú pháp markdown   | string    | `Lệnh hay dùng...`    |
-| nextCursor           | Có thì còn trang sau; `null` là hết                     | string?   | `eyJ1IjoiMjAyNi0x...` |
+| nextCursor           | Có thì còn trang sau; `null` là hết. Sắp theo `(updated_at DESC, id DESC)`, con trỏ mã hóa cả hai để không lặp hay sót dòng trùng thời điểm                     | string?   | `eyJ1IjoiMjAyNi0x...` |
 
 ## Validation
 
@@ -61,7 +61,7 @@ Không có body; `GET /api/notes?q=docker&itemId=...&limit=20`.
     <tbody>
         <tr>
             <td>400</td>
-            <td>limit ngoài khoảng, cursor hỏng, hoặc itemId sai dạng</td>
+            <td>limit ngoài khoảng, cursor hỏng, itemId sai dạng, q quá 200 ký tự</td>
 <td>
 
 ```json

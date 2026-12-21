@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Nút Hoàn tác trên thông báo sau khi xóa. Khôi phục **cả lô** (lộ trình kèm tuần và mục; xóa tuần thì đưa mục đã chuyển về tuần cũ, vị trí cũ) và gắn lại liên kết ghi chú/lỗi đã gỡ. Máy chủ tự kiểm hạn 10 giây, cộng 5 giây bù độ trễ mạng; thông báo dừng đếm khi rê chuột chỉ là ở trình duyệt. Gọi lại khi lô đã hoàn tác trả 204 (idempotent). Liên quan: FR-13, UC-04 A2, UC-06, TC-61, TC-117.
+Nút Hoàn tác trên thông báo sau khi xóa. Khôi phục **cả lô** (lộ trình kèm tuần và mục; xóa tuần thì đưa mục đã chuyển về tuần cũ, vị trí cũ) và gắn lại liên kết ghi chú/lỗi đã gỡ (`UPDATE ... SET item_id = prev_item_id` rồi xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at`, chỉ với ghi chú, lỗi có `unlinked_batch_id` bằng lô này, chưa xóa và còn `prev_item_id`; ghi chú, lỗi đã đổi mục hoặc bị xóa riêng trong lúc chờ thì đã được xóa trắng các cột này nên không bị kéo về; ghi chú, lỗi bị xóa trong lô thì có `deleted_batch_id`). Khôi phục từ Thùng rác sau khi quá hạn hoàn tác thì không gắn lại (FR-13). Máy chủ tự kiểm hạn 10 giây, cộng 5 giây bù độ trễ mạng; thông báo dừng đếm khi rê chuột chỉ là ở trình duyệt. Gọi lại khi lô đã hoàn tác trả 204 (idempotent). Liên quan: FR-13, UC-04 A2, UC-06, TC-61, TC-117, TC-118, TC-163. Khóa theo thứ tự chung (BR-23): lộ trình → tuần (id tăng dần) `FOR UPDATE` → mục → ghi chú, lỗi; tuần hoặc lộ trình chứa mục đã bị xóa ở thao tác khác thì không hoàn tác được (409).
 
 ## API Specification
 
@@ -61,7 +61,7 @@ Không có body.
         </tr>
         <tr>
             <td>409</td>
-            <td>Cấu trúc lộ trình đã đổi sau khi xóa tuần (vd. tuần cũ bị xóa tiếp): không hoàn tác được, khôi phục từ Thùng rác</td>
+            <td>Không đưa về nguyên trạng được: cấu trúc lộ trình đã đổi sau khi xóa tuần (vd. tuần cũ bị xóa tiếp), hoặc tuần/lộ trình chứa mục vừa xóa đã bị xóa ở thao tác khác. Khôi phục từ Thùng rác</td>
 <td>
 
 ```json
@@ -85,21 +85,15 @@ Không có body.
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Lô của mình?"}
+  s([Bắt đầu]) --> c0{"Lô của mình?"}
   c0 -- Không --> f0["Trả 404"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"Đã hoàn tác rồi?"}
-  c1 -- Có --> f1["Trả 204"] --> k([Kết thúc])
-  c1 -- Không --> c2
-  c2{"Còn trong hạn?"}
-  c2 -- Không --> f2["Trả 410"] --> k([Kết thúc])
-  c2 -- Có --> c3
-  c3{"Khôi phục được nguyên trạng?"}
-  c3 -- Không --> f3["Trả 409"] --> k([Kết thúc])
-  c3 -- Có --> ok0
-  ok0["Transaction: bỏ deleted_at cả lô, trả mục về tuần cũ, gắn lại liên kết"] --> ok1
-  ok1["Ghi nhật ký, trả 204"] --> k
+  c0 -- Có --> c1{"Đã hoàn tác rồi?"}
+  c1 -- Có --> f1["Trả 204"] --> k
+  c1 -- Không --> c2{"Còn trong hạn (10 + 5 giây)?"}
+  c2 -- Không --> f2["Trả 410"] --> k
+  c2 -- Có --> lk["Transaction: khóa lộ trình → tuần (id tăng dần)<br/>FOR UPDATE → mục"] --> c3{"Tuần, lộ trình cha còn;<br/>cấu trúc chưa đổi?"}
+  c3 -- Không --> f3["Hủy transaction, trả 409"] --> k
+  c3 -- Có --> ok0["Bỏ deleted_at cả lô, trả mục về tuần cũ,<br/>gắn lại liên kết (chưa xóa, còn prev_item_id)"] --> ok1["Ghi nhật ký, trả 204"] --> k
 ```
 
 ## Sequence Diagram
@@ -121,12 +115,16 @@ sequenceDiagram
   else Quá hạn
     A-->>F: 410 undo_expired
     F-->>B: Báo vào Thùng rác để khôi phục
-  else Không khôi phục nguyên trạng được
-    A-->>F: 409
-    F-->>B: Báo vào Thùng rác để khôi phục
-  else Hợp lệ
-    A->>D: Khôi phục cả lô, gắn lại liên kết, ghi nhật ký
-    A-->>F: 204
-    F-->>B: Tải lại phần vừa xóa
+  else Trong hạn
+    A->>D: BEGIN, khóa lộ trình → tuần (id tăng dần) FOR UPDATE → mục
+    alt Tuần/lộ trình cha đã bị xóa hoặc cấu trúc đã đổi
+      A->>D: ROLLBACK
+      A-->>F: 409
+      F-->>B: Báo vào Thùng rác để khôi phục
+    else Hợp lệ
+      A->>D: Khôi phục cả lô, gắn lại liên kết còn hợp lệ, ghi nhật ký, COMMIT
+      A-->>F: 204
+      F-->>B: Tải lại phần vừa xóa
+    end
   end
 ```

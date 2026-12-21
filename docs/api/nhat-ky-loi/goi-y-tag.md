@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Gợi ý tag đã dùng của chính người dùng khi gõ ô tag (BR-31), khớp theo tiền tố không phân biệt hoa thường, dùng nhiều lên trước. Tag của người khác không bao giờ xuất hiện. Liên quan: FR-04, BR-31.
+Gợi ý tag đã dùng của chính người dùng khi gõ ô tag (BR-31), khớp theo tiền tố không phân biệt hoa thường, dùng nhiều lên trước. Tag của người khác không bao giờ xuất hiện. Tag chỉ còn trên lỗi trong thùng rác vẫn được gợi ý (dùng lại được, TC-65c) với `usageCount` 0, xếp sau cùng. Khớp tiền tố bằng `LIKE` thì thoát ký tự `%`, `_`, `\`. Liên quan: FR-04, BR-31, TC-65c.
 
 ## API Specification
 
@@ -44,7 +44,7 @@ Không có body; `GET /api/tags?prefix=ef&limit=10`.
 
 | Field              | Description                             | Data Type | Examples |
 | ------------------ | --------------------------------------- | --------- | -------- |
-| items[].usageCount | Số bản ghi lỗi (chưa xóa) đang dùng tag | int       | `12`     |
+| items[].usageCount | Số bản ghi lỗi (chưa xóa) đang dùng tag; `0` khi tag chỉ còn trên lỗi trong thùng rác | int       | `12`     |
 
 ## Validation
 

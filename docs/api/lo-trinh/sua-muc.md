@@ -25,10 +25,10 @@ Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ tr�
 
 | Field         | Description            | Data Type | Examples                      |
 | ------------- | ---------------------- | --------- | ----------------------------- |
-| title         | Tùy chọn, ≤ 200 ký tự  | string?   | `Quan hệ một-nhiều`           |
-| descriptionMd | Tùy chọn               | string?   |                               |
-| resourceUrl   | Tùy chọn, http/https   | string?   |                               |
-| status        | Tùy chọn               | string?   | `todo`, `in_progress`, `done` |
+| title         | Tùy chọn, không rỗng, ≤ 200 ký tự (BR-30); không nhận `null` | string?   | `Quan hệ một-nhiều`           |
+| descriptionMd | Tùy chọn, ≤ 10.000 ký tự; `null` là xóa trắng, bỏ trường là giữ nguyên | string?   |                               |
+| resourceUrl   | Tùy chọn, http/https, ≤ 2.000 ký tự (BR-30); `null` là xóa link | string?   |                               |
+| status        | Tùy chọn; sang `done` thì ghi `completed_at`, rời `done` thì xóa trắng | string?   | `todo`, `in_progress`, `done` |
 | version       | Phiên bản mục đang giữ | int       | `3`                           |
 
 ## Response sample
@@ -48,7 +48,7 @@ Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ tr�
 | Field          | Description                                                | Data Type | Examples |
 | -------------- | ---------------------------------------------------------- | --------- | -------- |
 | weekPercent    | Phần trăm tuần sau thay đổi; `null` nếu tuần không còn mục | int?      | `50`     |
-| roadmapPercent | Phần trăm lộ trình (BR-21)                                 | int       | `42`     |
+| roadmapPercent | Phần trăm lộ trình (BR-21); `null` nếu lộ trình không còn mục | int?      | `42`     |
 
 ## Validation
 
@@ -59,7 +59,7 @@ Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ tr�
     <tbody>
         <tr>
             <td>400</td>
-            <td>Giá trị sai dạng, link không phải http/https, hoặc không gửi trường nào</td>
+            <td>Tên rỗng, chỉ khoảng trắng hoặc quá 200 ký tự; mô tả quá 10.000 ký tự; link sai dạng, không phải http/https hoặc quá 2.000 ký tự; trạng thái lạ; hoặc không gửi trường nào</td>
 <td>
 
 ```json
@@ -118,19 +118,13 @@ Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ tr�
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Dữ liệu hợp lệ?"}
+  s([Bắt đầu]) --> c0{"Dữ liệu hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"Mục của mình?"}
-  c1 -- Không --> f1["Trả 404"] --> k([Kết thúc])
-  c1 -- Có --> c2
-  c2{"version khớp?"}
-  c2 -- Không --> f2["Trả 409"] --> k([Kết thúc])
-  c2 -- Có --> ok0
-  ok0["Cập nhật, tăng version, ghi nhật ký (trước/sau)"] --> ok1
-  ok1["Tính lại %"] --> ok2
-  ok2["Trả 200"] --> k
+  c0 -- Có --> u["UPDATE có điều kiện: của mình,<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
+  c1 -- Có --> ok0["Ghi nhật ký (trước/sau), tính lại %"] --> ok1["Trả 200"] --> k
+  c1 -- Không --> r["Đọc lại theo id + user_id"] --> c2{"Còn, chưa xóa?"}
+  c2 -- Không --> f404["Trả 404"] --> k
+  c2 -- Có --> f409["Trả 409"] --> k
 ```
 
 ## Sequence Diagram
@@ -149,16 +143,21 @@ sequenceDiagram
   alt Dữ liệu sai
     A-->>F: 400
     F-->>B: Bỏ tích, báo lỗi
-  else Không phải của mình
-    A-->>F: 404
-    F-->>B: Báo không tìm thấy
-  else Phiên bản lệch
-    A->>D: UPDATE ... WHERE row_version = 3: 0 dòng
-    A-->>F: 409
-    F-->>B: Báo vừa thay đổi, nút Tải lại
-  else Hợp lệ
-    A->>D: UPDATE status, row_version + 1, ghi nhật ký
-    A-->>F: 200 + % mới
-    F-->>B: Cập nhật % tuần và lộ trình
+  else Dữ liệu hợp lệ
+    A->>D: UPDATE items SET status, completed_at, row_version + 1 WHERE id, user_id, deleted_at IS NULL, row_version = 3
+    alt 1 dòng
+      A->>D: Ghi nhật ký, tính lại %
+      A-->>F: 200 + % mới
+      F-->>B: Cập nhật % tuần và lộ trình
+    else 0 dòng
+      A->>D: Đọc lại mục theo id + user_id
+      alt Không có, đã xóa hoặc của người khác
+        A-->>F: 404
+        F-->>B: Báo không tìm thấy
+      else Còn, phiên bản đã đổi
+        A-->>F: 409
+        F-->>B: Báo vừa thay đổi, nút Tải lại
+      end
+    end
   end
 ```

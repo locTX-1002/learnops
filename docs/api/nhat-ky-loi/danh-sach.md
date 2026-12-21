@@ -20,11 +20,11 @@ Không có body; tham số trên query: `GET /api/error-logs?q=migrate&tag=ef-co
 
 | Field  | Description                                                               | Data Type | Examples              |
 | ------ | ------------------------------------------------------------------------- | --------- | --------------------- |
-| q      | Từ khóa, không phân biệt dấu và hoa thường (BR-25); bỏ trống là không lọc | string?   | `ghi chu`             |
+| q      | Từ khóa, không phân biệt dấu và hoa thường (BR-25), ≤ 200 ký tự; bỏ trống là không lọc | string?   | `ghi chu`             |
 | limit  | Số dòng mỗi trang, 1–50, mặc định 20                                      | int?      | `20`                  |
 | cursor | Con trỏ trang sau, lấy từ `nextCursor` lần trước                          | string?   | `eyJ1IjoiMjAyNi0x...` |
-| tag    | Lọc theo một tag                                                          | string?   | `ef-core`             |
-| itemId | Lọc theo mục học                                                          | uuid?     | `3b1f8c2a...`         |
+| tag    | Lọc theo một tag; bỏ khoảng trắng hai đầu, tự chuyển chữ thường (BR-31), ≤ 30 ký tự | string?   | `ef-core`             |
+| itemId | Lọc theo mục học; mục không phải của mình hoặc đã xóa thì trả danh sách rỗng (không lộ tồn tại) | uuid?     | `3b1f8c2a...`         |
 
 ## Response sample
 
@@ -51,7 +51,7 @@ Không có body; tham số trên query: `GET /api/error-logs?q=migrate&tag=ef-co
 | Field           | Description                           | Data Type | Examples              |
 | --------------- | ------------------------------------- | --------- | --------------------- |
 | items[].symptom | Hiện tượng (dòng chính của danh sách) | string    | `FK lỗi khi migrate`  |
-| nextCursor      | Có thì còn trang sau; `null` là hết   | string?   | `eyJ1IjoiMjAyNi0x...` |
+| nextCursor      | Có thì còn trang sau; `null` là hết. Sắp theo `(updated_at DESC, id DESC)`, con trỏ mã hóa cả hai để không lặp hay sót dòng trùng thời điểm   | string?   | `eyJ1IjoiMjAyNi0x...` |
 
 ## Validation
 
@@ -62,7 +62,7 @@ Không có body; tham số trên query: `GET /api/error-logs?q=migrate&tag=ef-co
     <tbody>
         <tr>
             <td>400</td>
-            <td>limit ngoài khoảng, cursor hỏng, hoặc itemId sai dạng</td>
+            <td>limit ngoài khoảng, cursor hỏng, itemId sai dạng, q quá 200 ký tự, hoặc tag quá 30 ký tự</td>
 <td>
 
 ```json

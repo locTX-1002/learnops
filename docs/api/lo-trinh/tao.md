@@ -41,7 +41,7 @@ Tạo lộ trình ngay khi người dùng đặt tên (không có nút "Lưu" cu
 
 | Field            | Description                                  | Data Type | Examples |
 | ---------------- | -------------------------------------------- | --------- | -------- |
-| structureVersion | Phiên bản cấu trúc lộ trình đang giữ (BR-23) | int       | `5`      |
+| structureVersion | Phiên bản cấu trúc lộ trình (BR-23); lộ trình mới là `0` | int       | `0`      |
 
 ## Validation
 

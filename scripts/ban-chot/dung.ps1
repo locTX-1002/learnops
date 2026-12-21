@@ -1,7 +1,7 @@
-# Dung lai ban chot: anh so do (docs/so-do/anh, len git) + ban-chot/LearnOps-tuan-1.docx/.pdf (khong len git).
+# Dung lai ban chot: anh so do (docs/so-do/anh, len git) + ban-chot/LearnOps-tai-lieu-dot-1.docx/.pdf (khong len git).
 # Can: Node, Python, Microsoft Word, Edge. Cai cong cu 1 lan: cd scripts/ban-chot; npm install --ignore-scripts
 # Chay tu goc repo: powershell -ExecutionPolicy Bypass -File scripts/ban-chot/dung.ps1
-param([string]$Tools = "$PSScriptRoot\node_modules", [string]$Ten = 'LearnOps-tuan-1')
+param([string]$Tools = "$PSScriptRoot\node_modules", [string]$Ten = 'LearnOps-tai-lieu-dot-1')
 $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Tam = Join-Path $env:TEMP 'learnops-ban-chot'
@@ -18,7 +18,9 @@ node "$PSScriptRoot\erd2mmd.cjs" (Join-Path $Tools '@dbml\core') (Join-Path $Rep
 if ($LASTEXITCODE) { throw 'erd2mmd loi' }
 # 2. Xuat PNG
 Get-ChildItem $Tam -Filter *.mmd | ForEach-Object {
-  & $Mmdc -q -p $Pp -i $_.FullName -o (Join-Path $Anh ($_.BaseName + '.png')) -b white -s 2 | Out-Null
+  # Ảnh tam-* (spec API, STRIDE) chỉ dùng cho DOCX: để trong thư mục tạm, không đưa lên git
+  $Dich = if ($_.BaseName.StartsWith('tam-')) { $Tam } else { $Anh }
+  & $Mmdc -q -p $Pp -i $_.FullName -o (Join-Path $Dich ($_.BaseName + '.png')) -b white -s 2 | Out-Null
   if ($LASTEXITCODE) { throw "mmdc loi: $($_.Name)" }
 }
 # 3. Chup wireframe

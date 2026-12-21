@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.10 (20/12/2026), dựa trên SRS v1.10
-// Người viết: AI · Người review: Lộc · Trạng thái: 0.10 đã duyệt (Lộc, 21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
+// ERD LearnOps – bản 0.11 (21/12/2026), dựa trên SRS v1.13
+// Người viết: AI · Người review: Lộc · Trạng thái: 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.10 → 0.11 (vòng 20, review API): notes, error_logs thêm deleted_batch_id (xóa ghi chú/lỗi trả lô để hoàn tác, UC-06 bước 2), unlinked_batch_id + prev_item_id + unlinked_at (Hoàn tác xóa mục/lộ trình/tuần gắn lại liên kết; job xóa trắng khi quá hạn hoàn tác hoặc khi mục cũ đã bị xóa cứng).
 // 0.9 → 0.10 (vòng 17): signup_requests thêm completion_token_hash, completion_expires_at (vé đặt mật khẩu); email đã có tài khoản cũng có dòng signup_requests với link, mã không gửi cho ai.
 // 0.8 → 0.9 (sau vòng 15, review ngoài): login_lockouts thêm index updated_at, job dọn mọi dòng im quá 1 ngày (kể cả chưa khóa); bỏ index items_moved_ix tạo trùng trong file kiểm thêm; email_outbox thêm status sending + claimed_until (job gửi email thông báo không token); bff.sessions thêm token_version, bỏ SELECT FOR UPDATE khi làm mới token (ADR-0003).
 // 0.7 → 0.8 (vòng 15): login_lockouts khóa theo email (bỏ user_id, FK); signup_requests mã dạng HMAC, sai tính theo email; ai_question_sets thêm status, completed_at (sinh tiếp khi rời trang); đăng ký xác minh email trước: thêm signup_requests, users.email_verified_at not null, one_time_tokens bỏ verify_email, outbox kind signup_link; items.prev_position; phiên tối đa 90 ngày; login_lockouts.ip lưu dải /64 cho IPv6.
@@ -287,12 +288,17 @@ Table error_logs {
   search_vector tsvector [note: 'generated: immutable_unaccent(symptom + root_cause_md + fix_md)']
   row_version int [not null, default: 0]
   deleted_at timestamptz
+  deleted_batch_id uuid [note: 'lô xóa, để Hoàn tác (UC-06)']
+  unlinked_batch_id uuid [note: 'lô xóa mục/lộ trình đã gỡ liên kết; Hoàn tác gắn lại prev_item_id. Job xóa trắng khi quá hạn hoàn tác']
+  prev_item_id uuid [note: 'mục đã gắn trước khi bị gỡ; null khi không có thao tác chờ hoàn tác']
+  unlinked_at timestamptz [note: 'lúc gỡ liên kết; job tính hạn hoàn tác theo cột này. Gỡ liên kết không đổi updated_at, row_version (không làm lệch thứ tự danh sách, không gây 409)']
   created_at timestamptz [not null, note: 'dùng cho "số lỗi 7 ngày gần nhất" (FR-03)']
   updated_at timestamptz [not null]
 
   indexes {
     (user_id, deleted_at, created_at)
     item_id
+    prev_item_id [note: 'index cho FK hoàn tác']
     search_vector [type: gin]
   }
   Note: 'Đợt 1.'
@@ -332,12 +338,17 @@ Table notes {
   search_vector tsvector [note: 'generated: immutable_unaccent(title + content_md) (BR-25)']
   row_version int [not null, default: 0, note: 'xung đột khi tự lưu ở hai nơi']
   deleted_at timestamptz
+  deleted_batch_id uuid [note: 'lô xóa, để Hoàn tác (UC-06)']
+  unlinked_batch_id uuid [note: 'lô xóa mục/lộ trình đã gỡ liên kết; Hoàn tác gắn lại prev_item_id. Job xóa trắng khi quá hạn hoàn tác']
+  prev_item_id uuid [note: 'mục đã gắn trước khi bị gỡ; null khi không có thao tác chờ hoàn tác']
+  unlinked_at timestamptz [note: 'lúc gỡ liên kết; job tính hạn hoàn tác theo cột này. Gỡ liên kết không đổi updated_at, row_version (không làm lệch thứ tự danh sách, không gây 409)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
 
   indexes {
     (user_id, deleted_at, updated_at)
     item_id
+    prev_item_id [note: 'index cho FK hoàn tác']
     (id, user_id) [unique, note: 'đích của FK ghép từ attachments, ai_question_sets']
     search_vector [type: gin]
   }
@@ -527,11 +538,13 @@ Ref: items.(prev_week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id)
 
 Ref: error_logs.user_id > users.id [delete: cascade]
 Ref: error_logs.item_id > items.id [delete: set null]
+Ref: error_logs.prev_item_id > items.id [delete: set null]
 Ref: tags.user_id > users.id [delete: cascade]
 Ref: error_log_tags.error_log_id > error_logs.id [delete: cascade]
 Ref: error_log_tags.tag_id > tags.id [delete: cascade]
 Ref: notes.user_id > users.id [delete: cascade]
 Ref: notes.item_id > items.id [delete: set null]
+Ref: notes.prev_item_id > items.id [delete: set null]
 Ref: attachments.user_id > users.id [delete: cascade]
 Ref: attachments.(note_id, user_id) > notes.(id, user_id) [delete: cascade]
 

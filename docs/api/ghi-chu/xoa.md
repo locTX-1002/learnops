@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Xóa không hỏi lại: ghi chú vào thùng rác (xóa mềm, một lô) và hiện thông báo Hoàn tác 10 giây. Nhật ký hoạt động không ghi nội dung ghi chú. Liên quan: FR-13, TC-61.
+Xóa không hỏi lại: ghi chú vào thùng rác (xóa mềm, một lô) và hiện thông báo Hoàn tác 10 giây. Nhật ký hoạt động không ghi nội dung ghi chú. Liên quan: FR-13, TC-61. Xóa cũng xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at` (nếu có), để Hoàn tác xóa mục không đụng tới bản ghi đã ở thùng rác.
 
 ## API Specification
 

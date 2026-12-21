@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Trình duyệt gọi (qua BFF) sau 2 giây ngừng gõ. API lưu nguyên byte markdown nếu phiên bản gửi lên khớp phiên bản trên máy chủ, tăng phiên bản lên 1. Phiên bản lệch (nơi khác vừa lưu) thì từ chối và trả kèm bản trên máy chủ để trình duyệt hiện hai bản; người dùng chọn "Giữ bản của tôi" thì gửi lại với phiên bản mới nhất và `overwrite: true`, API ghi đè và ghi nhật ký hoạt động. Liên quan: FR-05, UC-05, BR-23, BR-34, BR-43.
+Trình duyệt gọi (qua BFF) sau 2 giây ngừng gõ. API lưu nguyên byte markdown nếu phiên bản gửi lên khớp phiên bản trên máy chủ, tăng phiên bản lên 1. Phiên bản lệch (nơi khác vừa lưu) thì từ chối và trả kèm bản trên máy chủ để trình duyệt hiện hai bản; người dùng chọn "Giữ bản của tôi" thì gửi lại với phiên bản mới nhất và `overwrite: true`, API ghi đè và ghi nhật ký hoạt động. Liên quan: FR-05, UC-05, BR-23, BR-34, BR-43. Không khớp phiên bản mà nội dung trên máy chủ giống hệt bản gửi (lần lưu trước đã thành công nhưng mất phản hồi, trình duyệt gửi lại) thì trả 200 với phiên bản hiện tại, không hiện xung đột (TC-164). Nhật ký ghi đè chỉ ghi khi thật sự ghi đè bản của nơi khác, và chỉ chứa siêu dữ liệu (phiên bản, mục gắn), không chứa nội dung ghi chú. Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165). Kiểm kích thước trước khi đọc DB. Đổi `itemId` (hoặc bỏ gắn) thì xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at` để Hoàn tác xóa mục không kéo về mục cũ. Khóa mục không được (mục đã xóa) thì đọc lại bản ghi: bản ghi cũng không còn thì trả 404, còn thì 400.
 
 ## API Specification
 
@@ -30,7 +30,7 @@ Trình duyệt gọi (qua BFF) sau 2 giây ngừng gõ. API lưu nguyên byte ma
 | --------- | -------------------------------------------------------------------- | --------- | -------- |
 | id        | Id ghi chú (trên URL)                                                | uuid      | `9a2c...` |
 | title     | Tiêu đề, tùy chọn, ≤ 200 ký tự; trống thì danh sách hiện dòng đầu (BR-34) | string? | `Ghi chú Docker` |
-| contentMd | Nội dung markdown gốc, lưu nguyên byte                               | string    | `## Cài Docker...` |
+| contentMd | Nội dung markdown gốc, lưu nguyên byte; tiêu đề + nội dung ≤ 200 KB (UTF-8) | string    | `## Cài Docker...` |
 | itemId    | Mục học gắn vào, tùy chọn, tối đa 1 (BR-06)                          | uuid?     | `3b1f...` |
 | version   | Phiên bản trình duyệt đang giữ (`notes.row_version`)                 | int       | `7` |
 | overwrite | `true` khi người dùng chọn "Giữ bản của tôi" sau xung đột            | bool      | `false` |
@@ -118,7 +118,7 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
         </tr>
         <tr>
             <td>413</td>
-            <td>Nội dung vượt 200 KB (UTF-8)</td>
+            <td>Tổng tiêu đề + nội dung vượt 200 KB (UTF-8), kèm <code>limitBytes: 204800</code> như khi tạo</td>
 <td>
 
 ```json
@@ -126,6 +126,7 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
   "title": "Ghi chú quá lớn",
   "status": 413,
   "code": "payload_too_large",
+  "limitBytes": 204800,
   "traceId": "00-4bf9...-01"
 }
 ```
@@ -141,17 +142,23 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> v{Dữ liệu hợp lệ?}
-  v -- Không --> e400[Trả 400] --> k([Kết thúc])
-  v -- Có --> sz{Nội dung trong giới hạn?}
-  sz -- Không --> e413[Trả 413] --> k
-  sz -- Có --> f{Ghi chú của mình,<br/>chưa ở thùng rác?}
-  f -- Không --> e404[Trả 404] --> k
-  f -- Có --> ver{version khớp?}
-  ver -- Không --> e409[Trả 409 + bản máy chủ] --> k
-  ver -- Có --> sv[Lưu nguyên byte, tăng phiên bản] --> ow{overwrite = true?}
-  ow -- Có --> log[Ghi nhật ký ghi đè] --> r200[Trả 200 + phiên bản mới] --> k
+  s([Bắt đầu]) --> c0{"Tiêu đề, version đúng dạng?"}
+  c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
+  c0 -- Có --> c1{"Tổng nội dung ≤ 200 KB?"}
+  c1 -- Không --> f1["Trả 413"] --> k
+  c1 -- Có --> c2{"Có itemId thì khóa được mục<br/>(FOR SHARE, của mình, chưa xóa)?"}
+  c2 -- Không --> c2b{"Bản ghi còn, chưa xóa?"}
+  c2b -- Không --> f2b["Hủy transaction, trả 404"] --> k
+  c2b -- Có --> f2["Hủy transaction, trả 400"] --> k
+  c2 -- Có --> up["UPDATE ... WHERE id, user_id, chưa xóa,<br/>row_version khớp"] --> one{"Cập nhật 1 dòng?"}
+  one -- Có --> ow{"overwrite = true?"}
+  ow -- Có --> log["Ghi nhật ký ghi đè (chỉ siêu dữ liệu,<br/>không chứa nội dung)"] --> r200["Trả 200 + phiên bản mới"] --> k
   ow -- Không --> r200
+  one -- Không --> f{"Đọc lại: còn, chưa xóa?"}
+  f -- Không --> e404["Trả 404"] --> k
+  f -- Có --> same{"Tiêu đề, nội dung, itemId<br/>giống hệt bản gửi?"}
+  same -- Có --> r200b["Trả 200, phiên bản hiện tại<br/>(gửi lại sau khi mất phản hồi)"] --> k
+  same -- Không --> e409["Trả 409 + bản máy chủ"] --> k
 ```
 
 ## Sequence Diagram
@@ -167,29 +174,51 @@ sequenceDiagram
   N->>B: Ngừng gõ 2 giây
   B->>F: PUT ghi chú (version 7)
   F->>A: PUT /api/notes/{id} (version 7)
-  A->>D: UPDATE ... WHERE id = ? AND user_id = ? AND row_version = 7
-  alt Cập nhật 1 dòng
-    A-->>F: 200, version 8
-    F-->>B: Hiện "Đã lưu"
-  else Không có dòng nào
-    A->>D: Đọc lại ghi chú theo id + user_id
-    alt Không có, đã xóa hoặc của người khác
-      A-->>F: 404 not_found
-      F-->>B: Báo ghi chú đã bị xóa, giữ nội dung đang soạn để chép
-    else Có, phiên bản đã đổi
-      A-->>F: 409 + bản máy chủ (version 8)
-      F-->>B: Hiện hai bản cạnh nhau
-      alt Chọn "Giữ bản của tôi"
-        B->>F: PUT (version 8, overwrite = true)
-        F->>A: PUT /api/notes/{id}
-        A->>D: Lưu, version 9, ghi nhật ký ghi đè
-        A-->>F: 200, version 9
+  alt Tiêu đề hoặc version sai dạng
+    A-->>F: 400
+    F-->>B: Báo lỗi, giữ nháp
+  else Quá 200 KB
+    A-->>F: 413
+    F-->>B: Báo ghi chú quá lớn, giữ nháp
+  else Đúng dạng
+    A->>D: BEGIN, SELECT items ... FOR SHARE (nếu có itemId)
+    alt Mục không phải của mình hoặc đã xóa, bản ghi cũng không còn
+      A->>D: ROLLBACK
+      A-->>F: 404
+      F-->>B: Báo đã bị xóa, giữ nội dung để chép
+    else Mục không hợp lệ, bản ghi còn
+      A->>D: ROLLBACK
+      A-->>F: 400
+      F-->>B: Báo mục học không hợp lệ, giữ nháp
+    else Mục hợp lệ
+      A->>D: UPDATE ... WHERE id = ? AND user_id = ? AND deleted_at IS NULL AND row_version = 7
+      alt Cập nhật 1 dòng
+        A->>D: COMMIT
+        A-->>F: 200, version 8
         F-->>B: Hiện "Đã lưu"
-      else Chọn "Dùng bản trên máy chủ"
-        B-->>N: Bỏ bản đang soạn, hiện version 8
+      else Không có dòng nào
+        A->>D: ROLLBACK, đọc lại ghi chú theo id + user_id
+        alt Không có, đã xóa hoặc của người khác
+          A-->>F: 404 not_found
+          F-->>B: Báo ghi chú đã bị xóa, giữ nội dung đang soạn để chép
+        else Giống hệt bản gửi (lần trước đã lưu, mất phản hồi)
+          A-->>F: 200, version hiện tại
+          F-->>B: Hiện "Đã lưu"
+        else Phiên bản đã đổi, nội dung khác
+          A-->>F: 409 + bản máy chủ (version 8)
+          F-->>B: Hiện hai bản cạnh nhau
+          alt Chọn "Giữ bản của tôi"
+            B->>F: PUT (version 8, overwrite = true)
+            F->>A: PUT /api/notes/{id}
+            A->>D: Lưu, version 9, ghi nhật ký ghi đè (không chứa nội dung)
+            A-->>F: 200, version 9
+            F-->>B: Hiện "Đã lưu"
+          else Chọn "Dùng bản trên máy chủ"
+            B-->>N: Bỏ bản đang soạn, hiện version 8
+          end
+        end
       end
     end
-  else Mất mạng (không tới BFF), 504 hoặc 5xx
-    B-->>N: Giữ nháp IndexedDB, "chưa lưu được, sẽ thử lại"
   end
+  Note over B,F: Mất mạng hoặc BFF trả 504/5xx: giữ nháp IndexedDB, báo chưa lưu được, sẽ thử lại
 ```
