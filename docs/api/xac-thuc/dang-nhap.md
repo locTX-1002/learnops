@@ -124,7 +124,7 @@ Thứ tự kiểm: giới hạn IP (trước khi đọc DB) → khóa email + IP
 
 ```json
 {
-  "title": "Tạm khóa đăng nhập",
+  "title": "Tạm khóa",
   "status": 423,
   "code": "locked",
   "retryAfterSeconds": 812,

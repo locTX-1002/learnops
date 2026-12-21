@@ -25,9 +25,9 @@ Các điểm spec/phiếu chưa nói rõ; tạm chọn phương án an toàn nh�
      - `error-codes` chứa `internal-error` → `Unavailable` (lỗi phía Cloudflare, fail open theo BR-46) + `LogWarning`.
      - Các mã khác (`invalid-input-response`, `timeout-or-duplicate`, ...) → `Failed` (`403 turnstile_required`).
 
-6. **`title` của lỗi 429 `rate_limited` lệch nhẹ giữa spec đăng nhập và `ErrorTexts.resx`** — **CHỜ LỘC**
+6. **`title` của lỗi 429 `rate_limited` lệch nhẹ giữa spec đăng nhập và `ErrorTexts.resx`** — **LỘC CHỐT 21/12: mỗi mã lỗi một tiêu đề, code theo spec**
    - *Chỗ chưa rõ:* `docs/api/xac-thuc/dang-nhap.md` ghi `"title": "Thử quá nhiều lần"`, còn `ErrorTexts.resx` dùng chung của repo đang là `"Bạn thao tác quá nhanh"`.
-   - *Đã tạm chọn:* Giữ nguyên `ErrorTexts.resx` cho `rate_limited` để không đổi hành vi chung của các API khác ngoài phạm vi phiếu 4b; chờ Lộc chốt có muốn thống nhất câu chữ hay không.
+   - *Kết luận:* Tiêu đề chọn theo mã lỗi nên mỗi mã chỉ một câu ở mọi API; câu riêng theo màn hình (vd nút "Đặt lại mật khẩu" khi bị khóa ở trang đăng nhập) do BFF hiện. Đã sửa `ErrorTexts.resx`/`.en.resx` theo spec: `validation_failed` "Dữ liệu không hợp lệ", `unauthenticated` "Chưa đăng nhập hoặc phiên đã hết", `rate_limited` "Thử quá nhiều lần", `locked` "Tạm khóa" (detail bỏ vế đặt lại mật khẩu vì mã này cũng dùng cho khóa nhập mã). Spec `dang-nhap.md` đổi "Tạm khóa đăng nhập" thành "Tạm khóa"; `ghi-chu/tu-luu.md` về câu chung của `payload_too_large`, `version_conflict`. `scripts/kiem-api.py` kiểm trong CI: cùng mã cùng tiêu đề ở mọi spec và khớp `ErrorTexts.resx`.
 
 ## Ghi chú ngoài mục 5 phiếu 4b
 

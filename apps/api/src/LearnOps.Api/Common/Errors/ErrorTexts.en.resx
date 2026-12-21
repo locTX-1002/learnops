@@ -19,7 +19,7 @@
     <value>Check the information you entered and try again.</value>
   </data>
   <data name="unauthenticated.title" xml:space="preserve">
-    <value>Your session has ended</value>
+    <value>Not signed in or session expired</value>
   </data>
   <data name="unauthenticated.detail" xml:space="preserve">
     <value>Sign in again to continue.</value>
@@ -37,10 +37,10 @@
     <value>Complete the security check and try again.</value>
   </data>
   <data name="locked.title" xml:space="preserve">
-    <value>Sign-in temporarily locked</value>
+    <value>Temporarily locked</value>
   </data>
   <data name="locked.detail" xml:space="preserve">
-    <value>Try again after the wait time or reset your password.</value>
+    <value>Try again after the wait time.</value>
   </data>
   <data name="internal_key_invalid.title" xml:space="preserve">
     <value>You can't call this API</value>
@@ -61,7 +61,7 @@
     <value>Shorten the content and try again.</value>
   </data>
   <data name="rate_limited.title" xml:space="preserve">
-    <value>You're going too fast</value>
+    <value>Too many attempts</value>
   </data>
   <data name="rate_limited.detail" xml:space="preserve">
     <value>Wait a moment and try again.</value>

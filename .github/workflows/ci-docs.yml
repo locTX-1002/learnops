@@ -2,10 +2,10 @@
 name: ci-docs
 on:
   pull_request:
-    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', 'scripts/kiem-tai-lieu.py', 'scripts/kiem-api.py', 'scripts/kiem-erd/**', 'scripts/so-do/**', '.github/workflows/ci-docs.yml']
+    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', 'scripts/kiem-tai-lieu.py', 'scripts/kiem-api.py', 'apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts*.resx', 'scripts/kiem-erd/**', 'scripts/so-do/**', '.github/workflows/ci-docs.yml']
   push:
     branches: [main]
-    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', 'scripts/kiem-tai-lieu.py', 'scripts/kiem-api.py', 'scripts/kiem-erd/**', 'scripts/so-do/**', '.github/workflows/ci-docs.yml']
+    paths: ['docs/**', 'README.md', 'CLAUDE.md', 'scripts/doi-chieu-kien-truc.py', 'scripts/kiem-tai-lieu.py', 'scripts/kiem-api.py', 'apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts*.resx', 'scripts/kiem-erd/**', 'scripts/so-do/**', '.github/workflows/ci-docs.yml']
 
 permissions:
   contents: read

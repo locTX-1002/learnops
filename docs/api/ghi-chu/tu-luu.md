@@ -101,7 +101,7 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
 
 ```json
 {
-  "title": "Ghi chú vừa thay đổi ở nơi khác",
+  "title": "Dữ liệu vừa thay đổi ở nơi khác",
   "status": 409,
   "code": "version_conflict",
   "server": {
@@ -123,7 +123,7 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
 
 ```json
 {
-  "title": "Ghi chú quá lớn",
+  "title": "Nội dung quá lớn",
   "status": 413,
   "code": "payload_too_large",
   "limitBytes": 204800,

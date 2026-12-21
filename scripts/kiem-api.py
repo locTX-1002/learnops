@@ -1,5 +1,6 @@
-"""Đối chiếu spec API với SRS, ERD, test case: mã tham chiếu tồn tại, mã phản hồi khớp giữa bảng và sơ đồ, cột snake_case có trong ERD."""
-import re, sys, pathlib
+"""Đối chiếu spec API với SRS, ERD, test case: mã tham chiếu tồn tại, mã phản hồi khớp giữa bảng và sơ đồ, cột snake_case có trong ERD,
+mỗi mã lỗi một tiêu đề (giống nhau giữa các spec và khớp ErrorTexts.resx của API)."""
+import json, re, sys, pathlib, xml.etree.ElementTree as ET
 root = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[1]
 srs = (root/'docs/srs.md').read_text(encoding='utf-8')
 tc = (root/'docs/test-cases-dot-1.md').read_text(encoding='utf-8')
@@ -39,6 +40,30 @@ for p in sorted((root/'docs/api').rglob('*.md')):
     for col in sorted(set(re.findall(r'`([a-z]+(?:_[a-z]+)+)`', t))):
         if col not in cols and not col.endswith(('_failed','_conflict','_found','_large','_exceeded','_required','_invalid','_expired','_limit','_reached','_taken','_locked','_mismatch','_deleted','_used','_empty','in_progress')):
             issues.append(f'{rel}: `{col}` không phải cột/bảng trong ERD (kiểm lại nếu là mã lỗi)')
+# Tiêu đề lỗi do API chọn theo mã (ApiProblemWriter), nên một mã chỉ có một tiêu đề ở mọi spec.
+resx = root/'apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts.resx'
+api_titles = {d.get('name')[:-len('.title')]: d.findtext('value') for d in ET.parse(resx).getroot().iter('data')
+              if d.get('name', '').endswith('.title')} if resx.exists() else {}
+spec_titles = {}
+for p in sorted((root/'docs/api').rglob('*.md')):
+    rel = p.relative_to(root).as_posix()
+    for block in re.findall(r'```json\n(.*?)```', p.read_text(encoding='utf-8'), re.S):
+        if '"code"' not in block or '"status"' not in block:
+            continue
+        try:
+            body = json.loads(block)
+        except json.JSONDecodeError as e:
+            issues.append(f'{rel}: mẫu lỗi không phải JSON hợp lệ ({e.msg}), không kiểm được tiêu đề')
+            continue
+        if isinstance(body, dict) and 'code' in body and 'title' in body:
+            spec_titles.setdefault(body['code'], {}).setdefault(body['title'], []).append(rel)
+for code, titles in sorted(spec_titles.items()):
+    if len(titles) > 1:
+        detail = '; '.join(f'"{t}" ({len(f)} chỗ: {", ".join(sorted(set(f))[:2])})' for t, f in titles.items())
+        issues.append(f'mã {code} có nhiều tiêu đề trong spec: {detail}')
+    if code in api_titles and set(titles) != {api_titles[code]}:
+        lech = [t for t in titles if t != api_titles[code]]
+        issues.append(f'mã {code}: spec ghi {lech}, ErrorTexts.resx ghi "{api_titles[code]}"')
 for line in issues:
     print('LỖI: ' + line)
 print(f'Kết quả kiểm spec API: {len(issues)} lỗi')

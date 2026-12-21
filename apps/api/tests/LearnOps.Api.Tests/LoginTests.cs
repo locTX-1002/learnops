@@ -664,7 +664,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         // 423 locked
         using var locked = await PostLoginAsync(ip, email, ValidPassword, turnstileToken: ValidTurnstileToken, acceptLanguage: "en");
         var lockedBody = await ProblemAssert.IsAsync(locked, HttpStatusCode.Locked, "locked");
-        Assert.Equal("Sign-in temporarily locked", lockedBody.GetProperty("title").GetString());
+        Assert.Equal("Temporarily locked", lockedBody.GetProperty("title").GetString());
     }
 
     [Fact]

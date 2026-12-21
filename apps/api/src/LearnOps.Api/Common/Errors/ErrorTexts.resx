@@ -13,13 +13,13 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="validation_failed.title" xml:space="preserve">
-    <value>Dữ liệu gửi lên chưa hợp lệ</value>
+    <value>Dữ liệu không hợp lệ</value>
   </data>
   <data name="validation_failed.detail" xml:space="preserve">
     <value>Kiểm tra lại thông tin đã nhập rồi thử lại.</value>
   </data>
   <data name="unauthenticated.title" xml:space="preserve">
-    <value>Phiên đăng nhập đã hết</value>
+    <value>Chưa đăng nhập hoặc phiên đã hết</value>
   </data>
   <data name="unauthenticated.detail" xml:space="preserve">
     <value>Đăng nhập lại để tiếp tục.</value>
@@ -37,10 +37,10 @@
     <value>Hoàn tất xác nhận bảo mật rồi thử lại.</value>
   </data>
   <data name="locked.title" xml:space="preserve">
-    <value>Tạm khóa đăng nhập</value>
+    <value>Tạm khóa</value>
   </data>
   <data name="locked.detail" xml:space="preserve">
-    <value>Thử lại sau khi hết thời gian chờ hoặc đặt lại mật khẩu.</value>
+    <value>Thử lại sau khi hết thời gian chờ.</value>
   </data>
   <data name="internal_key_invalid.title" xml:space="preserve">
     <value>Không được phép gọi API này</value>
@@ -61,7 +61,7 @@
     <value>Rút gọn nội dung rồi thử lại.</value>
   </data>
   <data name="rate_limited.title" xml:space="preserve">
-    <value>Bạn thao tác quá nhanh</value>
+    <value>Thử quá nhiều lần</value>
   </data>
   <data name="rate_limited.detail" xml:space="preserve">
     <value>Đợi một lát rồi thử lại.</value>
