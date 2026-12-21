@@ -93,7 +93,7 @@ Mốc thời gian kiểm đủ t−1s, t, t+1s bằng `FakeTimeProvider`. Nhóm 
 Như phiếu 4c1 (chạy `dotnet test` đủ 2 lần liền đều xanh). Thêm `python scripts/kiem-api.py` (tiêu đề lỗi mới phải khớp spec).
 
 ## 8. Tiêu chí xong
-- Độ bao phủ và Stryker trên `SignupCompletionService` (hoặc file nghiệp vụ chính) theo mẫu phiếu mục 7; báo mutant còn sống và cách xử lý.
+- Thử ngược tay cho 4 quy tắc: khóa sau 5 lần sai, vé dùng một lần, BR-37 khi hoàn tất song song, mật khẩu lộ không tiêu thụ link (cài lỗi → đỏ → trả lại). Claude chạy độ bao phủ và Stryker khi review (công cụ nằm ở PR #23, chưa có trên nhánh này).
 - Đủ test mục 6, lệnh mục 7 qua; thử ngược: UPDATE có điều kiện khi sai mã, `completion_token_hash IS NULL`, `used_at IS NULL`, khóa chỗ, bắt unique email → 409, kiểm dạng mật khẩu trước DB, che token trong log, giới hạn 30/phút.
 - `docs/ky-thuat/04c2-hoan-tat-dang-ky.md` đủ 7 phần, trích `file:dòng` đúng. Ít nhất giải thích: GET không tiêu thụ link (bộ quét link của hộp thư), vé dùng một lần sau khi đúng mã, UPDATE có điều kiện chống gõ song song, k-anonymity của HIBP và padding, khóa chỗ bằng advisory lock, bắt vi phạm unique thay vì kiểm-rồi-làm, che token trong log.
 - agy không commit, không push.
