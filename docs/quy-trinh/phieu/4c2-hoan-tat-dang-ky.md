@@ -73,10 +73,27 @@ Postgres thật. Dựng dòng `signup_requests` bằng chính composer của 4c1
 | TC-161 (phần API) | Gọi GET link, quét toàn bộ log của API | Không dòng nào chứa token; đường dẫn hiện `/api/auth/signup/links/***` |
 | — | Log của mọi request trên | Không chứa email, mật khẩu, mã, vé, token, IP đầy đủ |
 
+### 6.1 Bảng mốc biên (bắt buộc, agy điền cột Tên test)
+Mốc thời gian kiểm đủ t−1s, t, t+1s bằng `FakeTimeProvider`. Nhóm biên nào không áp dụng thì ghi lý do dưới bảng.
+
+| Quy tắc | Dưới ngưỡng | Đúng ngưỡng | Vượt ngưỡng | Biên thời gian (t−1s, t, t+1s) | Tên test |
+|---|---|---|---|---|---|
+| Mã hết hạn 15 phút (`code_expires_at`) | – | – | – | 14:59 đúng mã được; 15:00 410; 15:01 410 | |
+| Link hết hạn 24 giờ (`expires_at`) | – | – | – | 23:59:59 200; 24:00:00 410; 24:00:01 410 | |
+| Vé đặt mật khẩu hết hạn 15 phút từ lúc đúng mã | – | – | – | t−1s 201; t 410; t+1s 410 | |
+| Sai mã 5 lần → khóa 15 phút | 4 sai: 400, `attemptsLeft` 1 | 5 sai: 423 | lần 6 vẫn 423 | khóa đến t: t−1s 423; t mở; t+1s mở, bộ đếm về 0 | |
+| 10 lần sai trong 24 giờ → khóa 24 giờ | 9 | 10 | 11 | cửa sổ 24 giờ: lần sai lúc 23:59:59 vẫn tính, 24:00:00 mở cửa sổ mới | |
+| Mật khẩu 8–128 ký tự | 7 | 8 và 128 | 129 | – | |
+| Mã đúng 6 chữ số ASCII | 5 số | 6 số | 7 số; chữ số Unicode (`٤`), khoảng trắng | – | |
+| `link-ip` 30 lần/phút | 29 | 30 | 31 → 429 | cửa sổ phút: lần 31 ở giây 59 bị chặn, sang phút mới được | |
+| BR-37 tối đa tài khoản | MaxAccounts − 2 | MaxAccounts − 1 (người cuối được) | MaxAccounts → 403 | – | |
+| HIBP quá 3 giây | 2,9 s chờ kết quả | 3 s | 3,1 s cho qua, có log | – | |
+
 ## 7. Lệnh kiểm
 Như phiếu 4c1 (chạy `dotnet test` đủ 2 lần liền đều xanh). Thêm `python scripts/kiem-api.py` (tiêu đề lỗi mới phải khớp spec).
 
 ## 8. Tiêu chí xong
+- Độ bao phủ và Stryker trên `SignupCompletionService` (hoặc file nghiệp vụ chính) theo mẫu phiếu mục 7; báo mutant còn sống và cách xử lý.
 - Đủ test mục 6, lệnh mục 7 qua; thử ngược: UPDATE có điều kiện khi sai mã, `completion_token_hash IS NULL`, `used_at IS NULL`, khóa chỗ, bắt unique email → 409, kiểm dạng mật khẩu trước DB, che token trong log, giới hạn 30/phút.
 - `docs/ky-thuat/04c2-hoan-tat-dang-ky.md` đủ 7 phần, trích `file:dòng` đúng. Ít nhất giải thích: GET không tiêu thụ link (bộ quét link của hộp thư), vé dùng một lần sau khi đúng mã, UPDATE có điều kiện chống gõ song song, k-anonymity của HIBP và padding, khóa chỗ bằng advisory lock, bắt vi phạm unique thay vì kiểm-rồi-làm, che token trong log.
 - agy không commit, không push.
