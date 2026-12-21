@@ -24,6 +24,24 @@
   <data name="unauthenticated.detail" xml:space="preserve">
     <value>Đăng nhập lại để tiếp tục.</value>
   </data>
+  <data name="invalid_credentials.title" xml:space="preserve">
+    <value>Sai email hoặc mật khẩu</value>
+  </data>
+  <data name="invalid_credentials.detail" xml:space="preserve">
+    <value>Email hoặc mật khẩu không đúng.</value>
+  </data>
+  <data name="turnstile_required.title" xml:space="preserve">
+    <value>Cần xác nhận không phải bot</value>
+  </data>
+  <data name="turnstile_required.detail" xml:space="preserve">
+    <value>Hoàn tất xác nhận bảo mật rồi thử lại.</value>
+  </data>
+  <data name="locked.title" xml:space="preserve">
+    <value>Tạm khóa đăng nhập</value>
+  </data>
+  <data name="locked.detail" xml:space="preserve">
+    <value>Thử lại sau khi hết thời gian chờ hoặc đặt lại mật khẩu.</value>
+  </data>
   <data name="internal_key_invalid.title" xml:space="preserve">
     <value>Không được phép gọi API này</value>
   </data>
@@ -53,5 +71,20 @@
   </data>
   <data name="internal_error.detail" xml:space="preserve">
     <value>Thử lại sau ít phút. Nếu vẫn lỗi, gửi mã tra cứu cho quản trị viên.</value>
+  </data>
+  <data name="login.email_required" xml:space="preserve">
+    <value>Email không được để trống.</value>
+  </data>
+  <data name="login.email_max_length" xml:space="preserve">
+    <value>Email tối đa {0} ký tự.</value>
+  </data>
+  <data name="login.email_invalid" xml:space="preserve">
+    <value>Email không đúng định dạng.</value>
+  </data>
+  <data name="login.password_required" xml:space="preserve">
+    <value>Mật khẩu không được để trống.</value>
+  </data>
+  <data name="login.password_max_length" xml:space="preserve">
+    <value>Mật khẩu tối đa {0} ký tự.</value>
   </data>
 </root>

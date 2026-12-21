@@ -25,9 +25,11 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
 
     private EmailDispatcher Dispatcher => _services.GetRequiredService<EmailDispatcher>();
 
+    private string _connectionString = null!;
+
     public async ValueTask InitializeAsync()
     {
-        var connectionString = await database.CreateSeparateDatabaseAsync();
+        var connectionString = _connectionString = await database.CreateSeparateDatabaseAsync();
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.AddProvider(_logs));
         services.AddDbContext<LearnOpsDbContext>(options => options.UseLearnOpsPostgres(connectionString));
@@ -43,7 +45,11 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         _services = services.BuildServiceProvider();
     }
 
-    public async ValueTask DisposeAsync() => await _services.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        DatabaseFixture.ReleasePool(_connectionString);
+    }
 
     [Fact]
     public async Task Gui_xong_thi_ghi_sent_va_khong_gui_lai()

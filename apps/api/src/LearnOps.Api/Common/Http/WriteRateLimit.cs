@@ -7,11 +7,14 @@ namespace LearnOps.Api.Common.Http;
 
 /// <summary>
 /// Mỗi người dùng tạo/sửa tối đa 60 lần mỗi phút (NFR-02). Bộ đếm nằm trong RAM vì chỉ chạy một bản API (BR-47).
-/// Giới hạn theo IP của các API chưa đăng nhập (BR-40) khai báo cùng các API đó.
+/// Chính sách theo IP (login-ip) giới hạn 20 lần đăng nhập/phút mỗi IP (gộp IPv6 /64, BR-40, ADR-0004).
 /// </summary>
 public static class WriteRateLimit
 {
+    public const string LoginIpPolicy = "login-ip";
+
     private const int PermitsPerMinute = 60;
+    private const int LoginPermitsPerMinute = 20;
 
     public static void AddWriteRateLimit(this IServiceCollection services) => services.AddRateLimiter(options =>
     {
@@ -27,16 +30,35 @@ public static class WriteRateLimit
                 });
         });
 
+        options.AddPolicy(LoginIpPolicy, context =>
+        {
+            var ip = context.Connection.RemoteIpAddress;
+            // Thiếu IP để endpoint trả 500 internal_error và ghi log cảnh báo, không gộp chung mọi request vào một khóa giả.
+            if (ip is null)
+            {
+                return RateLimitPartition.GetNoLimiter("login-missing-ip");
+            }
+
+            var partitionKey = $"login:{ClientIp.ToLimitKey(ip)}";
+            return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = LoginPermitsPerMinute,
+                Window = TimeSpan.FromMinutes(1),
+            });
+        });
+
         options.RejectionStatusCode = ApiError.RateLimited.Status;
         options.OnRejected = (rejected, _) =>
         {
+            int? retryAfterSeconds = null;
             if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait))
             {
+                retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
                 rejected.HttpContext.Response.Headers[HeaderNames.RetryAfter] =
-                    Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                    retryAfterSeconds.Value.ToString(CultureInfo.InvariantCulture);
             }
 
-            return ApiProblemWriter.WriteAsync(rejected.HttpContext, ApiError.RateLimited);
+            return ApiProblemWriter.WriteAsync(rejected.HttpContext, ApiError.RateLimited, retryAfterSeconds: retryAfterSeconds);
         };
     });
 

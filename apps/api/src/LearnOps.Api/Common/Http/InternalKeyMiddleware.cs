@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using LearnOps.Api.Common.Errors;
@@ -55,7 +56,15 @@ public sealed class InternalKeyMiddleware(
             return null;
         }
 
-        return ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip;
+        if (ip.IsIPv4MappedToIPv6)
+        {
+            return ip.MapToIPv4();
+        }
+
+        // Bỏ ScopeId của IPv6 (vd: %1) bằng cách dựng lại từ bytes để không gây lỗi khi ghi cột inet.
+        return ip.AddressFamily == AddressFamily.InterNetworkV6 && ip.ScopeId != 0
+            ? new IPAddress(ip.GetAddressBytes())
+            : ip;
     }
 
     // So trên hash để thời gian không phụ thuộc độ dài hay số ký tự đúng; luôn so đủ các khóa.

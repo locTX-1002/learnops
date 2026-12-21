@@ -17,6 +17,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public const string CurrentKey = "test-current-key-0123456789abcdef-0123456789";
     public const string PreviousKey = "test-previous-key-0123456789abcdef-012345678";
+    public const string TestTurnstileSecret = "1x0000000000000000000000000000000AA";
     public const string UserHeader = "X-Test-User";
 
     public static string GenerateTestSigningKeyPem()
@@ -27,10 +28,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public LogCollector Logs { get; } = new();
 
-    public HttpClient CreateBffClient(string key = CurrentKey)
+    public HttpClient CreateBffClient(string key = CurrentKey, string? clientIp = null)
     {
         var client = CreateClient();
         client.DefaultRequestHeaders.Add(InternalKeyMiddleware.KeyHeader, key);
+        if (clientIp is not null)
+        {
+            client.DefaultRequestHeaders.Add(InternalKeyMiddleware.ClientIpHeader, clientIp);
+        }
+
         return client;
     }
 
@@ -41,6 +47,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("INTERNAL_API_KEY", CurrentKey);
         builder.UseSetting("INTERNAL_API_KEY_PREVIOUS", PreviousKey);
         builder.UseSetting("Auth:JwtSigningKey", GenerateTestSigningKeyPem());
+        builder.UseSetting("Turnstile:SecretKey", TestTurnstileSecret);
 
         // Các test dùng factory này không chạm DB; chuỗi chỉ để API khởi động được.
         builder.UseSetting("ConnectionStrings:Api", "Host=127.0.0.1;Port=1;Database=khong-dung");

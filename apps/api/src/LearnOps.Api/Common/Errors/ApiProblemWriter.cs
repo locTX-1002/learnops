@@ -11,6 +11,8 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
 {
     private const string CodeKey = "code";
     private const string ReasonKey = "reason";
+    private const string TurnstileRequiredKey = "turnstileRequired";
+    private const string RetryAfterSecondsKey = "retryAfterSeconds";
 
     public bool CanWrite(ProblemDetailsContext context) => true;
 
@@ -36,7 +38,12 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
     }
 
     /// <summary>Trả lỗi từ middleware, nơi không có kết quả của endpoint để trả về.</summary>
-    public static ValueTask WriteAsync(HttpContext http, ApiError error, string? reason = null)
+    public static ValueTask WriteAsync(
+        HttpContext http,
+        ApiError error,
+        string? reason = null,
+        bool? turnstileRequired = null,
+        int? retryAfterSeconds = null)
     {
         http.Response.StatusCode = error.Status;
         var context = new ProblemDetailsContext
@@ -44,23 +51,43 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
             HttpContext = http,
             ProblemDetails = { Status = error.Status, Extensions = { [CodeKey] = error.Code } },
         };
-        if (reason is not null)
-        {
-            context.ProblemDetails.Extensions[ReasonKey] = reason;
-        }
+        AddExtensions(context.ProblemDetails.Extensions, reason, turnstileRequired, retryAfterSeconds);
 
         return http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(context);
     }
 
-    /// <summary>Trả lỗi từ Minimal API endpoint theo đúng định dạng Problem Details kèm trường mở rộng reason.</summary>
-    public static IResult ToResult(ApiError error, string? reason = null)
+    /// <summary>Trả lỗi từ Minimal API endpoint theo đúng định dạng Problem Details kèm trường mở rộng.</summary>
+    public static IResult ToResult(
+        ApiError error,
+        string? reason = null,
+        bool? turnstileRequired = null,
+        int? retryAfterSeconds = null)
     {
         var extensions = new Dictionary<string, object?> { [CodeKey] = error.Code };
+        AddExtensions(extensions, reason, turnstileRequired, retryAfterSeconds);
+
+        return Results.Problem(statusCode: error.Status, extensions: extensions);
+    }
+
+    private static void AddExtensions(
+        IDictionary<string, object?> extensions,
+        string? reason,
+        bool? turnstileRequired,
+        int? retryAfterSeconds)
+    {
         if (reason is not null)
         {
             extensions[ReasonKey] = reason;
         }
 
-        return Results.Problem(statusCode: error.Status, extensions: extensions);
+        if (turnstileRequired is not null)
+        {
+            extensions[TurnstileRequiredKey] = turnstileRequired.Value;
+        }
+
+        if (retryAfterSeconds is not null)
+        {
+            extensions[RetryAfterSecondsKey] = retryAfterSeconds.Value;
+        }
     }
 }

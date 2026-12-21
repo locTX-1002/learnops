@@ -1,6 +1,7 @@
 using System.Globalization;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
+using LearnOps.Api.Modules.Platform.Turnstile;
 using Microsoft.Extensions.Options;
 
 namespace LearnOps.Api.Modules.Platform;
@@ -35,6 +36,12 @@ public static class PlatformSetup
         services.AddSingleton<EmailDispatcher>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddHostedService<EmailWorker>();
+
+        services.AddOptions<TurnstileOptions>()
+            .Configure(options => options.SecretKey = configuration[TurnstileOptions.SecretKeyName])
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<TurnstileOptions>, TurnstileOptionsValidator>();
+        services.AddHttpClient<ITurnstileVerifier, TurnstileVerifier>(client => client.Timeout = TurnstileOptions.Timeout);
     }
 
     // Client sống cùng API; đổi kết nối định kỳ để theo kịp khi nhà cung cấp đổi địa chỉ IP.
@@ -44,6 +51,12 @@ public static class PlatformSetup
     private sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
     {
         public ValidateOptionsResult Validate(string? name, EmailOptions options) =>
+            options.FindError() is { } error ? ValidateOptionsResult.Fail(error) : ValidateOptionsResult.Success;
+    }
+
+    private sealed class TurnstileOptionsValidator : IValidateOptions<TurnstileOptions>
+    {
+        public ValidateOptionsResult Validate(string? name, TurnstileOptions options) =>
             options.FindError() is { } error ? ValidateOptionsResult.Fail(error) : ValidateOptionsResult.Success;
     }
 }

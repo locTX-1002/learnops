@@ -51,7 +51,18 @@ public sealed class DatabaseFixture : IAsyncLifetime
         var owner = new NpgsqlConnectionStringBuilder(OwnerConnectionString) { Database = name }.ConnectionString;
         await RunRolesSqlAsync(owner);
         await MigrateAsync(owner);
+        ReleasePool(owner);
         return new NpgsqlConnectionStringBuilder(ApiConnectionString) { Database = name }.ConnectionString;
+    }
+
+    /// <summary>
+    /// Đóng kết nối rảnh của pool gắn với một DB riêng. Mỗi DB riêng có pool riêng, kết nối rảnh giữ tới 5 phút,
+    /// không đóng thì cộng dồn qua các test và chạm trần max_connections của Postgres (lỗi 53300).
+    /// </summary>
+    public static void ReleasePool(string connectionString)
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        NpgsqlConnection.ClearPool(connection);
     }
 
     public async ValueTask DisposeAsync() => await _postgres.DisposeAsync();
