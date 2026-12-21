@@ -36,6 +36,18 @@
   <data name="turnstile_required.detail" xml:space="preserve">
     <value>Hoàn tất xác nhận bảo mật rồi thử lại.</value>
   </data>
+  <data name="signup_closed.title" xml:space="preserve">
+    <value>LearnOps đang đủ chỗ</value>
+  </data>
+  <data name="signup_closed.detail" xml:space="preserve">
+    <value>Hệ thống đã đạt số tài khoản tối đa. Vui lòng thử lại sau.</value>
+  </data>
+  <data name="email_quota_exhausted.title" xml:space="preserve">
+    <value>Hệ thống email đang quá tải</value>
+  </data>
+  <data name="email_quota_exhausted.detail" xml:space="preserve">
+    <value>Không gửi được email xác nhận lúc này. Vui lòng thử lại sau.</value>
+  </data>
   <data name="locked.title" xml:space="preserve">
     <value>Tạm khóa</value>
   </data>
@@ -86,5 +98,8 @@
   </data>
   <data name="login.password_max_length" xml:space="preserve">
     <value>Mật khẩu tối đa {0} ký tự.</value>
+  </data>
+  <data name="signup.language_invalid" xml:space="preserve">
+    <value>Ngôn ngữ chỉ nhận vi hoặc en.</value>
   </data>
 </root>

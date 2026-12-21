@@ -7,6 +7,7 @@ using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.Accounts.Login;
 using LearnOps.Api.Modules.Accounts.Sessions;
+using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.Platform;
 
 // Windows mặc định không in được tiếng Việt ra console; Linux đã là UTF-8.
@@ -46,5 +47,6 @@ app.UseRateLimiter();
 app.MapHealthChecks(InternalKeyMiddleware.HealthPath);
 app.MapSessionEndpoints();
 app.MapLoginEndpoints();
+app.MapSignupEndpoints();
 
 app.Run();

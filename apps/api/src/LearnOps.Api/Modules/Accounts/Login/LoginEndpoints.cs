@@ -7,7 +7,7 @@ namespace LearnOps.Api.Modules.Accounts.Login;
 
 public static class LoginEndpoints
 {
-    private const int MaxEmailLength = 254;
+    internal const int MaxEmailLength = 254;
     private const int MaxPasswordLength = 128;
 
     public static void MapLoginEndpoints(this IEndpointRouteBuilder endpoints)
@@ -89,7 +89,7 @@ public static class LoginEndpoints
         return errors;
     }
 
-    private static bool IsValidEmail(string value)
+    internal static bool IsValidEmail(string value)
     {
         if (value.Any(char.IsWhiteSpace) || !MailAddress.TryCreate(value, out var address))
         {

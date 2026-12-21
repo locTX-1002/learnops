@@ -7,14 +7,16 @@ namespace LearnOps.Api.Common.Http;
 
 /// <summary>
 /// Mỗi người dùng tạo/sửa tối đa 60 lần mỗi phút (NFR-02). Bộ đếm nằm trong RAM vì chỉ chạy một bản API (BR-47).
-/// Chính sách theo IP (login-ip) giới hạn 20 lần đăng nhập/phút mỗi IP (gộp IPv6 /64, BR-40, ADR-0004).
+/// Chính sách theo IP: login-ip 20 lần/phút, signup-ip 5 lần/giờ (gộp IPv6 /64, BR-40, ADR-0004).
 /// </summary>
 public static class WriteRateLimit
 {
     public const string LoginIpPolicy = "login-ip";
+    public const string SignupIpPolicy = "signup-ip";
 
     private const int PermitsPerMinute = 60;
     private const int LoginPermitsPerMinute = 20;
+    private const int SignupPermitsPerHour = 5;
 
     public static void AddWriteRateLimit(this IServiceCollection services) => services.AddRateLimiter(options =>
     {
@@ -44,6 +46,23 @@ public static class WriteRateLimit
             {
                 PermitLimit = LoginPermitsPerMinute,
                 Window = TimeSpan.FromMinutes(1),
+            });
+        });
+
+        options.AddPolicy(SignupIpPolicy, context =>
+        {
+            var ip = context.Connection.RemoteIpAddress;
+            // Thiếu IP để endpoint trả 500 internal_error và ghi log cảnh báo, không gộp chung mọi request vào một khóa giả.
+            if (ip is null)
+            {
+                return RateLimitPartition.GetNoLimiter("signup-missing-ip");
+            }
+
+            var partitionKey = $"signup:{ClientIp.ToLimitKey(ip)}";
+            return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = SignupPermitsPerHour,
+                Window = TimeSpan.FromHours(1),
             });
         });
 

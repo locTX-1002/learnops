@@ -34,6 +34,7 @@ public static class PlatformSetup
 
         services.AddSingleton<EmailSignal>();
         services.AddSingleton<EmailDispatcher>();
+        services.AddScoped<IEmailQuota, EmailQuota>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddHostedService<EmailWorker>();
 

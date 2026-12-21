@@ -27,4 +27,40 @@
   <data name="token_reuse_alert.todo" xml:space="preserve">
     <value>Nếu bạn không chắc là do mình, hãy đăng nhập lại rồi đổi mật khẩu trong phần Cài đặt.</value>
   </data>
+  <data name="signup_link.subject" xml:space="preserve">
+    <value>Xác minh email để tạo tài khoản LearnOps</value>
+  </data>
+  <data name="signup_link.intro" xml:space="preserve">
+    <value>Bấm nút bên dưới để đặt mật khẩu và tạo tài khoản LearnOps. Link có hiệu lực trong 24 giờ.</value>
+  </data>
+  <data name="signup_link.button" xml:space="preserve">
+    <value>Đặt mật khẩu</value>
+  </data>
+  <data name="signup_link.code" xml:space="preserve">
+    <value>Hoặc nhập mã 6 số này (có hiệu lực 15 phút): {0}</value>
+  </data>
+  <data name="signup_link.fallback_link" xml:space="preserve">
+    <value>Nếu nút không mở được, sao chép link sau: {0}</value>
+  </data>
+  <data name="signup_link.ignore" xml:space="preserve">
+    <value>Nếu bạn không đăng ký LearnOps, bạn có thể bỏ qua email này.</value>
+  </data>
+  <data name="already_registered.subject" xml:space="preserve">
+    <value>Email này đã có tài khoản LearnOps</value>
+  </data>
+  <data name="already_registered.intro" xml:space="preserve">
+    <value>Có ai đó vừa dùng email này để đăng ký LearnOps, nhưng email này đã có tài khoản.</value>
+  </data>
+  <data name="already_registered.button" xml:space="preserve">
+    <value>Đăng nhập</value>
+  </data>
+  <data name="already_registered.login_link" xml:space="preserve">
+    <value>Đăng nhập tại: {0}</value>
+  </data>
+  <data name="already_registered.forgot_link" xml:space="preserve">
+    <value>Quên mật khẩu? Đặt lại tại: {0}</value>
+  </data>
+  <data name="already_registered.ignore" xml:space="preserve">
+    <value>Nếu bạn không đăng ký LearnOps, bạn có thể bỏ qua email này.</value>
+  </data>
 </root>

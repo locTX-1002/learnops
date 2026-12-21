@@ -36,6 +36,8 @@ public sealed class EmailEndToEndTests(DatabaseFixture database) : IAsyncLifetim
             builder.UseEnvironment("Testing");
             builder.UseSetting("INTERNAL_API_KEY", ApiFactory.CurrentKey);
             builder.UseSetting("Auth:JwtSigningKey", ApiFactory.GenerateTestSigningKeyPem());
+            builder.UseSetting("Auth:CodeHmacKey", ApiFactory.GenerateTestCodeHmacKey());
+            builder.UseSetting("App:PublicUrl", ApiFactory.TestPublicUrl);
             builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
             builder.UseSetting("ConnectionStrings:Api", connectionString);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");

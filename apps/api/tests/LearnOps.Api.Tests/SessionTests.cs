@@ -54,6 +54,8 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
             builder.UseEnvironment("Testing");
             builder.UseSetting("INTERNAL_API_KEY", ApiFactory.CurrentKey);
             builder.UseSetting("Auth:JwtSigningKey", pem);
+            builder.UseSetting("Auth:CodeHmacKey", ApiFactory.GenerateTestCodeHmacKey());
+            builder.UseSetting("App:PublicUrl", ApiFactory.TestPublicUrl);
             builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
             builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");

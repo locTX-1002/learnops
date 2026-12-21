@@ -84,35 +84,13 @@ public sealed class EmailDispatcher(
 
     private async Task<EmailKind[]> FindKindsOverQuotaAsync(LearnOpsDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var today = StartOfDay(now);
-        var month = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
-        var sentToday = db.EmailOutbox.Where(x => x.Status == EmailStatus.Sent && x.SentAt >= today);
-
-        // Email bên khác đang gửi chỉ chặn nhận thêm, không làm dời email: nó có thể gửi lỗi và trả lại chỗ.
-        var inFlight = db.EmailOutbox.Where(x => x.Status == EmailStatus.Sending && x.ClaimedUntil > now);
-        var sent = await sentToday.CountAsync(cancellationToken);
-        var sentMonth = await db.EmailOutbox.CountAsync(x => x.Status == EmailStatus.Sent && x.SentAt >= month, cancellationToken);
-        if (sent >= EmailPolicy.DailyLimit || sentMonth >= EmailPolicy.MonthlyLimit)
+        var state = await EmailQuota.EvaluateAsync(db, now, cancellationToken);
+        if (state.ShouldDeferNotices)
         {
             await DeferNoticesAsync(db, now, cancellationToken);
-            return Enum.GetValues<EmailKind>();
         }
 
-        var sending = await inFlight.CountAsync(cancellationToken);
-        if (sent + sending >= EmailPolicy.DailyLimit)
-        {
-            return Enum.GetValues<EmailKind>();
-        }
-
-        // Cuối tháng: chừa chỗ cho người đã có tài khoản lấy lại được quyền truy cập (BR-29).
-        if (sentMonth + sending >= EmailPolicy.MonthlyLimit - EmailPolicy.MonthlyReserve)
-        {
-            return Enum.GetValues<EmailKind>().Except(EmailPolicy.MonthlyReserveKinds).ToArray();
-        }
-
-        var signups = await sentToday.CountAsync(x => EmailPolicy.SignupKinds.Contains(x.Kind), cancellationToken)
-            + await inFlight.CountAsync(x => EmailPolicy.SignupKinds.Contains(x.Kind), cancellationToken);
-        return signups < EmailPolicy.DailySignupLimit ? [] : EmailPolicy.SignupKinds;
+        return state.BlockedKinds;
     }
 
     /// <summary>Chỉ dời email thông báo; email có link hay mã cứ chờ, quá hạn thì bỏ (BR-29).</summary>
