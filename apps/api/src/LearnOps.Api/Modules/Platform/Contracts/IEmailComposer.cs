@@ -1,8 +1,16 @@
 using System.Net;
+using LearnOps.Api.Common;
 
 namespace LearnOps.Api.Modules.Platform.Contracts;
 
-public sealed record QueuedEmail(Guid Id, EmailKind Kind, string ToEmail, Guid? UserId, IPAddress? RequestIp, string? Payload);
+public sealed record QueuedEmail(
+    Guid Id,
+    EmailKind Kind,
+    string ToEmail,
+    Guid? UserId,
+    IPAddress? RequestIp,
+    string? Payload,
+    UiLanguage Language);
 
 /// <summary>Chữ thường, chưa mã hóa HTML. Phần dựng email tự mã hóa.</summary>
 public sealed record EmailContent(
@@ -14,7 +22,7 @@ public sealed record EmailContent(
 
 /// <summary>
 /// Module sở hữu loại email nào thì viết nội dung loại đó. Được gọi ngay lúc gửi, nên link và mã tạo ở đây (BR-29).
-/// Ngôn ngữ của email đã được đặt sẵn ở CurrentUICulture.
+/// Ngôn ngữ của email được truyền qua <see cref="QueuedEmail.Language"/> và cũng được đặt sẵn ở CurrentUICulture.
 /// </summary>
 public interface IEmailComposer
 {

@@ -1,4 +1,3 @@
-using System.Globalization;
 using LearnOps.Api.Common;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Platform.Contracts;
@@ -18,16 +17,14 @@ public sealed class SignupRequestFactory(
     IOptions<SignupOptions> options,
     TimeProvider time)
 {
-    private const string RequestLockScope = "signup-request";
+    public const string RequestLockScope = "signup-request";
 
     public async Task<CreatedSignupCredentials> CreateAsync(
         QueuedEmail email,
         bool isRealSignup,
         CancellationToken cancellationToken)
     {
-        var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase)
-            ? UiLanguage.En
-            : UiLanguage.Vi;
+        var language = email.Language;
         var hmacKey = options.Value.GetCodeHmacKeyBytes();
         var lockKey = SignupCrypto.AdvisoryLockKey(RequestLockScope, email.ToEmail);
 

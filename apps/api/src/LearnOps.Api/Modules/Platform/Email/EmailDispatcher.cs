@@ -16,17 +16,26 @@ public sealed class EmailDispatcher(
     /// <returns>Lúc cần kiểm hàng đợi lần nữa, hoặc null nếu không còn gì chờ.</returns>
     public async Task<DateTimeOffset?> DispatchDueAsync(CancellationToken cancellationToken)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<LearnOpsDbContext>();
-        var composers = scope.ServiceProvider.GetServices<IEmailComposer>().ToDictionary(composer => composer.Kind);
-
-        await CloseDeadEmailsAsync(db, cancellationToken);
-        while (await ClaimNextAsync(db, composers.Keys, cancellationToken) is { } email)
+        await using (var initScope = scopes.CreateAsyncScope())
         {
-            await SendAsync(db, email, composers[email.Kind], cancellationToken);
+            var db = initScope.ServiceProvider.GetRequiredService<LearnOpsDbContext>();
+            await CloseDeadEmailsAsync(db, cancellationToken);
         }
 
-        return await FindNextCheckAsync(db, cancellationToken);
+        // Mỗi email chạy trong một DI scope (và DbContext) riêng để lỗi ChangeTracker không rò sang email sau.
+        while (true)
+        {
+            await using var emailScope = scopes.CreateAsyncScope();
+            var db = emailScope.ServiceProvider.GetRequiredService<LearnOpsDbContext>();
+            var composers = emailScope.ServiceProvider.GetServices<IEmailComposer>().ToDictionary(composer => composer.Kind);
+            var email = await ClaimNextAsync(db, composers.Keys, cancellationToken);
+            if (email is null)
+            {
+                return await FindNextCheckAsync(db, cancellationToken);
+            }
+
+            await SendAsync(db, email, composers[email.Kind], cancellationToken);
+        }
     }
 
     /// <summary>Bỏ email quá hạn và email đã hết lượt mà bên gửi chết giữa chừng.</summary>
@@ -117,7 +126,7 @@ public sealed class EmailDispatcher(
         try
         {
             CultureInfo.CurrentUICulture = new CultureInfo(email.Language == UiLanguage.En ? "en" : "vi");
-            var queued = new QueuedEmail(email.Id, email.Kind, email.ToEmail, email.UserId, email.RequestIp, email.Payload);
+            var queued = new QueuedEmail(email.Id, email.Kind, email.ToEmail, email.UserId, email.RequestIp, email.Payload, email.Language);
             var content = await composer.ComposeAsync(queued, either.Token);
             handedToProvider = true;
             await sender.SendAsync(EmailRenderer.Render(email.ToEmail, content), $"outbox/{email.Id}", either.Token);

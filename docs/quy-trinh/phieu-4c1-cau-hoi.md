@@ -22,9 +22,8 @@ Các điểm dưới đây spec chưa quy định rõ hoặc có sai khác nhỏ
 - **Cần chốt:** Giữ `>= 0` hay siết `>= 1`?
 
 ## 4. Lưu địa chỉ IPv4-mapped IPv6 (`::ffff:a.b.c.d`) ở `email_outbox.request_ip`
-- **Bằng chứng:** `SignupService.ToNetworkCidr` gọi `ClientIp.ToLimitKey(ip)` để đưa IPv4-mapped về IPv4 `/32` khi đếm BR-24, nhưng `email_outbox.request_ip` và `signup_requests.request_ip` vẫn lưu nguyên `HttpContext.Connection.RemoteIpAddress` do `InternalKeyMiddleware` gán.
-- **Đã chọn tạm:** Không sửa `InternalKeyMiddleware` (nằm ngoài danh sách file mục 5 của phiếu).
-- **Cần chốt:** Khi có request mang `::ffff:203.0.113.10`, toán tử PostgreSQL `<<=` với `203.0.113.10/32` sẽ không khớp `::ffff:203.0.113.10`. Có cần chuẩn hóa `MapToIPv4()` ngay trong `InternalKeyMiddleware` hoặc khi ghi `request_ip` ở phiếu sau không?
+- **Bằng chứng:** `InternalKeyMiddleware.cs:58-61` đã gọi `ip.MapToIPv4()` khi đọc `X-LearnOps-Client-IP` qua HTTP. Ngoài ra, ở vòng sửa review 4c1, `SignupService.RequestSignupAsync` cũng chuẩn hóa `clientIp.IsIPv4MappedToIPv6 ? clientIp.MapToIPv4() : clientIp` ngay đầu hàm để caller nội bộ/test không lưu `::ffff:...` lệch với bộ lọc `<<= 203.0.113.10/32` khi đếm BR-24.
+- **Trạng thái:** Đã xử lý ở cả biên middleware (`InternalKeyMiddleware.cs:58-61`) và tầng service (`SignupService.cs:40`), có test tích hợp kiểm `outbox.RequestIp = 203.0.113.10` và đếm chung BR-24 với dòng seed IPv4.
 
 ## 5. Thứ tự ưu tiên `Retry-After` khi đồng thời chạm trần ngày và trần tháng
 - **Bằng chứng:** Phiếu mục 4 ghi trả `retryAfterSeconds` tới 00:00 UTC hôm sau (hết hạn mức ngày) hoặc tới đầu tháng sau (hết hạn mức tháng).

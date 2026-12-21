@@ -1,3 +1,4 @@
+using System.Globalization;
 using LearnOps.Api.Modules.Accounts.Emails;
 using LearnOps.Api.Modules.Accounts.Login;
 using LearnOps.Api.Modules.Accounts.Sessions;
@@ -25,7 +26,7 @@ public static class AccountsSetup
                 options.CodeHmacKey = configuration[SignupOptions.CodeHmacKeyName];
                 options.PublicUrl = configuration[SignupOptions.PublicUrlName];
                 options.RawMaxAccounts = configuration[SignupOptions.MaxAccountsName];
-                if (int.TryParse(options.RawMaxAccounts?.Trim(), out var maxAccounts) && maxAccounts >= 0)
+                if (int.TryParse(options.RawMaxAccounts?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var maxAccounts) && maxAccounts >= 0)
                 {
                     options.MaxAccounts = maxAccounts;
                 }

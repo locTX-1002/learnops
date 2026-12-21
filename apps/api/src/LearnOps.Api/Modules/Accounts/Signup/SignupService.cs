@@ -37,7 +37,8 @@ public sealed class SignupService(
         IPAddress clientIp,
         CancellationToken cancellationToken = default)
     {
-        var verify = await turnstile.VerifyAsync(turnstileToken, clientIp, cancellationToken);
+        var normalizedIp = clientIp.IsIPv4MappedToIPv6 ? clientIp.MapToIPv4() : clientIp;
+        var verify = await turnstile.VerifyAsync(turnstileToken, normalizedIp, cancellationToken);
         if (verify == TurnstileResult.Failed)
         {
             return SignupResult.TurnstileRequired();
@@ -59,7 +60,7 @@ public sealed class SignupService(
             return SignupResult.EmailQuotaExhausted(retryAfterSeconds);
         }
 
-        await EnqueueIfWithinBr24Async(normalizedEmail, language, clientIp, now, cancellationToken);
+        await EnqueueIfWithinBr24Async(normalizedEmail, language, normalizedIp, now, cancellationToken);
 
         return SignupResult.Accepted(new SignupResponse(
             now + SignupPolicy.CodeLifetime,

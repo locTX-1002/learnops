@@ -94,6 +94,21 @@ public sealed class SignupOptionsTests
         Assert.Contains(SignupOptions.PublicUrlEnvName, ex.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("https://learnops.test?foo=bar")]
+    [InlineData("https://learnops.test#section")]
+    [InlineData("https://user:pass@learnops.test")]
+    [InlineData("http://localhost.evil.com")]
+    public void App_PublicUrl_co_query_fragment_userinfo_hoac_localhost_gia_trong_Development_khong_khoi_dong(string publicUrl)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => Validate(
+            hmacKey: ValidHmacKey,
+            publicUrl: publicUrl,
+            environment: Environments.Development));
+
+        Assert.Contains(SignupOptions.PublicUrlEnvName, ex.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void App_PublicUrl_https_hop_le_va_mac_dinh_MaxAccounts_la_50()
     {

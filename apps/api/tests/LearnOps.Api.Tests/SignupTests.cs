@@ -140,13 +140,20 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         var newEmail = NewEmail();
         var existingLower = NewEmail().ToLowerInvariant();
         var existingUpper = existingLower.ToUpperInvariant();
+        var existingIp = NewIpv4();
         var user = await AddUserAsync(existingLower);
 
+        var existingLower2 = NewEmail().ToLowerInvariant();
+        await AddUserAsync(existingLower2);
+
         using var newResponse = await PostSignupAsync(NewIpv4(), newEmail, ValidTurnstileToken, "vi");
-        using var existingResponse = await PostSignupAsync(NewIpv4(), existingUpper, ValidTurnstileToken, "vi");
+        using var existingResponse = await PostSignupAsync(existingIp, existingUpper, ValidTurnstileToken, "vi");
+        // Tài khoản thứ 2 để kiểm hash ngẫu nhiên khác nhau giữa 2 lần tạo dòng giả.
+        using var existingResponse2 = await PostSignupAsync(NewIpv4(), existingLower2, ValidTurnstileToken, "vi");
 
         Assert.Equal(HttpStatusCode.Accepted, newResponse.StatusCode);
         Assert.Equal(HttpStatusCode.Accepted, existingResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, existingResponse2.StatusCode);
         var newJson = await newResponse.Content.ReadAsStringAsync(Ct);
         var existingJson = await existingResponse.Content.ReadAsStringAsync(Ct);
         Assert.Equal(newJson, existingJson);
@@ -161,14 +168,34 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         Assert.DoesNotContain("sg_", sent.Text, StringComparison.Ordinal);
         Assert.False(SixDigitCodeRegex().IsMatch(sent.Text), $"Email đã có tài khoản không được chứa mã 6 số: {sent.Text}");
 
+        Assert.Contains($"{PublicUrl}/login", sent.Html, StringComparison.Ordinal);
+        Assert.Contains($"{PublicUrl}/forgot-password", sent.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("/signup/set-password", sent.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("sg_", sent.Html, StringComparison.Ordinal);
+        var htmlText = HtmlTagRegex().Replace(sent.Html, " ");
+        Assert.False(SixDigitCodeRegex().IsMatch(htmlText), $"HTML email đã có tài khoản không được chứa mã 6 số: {htmlText}");
+
         await using var db = database.CreateContext();
         var outbox = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.ToEmail == existingLower, Ct);
         Assert.Equal(EmailKind.AlreadyRegistered, outbox.Kind);
         Assert.Equal(user.Id, outbox.UserId);
 
         var requestRow = await db.SignupRequests.AsNoTracking().SingleAsync(x => x.Email == existingLower, Ct);
-        Assert.Equal(32, requestRow.TokenHash.Length);
-        Assert.Equal(32, requestRow.CodeHash.Length);
+        var requestRow2 = await db.SignupRequests.AsNoTracking().SingleAsync(x => x.Email == existingLower2, Ct);
+        var zeroHash = new byte[32];
+        Assert.All(new[] { requestRow, requestRow2 }, row =>
+        {
+            Assert.Equal(32, row.TokenHash.Length);
+            Assert.Equal(32, row.CodeHash.Length);
+            Assert.False(row.TokenHash.SequenceEqual(zeroHash));
+            Assert.False(row.CodeHash.SequenceEqual(zeroHash));
+            Assert.Equal(BaseTime.AddHours(24), row.ExpiresAt);
+            Assert.Equal(BaseTime.AddMinutes(15), row.CodeExpiresAt);
+            Assert.Equal(UiLanguage.Vi, row.Language);
+        });
+        Assert.Equal(IPAddress.Parse(existingIp), requestRow.RequestIp);
+        Assert.False(requestRow.TokenHash.SequenceEqual(requestRow2.TokenHash));
+        Assert.False(requestRow.CodeHash.SequenceEqual(requestRow2.CodeHash));
         Assert.Equal(1, await db.Users.AsNoTracking().CountAsync(u => u.Email == existingLower, Ct));
 
         AssertLogsDoNotContain(existingLower, existingUpper, host.HmacKey);
@@ -538,6 +565,18 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
         await dispatcher.DispatchDueAsync(Ct);
 
+        var sentEmails = host.Sender.Sent
+            .Where(x => string.Equals(x.Message.To, email, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.Equal(2, sentEmails.Count);
+        var secondSent = sentEmails[1].Message;
+        var tokenMatch2 = SignupLinkRegex().Match(secondSent.Text);
+        var codeMatch2 = SixDigitCodeRegex().Match(secondSent.Text);
+        Assert.True(tokenMatch2.Success, $"Không tìm thấy link đăng ký trong email lần 2: {secondSent.Text}");
+        Assert.True(codeMatch2.Success, $"Không tìm thấy mã 6 số trong email lần 2: {secondSent.Text}");
+        var rawToken2 = tokenMatch2.Groups[1].Value;
+        var rawCode2 = codeMatch2.Groups[1].Value;
+
         await using (var db = database.CreateContext())
         {
             var rows = await db.SignupRequests.AsNoTracking()
@@ -557,6 +596,11 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             Assert.Equal((short)4, newRow.CodeFails24h);
             Assert.Equal(failsSince, newRow.CodeFailsSince);
             Assert.Equal(lockedUntil, newRow.CodeLockedUntil);
+
+            Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken2)), newRow.TokenHash);
+            Assert.Equal(SignupCrypto.HashCode(host.HmacKeyBytes, newRow.Id, rawCode2), newRow.CodeHash);
+            Assert.False(oldRow.TokenHash.SequenceEqual(newRow.TokenHash));
+            Assert.False(oldRow.CodeHash.SequenceEqual(newRow.CodeHash));
         }
     }
 
@@ -630,6 +674,357 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     }
 
     [Fact]
+    public async Task EmailDispatcher_co_lap_scope_khi_SaveChanges_email_1_loi_thi_email_2_van_gui_va_khong_ro_entity()
+    {
+        var sepConn = await database.CreateSeparateDatabaseAsync();
+        try
+        {
+            var email1 = NewEmail();
+            var email2 = NewEmail();
+            var interceptor = new FailOnceOnSaveInterceptor(email1);
+            await using var sepHost = CreateCustomHost(
+                sepConn,
+                configureDb: options => options.AddInterceptors(interceptor));
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                db.EmailOutbox.Add(new OutboxEmail
+                {
+                    Kind = EmailKind.SignupLink,
+                    ToEmail = email1,
+                    Language = UiLanguage.Vi,
+                    Priority = EmailPolicy.Priority(EmailKind.SignupLink),
+                    Status = EmailStatus.Queued,
+                    ScheduledFor = BaseTime.AddSeconds(-2),
+                    ExpiresAt = BaseTime.AddHours(24),
+                    CreatedAt = BaseTime.AddSeconds(-2),
+                });
+                db.EmailOutbox.Add(new OutboxEmail
+                {
+                    Kind = EmailKind.SignupLink,
+                    ToEmail = email2,
+                    Language = UiLanguage.En,
+                    Priority = EmailPolicy.Priority(EmailKind.SignupLink),
+                    Status = EmailStatus.Queued,
+                    ScheduledFor = BaseTime.AddSeconds(-1),
+                    ExpiresAt = BaseTime.AddHours(24),
+                    CreatedAt = BaseTime.AddSeconds(-1),
+                });
+                await db.SaveChangesAsync(Ct);
+            }
+
+            var dispatcher = sepHost.Services.GetRequiredService<EmailDispatcher>();
+            await dispatcher.DispatchDueAsync(Ct);
+
+            Assert.True(interceptor.FailedOnce, "Interceptor phải kích hoạt lỗi SaveChanges ở email 1.");
+            Assert.DoesNotContain(sepHost.Sender.Sent, s => s.Message.To == email1);
+            Assert.Single(sepHost.Sender.Sent, s => s.Message.To == email2);
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                var outbox1 = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.ToEmail == email1, Ct);
+                Assert.Equal(EmailStatus.Queued, outbox1.Status);
+                Assert.Equal(1, outbox1.Attempts);
+                Assert.Equal(nameof(InvalidOperationException), outbox1.LastError);
+
+                var outbox2 = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.ToEmail == email2, Ct);
+                Assert.Equal(EmailStatus.Sent, outbox2.Status);
+                Assert.Equal(1, outbox2.Attempts);
+
+                Assert.False(await db.SignupRequests.AsNoTracking().AnyAsync(x => x.Email == email1, Ct));
+                var req2 = await db.SignupRequests.AsNoTracking().SingleAsync(x => x.Email == email2, Ct);
+                Assert.Equal(UiLanguage.En, req2.Language);
+            }
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    [Fact]
+    public async Task IPv4_mapped_IPv6_qua_HTTP_va_service_luu_IPv4_va_dem_chung_BR24()
+    {
+        // a) Qua HTTP pipeline (InternalKeyMiddleware -> SignupService).
+        var ipv4 = NewIpv4();
+        var mapped = $"::ffff:{ipv4}";
+        await SeedOutboxAsync(EmailKind.SignupLink, NewEmail(), IPAddress.Parse(ipv4), BaseTime.AddMinutes(-10), 9);
+
+        var tenthEmail = NewEmail();
+        var eleventhEmail = NewEmail();
+        using (var res10 = await PostSignupAsync(mapped, tenthEmail, ValidTurnstileToken))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, res10.StatusCode);
+        }
+
+        using (var res11 = await PostSignupAsync(mapped, eleventhEmail, ValidTurnstileToken))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, res11.StatusCode);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var outbox10 = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.ToEmail == tenthEmail, Ct);
+            Assert.Equal(IPAddress.Parse(ipv4), outbox10.RequestIp);
+            Assert.Equal(System.Net.Sockets.AddressFamily.InterNetwork, outbox10.RequestIp!.AddressFamily);
+            Assert.False(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == eleventhEmail, Ct));
+        }
+
+        // b) Gọi trực tiếp SignupService với IPv4-mapped IPv6 (bỏ qua InternalKeyMiddleware).
+        var ipv4Direct = NewIpv4();
+        var mappedDirect = IPAddress.Parse($"::ffff:{ipv4Direct}");
+        await SeedOutboxAsync(EmailKind.SignupLink, NewEmail(), IPAddress.Parse(ipv4Direct), BaseTime.AddMinutes(-10), 9);
+
+        var direct10 = NewEmail();
+        var direct11 = NewEmail();
+        await using (var scope = host.Api.Services.CreateAsyncScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<SignupService>();
+            var r10 = await service.RequestSignupAsync(direct10, UiLanguage.Vi, ValidTurnstileToken, mappedDirect, Ct);
+            var r11 = await service.RequestSignupAsync(direct11, UiLanguage.Vi, ValidTurnstileToken, mappedDirect, Ct);
+            Assert.Equal(SignupFailureKind.None, r10.Failure);
+            Assert.Equal(SignupFailureKind.None, r11.Failure);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var outboxDirect10 = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.ToEmail == direct10, Ct);
+            Assert.Equal(IPAddress.Parse(ipv4Direct), outboxDirect10.RequestIp);
+            Assert.Equal(System.Net.Sockets.AddressFamily.InterNetwork, outboxDirect10.RequestIp!.AddressFamily);
+            Assert.False(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == direct11, Ct));
+        }
+    }
+
+    [Fact]
+    public async Task Hai_composer_song_song_cung_email_chi_1_ma_hieu_luc_va_chep_bo_dem_dung()
+    {
+        var email = NewEmail();
+        var failsSince = BaseTime.AddMinutes(-30);
+        var lockedUntil = BaseTime.AddMinutes(15);
+
+        await using (var db = database.CreateContext())
+        {
+            db.SignupRequests.Add(new SignupRequest
+            {
+                Id = Guid.CreateVersion7(),
+                Email = email,
+                TokenHash = SignupCrypto.HashRandomToken(),
+                CodeHash = SignupCrypto.HashRandomCode(host.HmacKeyBytes),
+                CodeAttempts = 3,
+                CodeFails24h = 4,
+                CodeFailsSince = failsSince,
+                CodeLockedUntil = lockedUntil,
+                CodeExpiresAt = BaseTime.AddMinutes(10),
+                ExpiresAt = BaseTime.AddHours(23),
+                Language = UiLanguage.Vi,
+                RequestIp = IPAddress.Parse(NewIpv4()),
+                CreatedAt = BaseTime.AddMinutes(-5),
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var lockKey = SignupCrypto.AdvisoryLockKey(SignupRequestFactory.RequestLockScope, email);
+        var interceptor = new SignupRequestRaceInterceptor(database.ApiConnectionString, lockKey);
+        await using var raceHost = CreateCustomHost(
+            database.ApiConnectionString,
+            configureDb: options => options.AddInterceptors(interceptor));
+
+        var queued1 = new QueuedEmail(Guid.CreateVersion7(), EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi);
+        var queued2 = new QueuedEmail(Guid.CreateVersion7(), EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi);
+
+        async Task RunComposeAsync(QueuedEmail queued)
+        {
+            await using var scope = raceHost.Services.CreateAsyncScope();
+            var factory = scope.ServiceProvider.GetRequiredService<SignupRequestFactory>();
+            await factory.CreateAsync(queued, isRealSignup: true, Ct);
+        }
+
+        await Task.WhenAll(RunComposeAsync(queued1), RunComposeAsync(queued2));
+
+        await using (var db = database.CreateContext())
+        {
+            var allRows = await db.SignupRequests.AsNoTracking()
+                .Where(x => x.Email == email)
+                .OrderBy(x => x.CreatedAt)
+                .ThenBy(x => x.Id)
+                .ToListAsync(Ct);
+            var createdByComposers = allRows.Where(x => x.CreatedAt == BaseTime).ToList();
+
+            Assert.Equal(2, createdByComposers.Count);
+            Assert.Single(allRows, r => r.CodeExpiresAt > BaseTime);
+            Assert.All(createdByComposers, r =>
+            {
+                Assert.Equal((short)3, r.CodeAttempts);
+                Assert.Equal((short)4, r.CodeFails24h);
+                Assert.Equal(failsSince, r.CodeFailsSince);
+                Assert.Equal(lockedUntil, r.CodeLockedUntil);
+            });
+        }
+
+        Assert.True(interceptor.ObservedLockWait, "Kỳ vọng composer thứ 2 phải chờ pg_advisory_xact_lock.");
+    }
+
+    [Fact]
+    public async Task BR24_email_bien_2_dong_trong_gio_va_3_dong_o_61_phut_truoc_van_xep_duoc()
+    {
+        var email2InWindow = NewEmail();
+        await SeedOutboxAsync(EmailKind.SignupLink, email2InWindow, IPAddress.Parse(NewIpv4()), BaseTime.AddMinutes(-59), 2);
+        using (var res = await PostSignupAsync(NewIpv4(), email2InWindow, ValidTurnstileToken))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
+        }
+
+        var email3Expired = NewEmail();
+        await SeedOutboxAsync(EmailKind.SignupLink, email3Expired, IPAddress.Parse(NewIpv4()), BaseTime.AddMinutes(-61), 3);
+        using (var res = await PostSignupAsync(NewIpv4(), email3Expired, ValidTurnstileToken))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
+        }
+
+        await using var db = database.CreateContext();
+        Assert.Equal(3, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.ToEmail == email2InWindow, Ct));
+        Assert.Equal(4, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.ToEmail == email3Expired, Ct));
+    }
+
+    [Fact]
+    public async Task BR24_IP_bien_9_dong_trong_gio_va_10_dong_o_61_phut_truoc_van_xep_duoc()
+    {
+        var ip9 = NewIpv4();
+        await SeedOutboxAsync(EmailKind.SignupLink, NewEmail(), IPAddress.Parse(ip9), BaseTime.AddMinutes(-59), 9);
+        var email9 = NewEmail();
+        using (var res = await PostSignupAsync(ip9, email9, ValidTurnstileToken))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
+        }
+
+        var ipExpired = NewIpv4();
+        await SeedOutboxAsync(EmailKind.ResetPassword, NewEmail(), IPAddress.Parse(ipExpired), BaseTime.AddMinutes(-61), 10);
+        var emailExpired = NewEmail();
+        using (var res = await PostSignupAsync(ipExpired, emailExpired, ValidTurnstileToken))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
+        }
+
+        await using var db = database.CreateContext();
+        Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == email9, Ct));
+        Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == emailExpired, Ct));
+    }
+
+    [Fact]
+    public async Task BR37_Con_1_cho_MaxAccounts_tru_1_van_tra_202_va_xep_outbox()
+    {
+        var sepConn = await database.CreateSeparateDatabaseAsync();
+        try
+        {
+            await using var sepHost = CreateCustomHost(sepConn, maxAccounts: 3);
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                db.Users.Add(NewUser(NewEmail()));
+                db.Users.Add(NewUser(NewEmail()));
+                await db.SaveChangesAsync(Ct);
+            }
+
+            var email = NewEmail();
+            using var client = CreateBffClient(sepHost, NewIpv4());
+            using var response = await client.PostAsJsonAsync(
+                "/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken }, Ct);
+
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == email, Ct));
+            }
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    [Fact]
+    public async Task BR29_69_email_dang_ky_van_202_va_AlreadyRegistered_tinh_chung_tran_70()
+    {
+        var sepConn = await database.CreateSeparateDatabaseAsync();
+        try
+        {
+            await using var sepHost = CreateCustomHost(sepConn);
+            await SeedSentAsync(sepConn, EmailKind.SignupLink, 69, BaseTime.AddHours(-1));
+
+            var allowedEmail = NewEmail();
+            using var client = CreateBffClient(sepHost, NewIpv4());
+            using (var res69 = await client.PostAsJsonAsync(
+                "/api/auth/signup", new { email = allowedEmail, turnstileToken = ValidTurnstileToken }, Ct))
+            {
+                Assert.Equal(HttpStatusCode.Accepted, res69.StatusCode);
+            }
+
+            await SeedSentAsync(sepConn, EmailKind.AlreadyRegistered, 1, BaseTime.AddMinutes(-30));
+
+            var blockedEmail = NewEmail();
+            using (var res70 = await client.PostAsJsonAsync(
+                "/api/auth/signup", new { email = blockedEmail, turnstileToken = ValidTurnstileToken }, Ct))
+            {
+                await ProblemAssert.IsAsync(res70, HttpStatusCode.TooManyRequests, "email_quota_exhausted");
+            }
+
+            await using var db = DatabaseFixture.CreateContext(sepConn);
+            Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == allowedEmail, Ct));
+            Assert.False(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == blockedEmail, Ct));
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    [Fact]
+    public async Task CopyCounters_bien_LockedUntil_bang_now_va_FailsSince_24h_bang_now_deu_reset()
+    {
+        var email = NewEmail();
+        await using (var db = database.CreateContext())
+        {
+            db.SignupRequests.Add(new SignupRequest
+            {
+                Id = Guid.CreateVersion7(),
+                Email = email,
+                TokenHash = SignupCrypto.HashRandomToken(),
+                CodeHash = SignupCrypto.HashRandomCode(host.HmacKeyBytes),
+                CodeAttempts = 5,
+                CodeLockedUntil = BaseTime,
+                CodeFails24h = 5,
+                CodeFailsSince = BaseTime.AddHours(-24),
+                CodeExpiresAt = BaseTime.AddMinutes(10),
+                ExpiresAt = BaseTime.AddHours(23),
+                Language = UiLanguage.Vi,
+                RequestIp = IPAddress.Parse(NewIpv4()),
+                CreatedAt = BaseTime.AddMinutes(-5),
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using (var scope = host.Api.Services.CreateAsyncScope())
+        {
+            var factory = scope.ServiceProvider.GetRequiredService<SignupRequestFactory>();
+            var queued = new QueuedEmail(Guid.CreateVersion7(), EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi);
+            await factory.CreateAsync(queued, isRealSignup: true, Ct);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var newest = await db.SignupRequests.AsNoTracking()
+                .Where(x => x.Email == email)
+                .OrderByDescending(x => x.CreatedAt)
+                .ThenByDescending(x => x.Id)
+                .FirstAsync(Ct);
+            Assert.Equal((short)0, newest.CodeAttempts);
+            Assert.Null(newest.CodeLockedUntil);
+            Assert.Equal((short)0, newest.CodeFails24h);
+            Assert.Null(newest.CodeFailsSince);
+        }
+    }
+
+    [Fact]
     public async Task Thieu_IP_tra_500_internal_error_va_khong_ghi_outbox()
     {
         var email = NewEmail();
@@ -689,7 +1084,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
                 Language = UiLanguage.Vi,
                 RequestIp = ip,
                 Priority = EmailPolicy.Priority(kind),
-                Status = EmailStatus.Queued,
+                // Đánh dấu Expired để DispatchDueAsync của test khác không gửi nhầm seed BR-24 và đốt hết hạn mức 70/ngày.
+                Status = EmailStatus.Expired,
                 ScheduledFor = createdAt,
                 ExpiresAt = createdAt.AddHours(24),
                 CreatedAt = createdAt,
@@ -772,6 +1168,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         Action<DbContextOptionsBuilder>? configureDb) : WebApplicationFactory<Program>
     {
         public LogCollector Logs => logs;
+
+        public RecordingEmailSender Sender => sender;
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -939,6 +1337,78 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             && sql.Contains("to_email", StringComparison.OrdinalIgnoreCase);
     }
 
+    private sealed class FailOnceOnSaveInterceptor(string targetEmail) : SaveChangesInterceptor
+    {
+        public bool FailedOnce { get; private set; }
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!FailedOnce
+                && eventData.Context is not null
+                && eventData.Context.ChangeTracker.Entries<SignupRequest>()
+                    .Any(e => e.State == EntityState.Added && e.Entity.Email == targetEmail))
+            {
+                FailedOnce = true;
+                throw new InvalidOperationException("Simulated SaveChanges failure");
+            }
+
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    private sealed class SignupRequestRaceInterceptor(string connectionString, long lockKey) : DbCommandInterceptor
+    {
+        private int _entered;
+        private readonly TaskCompletionSource _secondEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly int _classId = unchecked((int)(lockKey >> 32));
+        private readonly int _objId = unchecked((int)(lockKey & 0xFFFF_FFFF));
+
+        public bool ObservedLockWait { get; private set; }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("signup_requests", StringComparison.OrdinalIgnoreCase)
+                && command.CommandText.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
+            {
+                var order = Interlocked.Increment(ref _entered);
+                if (order == 1)
+                {
+                    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    await using var conn = new NpgsqlConnection(connectionString);
+                    await conn.OpenAsync(deadline.Token);
+                    while (!_secondEntered.Task.IsCompleted && !deadline.IsCancellationRequested)
+                    {
+                        await using var cmd = new NpgsqlCommand(
+                            "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND objsubid = 1 AND classid::int = @c AND objid::int = @o AND NOT granted)",
+                            conn);
+                        cmd.Parameters.AddWithValue("c", _classId);
+                        cmd.Parameters.AddWithValue("o", _objId);
+                        if ((bool)(await cmd.ExecuteScalarAsync(deadline.Token))!)
+                        {
+                            ObservedLockWait = true;
+                            break;
+                        }
+
+                        await Task.Delay(10, deadline.Token);
+                    }
+                }
+                else if (order == 2)
+                {
+                    _secondEntered.TrySetResult();
+                }
+            }
+
+            return result;
+        }
+    }
+
     private sealed class NonDisposingHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
     {
         protected override void Dispose(bool disposing)
@@ -965,4 +1435,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
     [GeneratedRegex(@"\b(\d{6})\b")]
     private static partial Regex SixDigitCodeRegex();
+
+    [GeneratedRegex(@"<[^>]+>")]
+    private static partial Regex HtmlTagRegex();
 }

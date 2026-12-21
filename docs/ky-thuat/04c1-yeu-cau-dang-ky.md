@@ -1,104 +1,43 @@
-# 04c1 – Yêu cầu đăng ký và email đăng ký: kỹ thuật dùng
+# 04c1 – Yêu cầu đăng ký và email đăng ký
 
-Phiếu: `docs/quy-trinh/phieu/4c1-yeu-cau-dang-ky.md` · PR: (chờ mở) · Spec: `docs/api/xac-thuc/dang-ky.md`
+Phiếu: `docs/quy-trinh/phieu/4c1-yeu-cau-dang-ky.md` · PR: (nhánh `feat/api-signup`, chờ mở) · Spec: `docs/api/xac-thuc/dang-ky.md` · Đọc trước: [bản đồ học](README.md)
 
-Tài liệu này dành cho người đang học: đọc xong bạn trả lời được code làm gì, vì sao làm vậy, đánh đổi ra sao và nếu bỏ bớt một kỹ thuật thì hỏng ở đâu. Không chép lại spec; spec nói *làm gì*, tài liệu này nói *làm thế nào và vì sao*.
+Tài liệu này giải thích bước 1 của đăng ký: API `POST /api/auth/signup` kiểm giới hạn, xếp email vào hàng đợi `email_outbox`, và worker tạo link (24 giờ) cùng mã 6 số (15 phút) ngay lúc gửi. Đọc xong bạn sẽ trả lời được chức năng làm gì cho người dùng, dữ liệu đi qua những đâu, code nằm ở file nào, vì sao chọn từng kỹ thuật và các lỗi thật đã gặp khi review phiếu 4c1.
 
-## 1. Bài toán
-Endpoint `POST /api/auth/signup` là bước 1 của đăng ký: khách nhập email, API kiểm tra giới hạn rồi xếp email vào hàng đợi `email_outbox`; worker gửi email chứa link (24 giờ) và mã 6 số (15 phút), hoặc email báo "bạn đã có tài khoản".
-Khó ở 5 chỗ: (1) chưa được tạo dòng `users` khi chưa chứng minh mở được hộp thư, (2) không được làm lộ email nào đã đăng ký qua nội dung phản hồi hay qua hành vi gửi lại, (3) hai request gửi cùng lúc không được vượt trần 3 email/giờ mỗi email hoặc làm mất bộ đếm sai mã 6 số, (4) DB không được lưu token hay mã gốc, và (5) kẻ xấu spam đăng ký không được đốt sạch hạn mức email miễn phí của người dùng cũ.
+## 0. Tóm tắt trong 3 dòng
+`POST /api/auth/signup` kiểm lần lượt: giới hạn IP (5 lần/giờ) → dữ liệu đầu vào → Turnstile (bắt buộc) → còn chỗ dưới trần 50 tài khoản (BR-37) → hạn mức email (BR-29) → khóa theo email và đếm BR-24 (3/giờ/email, 10/giờ/IP) → xếp hàng đợi `email_outbox` (`payload = null`) rồi trả `202` giống nhau cho mọi email.
+Kỹ thuật chính gồm mẫu **Outbox** kết hợp tạo link/mã ngay lúc gửi, **SHA-256** cho link dài và **HMAC-SHA256** gắn `id` dòng cho mã 6 số, khóa giao dịch **`pg_advisory_xact_lock`** theo email, chép bộ đếm sai khi gửi lại, tách **DI scope** riêng cho mỗi email trong worker và hợp đồng chỉ đọc **`IEmailQuota`**.
+Điều quan trọng nhất cần nhớ: chưa tạo dòng `users` ở bước này, DB không bao giờ giữ link/mã gốc, và mọi nhánh (email mới, email đã có, vượt BR-24) đều trả cùng phản hồi `202` để chống dò email.
 
-## 2. Các kỹ thuật dùng
+## 1. Chức năng này làm gì (nghiệp vụ)
+Khách nhập email (kèm token chống bot Turnstile và ngôn ngữ `vi`/`en`) trên trang đăng ký; BFF gọi `POST /api/auth/signup` kèm khóa nội bộ và IP thật của khách. API **chưa** tạo tài khoản mà chỉ xếp một yêu cầu gửi email để worker gửi sau.
 
-### 2.1 Xác minh email trước (chưa tạo dòng `users`)
-- **Là gì:** Khác với kiểu cũ (tạo tài khoản "chưa xác minh" ngay khi bấm Đăng ký rồi mới gửi mail), LearnOps chỉ ghi một yêu cầu tạm vào bảng `signup_requests` lúc worker gửi thư. Dòng `users` chỉ được tạo ở phiếu 4c2 sau khi người dùng mở link hoặc nhập đúng mã 6 số rồi đặt mật khẩu.
-- **Dùng ở đâu trong code:**
-  - `SignupService.EnqueueIfWithinBr24Async` chỉ thêm vào `email_outbox`, không thêm `users`: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:115-126`
-  - `SignupService.RequestSignupAsync` đếm toàn bộ dòng `users` cho trần BR-37 (vì mọi dòng đều là tài khoản thật đã xác minh): `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:46-51`
-- **Vì sao chọn:** Đáp ứng **FR-01**, **BR-37**, **BR-39**. Không ai tạo trước tài khoản mang email của người khác để chiếm chỗ trong trần 50 tài khoản, và không cần trạng thái "chưa xác minh" hay job dọn tài khoản rác 48 giờ.
-- **Đánh đổi:** Phải thêm bảng `signup_requests` và bước 4c2 để chuyển từ yêu cầu tạm sang tài khoản thật.
-- **Phương án đã loại:** Tạo `users` ngay với `email_verified_at = null` (bị kẻ xấu chiếm chỗ trần 50 tài khoản và có thể ghi đè mật khẩu của chủ email thật).
+**Ví dụ cụ thể từ đầu tới cuối:**
+1. **10:00:00 (lần 1, email mới):** Lan ở IP `203.0.113.10` bấm Đăng ký bằng `  Lan@Example.com  `, ngôn ngữ `vi`, có token Turnstile hợp lệ. API bỏ khoảng trắng đầu/cuối, kiểm IP chưa quá 5 lần/giờ, kiểm `users` chưa đủ 50, kiểm hạn mức email chưa hết 70/100 ngày, rồi xếp 1 dòng `signup_link` (`payload = null`, `request_ip = 203.0.113.10`) vào `email_outbox`. API trả `202 Accepted` gồm `{ codeExpiresAt: 10:15:00, resendAvailableAt: 10:01:00 }`. Lúc này bảng `users` và `signup_requests` đều **chưa** có dòng nào của Lan.
+2. **10:05:00 (worker gửi email):** Vì mạng chậm 5 phút, lúc **10:05:00** worker mới nhận dòng `email_outbox` của Lan. Ngay lúc gửi, composer sinh link `sg_...` (hạn `10:05:00 + 24 giờ` = ngày hôm sau) và mã 6 số `482913` (hạn `10:20:00`, đủ 15 phút tính từ lúc gửi), lưu **bản băm** vào `signup_requests` rồi gửi email cho Lan.
+3. **10:07:00 (bấm Gửi lại):** Giả sử trước đó Lan đã gõ sai mã 3 lần (`code_attempts = 3`, `code_fails_24h = 4`). Lan bấm Gửi lại từ IP `::ffff:203.0.113.10`. API chuẩn hóa IP về `203.0.113.10`, thấy email mới có 1/3 và IP có 1/10 trong giờ qua nên xếp thêm 1 dòng `email_outbox`. Worker tạo dòng `signup_requests` mới: **chép** bộ đếm `(3, 4, ...)` sang dòng mới, đặt `code_expires_at = 10:07:00` để **vô hiệu mã cũ** `482913`, nhưng **giữ nguyên** `expires_at` của link cũ (đủ 24 giờ theo BR-39).
+4. **10:09:00 và 10:10:00 (spam thêm 2 lần):** Lần 3 xếp được (đủ 3 email/giờ). Lần 4 API vẫn trả `202` với cùng khuôn JSON nhưng **không** xếp thêm dòng `email_outbox` (BR-24).
+5. **10:11:00 (lần 5 vs lần 6 từ cùng IP):** Lần 5 vẫn trả `202` (chưa vượt giới hạn 5 request/giờ/IP). Lần 6 từ `203.0.113.10` bị middleware chặn ngay bằng `429 rate_limited` kèm header `Retry-After` (BR-40).
+6. **Email đã có tài khoản:** Minh nhập `MINH@EXAMPLE.COM` (đã có user `minh@example.com`). API vẫn trả `202` giống hệt Lan, nhưng xếp loại `already_registered` kèm `user_id` của Minh. Worker gửi thư báo "bạn đã có tài khoản" (chỉ có link đăng nhập và quên mật khẩu, không có link `sg_` hay mã 6 số), **nhưng vẫn ghi một dòng `signup_requests`** mang hash ngẫu nhiên để bước nhập mã (4c2) không lộ email của Minh (BR-45).
+7. **Hệ thống hết chỗ hoặc hết hạn mức email:** Khi đã có đủ 50 tài khoản (BR-37), mọi email đều nhận `403 signup_closed` cùng một JSON. Khi đã gửi 70 email đăng ký trong ngày UTC (hoặc 100 email tổng/ngày, hoặc 2.900/3.000/tháng — BR-29), API trả `429 email_quota_exhausted` kèm `retryAfterSeconds` tới 00:00 UTC hôm sau hoặc đầu tháng sau.
 
-### 2.2 Outbox pattern và tạo link/mã ngay lúc gửi (DB không giữ token gốc)
-- **Là gì:** Ví dụ đời thường: thay vì viết sẵn mật thư rồi nhét vào hòm thư công cộng chờ bưu tá tới lấy, API chỉ ghi một phiếu yêu cầu ("gửi thư xác minh cho địa chỉ này, bằng tiếng Việt") vào bảng `email_outbox` trong transaction. Khi worker thực sự cầm phiếu đi gửi, *lúc đó* composer mới sinh link ngẫu nhiên và mã 6 số, chỉ lưu bản băm xuống DB rồi đưa thẳng nội dung cho nhà cung cấp email (SMTP/Resend).
-- **Dùng ở đâu trong code:**
-  - API chỉ xếp `EmailRequest` không có `Payload` (không token, không link, không mã): `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:116-123`
-  - Worker gọi composer ngay lúc gửi trong `EmailDispatcher.SendAsync`: `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:118-123`
-  - Composer `SignupLinkEmail` gọi `SignupRequestFactory.CreateAsync` để tạo token/mã mới và dựng link: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEmails.cs:16-32`
-  - Hạn link 24 giờ và hạn mã 15 phút tính từ `now` **lúc gửi**: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:81-82`
-- **Vì sao chọn:** Đáp ứng **BR-29**, **TC-106**. Nếu bảng `email_outbox` bị lộ hoặc worker gửi chậm vài phút, kẻ xấu không đọc được link/mã gốc và người dùng vẫn có đủ 24 giờ / 15 phút kể từ lúc email thực sự rời máy chủ. Ngoài ra, nếu đổi tên miền web (`App__PublicUrl`), email đang chờ sẽ tự dùng tên miền mới (ADR-0007).
-- **Đánh đổi:** Nếu gửi email bị lỗi mạng rồi worker thử lại, lần soạn sau tạo một dòng `signup_requests` mới (mã lần trước chưa ai nhận nên bị vô hiệu là hợp lý).
-- **Phương án đã loại:** Sinh link và mã ngay ở `POST /api/auth/signup` rồi lưu vào `email_outbox.payload` (lộ token trong DB, mất thời gian sống nếu email nằm chờ trong hàng đợi).
+**Các quy tắc nghiệp vụ chính và vì sao cần chúng:**
+- **Chưa tạo `users` khi chưa xác minh email (FR-01, BR-37, BR-39):** Chống kẻ xấu đăng ký trước bằng email người khác hoặc chiếm hết trần 50 tài khoản.
+- **Trần 50 tài khoản (`Signup__MaxAccounts`, BR-37):** Kiểm soát quy mô gói miễn phí; trả `403 signup_closed` giống nhau cho mọi email để không lộ email nào đã tồn tại.
+- **Hạn mức email chừa riêng cho người cũ (BR-29, BR-44):** Gói miễn phí Resend có 100 email/ngày và 3.000/tháng; đăng ký chỉ được dùng tối đa 70/ngày và 2.900/tháng để người dùng cũ vẫn nhận được email đặt lại mật khẩu và cảnh báo bảo mật.
+- **Giới hạn BR-24 (3 email/giờ/địa chỉ, 10 email/giờ/IP, tính chung đăng ký và đặt lại mật khẩu):** Ngăn kẻ xấu spam hộp thư nạn nhân hoặc đốt hạn mức email, vẫn trả `202` để không lộ trạng thái.
+- **Giới hạn `signup-ip` (5 request/giờ/IP, gộp IPv6 `/64`, BR-40, BR-47):** Chặn bot dội request ngay trên RAM trước khi chạm DB hay Turnstile.
+- **Turnstile bắt buộc, fail open khi Cloudflare lỗi (BR-46):** Cản bot tự động đăng ký; nhưng nếu Cloudflare sự cố thì tạm cho qua có ghi log để không chặn người dùng thật.
+- **Chống lộ email ở cả bước yêu cầu lẫn bước nhập mã (BR-02, BR-20, BR-45, TC-05c, TC-79):** Phản hồi `202` giống nhau, không tạo khác biệt giữa email mới/đã có/vượt BR-24, và vẫn ghi dòng `signup_requests` với hash ngẫu nhiên cho email đã có.
+- **Không lưu token/mã gốc trong DB, không ghi bí mật vào log (BR-29, BR-45, NFR-07):** Lộ DB hoặc log vẫn không lấy được link, mã 6 số, khóa HMAC hay email.
 
-### 2.3 Băm SHA-256 cho link dài, nhưng dùng HMAC-SHA256 gắn `id` dòng cho mã 6 số
-- **Là gì:** Link token (`sg_` + 32 byte ngẫu nhiên = 256 bit) dài đến mức không thể dò thử được nên băm SHA-256 trần là đủ. Ngược lại, mã 6 số chỉ có **1.000.000** khả năng (`000000`–`999999`): nếu băm SHA-256 trần thì ai lộ DB chỉ cần chạy vòng lặp 1 triệu lần (chưa tới 1 giây) là biết mã gốc! **HMAC-SHA256** trộn thêm khóa bí mật `Auth__CodeHmacKey` (chỉ nằm ở biến môi trường, không ở trong DB) **và** chuỗi `"{id dòng}:{mã}"`, khiến hai dòng trùng mã 6 số vẫn ra hash khác nhau và lộ DB mà thiếu khóa thì không dò được mã.
-- **Dùng ở đâu trong code:**
-  - Sinh token `sg_` + base64url(32 byte), mã 6 số bằng `RandomNumberGenerator.GetInt32`: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupCrypto.cs:12-16`
-  - Băm token bằng SHA-256, băm mã bằng `HMACSHA256(key, $"{signupRequestId}:{code}")`: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupCrypto.cs:18-26`
-  - Kiểm `Auth__CodeHmacKey` tối thiểu 32 byte base64 khi khởi động (không in giá trị khóa vào lỗi): `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupOptions.cs:38-51`
-- **Vì sao chọn:** Đáp ứng **BR-45**, **TC-106**. Gắn `id` dòng vào HMAC còn chặn kiểu tấn công chép `code_hash` từ dòng này sang dòng khác trong DB.
-- **Đánh đổi:** Phải quản lý thêm một biến bí mật `Auth__CodeHmacKey`; nếu đổi khóa đột ngột thì mọi mã 6 số đang chờ (sống 15 phút) sẽ không kiểm được.
-- **Phương án đã loại:** SHA-256 trần cho mã 6 số (dò hết 1 triệu mã trong chớp mắt nếu lộ DB).
-
-### 2.4 Khóa giao dịch `pg_advisory_xact_lock` theo email
-- **Là gì:** Hãy tưởng tượng một quầy vé: mỗi email có một ổ khóa riêng mang tên nó. Khi 2 request đăng ký cho cùng email (kể cả `A@example.com` và `a@example.com`) đến cùng lúc, PostgreSQL bắt request thứ 2 xếp hàng chờ ngay ở `pg_advisory_xact_lock` cho tới khi request thứ 1 commit transaction xong. Khóa tự nhả ngay khi transaction commit hoặc rollback nên không bao giờ bị "treo khóa" nếu API sập giữa chừng.
-- **Dùng ở đâu trong code:**
-  - Tạo khóa 64-bit tách biệt theo `scope` (`signup-outbox` và `signup-request`) và email đã chuyển chữ thường (khớp cột `citext`): `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupCrypto.cs:32-37`
-  - Khóa khi đếm và xếp `email_outbox` (BR-24): `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:76-83`
-  - Khóa khi đọc dòng cũ, chép bộ đếm, vô hiệu mã cũ và chèn `signup_requests` mới: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:31-35`
-- **Vì sao chọn:** Ngăn 2 request cùng email cùng thấy "2 dòng trong giờ" rồi cùng xếp thêm thành **4 dòng** (vượt BR-24 = 3), và ngăn 2 worker chạy gần nhau cùng đọc bộ đếm cũ khi tạo `signup_requests`.
-- **Đánh đổi:** Hai thao tác của *cùng* một email chạy tuần tự (không đáng kể). Đếm BR-24 theo **IP** không khóa để đơn giản, nên chấp nhận có thể lệch vài email nếu nhiều email khác nhau từ cùng IP đua đúng cùng mili-giây (vẫn còn rate limit 5 lần/giờ mỗi IP chặn trước).
-- **Phương án đã loại:** `SELECT ... FOR UPDATE` (chưa có dòng nào để khóa khi email đăng ký lần đầu); kiểm đếm ngoài transaction (dính race condition, đã chứng minh bằng thử ngược: 3 thành 4).
-
-### 2.5 Chép bộ đếm sai xuyên các lần gửi lại, vô hiệu mã cũ nhưng giữ link cũ
-- **Là gì:** Khi người dùng bấm "Gửi lại", nếu ta tạo dòng mới với `code_attempts = 0`, kẻ xấu chỉ cần bấm Gửi lại là được thử mã lại từ đầu không giới hạn! Vì vậy `SignupRequestFactory` luôn đọc dòng `signup_requests` mới nhất của email, **chép** 4 trường đếm/khóa sang dòng mới (nhưng đặt `code_attempts = 0` nếu đã hết khóa và đặt `code_fails_24h = 0`, `code_fails_since = null` nếu đã qua 24 giờ), rồi đặt `code_expires_at = now` cho mọi mã cũ. Riêng `expires_at` (link 24 giờ) **không bị sửa** để link trong email cũ vẫn bấm được nếu email mới đến chậm.
-- **Dùng ở đâu trong code:**
-  - Đọc dòng mới nhất (sắp theo `CreatedAt` rồi `Id` Version 7 làm tiêu chí phụ khi trùng thời điểm): `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:38-42`
-  - Vô hiệu mã cũ (`CodeExpiresAt > now` → `now`) mà không chạm `ExpiresAt`: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:46-49`
-  - Quy tắc chép và reset bộ đếm khi hết hạn khóa / hết cửa sổ 24 giờ: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:94-127`
-- **Vì sao chọn:** Đáp ứng **BR-39**, **BR-45** và note của bảng `signup_requests` trong `docs/erd.dbml`.
-- **Đánh đổi:** Giữ nhiều dòng `signup_requests` cho cùng email thay vì ghi đè 1 dòng — nhưng nhờ vậy link cũ vẫn còn hạn đủ 24 giờ và job nền (BR-36) sẽ dọn sau khi hết hạn.
-- **Phương án đã loại:** Ghi đè dòng cũ (làm hỏng link trong email thứ nhất khi email thứ hai vào spam); không chép bộ đếm (bấm Gửi lại là xóa sạch số lần sai).
-
-### 2.6 Phản hồi giống nhau để không dò email (chống enumeration)
-- **Là gì:** Dù email là (1) email mới chưa từng đăng ký, (2) email đã có tài khoản (khác hoa thường như `A@...` vs `a@...`), hay (3) đã vượt giới hạn BR-24 (3/giờ/email hoặc 10/giờ/IP), API đều trả đúng **`202 Accepted`** với cùng 2 trường `{ codeExpiresAt, resendAvailableAt }`. Khi đủ 50 tài khoản (BR-37), API trả **`403 signup_closed`** giống hệt nhau cho mọi email. Thậm chí với email đã có tài khoản, worker **vẫn ghi một dòng `signup_requests`** với `token_hash` và `code_hash` ngẫu nhiên không gửi cho ai để phiếu 4c2 (nhập mã 6 số) phản hồi giống hệt email mới.
-- **Dùng ở đâu trong code:**
-  - Trả `403 signup_closed` trước khi tra email tồn tại: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:46-51`
-  - Vượt BR-24 vẫn trả 202 không xếp email: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:85-109`
-  - Trả cùng `SignupResponse` ở cả 3 nhánh: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:62-66`
-  - So `users.email` không phân biệt hoa thường (`citext`) và không lọc `status`, chọn `AlreadyRegistered` kèm `UserId`: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:111-123`
-  - Dòng `signup_requests` giả cho `AlreadyRegistered` (hash từ 32 byte ngẫu nhiên): `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:63-68`
-  - Email báo đã có tài khoản chỉ chứa link đăng nhập và quên mật khẩu: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEmails.cs:36-61`
-- **Vì sao chọn:** Đáp ứng **BR-02**, **BR-20**, **BR-24**, **BR-37**, **BR-45**, **TC-05c**, **TC-79**, **TC-95**.
-- **Đánh đổi:** Người dùng gõ nhầm email cũ sẽ thấy màn hình "kiểm tra hộp thư" thay vì báo ngay "email đã tồn tại" — họ sẽ biết khi mở hộp thư. Đổi lại kẻ xấu không quét được danh sách email của người dùng LearnOps.
-- **Phương án đã loại:** Trả `409 already_registered` ngay ở `POST /api/auth/signup` (lộ toàn bộ email đã đăng ký).
-
-### 2.7 Hạn mức email dùng chung để dành chỗ cho người đã có tài khoản (`IEmailQuota`)
-- **Là gì:** Gói miễn phí Resend chỉ cho **100 email/ngày UTC** và **3.000 email/tháng UTC**. Để tránh bot đăng ký giả đốt sạch hạn mức khiến người dùng cũ không đặt lại được mật khẩu, LearnOps tách riêng **30 email/ngày** cuối và **100 email/tháng** cuối. API chỉ đọc trạng thái này qua contract `IEmailQuota` (nếu loại đăng ký bị chặn thì trả `429 email_quota_exhausted` kèm `Retry-After` tới 00:00 UTC hôm sau hoặc đầu tháng sau), còn `EmailDispatcher` dùng chung đúng hàm tính đó và giữ riêng phần tác dụng phụ `DeferNoticesAsync`.
-- **Dùng ở đâu trong code:**
-  - Contract chỉ đọc trong `Platform/Contracts` (giữ ranh giới module ADR-0001): `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailQuota.cs:1-20`
-  - Cài đặt `EmailQuota.EvaluateAsync` dùng chung: `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailQuota.cs:8-60`
-  - `EmailDispatcher` gọi `EmailQuota.EvaluateAsync` rồi mới `DeferNoticesAsync`: `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:86-95`
-  - `SignupService` kiểm `quota.IsBlocked(EmailKind.SignupLink)` và ghi log cảnh báo (không ghi email): `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:53-60`
-  - `SignupEndpoints` gắn cả header HTTP `Retry-After` lẫn JSON `retryAfterSeconds`: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEndpoints.cs:55-58`
-- **Vì sao chọn:** Đáp ứng **BR-29**, **BR-44**, **TC-134**. Khi chạm trần đăng ký 70/ngày, người dùng cũ vẫn gửi được `ResetPassword` và cảnh báo bảo mật.
-- **Đánh đổi:** `RequestSignupAsync` kiểm `IEmailQuota` không giữ `QuotaLockKey` (tránh chặn lẫn nhau với worker); nếu 2 request đua đúng email thứ 70 thì worker vẫn kiểm lại dưới khóa và chỉ gửi 1 email, email còn lại nằm chờ.
-- **Phương án đã loại:** Chép lại logic đếm hạn mức trong module `Accounts` (trùng code và phá ranh giới module ADR-0001); dùng `503` khi hết hạn mức (BFF coi 502/503 là API đang ngủ và tự gửi lại theo BR-43).
-
-### 2.8 Giới hạn IP 5 lần/giờ, gộp IPv6 `/64` và kiểm `request_ip <<= cidr`
-- **Là gì:** Ngoài bộ đếm 10 email/giờ theo IP trong DB (BR-24, tính chung với đặt lại mật khẩu), endpoint đăng ký có thêm lớp chắn nhanh trên RAM: tối đa **5 request/giờ mỗi IP** (BR-40). Địa chỉ IPv6 được gộp theo dải `/64` cả trên RAM (`ClientIp.ToLimitKey`) lẫn trong PostgreSQL (`request_ip <<= '2001:db8:1:2::/64'::inet`) để đổi 64 bit cuối không né được giới hạn.
-- **Dùng ở đâu trong code:**
-  - Policy `signup-ip` (5 lần/giờ, bỏ qua khi thiếu IP để endpoint trả 500): `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15-19`, `53-67`
-  - Gắn policy vào endpoint: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEndpoints.cs:61`
-  - Đếm `request_ip <<= {networkCidr}::inet` với `/32` cho IPv4 và `/64` cho IPv6: `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:94-103`, `128-133`
-- **Vì sao chọn:** Đáp ứng **ADR-0004**, **BR-40**, **BR-47**, **TC-108**, **TC-110**.
-- **Đánh đổi:** Bộ đếm `signup-ip` nằm trong RAM nên mất khi API ngủ dậy trên Render (chỉ đúng với tối đa 1 bản API ở đợt 1); bù lại giới hạn BR-24 trong PostgreSQL vẫn bền.
-
-## 3. Các kỹ thuật kết hợp với nhau thế nào
+## 2. Luồng đi từng bước
 
 ```mermaid
 sequenceDiagram
   autonumber
+  actor K as Khách
+  participant B as Trình duyệt
   participant F as BFF
   participant R as RateLimiter (signup-ip)
   participant E as SignupEndpoints
@@ -108,130 +47,270 @@ sequenceDiagram
   participant D as PostgreSQL
   participant W as EmailDispatcher + Composer
 
-  F->>R: POST /api/auth/signup (X-LearnOps-Client-IP)
-  Note over R: Gộp IPv6 /64 (2.8) · 5/giờ/IP
-  alt Quá 5 lần/giờ
+  K->>B: Nhập email, chọn ngôn ngữ, hoàn thành Turnstile
+  B->>F: POST /signup
+  F->>R: POST /api/auth/signup (+ khóa nội bộ + X-LearnOps-Client-IP)
+  Note over R: Gộp IPv6 /64, tối đa 5 lần/giờ/IP
+  alt Quá 5 lần/giờ/IP
     R-->>F: 429 rate_limited + Retry-After
+    F-->>B: Báo đợi N giây rồi thử lại
   else Còn lượt (hoặc thiếu IP)
     R->>E: Chuyển vào endpoint
     alt Thiếu IP thật
       E-->>F: 500 internal_error + log cảnh báo
-    else email/language sai dạng
+    else email hoặc language sai
       E-->>F: 400 validation_failed
     else Hợp lệ
       E->>S: RequestSignupAsync
+      Note over S: Chuẩn hóa IPv4-mapped (MapToIPv4)
       S->>T: VerifyAsync (bắt buộc, timeout 3s)
       alt Failed
         S-->>F: 403 turnstile_required
-      else Passed hoặc Unavailable (log)
+      else Passed hoặc Unavailable (ghi log)
         S->>D: COUNT(*) users
-        alt >= Signup__MaxAccounts (2.1)
-          S-->>F: 403 signup_closed (giống nhau mọi email)
+        alt >= Signup__MaxAccounts (BR-37)
+          S-->>F: 403 signup_closed
         else Còn chỗ
-          S->>Q: GetStateAsync (chỉ đọc — 2.7)
-          alt SignupLink bị chặn (70/100 ngày, 2900/3000 tháng)
+          S->>Q: GetStateAsync (chỉ đọc)
+          alt SignupLink bị chặn (BR-29)
             S-->>F: 429 email_quota_exhausted + Retry-After
           else Còn hạn mức
-            S->>D: BEGIN + pg_advisory_xact_lock(email) (2.4)
-            S->>D: Đếm BR-24 theo email (<=3) & request_ip <<= cidr (<=10)
+            S->>D: BEGIN + pg_advisory_xact_lock(signup-outbox, email)
+            S->>D: Đếm BR-24 theo email (< 3) và request_ip <<= cidr (< 10)
             opt Chưa vượt BR-24
-              S->>D: Tra users.email (citext) -> INSERT email_outbox (payload=null — 2.2)
+              S->>D: Tra users.email (citext) -> INSERT email_outbox (payload=null)
             end
             S->>D: COMMIT
-            S-->>F: 202 { codeExpiresAt, resendAvailableAt } (2.6)
+            S-->>F: 202 { codeExpiresAt, resendAvailableAt }
           end
         end
       end
     end
   end
 
-  Note over W,D: Sau khi commit, worker nhận việc và soạn nội dung
-  W->>D: BEGIN + pg_advisory_xact_lock(email) (2.4)
-  W->>D: Đọc dòng cũ, vô hiệu code_expires_at cũ (giữ expires_at — 2.5)
-  W->>D: Sinh token sg_ (SHA-256) + mã 6 số (HMAC id:code — 2.3) hoặc hash ngẫu nhiên (2.6)
+  Note over W,D: Sau khi commit, worker xử lý từng email trong một DI scope riêng
+  W->>D: ClaimNextAsync (QuotaLockKey + FOR UPDATE SKIP LOCKED) rồi COMMIT
+  W->>D: BEGIN + pg_advisory_xact_lock(signup-request, email)
+  W->>D: Đọc dòng mới nhất, chép bộ đếm, vô hiệu code_expires_at cũ (giữ expires_at)
+  W->>D: Sinh token sg_ (SHA-256) + mã 6 số (HMAC id:code) hoặc hash ngẫu nhiên
   W->>D: INSERT signup_requests + COMMIT
-  W->>W: Dựng HTML/text (EmailRenderer) và gửi qua SMTP/Resend
+  W->>W: EmailRenderer mã hóa HTML -> gửi SMTP/Resend -> ghi sent/queued
 ```
 
-Thiếu một kỹ thuật thì các kỹ thuật còn lại không đủ bảo vệ:
-- Có phản hồi `202` giống nhau nhưng **không tạo dòng `signup_requests` giả** cho email đã có → bước nhập mã (4c2) làm lộ ngay email đã tồn tại.
-- Có khóa `pg_advisory_xact_lock` khi xếp outbox nhưng **không chép bộ đếm** khi gửi lại → bấm Gửi lại là xóa sạch số lần nhập sai mã 6 số.
-- Có chép bộ đếm nhưng **vô hiệu luôn `expires_at` của link cũ** → người dùng bấm link trong email thứ nhất (đến chậm) sẽ báo hỏng, trái BR-39.
-- Có lưu `code_hash` nhưng **dùng SHA-256 trần hoặc bỏ `id` dòng** → lộ DB là dò ra mã 6 số hoặc tráo hash giữa hai dòng.
-- Có hạn mức 100/ngày ở worker nhưng **không có `IEmailQuota` ở API** → vẫn xếp rác vào outbox và không báo `429 email_quota_exhausted` kèm `Retry-After`.
+Bảng từng bước:
 
-## 4. Đi theo code
-Đọc theo thứ tự sau để nắm luồng từ ngoài vào trong:
-1. `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailQuota.cs`: contract hỏi hạn mức email giữa các module.
-2. `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailQuota.cs` & `EmailDispatcher.cs`: tách logic tính hạn mức chỉ đọc dùng chung.
-3. `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailComposer.cs` & `Email/EmailRenderer.cs`: thêm trường nút bấm tùy chọn (`ActionUrl`, `ActionLabel`, `FooterParagraphs`), mã hóa HTML.
-4. `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs` & `Common/Errors/ApiError.cs`: policy `signup-ip` và mã lỗi `signup_closed`, `email_quota_exhausted`.
-5. `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupPolicy.cs` & `SignupOptions.cs`: hằng số và kiểm `Auth__CodeHmacKey`, `App__PublicUrl`, `Signup__MaxAccounts` khi khởi động.
-6. `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupCrypto.cs`: sinh token `sg_`, mã 6 số, SHA-256, HMAC gắn `id` dòng, khóa advisory lock 64-bit.
-7. `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs`: luồng kiểm Turnstile → BR-37 → BR-29 → BR-24 trong transaction có khóa → xếp outbox.
-8. `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs` & `SignupEmails.cs`: tạo `signup_requests` lúc worker gửi, chép bộ đếm, vô hiệu mã cũ, giữ link cũ, dựng email `SignupLink` và `AlreadyRegistered`.
-9. `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEndpoints.cs` & `Login/LoginEndpoints.cs`: validate đầu vào (dùng lại `LoginEndpoints.IsValidEmail`), gắn header `Retry-After`.
-10. `apps/api/tests/LearnOps.Api.Tests/SignupTests.cs` & `SignupOptionsTests.cs`: các bài test tích hợp Postgres thật và kiểm cấu hình khởi động.
+| Bước | Ai làm | Làm gì | Code ở đâu | Sai/hỏng ở bước này thì sao |
+|---|---|---|---|---|
+| 1 | `InternalKeyMiddleware` | Kiểm khóa nội bộ, bỏ `X-Forwarded-For`, đọc `X-LearnOps-Client-IP`, `MapToIPv4()` và bỏ `ScopeId` | `apps/api/src/LearnOps.Api/Common/Http/InternalKeyMiddleware.cs:52-68` | Thiếu/sai khóa trả `401 internal_key_invalid`; IP hỏng để `null` |
+| 2 | `WriteRateLimit` | Policy `signup-ip`: gộp IPv6 `/64`, tối đa 5 request/giờ/IP | `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `52-80` | Vượt trần trả `429 rate_limited` + header `Retry-After` + `retryAfterSeconds` |
+| 3 | `SignupEndpoints` | Kiểm `RemoteIpAddress != null`; trim email, validate `email` (dùng lại `LoginEndpoints.IsValidEmail`) và `language` (`null`/`""` → `vi`, khớp chính xác `vi`/`en`) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEndpoints.cs:23-39`, `65-105` | Thiếu IP trả `500 internal_error`; sai dữ liệu trả `400 validation_failed` |
+| 4 | `SignupService` | Chuẩn hóa `MapToIPv4()` ngay đầu hàm cho cả caller nội bộ/test | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:40` | Đảm bảo lưu đúng IPv4 và khớp `<<= ipv4/32` khi đếm BR-24 |
+| 5 | `TurnstileVerifier` | Gọi Cloudflare bắt buộc trước khi chạm DB | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:41-45` | `Failed` trả `403 turnstile_required`; `Unavailable` cho qua có ghi log |
+| 6 | `SignupService` | Đếm `users`, so với `SignupOptions.MaxAccounts` (BR-37) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:47-52` | Đủ chỗ trả `403 signup_closed` cùng JSON cho mọi email |
+| 7 | `EmailQuota` | Kiểm hạn mức ngày/tháng UTC qua `IEmailQuota` (chỉ đọc, BR-29) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:54-61`, `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailQuota.cs:13-56` | Hết hạn mức trả `429 email_quota_exhausted` + `Retry-After` + `retryAfterSeconds` |
+| 8 | `SignupService` | Mở transaction, `pg_advisory_xact_lock("signup-outbox", email)`, đếm email (< 3) và `request_ip <<= cidr` (< 10), xếp `email_outbox` (`payload = null`) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:78-127`, `130-135` | Vượt BR-24 vẫn trả `202` nhưng không xếp email |
+| 9 | `EmailDispatcher` | Mỗi email tạo 1 DI scope và `DbContext` riêng; nhận việc dưới `QuotaLockKey` + `SKIP LOCKED` và commit trước khi compose | `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:17-39`, `65-91` | Lỗi `SaveChanges` của email 1 bị cô lập hoàn toàn, không rò sang email 2 |
+| 10 | `SignupLinkEmail` / `AlreadyRegisteredEmail` + `SignupRequestFactory` | Đọc `email.Language` từ `QueuedEmail`; khóa `pg_advisory_xact_lock("signup-request", email)`, chép bộ đếm sai, vô hiệu `code_expires_at` cũ (giữ `expires_at`), sinh token `sg_` + mã 6 số (hoặc hash ngẫu nhiên), ghi `signup_requests` | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEmails.cs:9-62`, `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:20-91` | Lỗi thì transaction rollback, `EmailDispatcher` ghi `queued` để thử lại sau |
+| 11 | `EmailRenderer` + `EmailDispatcher` | Mã hóa HTML, gửi SMTP/Resend với khóa `outbox/{id}`, ghi `sent` hoặc `queued`/`failed` | `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:121-162`, `178-228` | Lưu ý rủi ro `Idempotency-Key` khi gửi lại ở mục 6 (P1-1, chờ Lộc chốt) |
 
-## 5. Lỗi hay gặp
+**Các nhánh lỗi chính:**
+- Quá 5 request/giờ/IP (gộp IPv6 `/64`) → `429 rate_limited` + `Retry-After` → người dùng chờ đúng số giây rồi thử lại.
+- Thiếu IP thật do BFF gửi lỗi → `500 internal_error` → không đọc DB, ghi log cảnh báo.
+- Email rỗng/sai dạng/quá 254 ký tự, hoặc `language` khác `vi`/`en` → `400 validation_failed` → hiển thị lỗi từng trường theo ngôn ngữ.
+- Thiếu hoặc sai token Turnstile → `403 turnstile_required` → BFF yêu cầu xác nhận lại chống bot.
+- Đủ trần `Signup__MaxAccounts` (mặc định 50) → `403 signup_closed` → thông báo tạm đóng đăng ký (giống nhau mọi email).
+- Hết hạn mức email đăng ký (70/100 ngày, 2.900/3.000 tháng UTC) → `429 email_quota_exhausted` + `Retry-After` → báo thử lại vào ngày/tháng sau.
+
+## 3. Code đã viết gì
+
+| File | Vai trò (lời thường) | Đọc thứ tự |
+|---|---|---|
+| `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailQuota.cs` | Contract chỉ đọc để `Accounts` hỏi hạn mức email mà không đụng ruột `Platform` | 1 |
+| `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailQuota.cs` | Hàm tính hạn mức ngày/tháng UTC dùng chung cho API và worker | 2 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupPolicy.cs` | Các hằng số nghiệp vụ (50 tài khoản, 3/giờ/email, 10/giờ/IP, 24 giờ, 15 phút, 60 giây) | 3 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupOptions.cs` | Kiểm `Auth__CodeHmacKey`, `App__PublicUrl`, `Signup__MaxAccounts` khi khởi động (`InvariantCulture`) | 4 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupCrypto.cs` | Sinh token `sg_`, mã 6 số, SHA-256, HMAC gắn `id` dòng và khóa advisory lock 64-bit | 5 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs` | Toàn bộ luồng kiểm Turnstile → BR-37 → BR-29 → BR-24 trong transaction có khóa → xếp outbox | 6 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs` | Tạo dòng `signup_requests` lúc worker gửi, chép bộ đếm sai, vô hiệu mã cũ, giữ link cũ | 7 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEmails.cs` | Hai composer `SignupLinkEmail` và `AlreadyRegisteredEmail` | 8 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEndpoints.cs` | Endpoint `POST /api/auth/signup`, kiểm IP, validate, gắn `Retry-After` | 9 |
+| `apps/api/tests/LearnOps.Api.Tests/SignupOptionsTests.cs` | Unit test kiểm cấu hình khởi động và chặn URL bẩn (`?query`, `#fragment`, `user:pass@`, `localhost.evil.com`) | 10 |
+| `apps/api/tests/LearnOps.Api.Tests/SignupTests.cs` | Bộ test tích hợp Postgres thật: luồng chính, BR-24/29/37/39/40/45, tranh chấp 2 chỗ, cô lập `DbContext` worker, IPv4-mapped và mốc biên | 11 |
+
+**File của phiếu trước đã sửa (và lý do):**
+- `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailComposer.cs:6-13`, `25`: thêm `UiLanguage Language` vào `QueuedEmail` để composer không đọc ngầm `CurrentUICulture`.
+- `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:17-39`, `96-99`, `129`: tạo DI scope (và `DbContext`) riêng cho mỗi email; dùng chung `EmailQuota.EvaluateAsync`; truyền `email.Language` vào `QueuedEmail`.
+- `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailRenderer.cs`: hỗ trợ nút bấm (`ActionUrl`, `ActionLabel`) và đoạn chân trang (`FooterParagraphs`) có mã hóa HTML.
+- `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `52-80`: thêm policy `signup-ip` (5 lần/giờ/IP, gộp IPv6 `/64`).
+- `apps/api/src/LearnOps.Api/Common/Errors/ApiError.cs`, `ErrorTexts.resx`, `ErrorTexts.en.resx`: thêm mã `signup_closed`, `email_quota_exhausted` và thông báo song ngữ.
+- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:29`: đăng ký module đăng ký và parse `Signup__MaxAccounts` bằng `NumberStyles.Integer` + `CultureInfo.InvariantCulture`.
+- `docs/quy-trinh/phieu-4c1-cau-hoi.md:24-26`: đính chính mục 4 (`InternalKeyMiddleware` đã `MapToIPv4()`, `SignupService` nay cũng tự chuẩn hóa).
+
+## 4. Các kỹ thuật dùng
+
+### 4.1 Xác minh email trước (chưa tạo dòng `users`)
+- **Là gì:** Thay vì tạo sẵn tài khoản "chưa xác minh" rồi chờ người dùng bấm link, hệ thống chỉ ghi một yêu cầu tạm vào `signup_requests`. Dòng `users` chỉ xuất hiện ở phiếu 4c2 sau khi người dùng mở link hoặc nhập đúng mã 6 số rồi đặt mật khẩu.
+- **Dùng ở đâu:** `SignupService.cs:47-52` (đếm toàn bộ `users` cho trần 50) và `SignupService.cs:119-125` (chỉ chèn `email_outbox`).
+- **Vì sao cần:** Đáp ứng FR-01, BR-37, BR-39. Nếu tạo `users` trước, kẻ xấu gõ email người khác là chiếm chỗ trong trần 50 tài khoản và phát sinh thêm việc dọn tài khoản chưa xác minh.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Tạo `users` ngay với `email_verified_at = null` | Ít bảng hơn (bỏ `signup_requests`) | Dễ bị chiếm email/chiếm chỗ trần 50, cần job dọn riêng | Trái BR-37 và BR-39 |
+
+- **Có tối ưu hơn được không:** Cách hiện tại đơn giản nhất và sạch nhất cho mọi quy mô.
+
+### 4.2 Outbox pattern và sinh link/mã ngay lúc gửi
+- **Là gì:** Thay vì viết sẵn mật thư rồi để trong hàng đợi, API chỉ ghi một phiếu yêu cầu ("gửi email xác minh cho địa chỉ này") với `payload = null`. Khi worker thực sự cầm phiếu đi gửi, *lúc đó* composer mới sinh link `sg_...` và mã 6 số, chỉ lưu bản băm xuống DB rồi đưa thẳng nội dung cho SMTP/Resend.
+- **Dùng ở đâu:** `SignupService.cs:119-125` (`payload = null`), `EmailDispatcher.cs:129-132`, `SignupEmails.cs:16-32`, `SignupRequestFactory.cs:78-79` (hạn 24 giờ / 15 phút tính từ lúc gửi).
+- **Vì sao cần:** Đáp ứng BR-29 và TC-106. Nếu bảng `email_outbox` bị lộ hoặc worker gửi chậm vài phút, không lộ token gốc và người dùng vẫn đủ 24 giờ / 15 phút kể từ lúc email rời máy chủ.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Sinh token/mã ở API rồi lưu vào `email_outbox.payload` | Dễ debug khi test | Lộ token trong DB; thời gian sống bị trừ khi xếp hàng chờ | Trái BR-29 và TC-106 |
+
+- **Có tối ưu hơn được không:** Cần giải quyết tiếp trường hợp gửi lại sau lỗi mơ hồ (mục 6, P1-1 — đang chờ Lộc chọn cách cho `Idempotency-Key`).
+
+### 4.3 SHA-256 cho link dài, HMAC-SHA256 gắn `id` dòng cho mã 6 số
+- **Là gì:** Token link (`sg_` + 32 byte ngẫu nhiên = 256 bit) không thể dò thử nên băm SHA-256 trần là đủ. Ngược lại, mã 6 số chỉ có 1 triệu khả năng (`000000`–`999999`): nếu băm SHA-256 trần thì lộ DB là dò ra hết chưa tới 1 giây. HMAC-SHA256 trộn thêm khóa bí mật `Auth__CodeHmacKey` (nằm ngoài DB) và chuỗi `"{id dòng}:{mã}"` để chặn dò offline lẫn chặn tráo `code_hash` giữa hai dòng.
+- **Dùng ở đâu:** `SignupCrypto.cs:12-29`, `SignupRequestFactory.cs:56-65`, `SignupOptions.cs:38-60` (kiểm khóa ≥ 32 byte base64 lúc khởi động).
+- **Vì sao cần:** Đáp ứng BR-45 và TC-106. Nếu bỏ HMAC hoặc bỏ `id`, lộ DB là suy ra được mã 6 số hoặc chép hash từ dòng khác sang.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | SHA-256 trần cho mã 6 số | Không cần quản lý khóa HMAC | Lộ DB là dò ra toàn bộ mã trong tích tắc | Mất an toàn nghiêm trọng |
+  | HMAC không gắn `id` dòng | Ngắn hơn vài ký tự | Tráo `code_hash` giữa 2 dòng cùng mã vẫn khớp | Không chặn tấn công tráo dòng |
+
+- **Có tối ưu hơn được không:** Khi có nhu cầu xoay vòng khóa `Auth__CodeHmacKey` không gián đoạn, có thể thêm phiên bản khóa (`key_id`) vào đầu hash; với mã sống 15 phút ở quy mô hiện tại chưa cần.
+
+### 4.4 Khóa giao dịch `pg_advisory_xact_lock` theo email
+- **Là gì:** Mỗi email có một ổ khóa 64-bit tính từ băm của `"{scope}:{email chữ thường}"`. Khi 2 request (hoặc 2 worker) xử lý cùng một email cùng lúc, Postgres buộc bên thứ hai chờ cho tới khi transaction của bên thứ nhất commit/rollback (tự nhả khóa, không bao giờ treo khóa nếu API sập).
+- **Dùng ở đâu:** hàm tạo khóa `SignupCrypto.cs:32-37`; khóa xếp hàng `SignupService.cs:25`, `78`, `84` (`signup-outbox`); khóa tạo `signup_requests` `SignupRequestFactory.cs:20`, `29`, `32` (`signup-request`).
+- **Vì sao cần:** Chặn race condition ở cả 2 nơi: (1) hai request đăng ký cùng thấy 2 dòng/giờ rồi cùng xếp thành 4 dòng (vượt BR-24 = 3), và (2) hai composer chạy song song cùng tạo 2 mã 6 số còn hiệu lực cùng lúc.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | `SELECT ... FOR UPDATE` | Thuần SQL quen thuộc | Email đăng ký lần đầu chưa có dòng nào để khóa | Không khóa được lần đầu |
+  | Khóa trong RAM (`SemaphoreSlim`) | Không gọi DB | Sai ngay khi chạy từ 2 bản API trở lên | Dễ hỏng khi scale ngang |
+
+- **Có tối ưu hơn được không:** Khóa theo email gần như không gây tranh chấp (một email hiếm khi gửi > 1 lần/giây). Đếm BR-24 theo IP hiện không khóa để đơn giản; đã chấp nhận lệch nhỏ khi đua ở tải `< 1 QPS`.
+
+### 4.5 Cô lập DI scope và `DbContext` cho mỗi email trong worker
+- **Là gì:** Trong vòng lặp gửi nhiều email của `EmailDispatcher.DispatchDueAsync`, mỗi email chạy trong một `AsyncServiceScope` riêng (chứa `LearnOpsDbContext` riêng và các composer riêng). Khi email 1 xong hoặc lỗi, toàn bộ scope (cùng `ChangeTracker` của EF Core) được vứt bỏ hoàn toàn trước khi sang email 2.
+- **Dùng ở đâu:** `EmailDispatcher.cs:17-39` (scope riêng cho `CloseDeadEmailsAsync` và từng vòng xử lý email).
+- **Vì sao cần:** EF Core **không** tự gỡ entity `Added` khỏi `ChangeTracker` khi `SaveChangesAsync` ném lỗi. Nếu dùng chung `DbContext` cho cả batch (lỗi P1-2 đã sửa), email 2 gọi `SaveChangesAsync` sẽ vô tình chèn lậu dòng `signup_requests` của email 1 lỗi (ngoài khóa advisory lock) hoặc làm email 2 hỏng oan.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Gọi `db.ChangeTracker.Clear()` trong `catch`/`finally` | Ít cấp phát scope hơn một chút | Dễ quên nếu sau này thêm composer có state scoped khác | Kém an toàn hơn tách scope |
+  | Tạo scope chung cho cả batch | Ít code hơn vài dòng | Rò rỉ entity `Added` khi `SaveChangesAsync` lỗi (đã chứng minh bằng thử ngược) | Lỗi P1-2 |
+
+- **Có tối ưu hơn được không:** Chi phí tạo DI scope ở tải `< 1 email/giây` là vài micro-giây, không đáng kể so với gọi SMTP/Resend qua mạng.
+
+### 4.6 Chép bộ đếm sai khi gửi lại, vô hiệu mã cũ nhưng giữ link cũ
+- **Là gì:** Khi gửi lại email đăng ký, `SignupRequestFactory` đọc dòng `signup_requests` mới nhất (theo `CreatedAt`, rồi `Id` Version 7), chép 4 trường `code_attempts`, `code_fails_24h`, `code_fails_since`, `code_locked_until` (reset phần đã hết hạn khi `locked_until <= now` hoặc `fails_since + 24h <= now`), đặt `code_expires_at = now` cho mọi mã cũ nhưng **giữ nguyên** `expires_at` của link cũ.
+- **Dùng ở đâu:** `SignupRequestFactory.cs:41-46`, `91-125`.
+- **Vì sao cần:** Đáp ứng BR-39 và BR-45. Không chép bộ đếm thì kẻ xấu chỉ cần bấm Gửi lại là được thử mã lại từ đầu; còn nếu vô hiệu luôn link cũ thì người dùng mở email đến chậm sẽ bị hỏng link.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Ghi đè 1 dòng `signup_requests` duy nhất | Ít dòng trong DB | Làm hỏng link trong email thứ nhất khi email thứ hai đến chậm | Trái BR-39 |
+
+- **Có tối ưu hơn được không:** Job nền (BR-36) dọn định kỳ các dòng hết hạn nên bảng luôn rất nhỏ.
+
+### 4.7 Hợp đồng chỉ đọc `IEmailQuota` và chuẩn hóa IPv4-mapped + gộp IPv6 `/64`
+- **Là gì:** API hỏi hạn mức email qua `IEmailQuota` (chỉ đọc, không giữ `QuotaLockKey`), dùng chung đúng hàm tính `EmailQuota.EvaluateAsync` với worker để không lặp code và giữ ranh giới module (ADR-0001). Địa chỉ IPv4-mapped (`::ffff:203.0.113.10`) được đổi về IPv4 ở cả biên `InternalKeyMiddleware` lẫn đầu `SignupService`, còn IPv6 được gộp theo `/64` khi kiểm rate limit RAM và khi truy vấn `request_ip <<= cidr` trong Postgres.
+- **Dùng ở đâu:** `IEmailQuota.cs:12`, `EmailQuota.cs:13-56`, `EmailDispatcher.cs:96-99`, `InternalKeyMiddleware.cs:54-61`, `SignupService.cs:40`, `130-135`, `WriteRateLimit.cs:52-80`.
+- **Vì sao cần:** Đáp ứng BR-29, BR-40, BR-44, ADR-0004 và TC-110. Nếu không chuẩn hóa `MapToIPv4()`, phép `<<= 203.0.113.10/32` của Postgres sẽ trả `false` cho `::ffff:203.0.113.10` và làm lọt BR-24.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Giữ `QuotaLockKey` cả ở HTTP API | Không bao giờ vượt nhẹ mốc 70 khi đua | Request web và worker gửi mail chặn lẫn nhau | Dễ chậm API khi gửi mạng chậm |
+  | Chép logic đếm hạn mức sang module `Accounts` | Không cần contract mới | Trùng code và phá ranh giới module | `ModuleBoundaryTests` và ADR-0001 |
+
+- **Có tối ưu hơn được không:** Khi `email_outbox` rất lớn (hàng triệu dòng), cần index GiST `inet_ops` thay cho B-tree thường để truy vấn `<<=` vẫn nhanh.
+
+## 5. Các kỹ thuật kết hợp với nhau thế nào
+Thiếu một mắt xích thì các lớp còn lại không đủ bảo vệ:
+- Có phản hồi `202` giống nhau nhưng **không tạo dòng `signup_requests` giả** cho email đã có → bước nhập mã (4c2) làm lộ ngay email nào đã tồn tại.
+- Có khóa `pg_advisory_xact_lock` ở `SignupService` nhưng **bỏ khóa ở `SignupRequestFactory`** → hai composer chạy song song tạo 2 mã 6 số cùng còn hiệu lực.
+- Có khóa advisory lock trong composer nhưng **dùng chung `DbContext` cho cả batch worker** → email 1 lỗi `SaveChanges` rò entity sang email 2, chèn lậu dòng `signup_requests` ngoài khóa.
+- Có `InternalKeyMiddleware` chuẩn hóa `MapToIPv4()` nhưng **service không tự chuẩn hóa** → caller nội bộ/test lưu `::ffff:...` lệch hoàn toàn với phép `<<= ipv4/32`.
+- Có giới hạn 10 email/IP nhưng **không gộp IPv6 `/64`** → đổi 64 bit cuối là né sạch cả rate limit lẫn BR-24.
+- Có hạn mức 100/ngày ở worker nhưng **không có `IEmailQuota` ở API** → API vẫn nhận yêu cầu rác và không trả `429 email_quota_exhausted` kèm `Retry-After`.
+
+## 6. Lỗi đã gặp và đã sửa trong lúc làm
+
+| Lỗi | Vì sao xảy ra | Ai/cách nào phát hiện | Sửa thế nào | Test giữ cho không tái phát |
+|---|---|---|---|---|
+| **P1-2:** Entity `signup_requests` của email 1 lỗi `SaveChanges` rò sang email 2 trong cùng batch worker | `EmailDispatcher.DispatchDueAsync` dùng chung 1 DI scope và `DbContext` cho cả vòng `while`; EF Core không tự detach entity khi lỗi | Review độc lập (`agy-4c1-review2-out.md`) + thử ngược | Tạo DI scope (và `DbContext`) riêng cho mỗi email trong `DispatchDueAsync` | `EmailDispatcher_co_lap_scope_khi_SaveChanges_email_1_loi_thi_email_2_van_gui_va_khong_ro_entity` |
+| **P2-1:** `SignupService` lưu nguyên `clientIp` (chưa `MapToIPv4()`); `phieu-4c1-cau-hoi.md` mục 4 ghi sai là `InternalKeyMiddleware` chưa chuẩn hóa | Tin vào ghi chú cũ mà không kiểm code middleware; chưa chuẩn hóa tại service cho caller nội bộ | Review độc lập | Chuẩn hóa `MapToIPv4()` ngay đầu `SignupService.RequestSignupAsync`; đính chính `phieu-4c1-cau-hoi.md:24-26` | `IPv4_mapped_IPv6_qua_HTTP_va_service_luu_IPv4_va_dem_chung_BR24` |
+| **P2-2:** Thiếu test cô lập batch worker và test 2 composer chạy song song (khóa `signup-request`) | Phiếu ban đầu chỉ test tranh chấp ở `SignupService` (`signup-outbox`) | Review độc lập + thử ngược | Thêm test cô lập scope và test `SignupRequestRaceInterceptor` tất định (dùng lại 1 kết nối + `Task.Delay(10)`) | `Hai_composer_song_song_cung_email_chi_1_ma_hieu_luc_va_chep_bo_dem_dung` |
+| **P2-3:** Assert lỏng ở `TC05c_TC79` (không kiểm `sent.Html`, chấp nhận hash 32 byte toàn 0, thiếu trường DB) và test gửi lại không đối chiếu hash với email lần 2 | Viết assert tối thiểu chỉ kiểm `.Length == 32` và bản text | Review độc lập | Kiểm cả `sent.Html` (bỏ thẻ HTML để tránh màu CSS `#111827`), hash khác mảng 0 và khác nhau giữa 2 lần, đủ trường DB; giải link/mã email lần 2 đối chiếu `newRow` | `TC05c_TC79_Email_da_co_tai_khoan_phan_hoi_y_het_email_moi_va_van_ghi_signup_requests_ngau_nhien`, `Gui_lai_vo_hieu_ma_cu_giu_link_cu_va_chep_bo_dem_sang_dong_moi` |
+| **P2-4:** Thiếu các mốc biên off-by-one (BR-24 email 2/61 phút, IP 9/61 phút, BR-37 `MaxAccounts-1`, BR-29 69 và `AlreadyRegistered`, `CopyCounters` đúng mốc `== now`, URL có `?query`/`#fragment`/`user:pass@`/`localhost.evil.com`) | Chỉ kiểm trường hợp chính, thiếu mốc sát biên | Review độc lập | Bổ sung 5 test mốc biên trong `SignupTests.cs` và theory trong `SignupOptionsTests.cs` | Các test `BR24_*`, `BR37_*`, `BR29_*`, `CopyCounters_bien_*`, `App_PublicUrl_co_query_*` |
+| **P3-4:** `int.TryParse` ở `SignupOptions` và `AccountsSetup` thiếu `CultureInfo.InvariantCulture` | Dùng overload mặc định phụ thuộc culture tiến trình | Review độc lập | Truyền `NumberStyles.Integer, CultureInfo.InvariantCulture` | `SignupOptionsTests` |
+| **P3-5:** `SignupRequestFactory` đọc ngầm `CultureInfo.CurrentUICulture` | `QueuedEmail` không có trường `Language` | Review độc lập | Thêm `UiLanguage Language` vào `QueuedEmail`, `EmailDispatcher` truyền thẳng, `SignupRequestFactory` đọc `email.Language` | `Email_tieng_Anh_gui_noi_dung_tieng_Anh_va_luu_language_en`, `EmailDispatcher_co_lap_scope...` |
+| **Test DB dùng chung:** Thêm test BR-24 làm `SeedOutboxAsync` (status `Queued`) bị `DispatchDueAsync` của test khác gửi nhầm, vượt trần 70/ngày và làm đỏ 2 test sau | Seed dùng `EmailStatus.Queued` nên worker ở test khác nhận gửi | Chạy `dotnet test` vòng sửa 4c1 | Đánh dấu seed BR-24 là `EmailStatus.Expired` (BR-24 chỉ lọc `created_at` và `kind`) | Toàn bộ `SignupTests` chạy ổn định 2 lần liền |
+| **P1-1 (CHƯA SỬA — chờ Lộc chọn):** Gửi lại email sau lỗi mơ hồ (timeout sau khi Resend đã nhận) dùng cùng `Idempotency-Key` `outbox/{id}` nhưng sinh mã 6 số mới và vô hiệu mã cũ | Khóa chống trùng không kèm số lượt thử, trong khi composer sinh credential mới mỗi lần chạy | Review độc lập | **Chưa đụng code ở vòng này** — chờ Lộc chốt giữa thêm hậu tố `/a{attempts}` hoặc cách khác | Sẽ thêm test retry sau khi Lộc chốt |
+
+Mỗi lỗi đã sửa ở bảng trên cũng đã được ghi thêm vào mục "Nhật ký sửa lỗi" trong [`AGENTS.md`](../../AGENTS.md).
+
+## 7. Lỗi hay gặp khi tự viết lại
 
 | Lỗi | Hậu quả | Test bắt |
 |---|---|---|
-| Bỏ `pg_advisory_xact_lock` khi đếm BR-24 | Hai request cùng email chạy song song cùng thấy 2 rồi xếp thành 4 email/giờ | `Hai_request_cung_email_song_song_khi_da_co_2_dong_chi_them_1_dong` |
-| Quên chép bộ đếm sai sang dòng `signup_requests` mới | Bấm "Gửi lại" làm reset `code_attempts`, cho dò mã vô hạn | `Gui_lai_vo_hieu_ma_cu_giu_link_cu_va_chep_bo_dem_sang_dong_moi` |
-| Vô hiệu nhầm `expires_at` thay vì `code_expires_at` (hoặc quên vô hiệu mã cũ) | Link cũ hỏng trái BR-39, hoặc cả mã cũ lẫn mã mới cùng dùng được | `Gui_lai_vo_hieu_ma_cu_giu_link_cu_va_chep_bo_dem_sang_dong_moi` |
-| Quên reset `code_attempts` khi hết khóa / `code_fails_24h` khi quá 24 giờ | Người dùng bị giữ số lần sai cũ mãi sau khi hết phạt | `Dong_cu_het_han_khoa_va_het_cua_so_24h_thi_reset_bo_dem_khi_chep` |
-| Băm mã 6 số không gắn `id` dòng (hoặc dùng SHA-256 trần) | Lộ DB dò được mã hoặc tráo `code_hash` giữa các dòng | `TC106_Link_va_ma_chi_tao_luc_gui_DB_chi_luu_hash_va_han_tinh_tu_luc_gui` |
-| Không kiểm `IEmailQuota` trước khi xếp hàng | Vẫn xếp email đăng ký khi đã hết 70/100 ngày hoặc 2900/3000 tháng | `TC134_Het_70_email_dang_ky_hom_nay_tra_429_va_retryAfterSeconds_den_00_UTC`, `Het_100_email_hom_nay_tra_429_email_quota_exhausted`, `Het_han_muc_thang_tra_429_retryAfterSeconds_den_dau_thang_sau` |
-| Đặt sai trần `signup-ip` (vd: 6 thay vì 5) | Vượt giới hạn BR-40 | `TC108_Cung_IP_qua_5_lan_trong_1_gio_lan_6_tra_429_va_khong_ghi_outbox` |
-| Không gộp IPv6 `/64` khi kiểm BR-24 hoặc `signup-ip` | Đổi 64 bit cuối né được cả giới hạn IP trong RAM lẫn DB | `TC110_Da_co_10_dong_outbox_cung_dai_IPv6_64_thi_chan_nhung_dai_khac_van_them_dong`, `TC108_IPv6_cung_dai_64_dung_chung_gioi_han_5_lan_moi_gio` |
-| Trả khác JSON giữa email mới, email đã có hoặc đủ chỗ | Kẻ xấu dò được email nào đã có tài khoản | `TC05c_TC79_Email_da_co_tai_khoan_phan_hoi_y_het_email_moi_va_van_ghi_signup_requests_ngau_nhien`, `TC95_Du_cho_MaxAccounts_ca_email_moi_va_email_da_co_deu_403_cung_JSON` |
-| Ghi email, link token, mã 6 số, IP đầy đủ hoặc khóa HMAC vào log | Lộ bí mật qua log (NFR-07) | `AssertLogsDoNotContain(...)` trong `SignupTests.cs` và kiểm log trong `TC134` |
-| Khởi động được khi thiếu/ngắn `Auth__CodeHmacKey` hoặc URL `http://` ngoài Development | Mã yếu hoặc gửi link đăng ký không mã hóa trên production | `SignupOptionsTests` |
+| Bỏ `pg_advisory_xact_lock` ở `SignupService` | Hai request cùng email chạy song song cùng thấy 2 rồi xếp thành 4 dòng | `Hai_request_cung_email_song_song_khi_da_co_2_dong_chi_them_1_dong` |
+| Bỏ `pg_advisory_xact_lock` ở `SignupRequestFactory` | Hai composer cùng email tạo 2 mã 6 số đều còn hạn | `Hai_composer_song_song_cung_email_chi_1_ma_hieu_luc_va_chep_bo_dem_dung` |
+| Dùng chung `DbContext` cho cả vòng lặp `EmailDispatcher` | Lỗi `SaveChanges` email 1 chèn lậu dòng `signup_requests` khi email 2 lưu | `EmailDispatcher_co_lap_scope_khi_SaveChanges_email_1_loi_thi_email_2_van_gui_va_khong_ro_entity` |
+| Quên `MapToIPv4()` khi nhận `::ffff:a.b.c.d` | Postgres `<<= ipv4/32` không khớp `::ffff:...`, lọt giới hạn BR-24 | `IPv4_mapped_IPv6_qua_HTTP_va_service_luu_IPv4_va_dem_chung_BR24` |
+| Vô hiệu nhầm `expires_at` thay vì `code_expires_at` | Link trong email cũ bị hỏng, trái BR-39 | `Gui_lai_vo_hieu_ma_cu_giu_link_cu_va_chep_bo_dem_sang_dong_moi` |
+| Dùng `>` thay vì `>=` hoặc ngược lại ở mốc hết hạn khóa / 24h | Đúng thời điểm hết hạn vẫn bị khóa hoặc reset sớm 1 giây | `CopyCounters_bien_LockedUntil_bang_now_va_FailsSince_24h_bang_now_deu_reset` |
+| Chấp nhận `App__PublicUrl` có `?query`, `#fragment`, `user:pass@`, `http://localhost.evil.com` | Bị chèn tham số giả hoặc lừa URL trên môi trường Dev | `App_PublicUrl_co_query_fragment_userinfo_hoac_localhost_gia_trong_Development_khong_khoi_dong` |
 
-## 6. Câu hỏi tự kiểm
+## 8. Câu hỏi tự kiểm
 
-1. **Vì sao LearnOps chưa tạo dòng `users` ngay ở `POST /api/auth/signup`?**
+1. **Vì sao chưa tạo dòng `users` ngay ở `POST /api/auth/signup`?**
    <details><summary>Đáp án</summary>
-   Để người chưa chứng minh mở được hộp thư không thể chiếm email của người khác hoặc chiếm hết trần 50 tài khoản (BR-37, BR-39). Chỉ người mở được link hoặc nhập đúng mã 6 số rồi đặt mật khẩu ở bước 4c2 mới tạo dòng `users`.
+   Để người chưa chứng minh mở được hộp thư không thể chiếm email người khác hoặc chiếm hết trần 50 tài khoản (BR-37, BR-39).
    </details>
 
-2. **Tại sao link và mã 6 số không được sinh ngay ở `POST /api/auth/signup` rồi lưu vào `email_outbox.payload`?**
+2. **Vì sao mã 6 số phải băm HMAC-SHA256 kèm `"{id dòng}:{mã}"`, còn link `sg_...` chỉ cần SHA-256?**
    <details><summary>Đáp án</summary>
-   Vì `email_outbox` không được lưu token/mã gốc (nếu lộ bảng outbox là lộ toàn bộ link đăng ký đang chờ), và hạn 24 giờ / 15 phút phải tính từ lúc worker thực sự gửi email chứ không bị hao hụt khi email nằm chờ trong hàng đợi (BR-29).
+   Link token có 256 bit ngẫu nhiên không thể dò thử. Mã 6 số chỉ có 1 triệu khả năng nên SHA-256 trần bị dò hết chưa tới 1 giây khi lộ DB; HMAC thêm khóa bí mật ngoài DB và gắn `id` dòng để không tráo `code_hash` giữa các dòng.
    </details>
 
-3. **Vì sao link token chỉ cần SHA-256 trần, còn mã 6 số phải dùng HMAC-SHA256 kèm `"{id dòng}:{mã}"`?**
+3. **Tại sao `EmailDispatcher.DispatchDueAsync` phải tạo DI scope mới cho từng email thay vì dùng chung cho cả vòng lặp?**
    <details><summary>Đáp án</summary>
-   Link token có 256 bit ngẫu nhiên nên không thể dò thử. Mã 6 số chỉ có 1 triệu khả năng: SHA-256 trần bị dò hết chưa tới 1 giây nếu lộ DB. HMAC thêm khóa bí mật phía máy chủ (không nằm trong DB) để chống dò offline, và gắn `id` dòng để không tráo `code_hash` giữa hai yêu cầu đăng ký.
+   Khi email 1 lỗi ở `SaveChangesAsync`, EF Core không tự detach entity `Added` khỏi `ChangeTracker`. Nếu dùng chung `DbContext`, email 2 lưu sẽ chèn lậu luôn entity của email 1 (hoặc làm email 2 lỗi oan).
    </details>
 
-4. **Chuyện gì xảy ra nếu bỏ `pg_advisory_xact_lock` trong `SignupService.EnqueueIfWithinBr24Async`?**
+4. **Chuyện gì xảy ra nếu `SignupService` không tự `MapToIPv4()` cho `::ffff:203.0.113.10` dù `InternalKeyMiddleware` đã làm rồi?**
    <details><summary>Đáp án</summary>
-   Khi đã có 2 dòng trong giờ và 2 request cùng email chạy song song, cả hai cùng đếm thấy 2 (< 3) rồi cùng chèn thêm dòng mới, thành 4 dòng — vượt trần BR-24.
+   Request qua HTTP vẫn đúng, nhưng caller nội bộ hoặc test gọi trực tiếp `SignupService` sẽ lưu `::ffff:203.0.113.10` (họ IPv6) vào `email_outbox.request_ip`, khiến phép Postgres `request_ip <<= '203.0.113.10/32'::inet` trả `false` và đếm thiếu BR-24.
    </details>
 
-5. **Vì sao khi gửi lại email, ta phải chép bộ đếm sai từ dòng trước và vô hiệu mã cũ nhưng KHÔNG vô hiệu link cũ?**
+5. **Vì sao khi gửi lại email, ta phải chép bộ đếm sai và vô hiệu mã cũ nhưng KHÔNG vô hiệu link cũ?**
    <details><summary>Đáp án</summary>
-   Chép bộ đếm để kẻ xấu không thể bấm Gửi lại nhằm xóa sạch số lần nhập sai mã 6 số. Vô hiệu mã cũ để chỉ mã mới nhất có hiệu lực. Giữ link cũ đủ 24 giờ vì email đến chậm vẫn cần dùng được link trước đó (link nào hoàn tất trước tạo tài khoản, link kia báo đã có tài khoản — BR-39).
+   Chép bộ đếm để bấm Gửi lại không xóa được số lần nhập sai mã. Vô hiệu mã cũ để chỉ mã mới nhất dùng được. Giữ link cũ đủ 24 giờ để người dùng bấm email đến chậm vẫn hoàn tất được (BR-39).
    </details>
 
-6. **Vì sao `POST /api/auth/signup` vẫn trả 202 giống hệt nhau và worker vẫn tạo `signup_requests` cho email đã có tài khoản?**
+6. **Vì sao cả email mới, email đã có tài khoản và email vượt BR-24 đều trả cùng `202`, và vẫn tạo dòng `signup_requests` cho email đã có?**
    <details><summary>Đáp án</summary>
-   Để kẻ xấu không phân biệt được email nào đã đăng ký: trả 202 giống nhau chặn dò email ở bước 1; ghi dòng `signup_requests` với hash ngẫu nhiên chặn dò email ở bước nhập mã 6 số (4c2 — BR-45).
+   Để chống dò email (account enumeration): ở bước 1 mọi nhánh trả cùng JSON `202`, còn ở bước nhập mã (4c2) hệ thống vẫn có dòng `signup_requests` giả (hash ngẫu nhiên) để phản hồi giống hệt email mới.
    </details>
 
-7. **Tại sao lại chừa riêng 30 email/ngày và 100 email/tháng khỏi đăng ký?**
+7. **(Phỏng vấn) Nếu tải tăng 100 lần và API chạy 4 bản song song, chỗ nào sẽ sai hoặc nghẽn đầu tiên, và bạn sửa thế nào?**
    <details><summary>Đáp án</summary>
-   Với gói free 100 email/ngày và 3.000/tháng, nếu kẻ xấu spam đăng ký làm cạn hạn mức thì người dùng thật đã có tài khoản sẽ không nhận được email đặt lại mật khẩu hoặc cảnh báo bảo mật (BR-29).
+   (1) Rate limit `signup-ip` trong RAM sẽ sai ngay (4 bản × 5/giờ = 20/giờ) → chuyển bộ đếm sang Redis hoặc bảng Postgres dùng chung; (2) đếm `users` và `email_outbox` không giữ khóa chung ở API sẽ đua nhiều hơn ở mốc 50/70 → dùng bảng đếm nguyên tử hoặc Redis; (3) truy vấn `request_ip <<= cidr` cần index GiST `inet_ops` khi bảng `email_outbox` lớn.
    </details>
 
-8. **(Phỏng vấn) Nếu tải đăng ký tăng 100 lần và API chạy 4 bản song song, chỗ nào sẽ sai hoặc nghẽn đầu tiên, và bạn cải tiến thế nào?**
-   <details><summary>Đáp án</summary>
-   Ba điểm: (1) rate limit `signup-ip` nằm trong RAM từng tiến trình sẽ sai trước (4 bản × 5/giờ = 20/giờ) — cần chuyển kho đếm ra Redis hoặc bảng Postgres dùng chung; (2) `COUNT(*) users` và `COUNT(*) email_outbox` không dùng khóa `QuotaLockKey` sẽ gặp race lớn hơn ở mốc 50 user và mốc 70 email/ngày — cần tách bộ đếm tổng hợp (counter row) hoặc Redis, giữ kiểm tra cuối trong transaction ở bước tạo tài khoản; (3) với `request_ip <<= cidr`, khi outbox lớn cần index GiST `inet_ops` thay vì B-tree `(request_ip, created_at)` thông thường để tránh quét bảng.
-   </details>
-
-## 7. Tài liệu tham khảo
+## 9. Tài liệu tham khảo
 - [PostgreSQL Documentation – Advisory Locks (`pg_advisory_xact_lock`)](https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS)
 - [PostgreSQL Documentation – Network Address Operators (`<<=`)](https://www.postgresql.org/docs/current/functions-net.html)
 - [RFC 2104 – HMAC: Keyed-Hashing for Message Authentication](https://datatracker.ietf.org/doc/html/rfc2104)
@@ -239,4 +318,4 @@ Thiếu một kỹ thuật thì các kỹ thuật còn lại không đủ bảo 
 - [OWASP Authentication Cheat Sheet – Account Enumeration](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-and-error-messages)
 - [Microsoft Learn – Rate limiting middleware in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit)
 - [Microsoft Learn – Options validation in ASP.NET Core (`IStartupValidator`)](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options#options-validation)
-- Tài liệu nội bộ: `docs/api/xac-thuc/dang-ky.md`, `docs/srs.md` (FR-01, UC-01, BR-02, BR-24, BR-29, BR-37, BR-39, BR-40, BR-44, BR-45, BR-46, BR-47, NFR-07), `docs/erd.dbml` (`signup_requests`, `email_outbox`, `users`), `docs/adr/0004-truyen-ip-that.md`, `docs/adr/0006-ha-tang-render.md`, `docs/adr/0007-ten-mien-email.md`.
+- Tài liệu nội bộ: `docs/api/xac-thuc/dang-ky.md`, `docs/srs.md`, `docs/erd.dbml`, `docs/adr/0004-truyen-ip-that.md`, `docs/adr/0006-ha-tang-render.md`, `docs/adr/0007-ten-mien-email.md`, `docs/quy-trinh/phieu-4c1-cau-hoi.md`.

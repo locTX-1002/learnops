@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace LearnOps.Api.Modules.Accounts.Signup;
 
 /// <summary>Cấu hình đăng ký: khóa HMAC mã 6 số, URL công khai của BFF và trần số tài khoản (BR-37, BR-45).</summary>
@@ -64,7 +66,7 @@ public sealed class SignupOptions
 
         if (!string.IsNullOrWhiteSpace(RawMaxAccounts))
         {
-            if (!int.TryParse(RawMaxAccounts.Trim(), out var parsed) || parsed < 0)
+            if (!int.TryParse(RawMaxAccounts.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) || parsed < 0)
             {
                 return $"Biến môi trường {MaxAccountsEnvName} phải là số nguyên không âm.";
             }
