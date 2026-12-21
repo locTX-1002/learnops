@@ -1,6 +1,6 @@
 # Phiếu 4c2 – Kiểm link, nhập mã và hoàn tất đăng ký
 
-Nhánh: `feat/api-signup-complete` (xếp trên `feat/api-signup` của 4c1) · Worktree: `F:/learnops-wt/api-signup-complete` · Người làm: agy · Người review: Claude · Trạng thái: Chờ 4c1 xong
+Nhánh: `feat/api-signup-complete` (xếp trên `feat/api-signup` của 4c1) · Worktree: `F:/learnops-wt/api-signup-complete` · Người làm: agy · Người review: Claude · Trạng thái: Xong phần code (Claude làm tiếp khi agy hết hạn mức), chờ agy soát lần hai 4c1 xong
 
 ## 1. Mục tiêu
 Ba API còn lại của đăng ký: kiểm link (không tiêu thụ), nhập mã 6 số đổi lấy vé đặt mật khẩu, và hoàn tất (đặt mật khẩu, tạo tài khoản, tự đăng nhập). Dữ liệu đầu vào là các dòng `signup_requests` mà composer của 4c1 đã tạo.
@@ -78,16 +78,16 @@ Mốc thời gian kiểm đủ t−1s, t, t+1s bằng `FakeTimeProvider`. Nhóm 
 
 | Quy tắc | Dưới ngưỡng | Đúng ngưỡng | Vượt ngưỡng | Biên thời gian (t−1s, t, t+1s) | Tên test |
 |---|---|---|---|---|---|
-| Mã hết hạn 15 phút (`code_expires_at`) | – | – | – | 14:59 đúng mã được; 15:00 410; 15:01 410 | |
-| Link hết hạn 24 giờ (`expires_at`) | – | – | – | 23:59:59 200; 24:00:00 410; 24:00:01 410 | |
-| Vé đặt mật khẩu hết hạn 15 phút từ lúc đúng mã | – | – | – | t−1s 201; t 410; t+1s 410 | |
-| Sai mã 5 lần → khóa 15 phút | 4 sai: 400, `attemptsLeft` 1 | 5 sai: 423 | lần 6 vẫn 423 | khóa đến t: t−1s 423; t mở; t+1s mở, bộ đếm về 0 | |
-| 10 lần sai trong 24 giờ → khóa 24 giờ | 9 | 10 | 11 | cửa sổ 24 giờ: lần sai lúc 23:59:59 vẫn tính, 24:00:00 mở cửa sổ mới | |
-| Mật khẩu 8–128 ký tự | 7 | 8 và 128 | 129 | – | |
-| Mã đúng 6 chữ số ASCII | 5 số | 6 số | 7 số; chữ số Unicode (`٤`), khoảng trắng | – | |
-| `link-ip` 30 lần/phút | 29 | 30 | 31 → 429 | cửa sổ phút: lần 31 ở giây 59 bị chặn, sang phút mới được | |
-| BR-37 tối đa tài khoản | MaxAccounts − 2 | MaxAccounts − 1 (người cuối được) | MaxAccounts → 403 | – | |
-| HIBP quá 3 giây | 2,9 s chờ kết quả | 3 s | 3,1 s cho qua, có log | – | |
+| Mã hết hạn 15 phút (`code_expires_at`) | – | – | – | 14:59 đúng mã được; 15:00 410; 15:01 410 || `TC78_Va_Bien_han_ma_15_phut_va_han_link_24_gio` |
+| Link hết hạn 24 giờ (`expires_at`) | – | – | – | 23:59:59 200; 24:00:00 410; 24:00:01 410 || `TC78_Va_Bien_han_ma_15_phut_va_han_link_24_gio` |
+| Vé đặt mật khẩu hết hạn 15 phút từ lúc đúng mã | – | – | – | t−1s 201; t 410; t+1s 410 || `TC148_Ve_dat_mat_khau_15_phut_tu_luc_dung_ma_dung_mot_lan_va_DB_khong_luu_goc` |
+| Sai mã 5 lần → khóa 15 phút | 4 sai: 400, `attemptsLeft` 1 | 5 sai: 423 | lần 6 vẫn 423 | khóa đến t: t−1s 423; t mở; t+1s mở, bộ đếm về 0 || `TC113_...`, `TC129_a_b_...` (t−1s), `TC129_c_Dung_moc_het_khoa_15_phut_mo_khoa_va_bo_dem_ve_0` (t, t+1s) |
+| 10 lần sai trong 24 giờ → khóa 24 giờ | 9 | 10 | 11 | cửa sổ 24 giờ: lần sai lúc 23:59:59 vẫn tính, 24:00:00 mở cửa sổ mới || `TC129_e_Sai_10_lan_trong_24_gio_khoa_24_gio_va_bien_cua_so_24_gio`, `Bien_cua_so_24_gio_RecordCodeFailureSql_mo_moi_dung_moc_24h_khong_khoa_24h` |
+| Mật khẩu 8–128 ký tự | 7 | 8 và 128 | 129 | – || `TC152_Mat_khau_7_129_bi_400_link_chua_dung_8_va_128_duoc_201` |
+| Mã đúng 6 chữ số ASCII | 5 số | 6 số | 7 số; chữ số Unicode (`٤`), khoảng trắng | – || `Nhap_ma_sai_dang_tra_400_khong_tinh_lan_sai` (12345, 1234567, ٤٤٤٤٤٤, khoảng trắng) |
+| `link-ip` 30 lần/phút | 29 | 30 | 31 → 429 | cửa sổ phút: lần 31 ở giây 59 bị chặn, sang phút mới được || `TC151_Gioi_han_30_lan_phut_tron_3_API_lan_31_tra_429_IP_khac_binh_thuong` |
+| BR-37 tối đa tài khoản | MaxAccounts − 2 | MaxAccounts − 1 (người cuối được) | MaxAccounts → 403 | – || `TC95_Buoc3_Toi_da_3_da_co_2_hai_nguoi_hoan_tat_song_song_1_lan_201_1_lan_403` |
+| HIBP quá 3 giây | 2,9 s chờ kết quả | 3 s | 3,1 s cho qua, có log | – || `Bien_timeout_3_giay_2900ms_cho_ket_qua_3000ms_va_3100ms_cho_qua_co_log` |
 
 ## 7. Lệnh kiểm
 Như phiếu 4c1 (chạy `dotnet test` đủ 2 lần liền đều xanh). Thêm `python scripts/kiem-api.py` (tiêu đề lỗi mới phải khớp spec).

@@ -13,6 +13,7 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
     private const string ReasonKey = "reason";
     private const string TurnstileRequiredKey = "turnstileRequired";
     private const string RetryAfterSecondsKey = "retryAfterSeconds";
+    private const string AttemptsLeftKey = "attemptsLeft";
 
     public bool CanWrite(ProblemDetailsContext context) => true;
 
@@ -43,7 +44,8 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         ApiError error,
         string? reason = null,
         bool? turnstileRequired = null,
-        int? retryAfterSeconds = null)
+        int? retryAfterSeconds = null,
+        int? attemptsLeft = null)
     {
         http.Response.StatusCode = error.Status;
         var context = new ProblemDetailsContext
@@ -51,7 +53,7 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
             HttpContext = http,
             ProblemDetails = { Status = error.Status, Extensions = { [CodeKey] = error.Code } },
         };
-        AddExtensions(context.ProblemDetails.Extensions, reason, turnstileRequired, retryAfterSeconds);
+        AddExtensions(context.ProblemDetails.Extensions, reason, turnstileRequired, retryAfterSeconds, attemptsLeft);
 
         return http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(context);
     }
@@ -61,10 +63,11 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         ApiError error,
         string? reason = null,
         bool? turnstileRequired = null,
-        int? retryAfterSeconds = null)
+        int? retryAfterSeconds = null,
+        int? attemptsLeft = null)
     {
         var extensions = new Dictionary<string, object?> { [CodeKey] = error.Code };
-        AddExtensions(extensions, reason, turnstileRequired, retryAfterSeconds);
+        AddExtensions(extensions, reason, turnstileRequired, retryAfterSeconds, attemptsLeft);
 
         return Results.Problem(statusCode: error.Status, extensions: extensions);
     }
@@ -73,7 +76,8 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         IDictionary<string, object?> extensions,
         string? reason,
         bool? turnstileRequired,
-        int? retryAfterSeconds)
+        int? retryAfterSeconds,
+        int? attemptsLeft)
     {
         if (reason is not null)
         {
@@ -88,6 +92,11 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         if (retryAfterSeconds is not null)
         {
             extensions[RetryAfterSecondsKey] = retryAfterSeconds.Value;
+        }
+
+        if (attemptsLeft is not null)
+        {
+            extensions[AttemptsLeftKey] = attemptsLeft.Value;
         }
     }
 }

@@ -34,6 +34,7 @@ public static class AccountsSetup
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<SignupOptions>, SignupOptionsValidator>();
         services.AddScoped<SignupService>();
+        services.AddScoped<SignupCompleteService>();
         services.AddScoped<SignupRequestFactory>();
         services.AddScoped<IEmailComposer, SignupLinkEmail>();
         services.AddScoped<IEmailComposer, AlreadyRegisteredEmail>();

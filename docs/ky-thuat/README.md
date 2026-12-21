@@ -74,7 +74,7 @@ Module chỉ gọi nhau qua `Contracts/` (ví dụ Accounts gọi `Platform/Cont
 | 2 | Phiên đăng nhập, JWT, làm mới token, đăng xuất | [04a-phien-va-token.md](04a-phien-va-token.md) | #20 |
 | 3 | Đăng nhập bằng email + mật khẩu | [04b-dang-nhap.md](04b-dang-nhap.md) | #21 |
 | 4 | Đăng ký: yêu cầu và email | [04c1-yeu-cau-dang-ky.md](04c1-yeu-cau-dang-ky.md) | (chờ mở) |
-| 5 | Đăng ký: kiểm link, nhập mã, hoàn tất | 04c2 (chờ) | |
+| 5 | Đăng ký: kiểm link, nhập mã, hoàn tất | [04c2-hoan-tat-dang-ky.md](04c2-hoan-tat-dang-ky.md) | (chờ mở) |
 
 Cách đọc một chức năng: (1) mục 1–2 của tài liệu (nghiệp vụ, luồng) → (2) mở file test của chức năng, đọc tên test như danh sách yêu cầu → (3) đọc code theo bảng ở mục 3 → (4) mục 4 kỹ thuật và mục 6 lỗi đã sửa → (5) tự trả lời câu hỏi mục 8 trước khi mở đáp án.
 
