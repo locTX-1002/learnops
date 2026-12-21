@@ -1,13 +1,11 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace LearnOps.Api.Tests;
 
-public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
-    public async Task Health_tra_200_Healthy()
+    public async Task Health_khong_can_khoa_noi_bo()
     {
         using var client = factory.CreateClient();
 

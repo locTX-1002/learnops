@@ -1,0 +1,30 @@
+namespace LearnOps.Api.Common.Errors;
+
+/// <summary>
+/// Mã lỗi cố định cho BFF, theo bảng trong docs/api/README.md. Chữ hiển thị nằm ở ErrorTexts*.resx.
+/// Mã riêng của từng tính năng được thêm khi làm tính năng đó.
+/// </summary>
+public sealed record ApiError(int Status, string Code)
+{
+    public static readonly ApiError ValidationFailed = new(StatusCodes.Status400BadRequest, "validation_failed");
+    public static readonly ApiError Unauthenticated = new(StatusCodes.Status401Unauthorized, "unauthenticated");
+    public static readonly ApiError InternalKeyInvalid = new(StatusCodes.Status401Unauthorized, "internal_key_invalid");
+    public static readonly ApiError NotFound = new(StatusCodes.Status404NotFound, "not_found");
+    public static readonly ApiError PayloadTooLarge = new(StatusCodes.Status413PayloadTooLarge, "payload_too_large");
+    public static readonly ApiError RateLimited = new(StatusCodes.Status429TooManyRequests, "rate_limited");
+    public static readonly ApiError InternalError = new(StatusCodes.Status500InternalServerError, "internal_error");
+
+    public static IReadOnlyList<ApiError> All { get; } =
+        [ValidationFailed, Unauthenticated, InternalKeyInvalid, NotFound, PayloadTooLarge, RateLimited, InternalError];
+
+    /// <summary>Mã cho lỗi do framework trả mà chưa gắn mã riêng.</summary>
+    public static ApiError FromStatus(int status) => status switch
+    {
+        StatusCodes.Status401Unauthorized => Unauthenticated,
+        StatusCodes.Status404NotFound => NotFound,
+        StatusCodes.Status413PayloadTooLarge => PayloadTooLarge,
+        StatusCodes.Status429TooManyRequests => RateLimited,
+        >= 400 and < 500 => ValidationFailed,
+        _ => InternalError,
+    };
+}

@@ -1,10 +1,38 @@
+using System.Text;
+using LearnOps.Api.Common;
+using LearnOps.Api.Common.Errors;
+using LearnOps.Api.Common.Http;
+using LearnOps.Api.Common.Logging;
+
+// Windows mặc định không in được tiếng Việt ra console; Linux đã là UTF-8.
+Console.OutputEncoding = Encoding.UTF8;
+
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddEnvFile(builder.Environment.ContentRootPath);
+}
+
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+builder.Logging.AddSafeJsonConsole();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddApiErrors();
+builder.Services.AddInternalKey(builder.Configuration);
+builder.Services.AddWriteRateLimit();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-// Render gọi /health để biết API đã sẵn sàng (ADR-0006); không cần khóa nội bộ (ADR-0004).
-app.MapHealthChecks("/health");
+// Thứ tự có chủ ý: ngôn ngữ trước để mọi lỗi dịch được, log bọc ngoài xử lý lỗi để thấy mã cuối cùng.
+app.UseRequestLocalization();
+app.UseMiddleware<RequestLogMiddleware>();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseMiddleware<InternalKeyMiddleware>();
+app.UseRateLimiter();
+
+// Render gọi /health để biết API đã sẵn sàng (ADR-0006); không cần khóa nội bộ (ADR-0004), không chạm DB.
+app.MapHealthChecks(InternalKeyMiddleware.HealthPath);
 
 app.Run();

@@ -36,4 +36,4 @@ docker compose up -d   # Postgres 18 + Mailpit
 - Mail gửi từ app khi dev vào Mailpit: http://localhost:8025. Muốn nhận vào Gmail thật thì làm theo khối Gmail trong `.env.example`.
 - Dừng: `docker compose stop`. Không dùng `docker compose down -v` (xóa dữ liệu DB).
 
-API (.NET 10, thư mục `apps/api`): `dotnet build`, `dotnet test` (cần Docker đang chạy vì test tích hợp dùng Postgres thật qua Testcontainers). Mỗi PR chạy CI trên GitHub Actions: `ci-api` (format, build, test, quét gói lỗi) và `ci-docs` (đối chiếu tài liệu).
+API (.NET 10, thư mục `apps/api`): `dotnet build`, `dotnet test` (cần Docker đang chạy vì test tích hợp dùng Postgres thật qua Testcontainers). Chạy thử: điền `INTERNAL_API_KEY` trong `.env` rồi `dotnet run --project src/LearnOps.Api` (http://localhost:5131); mọi request trừ `/health` phải có header `X-LearnOps-Internal-Key`. Mỗi PR chạy CI trên GitHub Actions: `ci-api` (format, build, test, quét gói lỗi) và `ci-docs` (đối chiếu tài liệu).

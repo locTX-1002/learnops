@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="validation_failed.title" xml:space="preserve">
+    <value>Dữ liệu gửi lên chưa hợp lệ</value>
+  </data>
+  <data name="validation_failed.detail" xml:space="preserve">
+    <value>Kiểm tra lại thông tin đã nhập rồi thử lại.</value>
+  </data>
+  <data name="unauthenticated.title" xml:space="preserve">
+    <value>Phiên đăng nhập đã hết</value>
+  </data>
+  <data name="unauthenticated.detail" xml:space="preserve">
+    <value>Đăng nhập lại để tiếp tục.</value>
+  </data>
+  <data name="internal_key_invalid.title" xml:space="preserve">
+    <value>Không được phép gọi API này</value>
+  </data>
+  <data name="internal_key_invalid.detail" xml:space="preserve">
+    <value>Thiếu hoặc sai khóa nội bộ.</value>
+  </data>
+  <data name="not_found.title" xml:space="preserve">
+    <value>Không tìm thấy</value>
+  </data>
+  <data name="not_found.detail" xml:space="preserve">
+    <value>Nội dung này không tồn tại hoặc đã bị xóa.</value>
+  </data>
+  <data name="payload_too_large.title" xml:space="preserve">
+    <value>Nội dung quá lớn</value>
+  </data>
+  <data name="payload_too_large.detail" xml:space="preserve">
+    <value>Rút gọn nội dung rồi thử lại.</value>
+  </data>
+  <data name="rate_limited.title" xml:space="preserve">
+    <value>Bạn thao tác quá nhanh</value>
+  </data>
+  <data name="rate_limited.detail" xml:space="preserve">
+    <value>Đợi một lát rồi thử lại.</value>
+  </data>
+  <data name="internal_error.title" xml:space="preserve">
+    <value>Có lỗi ở máy chủ</value>
+  </data>
+  <data name="internal_error.detail" xml:space="preserve">
+    <value>Thử lại sau ít phút. Nếu vẫn lỗi, gửi mã tra cứu cho quản trị viên.</value>
+  </data>
+</root>

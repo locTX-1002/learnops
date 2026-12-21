@@ -1,0 +1,64 @@
+using System.Security.Claims;
+using LearnOps.Api.Common.Http;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace LearnOps.Api.Tests;
+
+/// <summary>API chạy trong bộ nhớ với khóa nội bộ giả và vài đường dẫn chỉ có trong test.</summary>
+public sealed class ApiFactory : WebApplicationFactory<Program>
+{
+    public const string CurrentKey = "test-current-key-0123456789abcdef-0123456789";
+    public const string PreviousKey = "test-previous-key-0123456789abcdef-012345678";
+    public const string UserHeader = "X-Test-User";
+
+    public LogCollector Logs { get; } = new();
+
+    public HttpClient CreateBffClient(string key = CurrentKey)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add(InternalKeyMiddleware.KeyHeader, key);
+        return client;
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        // Không dùng Development để test không đọc file .env của máy dev.
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("INTERNAL_API_KEY", CurrentKey);
+        builder.UseSetting("INTERNAL_API_KEY_PREVIOUS", PreviousKey);
+        builder.ConfigureLogging(logging => logging.AddProvider(Logs));
+        builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestPipeline>());
+    }
+
+    private sealed class TestPipeline : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            // Giả người dùng đã đăng nhập; token thật làm ở phần xác thực.
+            app.Use((context, rest) =>
+            {
+                if (context.Request.Headers.TryGetValue(UserHeader, out var user))
+                {
+                    context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", user.ToString())], "Test"));
+                }
+
+                return rest(context);
+            });
+
+            next(app);
+
+            // Request không khớp API nào sẽ đi tiếp tới đây, sau toàn bộ middleware thật.
+            app.Map("/test/throw", branch => branch.Run(_ => throw new InvalidOperationException("chi-tiet-noi-bo")));
+            app.Map("/test/bad-request", branch => branch.Run(_ => throw new BadHttpRequestException("chi-tiet-noi-bo")));
+            app.Map("/test/ip", branch => branch.Run(context =>
+                context.Response.WriteAsync(
+                    $"{context.Connection.RemoteIpAddress}|{context.Request.Headers["X-Forwarded-For"]}|{context.Request.Headers[InternalKeyMiddleware.KeyHeader]}")));
+            app.Map("/test/ok", branch => branch.Run(context => context.Response.WriteAsync("ok")));
+        };
+    }
+}
