@@ -18,11 +18,12 @@ Ngày: 21/12/2026 · Trạng thái: **Đã chấp nhận hướng** (Lộc chọ
 ## Quyết định
 - Thêm cột `email_outbox.content_sealed bytea null`: nội dung đã dựng (tiêu đề, HTML, chữ thường) mã hóa **AES-256-GCM**.
   - Định dạng: 1 byte phiên bản (`0x01`) + nonce 12 byte ngẫu nhiên + bản mã + tag 16 byte.
-  - Dữ liệu liên kết (AAD) = `id` của dòng outbox: chép bản mã sang dòng khác thì giải mã lỗi.
+  - Dữ liệu liên kết (AAD) = byte phiên bản + `id` của dòng outbox (17 byte): chép bản mã sang dòng khác, hay sửa byte phiên bản, thì giải mã lỗi.
 - Khóa: biến `EMAIL_CONTENT_KEY` (base64 của đúng 32 byte), giữ ngoài DB (secret của Render). Thiếu hoặc sai độ dài: API không khởi động.
 - Luồng gửi:
   1. Nhận việc như cũ (`attempts + 1`, `claimed_until`).
   2. `content_sealed` có giá trị: giải mã, dùng lại. Chưa có: gọi composer (tạo `signup_requests`, mã...), mã hóa, **ghi `content_sealed` có điều kiện còn giữ việc** (`StillClaimed`). Ghi không được (mất việc) thì không gửi.
+     - Composer có ghi DB (tạo `signup_requests`, vô hiệu mã cũ) phải khóa dòng outbox (`FOR UPDATE`) và kiểm còn giữ việc **trong transaction của chính nó**, trước khi vô hiệu mã cũ. Không kiểm thì bên nhận việc cũ bị treo quá 2 phút có thể vô hiệu mã bên mới vừa gửi (agy soát lần hai, 21/12/2026).
   3. Chỉ giao cho nhà cung cấp **sau khi** nội dung đã ghi xuống DB, cùng khóa `outbox/{id}`.
 - Xóa (`content_sealed = null`) khi dòng sang `sent`, `failed`, `expired`. Dòng `queued`/`deferred` chờ thử lại vẫn giữ.
 - Giải mã lỗi (khóa đã đổi, dữ liệu hỏng): đánh dấu `failed`, `last_error = content_unreadable`, không dựng lại (dựng lại là quay về lỗi P1-1). Người dùng bấm gửi lại để có email mới.

@@ -12,4 +12,9 @@ public interface IEmailOutbox
 {
     /// <summary>Chỉ thêm vào DbContext; bên gọi tự SaveChanges.</summary>
     void Enqueue(EmailRequest request);
+
+    /// <summary>
+    /// Khóa dòng outbox (FOR UPDATE) trong transaction hiện tại và xác nhận worker vẫn giữ đúng lần nhận này.
+    /// </summary>
+    Task<bool> HoldClaimAsync(Guid outboxId, DateTimeOffset claimedUntil, CancellationToken cancellationToken);
 }

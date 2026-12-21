@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using LearnOps.Api.Modules.Platform.Turnstile;
@@ -35,7 +36,17 @@ public static class PlatformSetup
 
         services.AddSingleton<EmailSignal>();
         services.AddSingleton(provider =>
-            new EmailContentSealer(provider.GetRequiredService<IOptions<EmailOptions>>().Value.GetContentKeyBytes()));
+        {
+            var keyBytes = provider.GetRequiredService<IOptions<EmailOptions>>().Value.GetContentKeyBytes();
+            try
+            {
+                return new EmailContentSealer(keyBytes);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(keyBytes);
+            }
+        });
         services.AddSingleton<EmailDispatcher>();
         services.AddScoped<IEmailQuota, EmailQuota>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();

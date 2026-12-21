@@ -7,7 +7,7 @@ namespace LearnOps.Api.Modules.Platform.Email;
 /// <summary>
 /// Mã hóa và giải mã nội dung email đã dựng bằng AES-256-GCM (ADR-0008).
 /// Định dạng: [phiên bản 1 byte (0x01)] [nonce 12 byte] [bản mã] [tag 16 byte].
-/// Dữ liệu liên kết (AAD) = outboxId.ToByteArray().
+/// Dữ liệu liên kết (AAD) = [phiên bản 1 byte] + outboxId.ToByteArray() (17 byte).
 /// </summary>
 public sealed class EmailContentSealer
 {
@@ -16,6 +16,7 @@ public sealed class EmailContentSealer
     public const int TagSize = 16;
     public const int HeaderSize = 1 + NonceSize;
     public const int MinSealedLength = HeaderSize + TagSize;
+    public const int AadSize = 1 + 16;
 
     private readonly byte[] _key;
 
@@ -34,6 +35,8 @@ public sealed class EmailContentSealer
     {
         ArgumentNullException.ThrowIfNull(content);
         var plaintext = JsonSerializer.SerializeToUtf8Bytes(content);
+        Span<byte> aad = stackalloc byte[AadSize];
+        WriteAad(aad, CurrentVersion, outboxId);
         try
         {
             var sealedBytes = new byte[HeaderSize + plaintext.Length + TagSize];
@@ -44,7 +47,7 @@ public sealed class EmailContentSealer
             var tag = sealedBytes.AsSpan(HeaderSize + plaintext.Length, TagSize);
 
             using var aes = new AesGcm(_key, TagSize);
-            aes.Encrypt(nonce, plaintext, ciphertext, tag, outboxId.ToByteArray());
+            aes.Encrypt(nonce, plaintext, ciphertext, tag, aad);
             return sealedBytes;
         }
         finally
@@ -66,10 +69,12 @@ public sealed class EmailContentSealer
         var ciphertext = sealedContent.AsSpan(HeaderSize, ciphertextLength);
         var tag = sealedContent.AsSpan(HeaderSize + ciphertextLength, TagSize);
         var plaintext = new byte[ciphertextLength];
+        Span<byte> aad = stackalloc byte[AadSize];
+        WriteAad(aad, sealedContent[0], outboxId);
         try
         {
             using var aes = new AesGcm(_key, TagSize);
-            aes.Decrypt(nonce, ciphertext, tag, plaintext, outboxId.ToByteArray());
+            aes.Decrypt(nonce, ciphertext, tag, plaintext, aad);
             var content = JsonSerializer.Deserialize<EmailContent>(plaintext);
             return content is { Subject: not null, Paragraphs: not null } ? content : null;
         }
@@ -84,6 +89,15 @@ public sealed class EmailContentSealer
         finally
         {
             CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
+
+    private static void WriteAad(Span<byte> destination, byte version, Guid outboxId)
+    {
+        destination[0] = version;
+        if (!outboxId.TryWriteBytes(destination[1..]))
+        {
+            throw new InvalidOperationException("Không ghi được outboxId vào AAD.");
         }
     }
 }

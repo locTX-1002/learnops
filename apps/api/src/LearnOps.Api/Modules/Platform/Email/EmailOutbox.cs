@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Platform.Contracts;
+using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Platform.Email;
 
@@ -27,5 +28,17 @@ public sealed class EmailOutbox(LearnOpsDbContext db, TimeProvider time) : IEmai
             ExpiresAt = now + EmailPolicy.Lifetime(request.Kind),
             CreatedAt = now,
         });
+    }
+
+    public async Task<bool> HoldClaimAsync(Guid outboxId, DateTimeOffset claimedUntil, CancellationToken cancellationToken)
+    {
+        var held = await db.Database
+            .SqlQuery<int>($"""
+                SELECT 1 AS "Value" FROM email_outbox
+                WHERE id = {outboxId} AND status = 'sending' AND claimed_until = {claimedUntil}
+                FOR UPDATE
+                """)
+            .ToListAsync(cancellationToken);
+        return held.Count == 1;
     }
 }

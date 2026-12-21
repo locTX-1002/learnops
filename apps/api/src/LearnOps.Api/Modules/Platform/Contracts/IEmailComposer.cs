@@ -10,7 +10,8 @@ public sealed record QueuedEmail(
     Guid? UserId,
     IPAddress? RequestIp,
     string? Payload,
-    UiLanguage Language);
+    UiLanguage Language,
+    DateTimeOffset ClaimedUntil);
 
 /// <summary>Chữ thường, chưa mã hóa HTML. Phần dựng email tự mã hóa.</summary>
 public sealed record EmailContent(

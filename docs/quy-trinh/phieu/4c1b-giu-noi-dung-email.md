@@ -1,6 +1,6 @@
 # Phiếu 4c1b – Giữ nội dung email đã mã hóa khi gửi lại (sửa P1-1, ADR-0008)
 
-Nhánh: `feat/api-signup` (commit tiếp theo của PR #22) · Worktree: `F:/learnops-wt/api-signup` · Người làm: agy · Người review: Claude · Trạng thái: Đang làm
+Nhánh: `feat/api-signup` (commit tiếp theo của PR #22) · Worktree: `F:/learnops-wt/api-signup` · Người làm: agy · Người review: Claude · Trạng thái: Xong (review vòng 2 đã sửa, 21/12/2026)
 
 ## 1. Mục tiêu
 Lần gửi lại sau khi gửi lần đầu không rõ kết quả phải gửi **đúng nội dung cũ** (cùng link, cùng mã) với cùng `Idempotency-Key`, không dựng mã mới.
@@ -49,11 +49,11 @@ Lần gửi lại sau khi gửi lần đầu không rõ kết quả phải gửi
 ### 6.1 Bảng mốc biên (bắt buộc)
 | Quy tắc | Dưới ngưỡng | Đúng ngưỡng | Vượt ngưỡng | Biên thời gian (t−1s, t, t+1s) | Tên test |
 |---|---|---|---|---|---|
-| Độ dài khóa 32 byte | 31 | 32 | 33 | – | |
-| Độ dài bản mã tối thiểu 1+12+16 = 29 byte | 28 | 29 (bản mã rỗng hợp lệ nếu nội dung rỗng; không xảy ra) | – | – | |
-| Lượt gửi tối đa 3 | lần 2 giữ nội dung | lần 3 lỗi → xóa | – | – | |
-| Hạn nhận việc 2 phút | claimed_until − 1s chưa nhận lại | đúng claimed_until | + 1s nhận lại, dùng nội dung cũ | | |
-| Hạn `expires_at` | − 1s còn gửi được (nội dung cũ) | đúng hạn → expired, xóa | | | |
+| Độ dài khóa 32 byte | 31 | 32 | 33 | – | `EmailContentSealerTests.EmailOptions_FindError_bien_do_dai_khoa_31_32_33_byte`, `Sealer_constructor_sai_do_dai_khoa_nem_ArgumentException`, `WebApplicationFactory_EMAIL_CONTENT_KEY_31_byte_khong_khoi_dong_va_khong_lo_gia_tri` |
+| Độ dài bản mã tối thiểu 1+12+16 = 29 byte | 28 | 29 (bản mã rỗng hợp lệ nếu nội dung rỗng; không xảy ra) | – | – | `EmailContentSealerTests.Unseal_bien_do_dai_toi_thieu_28_va_29_byte` |
+| Lượt gửi tối đa 3 | lần 2 giữ nội dung | lần 3 lỗi → xóa | – | – | `EmailDispatcherTests.Loi_thi_thu_lai_sau_1_va_5_phut_roi_bo`, `Ben_gui_chet_o_lan_thu_3_thi_bo` |
+| Hạn nhận việc 2 phút | claimed_until − 1s chưa nhận lại | đúng claimed_until | + 1s nhận lại, dùng nội dung cũ | `claimed_until − 1s`, `== claimed_until`, `claimed_until + 1s` | `EmailDispatcherTests.Claimed_until_bien_tru_1s_dung_moc_va_cong_1s_dung_noi_dung_cu` |
+| Hạn `expires_at` | − 1s còn gửi được (nội dung cũ) | đúng hạn → expired, xóa | – | `expires_at − 1s`, `== expires_at` | `EmailDispatcherTests.Expires_at_bien_tru_1s_van_gui_noi_dung_cu_va_dung_moc_thi_expired_xoa_content_sealed` |
 
 ## 7. Lệnh kiểm (tất cả phải qua)
 ```bash
@@ -71,3 +71,26 @@ Thử ngược bắt buộc (ghi kết quả vào báo cáo): (1) bỏ nhánh d�
 - Không commit, không push. Câu hỏi ghi mục 9.
 
 ## 9. Câu hỏi của agy
+
+## 10. Kết quả review (Claude + agy soát lần hai, 21/12/2026) – agy sửa hết
+Kiểm độc lập của Claude: 253/253 test x2, 5 lần thử ngược đỏ. agy soát lần hai (chế độ plan) tìm ra:
+
+1. **P2 – Composer không kiểm còn giữ việc trước khi vô hiệu mã cũ.** Bên A treo quá 2 phút, bên B nhận lại, gửi mã B; A tỉnh dậy, `SignupRequestFactory` vô hiệu mã B. Sửa:
+   - `QueuedEmail` mang thêm `ClaimedUntil` (thời điểm nhận việc của lần này).
+   - Thêm vào `IEmailOutbox` (Platform/Contracts) hàm `Task<bool> HoldClaimAsync(Guid outboxId, DateTimeOffset claimedUntil, CancellationToken)`: chạy `SELECT 1 FROM email_outbox WHERE id = @id AND status = 'sending' AND claimed_until = @c FOR UPDATE` trên **kết nối/transaction hiện tại** của `LearnOpsDbContext` trong scope.
+   - `SignupRequestFactory.CreateAsync`: ngay sau `BeginTransaction`, gọi `HoldClaimAsync`; `false` → rollback, ném `EmailClaimLostException` (Platform/Contracts). Dispatcher bắt riêng exception này: log "mất quyền giữ việc", return, không gọi `RecordFailureAsync`, không gửi.
+   - Kiểm lại module boundary test (Accounts chỉ dùng Platform.Contracts).
+   - Test: claim bị đổi trước khi composer vào transaction → không tạo `signup_requests`, không vô hiệu mã cũ của dòng trước, sender không gọi. Thử ngược: bỏ lời gọi `HoldClaimAsync` → test đỏ.
+2. **P3 – Nhánh giải mã lỗi không kiểm số dòng cập nhật** (`EmailDispatcher.cs`, nhánh `unsealed is null`): `updated == 0` thì log mất quyền giữ việc, chỉ log "đánh dấu lỗi" khi `updated > 0`.
+3. **P3 – AAD gồm cả byte phiên bản** (ADR-0008 đã sửa): AAD = `[0x01] + outboxId.ToByteArray()` (17 byte). Chưa có dữ liệu thật nên đổi luôn. Test: sửa byte phiên bản thành `0x02` rồi ép bỏ kiểm phiên bản là không cần; chỉ cần test AAD cũ (chỉ id) không giải mã được bản mới.
+4. **P3 – Test lỏng / thiếu biên:**
+   - Unseal: JSON hỏng, `null`, `{}` mã hóa bằng khóa thật (dùng hàm test nội bộ hoặc `AesGcm` trực tiếp trong test) → null; lật 1 byte vùng nonce → null.
+   - Khởi động `WebApplicationFactory` với `EMAIL_CONTENT_KEY` thiếu / 31 byte → host không khởi động (`OptionsValidationException`); khóa base64 có khoảng trắng đầu/cuối → chạy được.
+   - `Loi_thi_thu_lai_sau_1_va_5_phut_roi_bo`: so **byte** `ContentSealed` giữ nguyên giữa lần 1 và lần 2.
+   - Mốc `claimed_until − 1s` và `== claimed_until`: assert thêm `Attempts == 1`, `Status == Sending`.
+5. **P3 – Tài liệu:** điền cột "Tên test" bảng 6.1 phiếu này; sửa trích dẫn lệch dòng trong `docs/ky-thuat/04c1-yeu-cau-dang-ky.md` bằng `python ../test-tooling/scripts/kiem-trich-dan.py --sua docs/ky-thuat/04c1-yeu-cau-dang-ky.md` (chạy từ gốc repo), chỗ báo "đã bị sửa, đọc lại" thì sửa tay; trích dẫn `EmailContentSealer.cs` kèm số dòng. Thêm mục 6 tài liệu: lỗi P2 claim trong composer. Thêm dòng nhật ký `AGENTS.md`.
+6. **P3 – Xóa mảng khóa tạm** trong `PlatformSetup.cs`: lấy `keyBytes`, tạo sealer, `CryptographicOperations.ZeroMemory(keyBytes)` trong `finally`.
+
+File được sửa thêm: `Modules/Platform/Contracts/{IEmailComposer.cs, IEmailOutbox.cs, EmailClaimLostException.cs (mới)}`, `Modules/Platform/Email/EmailOutbox.cs`, `Modules/Accounts/Signup/SignupRequestFactory.cs`.
+Lệnh kiểm như mục 7, test 2 lần liền, chạy lại kiem-trich-dan.py phải 0 lỗi.
+

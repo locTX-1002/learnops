@@ -14,6 +14,7 @@ public sealed record CreatedSignupCredentials(string? RawLinkToken, string? RawC
 /// </summary>
 public sealed class SignupRequestFactory(
     LearnOpsDbContext db,
+    IEmailOutbox outbox,
     IOptions<SignupOptions> options,
     TimeProvider time)
 {
@@ -29,6 +30,12 @@ public sealed class SignupRequestFactory(
         var lockKey = SignupCrypto.AdvisoryLockKey(RequestLockScope, email.ToEmail);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await outbox.HoldClaimAsync(email.Id, email.ClaimedUntil, cancellationToken))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw new EmailClaimLostException(email.Id);
+        }
+
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockKey})", cancellationToken);
 
         var now = time.GetUtcNow();

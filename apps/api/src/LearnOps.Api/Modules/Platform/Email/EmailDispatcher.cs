@@ -141,14 +141,22 @@ public sealed class EmailDispatcher(
                 if (unsealed is null)
                 {
                     using var failWrite = new CancellationTokenSource(EmailPolicy.ResultWriteTimeout, time);
-                    await StillClaimed(db, email).ExecuteUpdateAsync(
+                    var updated = await StillClaimed(db, email).ExecuteUpdateAsync(
                         set => set
                             .SetProperty(x => x.Status, EmailStatus.Failed)
                             .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
                             .SetProperty(x => x.LastError, ContentUnreadableError)
                             .SetProperty(x => x.ContentSealed, (byte[]?)null),
                         failWrite.Token);
-                    logger.LogWarning("Không giải mã được nội dung email {Kind} {EmailId}, đánh dấu lỗi", email.Kind, email.Id);
+                    if (updated == 0)
+                    {
+                        logger.LogWarning("Mất quyền giữ email {Kind} {EmailId} khi không giải mã được nội dung, bỏ qua", email.Kind, email.Id);
+                    }
+                    else
+                    {
+                        logger.LogWarning("Không giải mã được nội dung email {Kind} {EmailId}, đánh dấu lỗi", email.Kind, email.Id);
+                    }
+
                     return;
                 }
 
@@ -157,7 +165,10 @@ public sealed class EmailDispatcher(
             else
             {
                 CultureInfo.CurrentUICulture = new CultureInfo(email.Language == UiLanguage.En ? "en" : "vi");
-                var queued = new QueuedEmail(email.Id, email.Kind, email.ToEmail, email.UserId, email.RequestIp, email.Payload, email.Language);
+                var claimedUntil = email.ClaimedUntil
+                    ?? throw new InvalidOperationException($"Email {email.Id} ở trạng thái sending nhưng thiếu claimed_until.");
+                var queued = new QueuedEmail(
+                    email.Id, email.Kind, email.ToEmail, email.UserId, email.RequestIp, email.Payload, email.Language, claimedUntil);
                 content = await composer.ComposeAsync(queued, either.Token);
                 var sealedContent = sealer.Seal(email.Id, content);
                 var updated = await StillClaimed(db, email).ExecuteUpdateAsync(
@@ -172,6 +183,11 @@ public sealed class EmailDispatcher(
 
             handedToProvider = true;
             await sender.SendAsync(EmailRenderer.Render(email.ToEmail, content), $"outbox/{email.Id}", either.Token);
+        }
+        catch (EmailClaimLostException)
+        {
+            logger.LogWarning("Mất quyền giữ email {Kind} {EmailId} khi dựng nội dung, bỏ qua", email.Kind, email.Id);
+            return;
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {

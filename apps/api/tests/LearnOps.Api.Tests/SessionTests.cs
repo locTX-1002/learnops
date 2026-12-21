@@ -856,6 +856,9 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
     {
         public void Enqueue(EmailRequest request) =>
             throw new InvalidOperationException("Logout không được xếp email.");
+
+        public Task<bool> HoldClaimAsync(Guid outboxId, DateTimeOffset claimedUntil, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Logout không được giữ email.");
     }
 
     private sealed class WhoAmIPipeline : IStartupFilter

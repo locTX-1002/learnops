@@ -90,10 +90,15 @@ sequenceDiagram
 
   Note over W,D: Sau khi commit, worker xử lý từng email trong một DI scope riêng
   W->>D: ClaimNextAsync (QuotaLockKey + FOR UPDATE SKIP LOCKED) rồi COMMIT
-  W->>D: BEGIN + pg_advisory_xact_lock(signup-request, email)
-  W->>D: Đọc dòng mới nhất, chép bộ đếm, vô hiệu code_expires_at cũ (giữ expires_at)
-  W->>D: Sinh token sg_ (SHA-256) + mã 6 số (HMAC id:code) hoặc hash ngẫu nhiên
-  W->>D: INSERT signup_requests + COMMIT
+  W->>D: BEGIN + HoldClaimAsync (SELECT 1 ... FOR UPDATE kiểm claimed_until)
+  alt Mất quyền giữ việc
+    D-->>W: ROLLBACK + EmailClaimLostException -> bỏ qua, không gửi
+  else Vẫn giữ việc
+    W->>D: pg_advisory_xact_lock(signup-request, email)
+    W->>D: Đọc dòng mới nhất, chép bộ đếm, vô hiệu code_expires_at cũ (giữ expires_at)
+    W->>D: Sinh token sg_ (SHA-256) + mã 6 số (HMAC id:code) hoặc hash ngẫu nhiên
+    W->>D: INSERT signup_requests + COMMIT
+  end
   alt Đã có content_sealed
     W->>W: EmailContentSealer.Unseal(id, content_sealed)
     Note over W: Lỗi giải mã -> failed, last_error=content_unreadable, xóa content_sealed, không gửi
@@ -118,8 +123,8 @@ Bảng từng bước:
 | 6 | `SignupService` | Đếm `users`, so với `SignupOptions.MaxAccounts` (BR-37) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:47-52` | Đủ chỗ trả `403 signup_closed` cùng JSON cho mọi email |
 | 7 | `EmailQuota` | Kiểm hạn mức ngày/tháng UTC qua `IEmailQuota` (chỉ đọc, BR-29) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:54-61`, `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailQuota.cs:13-56` | Hết hạn mức trả `429 email_quota_exhausted` + `Retry-After` + `retryAfterSeconds` |
 | 8 | `SignupService` | Mở transaction, `pg_advisory_xact_lock("signup-outbox", email)`, đếm email (< 3) và `request_ip <<= cidr` (< 10), xếp `email_outbox` (`payload = null`) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:78-127`, `130-135` | Vượt BR-24 vẫn trả `202` nhưng không xếp email |
-| 9 | `EmailDispatcher` | Mỗi email tạo 1 DI scope và `DbContext` riêng; nhận việc dưới `QuotaLockKey` + `SKIP LOCKED` và commit trước khi compose | `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:17-39`, `65-91` | Lỗi `SaveChanges` của email 1 bị cô lập hoàn toàn, không rò sang email 2 |
-| 10 | `SignupLinkEmail` / `AlreadyRegisteredEmail` + `SignupRequestFactory` | Đọc `email.Language` từ `QueuedEmail`; khóa `pg_advisory_xact_lock("signup-request", email)`, chép bộ đếm sai, vô hiệu `code_expires_at` cũ (giữ `expires_at`), sinh token `sg_` + mã 6 số (hoặc hash ngẫu nhiên), ghi `signup_requests` | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEmails.cs:9-62`, `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:20-91` | Lỗi thì transaction rollback, `EmailDispatcher` ghi `queued` để thử lại sau |
+| 9 | `EmailDispatcher` | Mỗi email tạo 1 DI scope và `DbContext` riêng; nhận việc dưới `QuotaLockKey` + `SKIP LOCKED` và commit trước khi compose | `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:18-40`, `74-100` | Lỗi `SaveChanges` của email 1 bị cô lập hoàn toàn, không rò sang email 2 |
+| 10 | `SignupLinkEmail` / `AlreadyRegisteredEmail` + `SignupRequestFactory` | Đọc `email.Language` từ `QueuedEmail`; khóa `pg_advisory_xact_lock("signup-request", email)`, chép bộ đếm sai, vô hiệu `code_expires_at` cũ (giữ `expires_at`), sinh token `sg_` + mã 6 số (hoặc hash ngẫu nhiên), ghi `signup_requests` | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEmails.cs:9-62`, `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:21-98` | Lỗi thì transaction rollback, `EmailDispatcher` ghi `queued` để thử lại sau |
 | 11 | `EmailContentSealer` + `EmailDispatcher` + `EmailRenderer` | Nếu đã có `content_sealed` thì `Unseal` (lỗi → `failed`, `last_error = "content_unreadable"`, xóa `content_sealed`, không gửi). Chưa có thì compose → `Seal` → `UPDATE ... StillClaimed` (0 dòng → bỏ qua không gửi). Chỉ đặt `handedToProvider = true` sau khi ghi xong, gửi SMTP/Resend với khóa `outbox/{id}`; xóa `content_sealed` khi `sent`, lỗi lượt cuối (`failed`), hoặc quá hạn (`expired`) | `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailContentSealer.cs`, `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs` | Gửi lại sau lỗi mơ hồ luôn gửi đúng nội dung cũ cùng khóa `outbox/{id}` (ADR-0008, sửa lỗi P1-1) |
 
 **Các nhánh lỗi chính:**
@@ -147,8 +152,8 @@ Bảng từng bước:
 | `apps/api/tests/LearnOps.Api.Tests/SignupTests.cs` | Bộ test tích hợp Postgres thật: luồng chính, BR-24/29/37/39/40/45, tranh chấp 2 chỗ, cô lập `DbContext` worker, IPv4-mapped và mốc biên | 11 |
 
 **File của phiếu trước đã sửa (và lý do):**
-- `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailComposer.cs:6-13`, `25`: thêm `UiLanguage Language` vào `QueuedEmail` để composer không đọc ngầm `CurrentUICulture`.
-- `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:17-39`, `96-99`, `129`: tạo DI scope (và `DbContext`) riêng cho mỗi email; dùng chung `EmailQuota.EvaluateAsync`; truyền `email.Language` vào `QueuedEmail`.
+- `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailComposer.cs:6-14`, `26`: thêm `UiLanguage Language` và `DateTimeOffset ClaimedUntil` vào `QueuedEmail` để composer không đọc ngầm `CurrentUICulture` và kiểm được quyền giữ việc.
+- `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:18-40`, `105-108`, `167-172`: tạo DI scope (và `DbContext`) riêng cho mỗi email; dùng chung `EmailQuota.EvaluateAsync`; truyền `email.Language` và `claimedUntil` vào `QueuedEmail`.
 - `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailRenderer.cs`: hỗ trợ nút bấm (`ActionUrl`, `ActionLabel`) và đoạn chân trang (`FooterParagraphs`) có mã hóa HTML.
 - `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `52-80`: thêm policy `signup-ip` (5 lần/giờ/IP, gộp IPv6 `/64`).
 - `apps/api/src/LearnOps.Api/Common/Errors/ApiError.cs`, `ErrorTexts.resx`, `ErrorTexts.en.resx`: thêm mã `signup_closed`, `email_quota_exhausted` và thông báo song ngữ.
@@ -171,7 +176,7 @@ Bảng từng bước:
 
 ### 4.2 Outbox pattern và sinh link/mã ngay lúc gửi
 - **Là gì:** Thay vì viết sẵn mật thư rồi để trong hàng đợi, API chỉ ghi một phiếu yêu cầu ("gửi email xác minh cho địa chỉ này") với `payload = null`. Khi worker thực sự cầm phiếu đi gửi, *lúc đó* composer mới sinh link `sg_...` và mã 6 số, chỉ lưu bản băm xuống DB rồi đưa thẳng nội dung cho SMTP/Resend.
-- **Dùng ở đâu:** `SignupService.cs:119-125` (`payload = null`), `EmailDispatcher.cs:129-132`, `SignupEmails.cs:16-32`, `SignupRequestFactory.cs:78-79` (hạn 24 giờ / 15 phút tính từ lúc gửi).
+- **Dùng ở đâu:** `SignupService.cs:119-125` (`payload = null`), `EmailDispatcher.cs:167-172`, `SignupEmails.cs:16-32`, `SignupRequestFactory.cs:85-86` (hạn 24 giờ / 15 phút tính từ lúc gửi).
 - **Vì sao cần:** Đáp ứng BR-29 và TC-106. Nếu bảng `email_outbox` bị lộ hoặc worker gửi chậm vài phút, không lộ token gốc và người dùng vẫn đủ 24 giờ / 15 phút kể từ lúc email rời máy chủ.
 - **Cách khác và vì sao không chọn:**
 
@@ -183,7 +188,7 @@ Bảng từng bước:
 
 ### 4.3 SHA-256 cho link dài, HMAC-SHA256 gắn `id` dòng cho mã 6 số
 - **Là gì:** Token link (`sg_` + 32 byte ngẫu nhiên = 256 bit) không thể dò thử nên băm SHA-256 trần là đủ. Ngược lại, mã 6 số chỉ có 1 triệu khả năng (`000000`–`999999`): nếu băm SHA-256 trần thì lộ DB là dò ra hết chưa tới 1 giây. HMAC-SHA256 trộn thêm khóa bí mật `Auth__CodeHmacKey` (nằm ngoài DB) và chuỗi `"{id dòng}:{mã}"` để chặn dò offline lẫn chặn tráo `code_hash` giữa hai dòng.
-- **Dùng ở đâu:** `SignupCrypto.cs:12-29`, `SignupRequestFactory.cs:56-65`, `SignupOptions.cs:38-60` (kiểm khóa ≥ 32 byte base64 lúc khởi động).
+- **Dùng ở đâu:** `SignupCrypto.cs:12-29`, `SignupRequestFactory.cs:63-72`, `SignupOptions.cs:38-60` (kiểm khóa ≥ 32 byte base64 lúc khởi động).
 - **Vì sao cần:** Đáp ứng BR-45 và TC-106. Nếu bỏ HMAC hoặc bỏ `id`, lộ DB là suy ra được mã 6 số hoặc chép hash từ dòng khác sang.
 - **Cách khác và vì sao không chọn:**
 
@@ -196,7 +201,7 @@ Bảng từng bước:
 
 ### 4.4 Khóa giao dịch `pg_advisory_xact_lock` theo email
 - **Là gì:** Mỗi email có một ổ khóa 64-bit tính từ băm của `"{scope}:{email chữ thường}"`. Khi 2 request (hoặc 2 worker) xử lý cùng một email cùng lúc, Postgres buộc bên thứ hai chờ cho tới khi transaction của bên thứ nhất commit/rollback (tự nhả khóa, không bao giờ treo khóa nếu API sập).
-- **Dùng ở đâu:** hàm tạo khóa `SignupCrypto.cs:32-37`; khóa xếp hàng `SignupService.cs:25`, `78`, `84` (`signup-outbox`); khóa tạo `signup_requests` `SignupRequestFactory.cs:20`, `29`, `32` (`signup-request`).
+- **Dùng ở đâu:** hàm tạo khóa `SignupCrypto.cs:32-37`; khóa xếp hàng `SignupService.cs:25`, `78`, `84` (`signup-outbox`); khóa tạo `signup_requests` `SignupRequestFactory.cs:21`, `30`, `32` (`signup-request`).
 - **Vì sao cần:** Chặn race condition ở cả 2 nơi: (1) hai request đăng ký cùng thấy 2 dòng/giờ rồi cùng xếp thành 4 dòng (vượt BR-24 = 3), và (2) hai composer chạy song song cùng tạo 2 mã 6 số còn hiệu lực cùng lúc.
 - **Cách khác và vì sao không chọn:**
 
@@ -209,7 +214,7 @@ Bảng từng bước:
 
 ### 4.5 Cô lập DI scope và `DbContext` cho mỗi email trong worker
 - **Là gì:** Trong vòng lặp gửi nhiều email của `EmailDispatcher.DispatchDueAsync`, mỗi email chạy trong một `AsyncServiceScope` riêng (chứa `LearnOpsDbContext` riêng và các composer riêng). Khi email 1 xong hoặc lỗi, toàn bộ scope (cùng `ChangeTracker` của EF Core) được vứt bỏ hoàn toàn trước khi sang email 2.
-- **Dùng ở đâu:** `EmailDispatcher.cs:17-39` (scope riêng cho `CloseDeadEmailsAsync` và từng vòng xử lý email).
+- **Dùng ở đâu:** `EmailDispatcher.cs:18-40` (scope riêng cho `CloseDeadEmailsAsync` và từng vòng xử lý email).
 - **Vì sao cần:** EF Core **không** tự gỡ entity `Added` khỏi `ChangeTracker` khi `SaveChangesAsync` ném lỗi. Nếu dùng chung `DbContext` cho cả batch (lỗi P1-2 đã sửa), email 2 gọi `SaveChangesAsync` sẽ vô tình chèn lậu dòng `signup_requests` của email 1 lỗi (ngoài khóa advisory lock) hoặc làm email 2 hỏng oan.
 - **Cách khác và vì sao không chọn:**
 
@@ -222,7 +227,7 @@ Bảng từng bước:
 
 ### 4.6 Chép bộ đếm sai khi gửi lại, vô hiệu mã cũ nhưng giữ link cũ
 - **Là gì:** Khi gửi lại email đăng ký, `SignupRequestFactory` đọc dòng `signup_requests` mới nhất (theo `CreatedAt`, rồi `Id` Version 7), chép 4 trường `code_attempts`, `code_fails_24h`, `code_fails_since`, `code_locked_until` (reset phần đã hết hạn khi `locked_until <= now` hoặc `fails_since + 24h <= now`), đặt `code_expires_at = now` cho mọi mã cũ nhưng **giữ nguyên** `expires_at` của link cũ.
-- **Dùng ở đâu:** `SignupRequestFactory.cs:41-46`, `91-125`.
+- **Dùng ở đâu:** `SignupRequestFactory.cs:48-53`, `98-132`.
 - **Vì sao cần:** Đáp ứng BR-39 và BR-45. Không chép bộ đếm thì kẻ xấu chỉ cần bấm Gửi lại là được thử mã lại từ đầu; còn nếu vô hiệu luôn link cũ thì người dùng mở email đến chậm sẽ bị hỏng link.
 - **Cách khác và vì sao không chọn:**
 
@@ -234,7 +239,7 @@ Bảng từng bước:
 
 ### 4.7 Hợp đồng chỉ đọc `IEmailQuota` và chuẩn hóa IPv4-mapped + gộp IPv6 `/64`
 - **Là gì:** API hỏi hạn mức email qua `IEmailQuota` (chỉ đọc, không giữ `QuotaLockKey`), dùng chung đúng hàm tính `EmailQuota.EvaluateAsync` với worker để không lặp code và giữ ranh giới module (ADR-0001). Địa chỉ IPv4-mapped (`::ffff:203.0.113.10`) được đổi về IPv4 ở cả biên `InternalKeyMiddleware` lẫn đầu `SignupService`, còn IPv6 được gộp theo `/64` khi kiểm rate limit RAM và khi truy vấn `request_ip <<= cidr` trong Postgres.
-- **Dùng ở đâu:** `IEmailQuota.cs:12`, `EmailQuota.cs:13-56`, `EmailDispatcher.cs:96-99`, `InternalKeyMiddleware.cs:54-61`, `SignupService.cs:40`, `130-135`, `WriteRateLimit.cs:52-80`.
+- **Dùng ở đâu:** `IEmailQuota.cs:12`, `EmailQuota.cs:13-56`, `EmailDispatcher.cs:105-108`, `InternalKeyMiddleware.cs:54-61`, `SignupService.cs:40`, `130-135`, `WriteRateLimit.cs:52-80`.
 - **Vì sao cần:** Đáp ứng BR-29, BR-40, BR-44, ADR-0004 và TC-110. Nếu không chuẩn hóa `MapToIPv4()`, phép `<<= 203.0.113.10/32` của Postgres sẽ trả `false` cho `::ffff:203.0.113.10` và làm lọt BR-24.
 - **Cách khác và vì sao không chọn:**
 
@@ -246,8 +251,8 @@ Bảng từng bước:
 - **Có tối ưu hơn được không:** Khi `email_outbox` rất lớn (hàng triệu dòng), cần index GiST `inet_ops` thay cho B-tree thường để truy vấn `<<=` vẫn nhanh.
 
 ### 4.8 Giữ nội dung email đã mã hóa AES-256-GCM trong lúc gửi lại (ADR-0008)
-- **Là gì:** Khi composer dựng xong nội dung email lần đầu (`EmailContent`: tiêu đề, các đoạn chữ, nút bấm, chân trang), `EmailContentSealer` tuần tự hóa sang JSON UTF-8 rồi mã hóa bằng **AES-256-GCM** (khóa `EMAIL_CONTENT_KEY` đúng 32 byte nằm ngoài DB) trước khi giao cho nhà cung cấp mail. Định dạng lưu trong `email_outbox.content_sealed` gồm: 1 byte phiên bản (`0x01`) + nonce ngẫu nhiên 12 byte + bản mã + tag xác thực 16 byte (tối thiểu 29 byte), kèm dữ liệu liên kết **AAD = `outboxId.ToByteArray()`**.
-- **Dùng ở đâu:** `EmailContentSealer.cs`, `EmailOptions.cs` (`FindError` kiểm thiếu/base64/đúng 32 byte), `EmailDispatcher.cs` (`SendAsync`, `RecordFailureAsync`, `CloseDeadEmailsAsync`), `OutboxEmail.cs`, migration `EmailOutboxContentSealed`.
+- **Là gì:** Khi composer dựng xong nội dung email lần đầu (`EmailContent`: tiêu đề, các đoạn chữ, nút bấm, chân trang), `EmailContentSealer` tuần tự hóa sang JSON UTF-8 rồi mã hóa bằng **AES-256-GCM** (khóa `EMAIL_CONTENT_KEY` đúng 32 byte nằm ngoài DB) trước khi giao cho nhà cung cấp mail. Định dạng lưu trong `email_outbox.content_sealed` gồm: 1 byte phiên bản (`0x01`) + nonce ngẫu nhiên 12 byte + bản mã + tag xác thực 16 byte (tối thiểu 29 byte), kèm dữ liệu liên kết **AAD = `[phiên bản 1 byte] + outboxId.ToByteArray()` (17 byte)**.
+- **Dùng ở đâu:** `EmailContentSealer.cs:12-103`, `EmailOptions.cs` (`FindError` kiểm thiếu/base64/đúng 32 byte), `EmailDispatcher.cs` (`SendAsync`, `RecordFailureAsync`, `CloseDeadEmailsAsync`), `OutboxEmail.cs`, migration `EmailOutboxContentSealed`.
 - **Vì sao cần:** Trước đây nếu lần gửi đầu bị mơ hồ (API dừng hoặc đứt mạng sau khi Resend đã nhận), lần gửi lại gọi composer sinh mã 6 số mới và vô hiệu mã cũ nhưng vẫn dùng cùng `Idempotency-Key: outbox/{id}` (lỗi P1-1). Lưu bản mã hóa giúp lần gửi lại luôn gửi **đúng nội dung cũ**, không dựng lại mã mới, và xóa về `null` ngay khi sang `sent`/`failed`/`expired`. Gắn AAD theo `id` dòng ngăn tráo bản mã sang dòng khác; giải mã lỗi thì đánh dấu `failed` (`content_unreadable`), không dựng lại.
 - **Cách khác và vì sao không chọn:**
 
@@ -281,7 +286,8 @@ Thiếu một mắt xích thì các lớp còn lại không đủ bảo vệ:
 | **P3-4:** `int.TryParse` ở `SignupOptions` và `AccountsSetup` thiếu `CultureInfo.InvariantCulture` | Dùng overload mặc định phụ thuộc culture tiến trình | Review độc lập | Truyền `NumberStyles.Integer, CultureInfo.InvariantCulture` | `SignupOptionsTests` |
 | **P3-5:** `SignupRequestFactory` đọc ngầm `CultureInfo.CurrentUICulture` | `QueuedEmail` không có trường `Language` | Review độc lập | Thêm `UiLanguage Language` vào `QueuedEmail`, `EmailDispatcher` truyền thẳng, `SignupRequestFactory` đọc `email.Language` | `Email_tieng_Anh_gui_noi_dung_tieng_Anh_va_luu_language_en`, `EmailDispatcher_co_lap_scope...` |
 | **Test DB dùng chung:** Thêm test BR-24 làm `SeedOutboxAsync` (status `Queued`) bị `DispatchDueAsync` của test khác gửi nhầm, vượt trần 70/ngày và làm đỏ 2 test sau | Seed dùng `EmailStatus.Queued` nên worker ở test khác nhận gửi | Chạy `dotnet test` vòng sửa 4c1 | Đánh dấu seed BR-24 là `EmailStatus.Expired` (BR-24 chỉ lọc `created_at` và `kind`) | Toàn bộ `SignupTests` chạy ổn định 2 lần liền |
-| **P1-1 (Đã sửa ở 4c1b, ADR-0008):** Gửi lại email sau lỗi mơ hồ (timeout/đứt mạng sau khi Resend đã nhận) dùng cùng `Idempotency-Key` `outbox/{id}` nhưng sinh mã 6 số mới và vô hiệu mã cũ | Khóa chống trùng không kèm số lượt thử, trong khi composer dựng credential mới mỗi lần chạy | Review độc lập (`agy-4c1-review2-out.md`) | Thêm cột `email_outbox.content_sealed` mã hóa AES-256-GCM (`EmailContentSealer`, AAD = `id` dòng, khóa `EMAIL_CONTENT_KEY` ngoài DB); ghi có điều kiện `StillClaimed` trước khi đặt `handedToProvider = true`; gửi lại giải mã dùng lại; giải mã lỗi → `failed` (`content_unreadable`); xóa khi `sent`/`failed`/`expired` | `TC05c_Gui_lai_sau_loi_mo_ho_gui_dung_noi_dung_khoa_cu_va_chi_co_1_signup_requests`, `TC05c_Ban_ma_hong_danh_dau_failed_content_unreadable_khong_gui_va_khong_tao_signup_requests`, `EmailContentSealerTests`, `EmailDispatcherTests` |
+| **P1-1 (Đã sửa ở 4c1b, ADR-0008):** Gửi lại email sau lỗi mơ hồ (timeout/đứt mạng sau khi Resend đã nhận) dùng cùng `Idempotency-Key` `outbox/{id}` nhưng sinh mã 6 số mới và vô hiệu mã cũ | Khóa chống trùng không kèm số lượt thử, trong khi composer dựng credential mới mỗi lần chạy | Review độc lập (`agy-4c1-review2-out.md`) | Thêm cột `email_outbox.content_sealed` mã hóa AES-256-GCM (`EmailContentSealer`, AAD = `[0x01] + id`, khóa `EMAIL_CONTENT_KEY` ngoài DB); ghi có điều kiện `StillClaimed` trước khi đặt `handedToProvider = true`; gửi lại giải mã dùng lại; giải mã lỗi → `failed` (`content_unreadable`, kiểm `updated == 0`); xóa khi `sent`/`failed`/`expired` | `TC05c_Gui_lai_sau_loi_mo_ho_gui_dung_noi_dung_khoa_cu_va_chi_co_1_signup_requests`, `TC05c_Ban_ma_hong_danh_dau_failed_content_unreadable_khong_gui_va_khong_tao_signup_requests`, `EmailContentSealerTests`, `EmailDispatcherTests` |
+| **P2 (Đã sửa ở 4c1b vòng review, ADR-0008):** Composer không kiểm còn giữ việc trước khi vô hiệu mã cũ — bên A treo quá 2 phút, bên B nhận lại và gửi mã B, A tỉnh dậy vô hiệu mã B | `SignupRequestFactory.CreateAsync` chưa khóa dòng `email_outbox` kiểm `status = 'sending'` và `claimed_until` trong transaction của chính nó | agy soát lần hai (phiếu 4c1b mục 10) | `QueuedEmail` mang `ClaimedUntil`; thêm `IEmailOutbox.HoldClaimAsync` (`SELECT 1 ... FOR UPDATE`); `SignupRequestFactory` gọi ngay sau `BeginTransaction`, `false` thì rollback và ném `EmailClaimLostException`; `EmailDispatcher` bắt riêng, log mất quyền giữ việc và bỏ qua | `Mat_quyen_giu_email_truoc_khi_composer_vao_transaction_khong_tao_signup_requests_khong_vo_hieu_ma_cu_va_khong_gui` |
 
 Mỗi lỗi đã sửa ở bảng trên cũng đã được ghi thêm vào mục "Nhật ký sửa lỗi" trong [`AGENTS.md`](../../AGENTS.md).
 
@@ -339,7 +345,7 @@ Mỗi lỗi đã sửa ở bảng trên cũng đã được ghi thêm vào mục
    Để nếu API bị dừng ngay trong lúc gọi nhà cung cấp (kết quả mơ hồ), bản mã hóa nội dung đã chắc chắn nằm trên DB cho lần gửi lại giải mã dùng lại cùng `Idempotency-Key`. Nếu mất quyền giữ việc giữa compose và ghi (`updated == 0`), ta không gửi để tránh gửi trùng với bên khác. Còn nếu API dừng trước khi ghi xong, `handedToProvider` vẫn là `false` nên email được trả về `queued` không mất lượt.
    </details>
 
-9. **Vì sao `EmailContentSealer` gắn AAD = `outboxId.ToByteArray()` và khi giải mã lỗi lại đánh dấu `failed` (`content_unreadable`) thay vì gọi composer dựng lại?**
+9. **Vì sao `EmailContentSealer` gắn AAD = `[0x01] + outboxId.ToByteArray()` (17 byte) và khi giải mã lỗi lại đánh dấu `failed` (`content_unreadable`) thay vì gọi composer dựng lại?**
    <details><summary>Đáp án</summary>
    AAD gắn chặt bản mã với đúng dòng `email_outbox` đó: kẻ chép bản mã sang dòng khác sẽ giải mã thất bại ngay ở kiểm tra tag AES-GCM. Nếu giải mã lỗi mà gọi composer dựng lại thì sẽ tạo mã 6 số mới, vô hiệu mã cũ — quay đúng về lỗi P1-1; đánh dấu `failed` an toàn hơn để người dùng tự bấm gửi lại email mới.
    </details>

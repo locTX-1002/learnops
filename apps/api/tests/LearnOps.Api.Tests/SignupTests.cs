@@ -829,8 +829,43 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             database.ApiConnectionString,
             configureDb: options => options.AddInterceptors(interceptor));
 
-        var queued1 = new QueuedEmail(Guid.CreateVersion7(), EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi);
-        var queued2 = new QueuedEmail(Guid.CreateVersion7(), EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi);
+        var claimedUntil = BaseTime.AddMinutes(2);
+        var outbox1 = new OutboxEmail
+        {
+            Id = Guid.CreateVersion7(),
+            Kind = EmailKind.SignupLink,
+            ToEmail = email,
+            Language = UiLanguage.Vi,
+            Priority = EmailPolicy.Priority(EmailKind.SignupLink),
+            Status = EmailStatus.Sending,
+            Attempts = 1,
+            ClaimedUntil = claimedUntil,
+            ScheduledFor = BaseTime,
+            ExpiresAt = BaseTime.AddHours(24),
+            CreatedAt = BaseTime,
+        };
+        var outbox2 = new OutboxEmail
+        {
+            Id = Guid.CreateVersion7(),
+            Kind = EmailKind.SignupLink,
+            ToEmail = email,
+            Language = UiLanguage.Vi,
+            Priority = EmailPolicy.Priority(EmailKind.SignupLink),
+            Status = EmailStatus.Sending,
+            Attempts = 1,
+            ClaimedUntil = claimedUntil,
+            ScheduledFor = BaseTime,
+            ExpiresAt = BaseTime.AddHours(24),
+            CreatedAt = BaseTime,
+        };
+        await using (var db = database.CreateContext())
+        {
+            db.EmailOutbox.AddRange(outbox1, outbox2);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var queued1 = new QueuedEmail(outbox1.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi, claimedUntil);
+        var queued2 = new QueuedEmail(outbox2.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi, claimedUntil);
 
         async Task RunComposeAsync(QueuedEmail queued)
         {
@@ -1003,10 +1038,31 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             await db.SaveChangesAsync(Ct);
         }
 
+        var claimedUntil = BaseTime.AddMinutes(2);
+        var outbox = new OutboxEmail
+        {
+            Id = Guid.CreateVersion7(),
+            Kind = EmailKind.SignupLink,
+            ToEmail = email,
+            Language = UiLanguage.Vi,
+            Priority = EmailPolicy.Priority(EmailKind.SignupLink),
+            Status = EmailStatus.Sending,
+            Attempts = 1,
+            ClaimedUntil = claimedUntil,
+            ScheduledFor = BaseTime,
+            ExpiresAt = BaseTime.AddHours(24),
+            CreatedAt = BaseTime,
+        };
+        await using (var db = database.CreateContext())
+        {
+            db.EmailOutbox.Add(outbox);
+            await db.SaveChangesAsync(Ct);
+        }
+
         await using (var scope = host.Api.Services.CreateAsyncScope())
         {
             var factory = scope.ServiceProvider.GetRequiredService<SignupRequestFactory>();
-            var queued = new QueuedEmail(Guid.CreateVersion7(), EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi);
+            var queued = new QueuedEmail(outbox.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi, claimedUntil);
             await factory.CreateAsync(queued, isRealSignup: true, Ct);
         }
 
@@ -1262,6 +1318,112 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         finally
         {
             DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    [Fact]
+    public async Task Mat_quyen_giu_email_truoc_khi_composer_vao_transaction_khong_tao_signup_requests_khong_vo_hieu_ma_cu_va_khong_gui()
+    {
+        var sepConn = await database.CreateSeparateDatabaseAsync();
+        try
+        {
+            var email = NewEmail();
+            var outboxId = Guid.CreateVersion7();
+            var oldRequestId = Guid.CreateVersion7();
+            var oldCodeExpiresAt = BaseTime.AddMinutes(10);
+            var newClaim = BaseTime.AddMinutes(10);
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                db.SignupRequests.Add(new SignupRequest
+                {
+                    Id = oldRequestId,
+                    Email = email,
+                    TokenHash = SignupCrypto.HashRandomToken(),
+                    CodeHash = SignupCrypto.HashRandomCode(Convert.FromBase64String(ApiFactory.GenerateTestCodeHmacKey())),
+                    CodeExpiresAt = oldCodeExpiresAt,
+                    ExpiresAt = BaseTime.AddHours(23),
+                    Language = UiLanguage.Vi,
+                    RequestIp = IPAddress.Parse(NewIpv4()),
+                    CreatedAt = BaseTime.AddMinutes(-5),
+                });
+                db.EmailOutbox.Add(new OutboxEmail
+                {
+                    Id = outboxId,
+                    Kind = EmailKind.SignupLink,
+                    ToEmail = email,
+                    Language = UiLanguage.Vi,
+                    Priority = EmailPolicy.Priority(EmailKind.SignupLink),
+                    Status = EmailStatus.Queued,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddHours(24),
+                    CreatedAt = BaseTime,
+                });
+                await db.SaveChangesAsync(Ct);
+            }
+
+            var stealer = new StealClaimOnComposerTransactionInterceptor(sepConn, outboxId, newClaim);
+            await using var sepHost = CreateCustomHost(
+                sepConn,
+                configureDb: options => options.AddInterceptors(stealer));
+
+            var dispatcher = sepHost.Services.GetRequiredService<EmailDispatcher>();
+            await dispatcher.DispatchDueAsync(Ct);
+
+            Assert.True(stealer.StoleClaim, "Interceptor phải đổi claimed_until trước khi composer kiểm giữ việc.");
+            Assert.Empty(sepHost.Sender.Sent);
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                var rows = await db.SignupRequests.AsNoTracking().Where(x => x.Email == email).ToListAsync(Ct);
+                var onlyRow = Assert.Single(rows);
+                Assert.Equal(oldRequestId, onlyRow.Id);
+                Assert.Equal(oldCodeExpiresAt, onlyRow.CodeExpiresAt);
+
+                var outbox = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == outboxId, Ct);
+                Assert.Equal((EmailStatus.Sending, 2, newClaim), (outbox.Status, outbox.Attempts, outbox.ClaimedUntil));
+                Assert.Null(outbox.ContentSealed);
+                Assert.Null(outbox.LastError);
+            }
+
+            Assert.Contains(
+                sepHost.Logs.Lines,
+                line => line.Contains("Mất quyền giữ email", StringComparison.Ordinal) && line.Contains(outboxId.ToString(), StringComparison.Ordinal));
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    private sealed class StealClaimOnComposerTransactionInterceptor(
+        string connectionString, Guid outboxId, DateTimeOffset newClaim) : DbTransactionInterceptor
+    {
+        private int _startedTransactions;
+
+        public bool StoleClaim { get; private set; }
+
+        public override async ValueTask<DbTransaction> TransactionStartedAsync(
+            DbConnection connection,
+            TransactionEndEventData eventData,
+            DbTransaction result,
+            CancellationToken cancellationToken = default)
+        {
+            // Giao dịch 1 là ClaimNextAsync; giao dịch 2 là SignupRequestFactory.CreateAsync.
+            if (Interlocked.Increment(ref _startedTransactions) == 2)
+            {
+                await using var conn = new NpgsqlConnection(connectionString);
+                await conn.OpenAsync(cancellationToken);
+                await using var cmd = new NpgsqlCommand(
+                    "UPDATE email_outbox SET status = 'sending', attempts = 2, claimed_until = @c WHERE id = @id",
+                    conn);
+                cmd.Parameters.AddWithValue("c", newClaim);
+                cmd.Parameters.AddWithValue("id", outboxId);
+                await cmd.ExecuteNonQueryAsync(cancellationToken);
+                StoleClaim = true;
+            }
+
+            return result;
         }
     }
 

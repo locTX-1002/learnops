@@ -83,7 +83,8 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
 
         Assert.Equal(Start.AddMinutes(1), await Dispatcher.DispatchDueAsync(Ct));
         Assert.Equal((EmailStatus.Queued, 1), await StateAsync(id));
-        Assert.NotNull((await FindAsync(id)).ContentSealed);
+        var sealedAfterFirst = (await FindAsync(id)).ContentSealed;
+        Assert.NotNull(sealedAfterFirst);
 
         _time.Now = Start.AddSeconds(59);
         await Dispatcher.DispatchDueAsync(Ct);
@@ -92,7 +93,9 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         _time.Now = Start.AddMinutes(1);
         Assert.Equal(Start.AddMinutes(6), await Dispatcher.DispatchDueAsync(Ct));
         Assert.Equal((EmailStatus.Queued, 2), await StateAsync(id));
-        Assert.NotNull((await FindAsync(id)).ContentSealed);
+        var sealedAfterSecond = (await FindAsync(id)).ContentSealed;
+        Assert.NotNull(sealedAfterSecond);
+        Assert.Equal(sealedAfterFirst, sealedAfterSecond);
 
         _time.Now = Start.AddMinutes(6);
         Assert.Null(await Dispatcher.DispatchDueAsync(Ct));
@@ -472,11 +475,13 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         _time.Now = claimedUntil.AddSeconds(-1);
         await Dispatcher.DispatchDueAsync(Ct);
         Assert.Empty(_sender.Sent);
+        Assert.Equal((EmailStatus.Sending, 1), await StateAsync(id));
 
         // Đúng claimed_until: vẫn chưa nhận lại (chỉ nhận khi claimed_until < now).
         _time.Now = claimedUntil;
         await Dispatcher.DispatchDueAsync(Ct);
         Assert.Empty(_sender.Sent);
+        Assert.Equal((EmailStatus.Sending, 1), await StateAsync(id));
 
         // claimed_until + 1s: nhận lại và dùng đúng nội dung cũ.
         _time.Now = claimedUntil.AddSeconds(1);
@@ -556,6 +561,31 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         Assert.Contains(_logs.Lines, line => line.Contains(id.ToString(), StringComparison.Ordinal));
         Assert.DoesNotContain(_logs.Lines, line => line.Contains(secretSubject, StringComparison.Ordinal));
         Assert.DoesNotContain(_logs.Lines, line => line.Contains("BI-MAT-NOI-DUNG", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Ban_ma_hong_nhung_mat_viec_truoc_khi_ghi_failed_thi_chi_log_mat_quyen_giu()
+    {
+        var id = await EnqueueAsync(EmailKind.NewDevice);
+        var newClaim = Start.AddMinutes(10);
+        var sealedBytes = _sealer.Seal(id, new EmailContent("BI-MAT-TIEU-DE", ["BI-MAT-NOI-DUNG"]));
+        sealedBytes[^1] ^= 0x01;
+        await SetQueuedWithSealedAsync(id, sealedBytes, Start);
+
+        _sealedWrite.BeforeUnreadableFail = async () =>
+        {
+            _sealedWrite.BeforeUnreadableFail = null;
+            await SetClaimedAsync(id, attempts: 2, until: newClaim);
+        };
+
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        var email = await FindAsync(id);
+        Assert.Equal((EmailStatus.Sending, 2, newClaim), (email.Status, email.Attempts, email.ClaimedUntil));
+        Assert.Null(email.LastError);
+        Assert.Empty(_sender.Sent);
+        Assert.Contains(_logs.Lines, line => line.Contains("Mất quyền giữ email", StringComparison.Ordinal) && line.Contains(id.ToString(), StringComparison.Ordinal));
+        Assert.DoesNotContain(_logs.Lines, line => line.Contains("đánh dấu lỗi", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -691,6 +721,8 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
     {
         public Func<Task>? BeforeExecute { get; set; }
 
+        public Func<Task>? BeforeUnreadableFail { get; set; }
+
         public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
@@ -704,6 +736,14 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
                     || command.CommandText.Contains("SET \"content_sealed\"", StringComparison.OrdinalIgnoreCase)))
             {
                 await BeforeExecute();
+            }
+
+            if (BeforeUnreadableFail is not null
+                && command.CommandText.Contains("UPDATE", StringComparison.OrdinalIgnoreCase)
+                && command.CommandText.Contains("email_outbox", StringComparison.OrdinalIgnoreCase)
+                && command.CommandText.Contains("last_error", StringComparison.OrdinalIgnoreCase))
+            {
+                await BeforeUnreadableFail();
             }
 
             return result;

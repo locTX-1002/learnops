@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
+using System.Text;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace LearnOps.Api.Tests;
 
@@ -75,6 +78,102 @@ public sealed class EmailContentSealerTests
         var tamperedBody = (byte[])sealedBytes.Clone();
         tamperedBody[EmailContentSealer.HeaderSize] ^= 0x01;
         Assert.Null(sealer.Unseal(outboxId, tamperedBody));
+
+        var tamperedNonce = (byte[])sealedBytes.Clone();
+        tamperedNonce[1] ^= 0x01;
+        Assert.Null(sealer.Unseal(outboxId, tamperedNonce));
+    }
+
+    [Fact]
+    public void AAD_cu_chi_co_id_khong_giai_ma_duoc_ban_ma_moi()
+    {
+        var key = NewKey();
+        var sealer = new EmailContentSealer(key);
+        var outboxId = Guid.CreateVersion7();
+        var sealedNew = sealer.Seal(outboxId, SampleContent);
+
+        var nonce = sealedNew.AsSpan(1, EmailContentSealer.NonceSize).ToArray();
+        var ciphertextLength = sealedNew.Length - EmailContentSealer.MinSealedLength;
+        var ciphertext = sealedNew.AsSpan(EmailContentSealer.HeaderSize, ciphertextLength).ToArray();
+        var tag = sealedNew.AsSpan(EmailContentSealer.HeaderSize + ciphertextLength, EmailContentSealer.TagSize).ToArray();
+        var plaintext = new byte[ciphertextLength];
+        using (var aes = new AesGcm(key, EmailContentSealer.TagSize))
+        {
+            Assert.ThrowsAny<CryptographicException>(() => aes.Decrypt(nonce, ciphertext, tag, plaintext, outboxId.ToByteArray()));
+        }
+
+        var sealedWithOldAad = SealRaw(key, Encoding.UTF8.GetBytes("{}"), outboxId.ToByteArray());
+        Assert.Null(sealer.Unseal(outboxId, sealedWithOldAad));
+    }
+
+    [Theory]
+    [InlineData("{khong-phai-json")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public void Unseal_JSON_hong_hoac_null_hoac_rong_tra_null(string json)
+    {
+        var key = NewKey();
+        var sealer = new EmailContentSealer(key);
+        var outboxId = Guid.CreateVersion7();
+        var aad = new byte[EmailContentSealer.AadSize];
+        aad[0] = EmailContentSealer.CurrentVersion;
+        Assert.True(outboxId.TryWriteBytes(aad.AsSpan(1)));
+
+        var sealedBytes = SealRaw(key, Encoding.UTF8.GetBytes(json), aad);
+        Assert.Null(sealer.Unseal(outboxId, sealedBytes));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task WebApplicationFactory_thieu_EMAIL_CONTENT_KEY_khong_khoi_dong(string? key)
+    {
+        await using var baseFactory = new ApiFactory();
+        await using var factory = baseFactory.WithWebHostBuilder(builder =>
+            builder.UseSetting(EmailOptions.ContentKeyName, key));
+
+        var ex = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+        Assert.Contains(EmailOptions.ContentKeyName, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WebApplicationFactory_EMAIL_CONTENT_KEY_31_byte_khong_khoi_dong_va_khong_lo_gia_tri()
+    {
+        var shortKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(31));
+        await using var baseFactory = new ApiFactory();
+        await using var factory = baseFactory.WithWebHostBuilder(builder =>
+            builder.UseSetting(EmailOptions.ContentKeyName, shortKey));
+
+        var ex = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+        Assert.Contains(EmailOptions.ContentKeyName, ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(shortKey, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WebApplicationFactory_EMAIL_CONTENT_KEY_co_khoang_trang_dau_cuoi_van_chay_duoc()
+    {
+        var paddedKey = $"  {ApiFactory.GenerateTestEmailContentKey()}  ";
+        await using var baseFactory = new ApiFactory();
+        await using var factory = baseFactory.WithWebHostBuilder(builder =>
+            builder.UseSetting(EmailOptions.ContentKeyName, paddedKey));
+
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(LearnOps.Api.Common.Http.InternalKeyMiddleware.KeyHeader, ApiFactory.CurrentKey);
+        using var response = await client.GetAsync("/test/ok", TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private static byte[] SealRaw(byte[] key, byte[] plaintext, byte[] aad)
+    {
+        var sealedBytes = new byte[EmailContentSealer.HeaderSize + plaintext.Length + EmailContentSealer.TagSize];
+        sealedBytes[0] = EmailContentSealer.CurrentVersion;
+        var nonce = sealedBytes.AsSpan(1, EmailContentSealer.NonceSize);
+        RandomNumberGenerator.Fill(nonce);
+        var ciphertext = sealedBytes.AsSpan(EmailContentSealer.HeaderSize, plaintext.Length);
+        var tag = sealedBytes.AsSpan(EmailContentSealer.HeaderSize + plaintext.Length, EmailContentSealer.TagSize);
+        using var aes = new AesGcm(key, EmailContentSealer.TagSize);
+        aes.Encrypt(nonce, plaintext, ciphertext, tag, aad);
+        return sealedBytes;
     }
 
     [Fact]
