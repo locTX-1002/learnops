@@ -24,6 +24,8 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 
 Kiểm tài liệu (CI `ci-docs` chạy cả bốn): `python scripts/doi-chieu-kien-truc.py`, `python scripts/kiem-tai-lieu.py`, `python scripts/kiem-api.py`, và ERD: `cd scripts/kiem-erd && npm ci --ignore-scripts && node kiem-erd.mjs --strict ../../docs/erd.dbml ../../docs/erd-kiem-them.sql`. Cách làm việc với AI trong repo: [CLAUDE.md](CLAUDE.md).
 
+Code theo phiếu việc: [quy trình giao việc cho agy](docs/quy-trinh/giao-viec-agy.md), [mẫu phiếu](docs/quy-trinh/mau-phieu-viec.md), phiếu ở [docs/quy-trinh/phieu](docs/quy-trinh/phieu/). Mỗi chức năng kèm một tài liệu kỹ thuật ở [docs/ky-thuat](docs/ky-thuat/) theo [mẫu](docs/ky-thuat/_mau.md).
+
 ## Chạy local
 
 Cần Docker Desktop (có Docker Compose v2).
