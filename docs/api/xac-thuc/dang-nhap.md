@@ -7,7 +7,7 @@
 
 BFF gửi email + mật khẩu người dùng nhập; API kiểm giới hạn IP, khóa đăng nhập, chống bot rồi mật khẩu; đúng thì tạo phiên và trả access token (5 phút) + refresh token cho BFF. Trình duyệt không bao giờ nhận token, chỉ nhận cookie `__Host-sid` do BFF đặt (ADR-0003). Liên quan: FR-01, UC-02, BR-40, BR-46, ADR-0004.
 
-Thứ tự kiểm: giới hạn IP (trước khi đọc DB) → khóa email + IP → Turnstile (khi đã sai từ 3 lần liên tiếp) → mật khẩu. Email chưa có tài khoản vẫn tính sai, vẫn bị khóa, và trả đúng cùng một câu như sai mật khẩu, nên không dò được email nào tồn tại. Hết 15 phút khóa thì bộ đếm về 0. Bộ đếm này dùng chung với xác thực lại và đổi mật khẩu.
+Thứ tự kiểm: giới hạn IP (trước khi đọc DB) → khóa email + IP → Turnstile (khi đã sai từ 3 lần liên tiếp) → mật khẩu. Email chưa có tài khoản vẫn tính sai, vẫn bị khóa, vẫn chạy băm mật khẩu giả để thời gian phản hồi như nhau (STRIDE I2, TC-160), và trả đúng cùng một câu như sai mật khẩu, nên không dò được email nào tồn tại. Hết 15 phút khóa thì bộ đếm về 0. Bộ đếm này dùng chung với xác thực lại và đổi mật khẩu.
 
 ## API Specification
 

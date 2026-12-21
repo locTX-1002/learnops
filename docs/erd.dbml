@@ -1,5 +1,5 @@
 // ERD LearnOps – bản 0.10 (20/12/2026), dựa trên SRS v1.10
-// Người viết: AI · Người review: Lộc · Trạng thái: 0.9 đã duyệt (Lộc, 17/12/2026, đóng tuần 1); 0.10 theo 7 điểm Lộc chốt 20/12/2026
+// Người viết: AI · Người review: Lộc · Trạng thái: 0.10 đã duyệt (Lộc, 21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).

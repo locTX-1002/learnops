@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.11 · Ngày: 20/12/2026 · Người viết: Lộc · Trạng thái: **v1.8 Đã duyệt** (Lộc, 17/12/2026, đóng tuần 1); v1.9 chỉ thêm truy vết TC-145, TC-146 và nhật ký vòng 16, chờ Lộc duyệt; v1.10 ghi 7 điểm của nhóm xác thực Lộc chốt 20/12/2026 (vòng 17); v1.11 thêm FR-16 Lộ trình mẫu, Lộc đồng ý thêm vào đợt 1, nội dung chờ duyệt (vòng 18)
+Phiên bản: 1.12 · Ngày: 21/12/2026 · Người viết: Lộc · Trạng thái: **v1.12 Đã duyệt** (Lộc, 21/12/2026: duyệt gộp v1.9–v1.11 và FR-16; v1.12 chỉ thêm truy vết TC-160, TC-161 từ STRIDE, vòng 19). v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
 
 > Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Lộc đã soát qua 6 vòng grilling và duyệt bản 1.0. Thay đổi sau này tăng phiên bản và ghi vào nhật ký cuối file.
 
@@ -487,7 +487,7 @@ Sơ đồ vẽ bằng Mermaid trong `docs/so-do/` (dựng thử bằng mermaid-c
 | FR-13 | Query filter, job nền, nhật ký hoạt động | TC-61 xóa không hỏi lại, hoàn tác 10 giây · TC-117 thông báo dừng đếm khi rê chuột/focus · TC-62 khôi phục lộ trình kèm mục học · TC-63 xóa vĩnh viễn xóa file (đợt 2) · TC-63b xóa vĩnh viễn không file (đợt 1) · TC-64 job 30 ngày chạy lặp an toàn · TC-65 API không trả bản ghi đã xóa · TC-65b tên ghi chú được trùng · TC-65c dùng lại tag còn dùng · TC-65d tạo lại tag đã bị dọn · TC-88 khôi phục mục khi tuần còn trong thùng rác · TC-93 job dọn dữ liệu hệ thống |
 | FR-15 | API Xuất dữ liệu (streaming), trang tĩnh | TC-66 zip đủ dữ liệu, không có thùng rác/người khác · TC-67 giới hạn 1 lần/ngày · TC-68 trang chính sách song ngữ |
 | Bảo mật xuyên suốt (NFR-02, BR-16..18, ADR-0003, ADR-0004) | BFF, API, toàn bộ endpoint dữ liệu | TC-98 IDOR theo ma trận endpoint trả 404 · TC-99 vượt 60 lần/phút → 429 + Retry-After · TC-100 thiếu/sai Origin → 403 · TC-101 làm mới token song song không thu hồi nhầm · TC-140 không giữ transaction khi chờ API làm mới · TC-102 bỏ qua X-Forwarded-For giả · TC-145 chốt nguồn IP thật trên Render · TC-136 API công khai từ chối request thiếu khóa nội bộ |
-| NFR-01..10 | Toàn hệ thống | Theo cột "Cách đo": TC-69 NFR-01 (k6, request đầu sau khi ngủ ≤ 90 giây) · TC-70 NFR-02 (cùng TC-58, TC-98, TC-99, TC-100, TC-101, TC-136) · TC-71 NFR-03 · TC-72, TC-146 NFR-04 (TC-146: đổi tên miền email chỉ bằng cấu hình, ADR-0007) · TC-73 NFR-05 · TC-74 NFR-06 · TC-75 NFR-07 · TC-76 NFR-08 · TC-77 NFR-09 · TC-128, TC-135 NFR-10; CI kiểm 2 file chuỗi vi/en đủ khóa |
+| NFR-01..10 | Toàn hệ thống | Theo cột "Cách đo": TC-69 NFR-01 (k6, request đầu sau khi ngủ ≤ 90 giây) · TC-70 NFR-02 (cùng TC-58, TC-98, TC-99, TC-100, TC-101, TC-136, TC-160) · TC-71 NFR-03 · TC-72, TC-146 NFR-04 (TC-146: đổi tên miền email chỉ bằng cấu hình, ADR-0007) · TC-73 NFR-05 · TC-74 NFR-06 · TC-75, TC-161 NFR-07 · TC-76 NFR-08 · TC-77 NFR-09 · TC-128, TC-135 NFR-10; CI kiểm 2 file chuỗi vi/en đủ khóa |
 
 ## Giả định AI tự đặt (Lộc soát từng dòng)
 
@@ -536,3 +536,5 @@ Những điểm dưới đây không có trong quyết định ban đầu, AI t�
 **Vòng 17 (20/12/2026), đối chiếu 12 API xác thực với SRS, ERD, ADR, Lộc đồng ý cả 7 điểm:** bước nhập mã không lộ email đã có tài khoản (BR-45); vé đặt mật khẩu 15 phút từ lúc gõ đúng mã (BR-45); đổi mật khẩu tính chung bộ đếm khóa với đăng nhập (FR-10); link đăng ký cũ vẫn dùng được sau khi gửi lại (BR-39); 30 lần/phút mỗi IP cho các API dùng link, mã, vé (BR-40); mật khẩu tối đa 128 ký tự (BR-01); chấp nhận phải đăng nhập lại khi mất phản hồi lúc làm mới token (ADR-0003). Thêm TC-147..TC-153 → **v1.10**.
 
 **Vòng 18 (20/12/2026), Lộc muốn kết hợp web với roadmap và đồng ý thêm lộ trình mẫu vào đợt 1:** FR-16, BR-48, UC-11, TC-154..TC-159; mẫu là file đi kèm API nên ERD không đổi. Để đợt sau: dán markdown để tạo lộ trình (đợt 2), bản đồ dạng cây có quan hệ học trước/học sau (đợt 3), AI gợi ý lộ trình (sau phần AI) → **v1.11**.
+
+**Vòng 19 (21/12/2026), duyệt cụm 2 (STRIDE, SRS v1.9–v1.11, ERD 0.10, lộ trình mẫu), Lộc duyệt cả 4 mục:** chấp nhận 5 rủi ro trong STRIDE; thêm TC-160 (thời gian phản hồi của đăng nhập và quên mật khẩu không lộ email có tài khoản) và TC-161 (log không chứa token trên đường dẫn của 2 API kiểm link) → **v1.12**.

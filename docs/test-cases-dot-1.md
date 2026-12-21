@@ -1,8 +1,8 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.12 · Ngày: 20/12/2026 · Dựa trên: SRS v1.11 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review**
+Phiên bản: 0.13 · Ngày: 21/12/2026 · Dựa trên: SRS v1.12 · Người viết: AI · Người review: Lộc · Trạng thái: **Nháp, chờ review** (riêng vòng 19 đã duyệt 21/12/2026)
 
-Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-63 (file đính kèm, dời sang đợt 2).
+Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
 Dữ liệu seed chung: tài khoản **A** `a@learnops.test` và **B** `b@learnops.test`, mật khẩu `Learn@2026x`, đã xác minh email.
 
@@ -25,7 +25,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-05c | U | — | Đăng ký `A@LearnOps.Test` khi đã có `a@learnops.test` | Màn hình báo "kiểm tra email" như đăng ký mới; không tạo tài khoản thứ hai (BR-02 không phân biệt hoa thường) |
 | TC-95 | I | Cấu hình tối đa 3 tài khoản, đã có 3 | 1. Đăng ký `new@learnops.test` 2. Tài khoản A đăng nhập 3. Có 2 tài khoản, 2 người cùng mở link đăng ký hợp lệ rồi đặt mật khẩu | 1. Báo "đang đủ chỗ", không gửi email; đăng ký bằng email của A cũng nhận đúng câu đó 2. Đăng nhập được 3. Người đặt mật khẩu trước được tạo; người sau bị báo đủ chỗ (kiểm lại ở bước tạo, BR-37) |
 | TC-78 | I | Đăng ký `x@learnops.test`; giả lập đồng hồ | a) +15 phút 1 giây, gõ mã b) +24 giờ 1 phút, mở link | a) Báo mã hết hạn, link vẫn dùng được b) Báo link hết hạn, cho gửi lại; không có tài khoản nào được tạo |
-| TC-79 | I | Đã có `a@learnops.test` | Đăng ký lại `a@learnops.test` | Phản hồi API giống hệt đăng ký mới (mã, nội dung; trung vị thời gian phản hồi qua 100 lần chênh < 50 ms); email gửi tới có nội dung "bạn đã có tài khoản" |
+| TC-79 | I | Đã có `a@learnops.test`. Phần đo thời gian: 100 email đã có tài khoản (tạo thẳng trong DB) và 100 email mới. Môi trường đo riêng (DB riêng, không chạy chung TC khác): tài khoản tối đa (BR-37) ≥ 300; tắt giới hạn theo IP (BR-40) và 10 email/giờ mỗi IP (BR-24); hạn mức email (BR-29) ≥ 500/ngày; Turnstile dùng khóa test luôn qua của Cloudflare; email đi vào nơi gửi giả (không gọi mạng ngoài); mỗi email thử 1 lần (tránh 3 email/giờ mỗi địa chỉ) | a) Đăng ký lại `a@learnops.test` b) Đăng ký lần lượt từng email của hai nhóm | a) Phản hồi giống hệt đăng ký mới (mã, nội dung); email gửi tới có nội dung "bạn đã có tài khoản" b) Cùng mã và nội dung; trung vị thời gian phản hồi giữa hai nhóm chênh < 50 ms |
 | TC-80 | I | Bộ đếm email hệ thống = 100/100 hôm nay; 1 email thiết bị mới đang chờ | a) Yêu cầu đặt lại mật khẩu b) Xem hàng đợi | a) Báo "hệ thống email đang quá tải, thử lại sau [giờ]", có log cảnh báo b) Email thiết bị mới được dời sang ngày sau |
 
 ## FR-03 Lộ trình, tiến độ, dashboard
@@ -244,3 +244,12 @@ Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128
 | TC-157 | I | Đăng nhập A | a) Dùng mẫu `khong-co` b) Giả lập DB lỗi khi đang ghi mục | a) 404 `not_found` b) 500; không còn dòng `roadmaps`, `weeks`, `items` nào của lần đó |
 | TC-158 | E | Tài khoản mới, chưa có lộ trình | Mở Tổng quan, bấm "Chọn lộ trình mẫu", xem trước một mẫu, bấm đúp "Dùng mẫu này" | Mở đúng lộ trình mới; chỉ tạo 1 lộ trình; làm hết được bằng bàn phím; axe không báo lỗi |
 | TC-159 | U | Các file mẫu trong mã nguồn | Kiểm mọi mẫu ở cả hai ngôn ngữ | Mã mẫu không trùng; ≤ 12 tuần, ≤ 60 mục, không tuần rỗng; tên tuần ≤ 100, tên mục ≤ 200 ký tự; link là `https`; bản Việt và Anh cùng số tuần, số mục |
+
+## Vòng 19: chỗ hở trong STRIDE đăng nhập (Lộc duyệt 21/12/2026)
+
+TC-79 sửa cùng vòng: đo 100 lần trên **một** email sẽ chạm giới hạn 3 email/giờ mỗi địa chỉ nên phản hồi đổi giữa chừng; đổi sang hai nhóm email, mỗi email thử 1 lần. Phép đo thời gian (TC-79, TC-160) chạy trong môi trường riêng đã nới các giới hạn khác (BR-24, BR-29, BR-37, BR-40) và dùng khóa test của Turnstile, để chỉ còn đúng một biến là email có tài khoản hay không.
+
+| TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-160 | I | 100 email đã có tài khoản (tạo thẳng trong DB) và 100 email chưa có. Môi trường đo riêng (DB riêng, không chạy chung TC khác): tài khoản tối đa (BR-37) ≥ 300; tắt giới hạn theo IP (BR-40) và 10 email/giờ mỗi IP (BR-24); hạn mức email (BR-29) ≥ 500/ngày; Turnstile dùng khóa test luôn qua của Cloudflare; email đi vào nơi gửi giả (không gọi mạng ngoài); mỗi email chỉ thử 1 lần để không chạm khóa 5 lần, Turnstile sau 3 lần, 3 email/giờ mỗi địa chỉ | a) Đăng nhập sai mật khẩu bằng từng email b) Gửi quên mật khẩu cho từng email | a) Cùng mã và nội dung lỗi; trung vị thời gian phản hồi chênh < 50 ms (email không có tài khoản vẫn chạy băm mật khẩu giả) b) Cùng mã và nội dung; trung vị chênh < 50 ms (email gửi qua hàng đợi, không gửi trong request) |
+| TC-161 | I | Có link đăng ký và link đặt lại còn hạn; bật đọc log của BFF và API | Mở 2 link trên trình duyệt (`/signup/set-password?token=...` và `/reset-password?token=...`, BFF gọi tiếp `GET /api/auth/signup/links/{token}` và `GET /api/auth/password-reset/links/{token}`), rồi quét toàn bộ log như TC-75 | Log của BFF che token trên query string, log của API che token trên đường dẫn (vd `/api/auth/signup/links/***`); không dòng log nào chứa chuỗi token, kể cả log truy cập của framework |

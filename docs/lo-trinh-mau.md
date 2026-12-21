@@ -1,6 +1,6 @@
 # Nội dung 3 lộ trình mẫu
 
-Bản 0.1 · 20/12/2026 · Dựa trên SRS v1.11 (FR-16, BR-48) · Trạng thái: **Nháp**, chờ Lộc duyệt.
+Bản 0.1 · 20/12/2026 · Dựa trên SRS v1.11 (FR-16, BR-48) · Trạng thái: **Đã duyệt** (Lộc, 21/12/2026).
 
 Tự soạn từ lộ trình học của Lộc, không chép từ roadmap.sh. Bản tiếng Anh viết cùng lúc với file mẫu khi code. Link chỉ trỏ tới trang chính thức của công cụ hoặc khóa học; trạng thái link kiểm lại khi code.
 

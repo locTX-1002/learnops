@@ -1,6 +1,6 @@
 # STRIDE: đăng ký, đăng nhập, phiên, mật khẩu
 
-Bản 0.1 · 20/12/2026 · Dựa trên SRS v1.10, ADR-0003, ADR-0004, ADR-0006, [API xác thực](../api/README.md) · Trạng thái: **Nháp**, chờ Lộc duyệt.
+Bản 0.2 · 21/12/2026 · Dựa trên SRS v1.12, ADR-0003, ADR-0004, ADR-0006, [API xác thực](../api/README.md) · Trạng thái: **Đã duyệt** (Lộc, 21/12/2026).
 
 Phân tích nguy cơ theo 6 nhóm STRIDE cho phần xác thực đợt 1, làm trước khi code. Mỗi nguy cơ phải có cách chặn kèm test case, hoặc được ghi là rủi ro chấp nhận.
 
@@ -50,21 +50,21 @@ Cần bảo vệ: mật khẩu, refresh token, cookie phiên, link và mã trong
 | # | Nguy cơ | Cách chặn | Test |
 |---|---|---|---|
 | I1 | Dò email nào có tài khoản | Đăng ký, quên mật khẩu, đăng nhập, nhập mã phản hồi như nhau | TC-47, TC-79, TC-132, TC-147 |
-| I2 | Đo thời gian phản hồi để dò email | Đăng nhập email không tồn tại vẫn chạy băm mật khẩu giả; gửi email qua hàng đợi | TC-79 (đăng ký); **đăng nhập và quên mật khẩu chưa có test** |
+| I2 | Đo thời gian phản hồi để dò email | Đăng nhập email không tồn tại vẫn chạy băm mật khẩu giả; gửi email qua hàng đợi | TC-79 (đăng ký), TC-160 (đăng nhập, quên mật khẩu) |
 | I3 | XSS lấy token | Trình duyệt không có token; cookie HttpOnly | TC-55 |
 | I4 | Lộ DB | Mật khẩu băm; link, refresh token, cookie, vé lưu hash; mã 6 số lưu HMAC; token ở BFF mã hóa AES-GCM | TC-70, TC-106, TC-148 |
-| I5 | Link lộ qua Referer hoặc log | Trang đặt mật khẩu không gửi Referer; log không ghi token, link, email | TC-130, TC-75 |
+| I5 | Link lộ qua Referer hoặc log | Trang đặt mật khẩu không gửi Referer; log không ghi token, link, email | TC-130, TC-75, TC-161 |
 
-I5 còn một chỗ phải để ý khi code: hai API kiểm link có token **trên đường dẫn**, nên log request của BFF và API phải che phần này; mặc định nhiều framework ghi nguyên đường dẫn.
+Token của link nằm trên query string khi trình duyệt mở trang BFF (`?token=`) và trên đường dẫn khi BFF gọi 2 API kiểm link, nên log của BFF và API phải che cả hai (TC-161); mặc định nhiều framework ghi nguyên URL.
 
 ## D – Làm nghẽn dịch vụ
 
 | # | Nguy cơ | Cách chặn | Test |
 |---|---|---|---|
-| D1 | Đốt hết hạn mức email | Turnstile, 5 lần đăng ký/giờ mỗi IP, 3 email/giờ mỗi địa chỉ; để riêng 30 email/ngày cho đặt lại mật khẩu | TC-108, TC-134 |
+| D1 | Đốt hết hạn mức email | Turnstile, 5 lần đăng ký/giờ mỗi IP, 10 email/giờ mỗi IP, 3 email/giờ mỗi địa chỉ; để riêng 30 email/ngày cho đặt lại mật khẩu | TC-108, TC-134 |
 | D2 | Khóa tài khoản của người khác | Khóa theo cặp email + IP nên IP khác vẫn vào được; khóa nhập mã thì link vẫn dùng được | TC-03b, TC-129 |
 | D3 | Bắt API băm mật khẩu liên tục | Giới hạn IP chạy trước khi đọc DB; mật khẩu tối đa 128 ký tự | TC-107, TC-152 |
-| D4 | Turnstile hoặc HIBP lỗi làm chặn đăng nhập | Quá 3 giây thì cho qua, ghi log | TC-04b, TC-133 |
+| D4 | Turnstile lỗi làm chặn đăng ký, đăng nhập; HIBP lỗi làm chặn đặt mật khẩu | Quá 3 giây thì cho qua, ghi log | TC-04b, TC-133 |
 
 ## E – Vượt quyền
 
@@ -77,13 +77,10 @@ I5 còn một chỗ phải để ý khi code: hai API kiểm link có token **tr
 
 ## Rủi ro chấp nhận
 
+Lộc chấp nhận cả 5 ngày 21/12/2026.
+
 - **Nhiều IP cùng dò một tài khoản:** khóa theo cặp email + IP nên không chặn hết. Bù lại có Turnstile, chặn mật khẩu đã lộ, và không để kẻ xấu khóa được tài khoản của người khác (D2).
 - **Bộ đếm tần suất về 0 khi API khởi động lại** (BR-47). Khóa đăng nhập, khóa nhập mã và giới hạn email nằm trong DB nên vẫn còn.
 - **Turnstile lỗi thì cho qua** (BR-46): giới hạn theo IP và theo email vẫn áp.
 - **Mất phản hồi khi làm mới token** thì phải đăng nhập lại và nhận cảnh báo nhầm (ADR-0003).
 - **Chiếm được hộp thư là chiếm được tài khoản:** đợt 1 không có xác thực hai lớp.
-
-## Việc thêm khi code
-
-1. Test thời gian phản hồi của đăng nhập và quên mật khẩu giữa email có và không có tài khoản, cùng ngưỡng với TC-79 (I2).
-2. Che token trên đường dẫn trong log của BFF và API, thêm vào phép quét của TC-75 (I5).

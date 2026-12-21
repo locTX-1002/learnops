@@ -1,0 +1,10 @@
+{
+  "name": "kiem-erd",
+  "private": true,
+  "description": "Kiểm docs/erd.dbml 3 tầng: cú pháp, chạy trên PostgreSQL (PGlite), logic qua pg_catalog",
+  "type": "module",
+  "dependencies": {
+    "@dbml/core": "13.1.1",
+    "@electric-sql/pglite": "0.6.3"
+  }
+}
