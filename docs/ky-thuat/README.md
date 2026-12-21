@@ -69,6 +69,7 @@ Module chỉ gọi nhau qua `Contracts/` (ví dụ Accounts gọi `Platform/Cont
 ## 6. Chức năng đã làm và thứ tự đọc
 | Thứ tự | Chức năng | Tài liệu | PR |
 |---|---|---|---|
+| 0 | Công cụ kiểm chất lượng test và CI (độ bao phủ, Stryker, kiem-tc, gitleaks) | [00-cong-cu-test-va-ci.md](00-cong-cu-test-va-ci.md) | chore/test-tooling |
 | 1 | Nền tảng: khuôn lỗi, khóa nội bộ, giới hạn ghi, DB, migration, user DB quyền hạn chế, outbox email | *chưa có tài liệu riêng, sẽ bổ sung* | #12, #13, #14 |
 | 2 | Phiên đăng nhập, JWT, làm mới token, đăng xuất | [04a-phien-va-token.md](04a-phien-va-token.md) | #20 |
 | 3 | Đăng nhập bằng email + mật khẩu | [04b-dang-nhap.md](04b-dang-nhap.md) | #21 |

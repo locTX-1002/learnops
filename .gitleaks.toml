@@ -1,0 +1,12 @@
+# Quét bí mật bằng gitleaks (CI: secret-scan.yml). Dùng bộ luật mặc định, chỉ bỏ qua giá trị giả đã soát tay 21/12/2026.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Giá trị giả trong test và mẫu JSON cắt ngắn trong spec API"
+paths = [
+  '''apps/api/tests/LearnOps\.Api\.Tests/.*\.cs''',
+]
+regexes = [
+  '''eyJhbGciOiJFUzI1NiIs\.\.\.''',
+]

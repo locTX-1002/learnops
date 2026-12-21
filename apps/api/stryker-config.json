@@ -1,0 +1,11 @@
+{
+  "stryker-config": {
+    "solution": "LearnOps.slnx",
+    "project": "LearnOps.Api.csproj",
+    "test-runner": "mtp",
+    "mutation-level": "Standard",
+    "reporters": ["html", "cleartext", "progress"],
+    "thresholds": { "high": 80, "low": 60, "break": 0 },
+    "concurrency": 2
+  }
+}

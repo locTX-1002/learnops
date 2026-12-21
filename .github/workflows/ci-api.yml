@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['apps/api/**', 'db/**', '.github/workflows/ci-api.yml']
+    paths: ['apps/api/**', 'db/**', 'scripts/tom-tat-bao-phu.py', '.github/workflows/ci-api.yml']
 
 permissions:
   contents: read
@@ -36,7 +36,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           # Checkout của PR là commit merge thử: cha thứ nhất là base, nên HEAD^1..HEAD là đúng phần PR đổi.
-          if git diff --name-only HEAD^1 HEAD | grep -qE '^(apps/api/|db/|\.github/workflows/ci-api\.yml$)'; then echo "run=true"; else echo "run=false"; fi >> "$GITHUB_OUTPUT"
+          if git diff --name-only HEAD^1 HEAD | grep -qE '^(apps/api/|db/|scripts/tom-tat-bao-phu\.py$|\.github/workflows/ci-api\.yml$)'; then echo "run=true"; else echo "run=false"; fi >> "$GITHUB_OUTPUT"
 
   build-test:
     needs: changes
@@ -47,15 +47,15 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: apps/api/global.json
 
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('apps/api/**/*.csproj', 'apps/api/Directory.Packages.props') }}
@@ -75,8 +75,35 @@ jobs:
           dotnet ef migrations has-pending-model-changes --project src/LearnOps.Api --configuration Release --no-build
 
       # Docker có sẵn trên runner ubuntu nên Testcontainers chạy được, không cần service container.
-      - name: Test
-        run: dotnet test -c Release --no-build
+      # Đo độ bao phủ cùng lượt test; tóm tắt dòng/nhánh chưa chạy vào trang kết quả của lượt chạy.
+      - name: Test + độ bao phủ
+        run: >-
+          dotnet test -c Release --no-build --
+          --coverage --coverage-output-format cobertura
+          --coverage-output "$GITHUB_WORKSPACE/apps/api/TestResults/coverage.cobertura.xml"
+
+      - name: Tóm tắt độ bao phủ
+        if: always()
+        run: |
+          if [ -f TestResults/coverage.cobertura.xml ]; then
+            {
+              echo '### Độ bao phủ (file thấp nhất ở đầu)'
+              echo '```'
+              python3 ../../scripts/tom-tat-bao-phu.py TestResults/coverage.cobertura.xml --chi src/ | tail -40
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          PYTHONIOENCODING: utf-8
+
+      - name: Lưu báo cáo độ bao phủ
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-cobertura
+          path: apps/api/TestResults/coverage.cobertura.xml
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Gói có lỗ hổng?
         run: |
