@@ -16,7 +16,7 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 | [API design đợt 1](docs/api/README.md) (46 API, theo template 7 mục) | 0.4: 12 API xác thực đã duyệt (20/12/2026); 34 API còn lại chờ review nội dung |
 | [STRIDE xác thực](docs/bao-mat/stride-dang-nhap.md) | 0.1, nháp, chờ Lộc duyệt |
 | [ADR](docs/adr/) 0001–0007 | Đã chấp nhận (0001–0006 Lộc duyệt 17/12/2026; 0007 tên miền email Lộc chọn 18/12/2026, chờ soát nội dung) |
-| [Wireframe](docs/wireframe/index.html) (3 màn) | Kiểu "tuyến tàu", Lộc chọn 18/12/2026 |
+| [Wireframe](docs/wireframe/index.html) (4 màn) | Kiểu "tuyến tàu", Lộc chọn 18/12/2026 |
 | [Moodboard](docs/moodboard.md) (5 mẫu) | 0.1, Lộc chọn hướng A "công cụ developer yên tĩnh" |
 
 Ảnh sơ đồ, ERD, wireframe: [docs/so-do/anh](docs/so-do/anh/). Bản chốt để đọc/in (DOCX + PDF, không đưa lên git) dựng lại bằng `scripts/ban-chot/dung.ps1` sau mỗi lần sửa tài liệu, ra thư mục `ban-chot/`.

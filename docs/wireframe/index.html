@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LearnOps - Wireframe đợt 1</title>
-<!-- Wireframe 3 màn: #dashboard, #roadmap, #note. ?lang=en đổi tiếng Anh, ?empty=1 xem Tổng quan khi chưa có lộ trình.
+<!-- Wireframe 4 màn: #dashboard, #roadmap, #templates, #note. ?lang=en đổi tiếng Anh, ?empty=1 xem Tổng quan khi chưa có lộ trình.
      Hướng "tuyến tàu": mỗi lộ trình là một tuyến, mỗi tuần là một ga (Lộc chọn 18/12/2026). -->
 <style>
   :root {
@@ -29,7 +29,7 @@
   .nav a { display:flex; align-items:center; color:var(--mute); text-decoration:none; border-bottom:2px solid transparent; }
   .nav a[aria-current=page] { color:var(--ink); font-weight:600; border-bottom-color:var(--ink); }
   .sp { flex:1; }
-  .btn { height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); display:inline-flex; align-items:center; gap:6px; white-space:nowrap; text-decoration:none; }
+  .btn { height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; text-decoration:none; }
   .btn.pri { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .btn.ghost { border-color:transparent; background:none; color:var(--mute); padding:0 8px; }
   .me { position:relative; }
@@ -114,6 +114,18 @@
   .opt { display:flex; gap:10px; align-items:center; min-height:40px; }
   .row-end { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
 
+  /* ---------- Lộ trình mẫu ---------- */
+  .back { display:inline-block; margin-bottom:14px; color:var(--mute); font-size:14px; text-decoration:none; }
+  .tpl { border-top:1px solid var(--line); padding:26px 0 22px; }
+  .tpl .lh { margin-bottom:4px; } .tpl .lh .btn { margin-left:auto; }
+  .tpl > p { margin:0 0 14px; }
+  .tpl summary { display:inline-block; min-height:32px; margin-top:14px; padding:6px 0; color:var(--acc); font-weight:600; font-size:14px; cursor:pointer; }
+  .tpl summary::before { content:"▸ "; } .tpl details[open] summary::before { content:"▾ "; }
+  .plan { margin:6px 0 0; padding-left:28px; }
+  .plan li { padding:8px 0; } .plan li::marker { color:var(--mute); font-size:14px; }
+  .plan b { font-size:15px; } .plan span { display:block; color:var(--mute); font-size:14px; line-height:1.5; }
+  .ctas { display:flex; flex-wrap:wrap; gap:12px; }
+
   /* ---------- Ghi chú ---------- */
   .nbar { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
   .nbar input.title { flex:1; min-width:0; height:44px; border:0; border-bottom:1px solid var(--line); background:none; font-size:22px; font-weight:600; padding:0 2px; }
@@ -150,7 +162,7 @@
     .meta { display:none; }
     .rhead { flex-wrap:wrap; row-gap:4px; margin-bottom:14px; }
     .rhead h1 { font-size:20px; flex:1 1 calc(100% - 48px); }
-    .rhead .pct { order:3; margin-left:0; flex-basis:100%; }
+    .rhead .pct { order:3; margin-left:0; } .rhead .btn { order:4; margin-left:auto; }
     .full { display:none; }
     .road-mini { margin-bottom:20px; }
     ul.items li .doing { margin-right:auto; }
@@ -161,6 +173,8 @@
     .tabs { display:flex; gap:4px; margin-bottom:10px; }
     .tabs button { height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:none; }
     .tabs button[aria-selected=true] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+    .tpl .lh .btn { order:3; flex-basis:100%; margin:8px 0 0; }
+    .tpl .track { padding:0; } .tpl .st { font-size:11.5px; }
     .editor { grid-template-columns:1fr; min-height:0; }
     .editor:not(.prev) #pane-prev, .editor.prev #pane-edit { display:none; }
     .editor textarea { min-height:300px; }
@@ -203,7 +217,7 @@
       <h1 data-t="emptyTitle">Mở tuyến đầu tiên</h1>
       <p class="muted" data-t="emptyBody">Chia mục tiêu học thành từng tuần. Mỗi tuần là một ga, tích xong mục học để tàu chạy tới ga sau.</p>
       <div class="rail-demo" aria-hidden="true"><i></i><b></b><i></i><b></b><i></i><b></b><i></i></div>
-      <a class="btn pri" href="#roadmap" data-t="emptyCta">Tạo lộ trình</a>
+      <div class="ctas"><a class="btn pri" href="#roadmap" data-t="emptyCta">Tạo lộ trình đầu tiên</a><a class="btn" href="#templates" data-t="emptyTpl">Chọn lộ trình mẫu</a></div>
     </div>
     <div id="dash-full">
       <h1 id="h-dash" data-t="dashTitle">Tuần này còn 4 mục</h1>
@@ -254,7 +268,7 @@
 
   <!-- ───── Màn 2: Lộ trình (FR-03, FR-14) ───── -->
   <section class="screen" id="s-roadmap" aria-labelledby="h-road">
-    <div class="rhead"><h1 id="h-road">Fullstack .NET + Next.js</h1><span class="pct" data-t="roadPct">10/24 mục · 42%</span><button class="kebab" aria-label="Thao tác lộ trình" data-ta="roadMenu">⋯</button></div>
+    <div class="rhead"><h1 id="h-road">Fullstack .NET + Next.js</h1><span class="pct" data-t="roadPct">10/24 mục · 42%</span><a class="btn ghost" href="#templates" data-t="tplLink">Lộ trình mẫu</a><button class="kebab" aria-label="Thao tác lộ trình" data-ta="roadMenu">⋯</button></div>
     <div class="full">
       <div class="track" aria-label="Các tuần" data-ta="weeksNav">
         <div class="ran" style="width:9%"></div>
@@ -292,6 +306,31 @@
       </fieldset>
       <div class="row-end"><button class="btn" onclick="this.closest('dialog').close()" data-t="cancel">Hủy</button><button class="btn pri" onclick="this.closest('dialog').close()" data-t="confirmDel">Xóa tuần</button></div>
     </dialog>
+  </section>
+
+  <!-- ───── Màn 2b: Lộ trình mẫu (FR-16, UC-11). Nội dung từ docs/lo-trinh-mau.md; bản tiếng Anh mới có mẫu đầu, hai mẫu kia viết khi code ───── -->
+  <section class="screen" id="s-templates" aria-labelledby="h-tpl">
+    <a class="back" href="#roadmap" data-t="tplBack">← Lộ trình</a>
+    <h1 id="h-tpl" data-t="tplTitle">Lộ trình mẫu</h1>
+    <p class="sub" data-t="tplSub">Chọn một tuyến có sẵn. Bạn nhận một bản riêng, sửa và xóa thoải mái.</p>
+    <article class="tpl" aria-labelledby="t0">
+      <div class="lh"><h2 id="t0">Fullstack .NET</h2><span class="muted" data-t="t0n">10 tuần · 29 mục</span><button class="btn" aria-describedby="t0" onclick="useTpl(this)" data-t="tplUse">Dùng mẫu này</button></div>
+      <p class="muted" data-t="t0d">Từ thiết kế, API .NET, giao diện Next.js tới đưa app lên mạng.</p>
+      <div class="track" aria-hidden="true"><span class="st"><i></i>T1</span><span class="st"><i></i>T2</span><span class="st"><i></i>T3</span><span class="st"><i></i>T4</span><span class="st"><i></i>T5</span><span class="st"><i></i>T6</span><span class="st"><i></i>T7</span><span class="st"><i></i>T8</span><span class="st"><i></i>T9</span><span class="st"><i></i>T10</span></div>
+      <details open><summary data-t="t0s">Xem trước 10 tuần</summary><ol class="plan" data-t="t0p"><li><b>Đặc tả và thiết kế</b><span>Viết user story kèm tiêu chí chấp nhận · Vẽ ERD cho app của mình · Vẽ C4 mức 1 và 2 · Viết ADR đầu tiên</span></li><li><b>API .NET đầu tiên</b><span>Tạo CRUD bằng ASP.NET Core · Lưu dữ liệu bằng EF Core và migration · Trả lỗi theo ProblemDetails</span></li><li><b>Viết test cho API</b><span>Unit test bằng xUnit · Integration test với Testcontainers · Test người này không đọc được dữ liệu người kia</span></li><li><b>TypeScript và React</b><span>Kiểu, union và generic trong TypeScript · Component, props và state · Làm form có kiểm dữ liệu</span></li><li><b>Next.js gọi API thật</b><span>Trang danh sách và chi tiết · Đủ 4 trạng thái: đang tải, rỗng, lỗi, có dữ liệu · Test giao diện bằng Playwright</span></li><li><b>Đăng nhập và phân quyền</b><span>Phân biệt phiên và token · Đăng nhập bằng cookie HttpOnly · Chống CSRF và giới hạn số lần thử</span></li><li><b>Docker</b><span>Viết Dockerfile nhiều giai đoạn · Dựng web, API và DB bằng docker compose</span></li><li><b>CI với GitHub Actions</b><span>Build và test trên mỗi pull request · Quét lỗ hổng trong thư viện</span></li><li><b>Đưa app lên mạng</b><span>Deploy bản chạy có HTTPS · Quản lý secret ngoài mã nguồn · Chạy migration an toàn khi phát hành</span></li><li><b>Vận hành</b><span>Log có cấu trúc và mã tra cứu · Cảnh báo khi app lỗi · Sao lưu và khôi phục thử DB</span></li></ol></details>
+    </article>
+    <article class="tpl" aria-labelledby="t1">
+      <div class="lh"><h2 id="t1">DevOps</h2><span class="muted" data-t="t1n">10 tuần · 28 mục</span><button class="btn" aria-describedby="t1" onclick="useTpl(this)" data-t="tplUse">Dùng mẫu này</button></div>
+      <p class="muted" data-t="t1d">Từ Docker tới giám sát hệ thống chạy thật.</p>
+      <div class="track" aria-hidden="true"><span class="st"><i></i>T1</span><span class="st"><i></i>T2</span><span class="st"><i></i>T3</span><span class="st"><i></i>T4</span><span class="st"><i></i>T5</span><span class="st"><i></i>T6</span><span class="st"><i></i>T7</span><span class="st"><i></i>T8</span><span class="st"><i></i>T9</span><span class="st"><i></i>T10</span></div>
+      <details><summary data-t="t1s">Xem trước 10 tuần</summary><ol class="plan" data-t="t1p"><li><b>Linux và mạng cơ bản</b><span>Dùng dòng lệnh, quyền file, tiến trình · Hiểu DNS, cổng, HTTP và TLS · Viết một shell script tự động hóa</span></li><li><b>Docker cơ bản</b><span>Viết Dockerfile cho một API · Dựng nhiều container bằng docker compose · Giảm kích thước image</span></li><li><b>CI</b><span>Chạy build và test trên mỗi pull request · Lưu cache để CI nhanh hơn · Đẩy image lên registry</span></li><li><b>CD</b><span>Deploy tự động lên môi trường thử · Quay lại bản trước khi bản mới lỗi · Chạy migration trước khi đổi bản</span></li><li><b>Cloud</b><span>Dựng máy chủ, DB và tên miền có HTTPS · Phân quyền tối thiểu cho tài khoản cloud · Theo dõi chi phí</span></li><li><b>Hạ tầng bằng mã</b><span>Dựng lại hạ tầng bằng Terraform · Quản lý file state an toàn</span></li><li><b>Reverse proxy</b><span>Đặt 2 bản app sau Nginx · Bật TLS và chuyển hướng HTTPS</span></li><li><b>Kubernetes</b><span>Hiểu pod, deployment, service · Cấu hình health check và giới hạn tài nguyên · Cập nhật app không gián đoạn</span></li><li><b>Giám sát</b><span>Thu số liệu bằng Prometheus · Dựng dashboard Grafana · Đặt mục tiêu dịch vụ và cảnh báo</span></li><li><b>Bảo mật và độ tin cậy</b><span>Quét image và thư viện · Diễn tập khôi phục DB · Viết báo cáo sau sự cố</span></li></ol></details>
+    </article>
+    <article class="tpl" aria-labelledby="t2">
+      <div class="lh"><h2 id="t2">AI Engineer</h2><span class="muted" data-t="t2n">9 tuần · 25 mục</span><button class="btn" aria-describedby="t2" onclick="useTpl(this)" data-t="tplUse">Dùng mẫu này</button></div>
+      <p class="muted" data-t="t2d">Xây sản phẩm dùng mô hình ngôn ngữ có sẵn, từ Python tới đánh giá và vận hành.</p>
+      <div class="track" aria-hidden="true"><span class="st"><i></i>T1</span><span class="st"><i></i>T2</span><span class="st"><i></i>T3</span><span class="st"><i></i>T4</span><span class="st"><i></i>T5</span><span class="st"><i></i>T6</span><span class="st"><i></i>T7</span><span class="st"><i></i>T8</span><span class="st"><i></i>T9</span></div>
+      <details><summary data-t="t2s">Xem trước 9 tuần</summary><ol class="plan" data-t="t2p"><li><b>Python</b><span>Cú pháp, kiểu dữ liệu và hàm · Môi trường ảo và quản lý thư viện · Viết một API nhỏ bằng FastAPI</span></li><li><b>Dữ liệu và ML cơ bản</b><span>Phân tích một bộ dữ liệu bằng Pandas · Huấn luyện mô hình phân loại · Hiểu tập train, test và quá khớp</span></li><li><b>Mô hình ngôn ngữ chạy thế nào</b><span>Token, ngữ cảnh và nhiệt độ · Ý tưởng chính của Transformer</span></li><li><b>Gọi LLM qua API</b><span>Viết prompt có ví dụ và ràng buộc · Nhận kết quả JSON đúng schema · Xử lý lỗi, hết hạn mức và chi phí</span></li><li><b>Tool use</b><span>Cho mô hình gọi một hàm của mình · Kiểm dữ liệu trước khi chạy hàm</span></li><li><b>RAG</b><span>Chia tài liệu và tạo embedding · Tìm theo ý nghĩa bằng pgvector · Trả lời kèm trích dẫn nguồn</span></li><li><b>Agent và MCP</b><span>Các mẫu thiết kế agent · Viết một MCP server nhỏ · Giới hạn quyền của agent</span></li><li><b>Đánh giá</b><span>Soạn bộ 20 câu hỏi có đáp án mẫu · Chạy đánh giá mỗi khi đổi prompt · So sánh hai mô hình trên cùng bộ câu hỏi</span></li><li><b>Vận hành và bảo mật</b><span>Theo dõi chi phí và độ trễ · Chống prompt injection · Có phương án dự phòng khi nhà cung cấp lỗi</span></li></ol></details>
+    </article>
   </section>
 
   <!-- ───── Màn 3: Soạn ghi chú (FR-05) ───── -->
@@ -338,13 +377,18 @@ docker run hello-world
 const EN = {
   skip:'Skip to content', navDash:'Overview', navRoad:'Roadmaps', navErr:'Error log', navNote:'Notes', logErr:' Log error',
   mLang:'Language', mLangVal:'English', mTheme:'Theme', mTrash:'Trash', mSet:'Settings', mOut:'Sign out',
-  emptyTitle:'Open your first line', emptyBody:'Split a learning goal into weeks. Each week is a stop; tick off items and the train moves on.', emptyCta:'Create roadmap',
+  emptyTitle:'Open your first line', emptyBody:'Split a learning goal into weeks. Each week is a stop; tick off items and the train moves on.', emptyCta:'Create your first roadmap',
   dashTitle:'4 items left this week', dashSub:'Tick them here. The train moves on once a week is done.', l1pct:'10/24 items · 42%', l2pct:'0/8 items · 0%', openRoad:'Open roadmap →',
   more3:'+3 stops', mini1:'Stop 2/10', mini2:'Stop 1/4', w2:'Week 2 · EF Core', w2cnt:'1/3 done', d1:'Week 1 · Docker', d1cnt:'0/2 done', w7:'Week 7',
   it1:'First migration', it2:'One-to-many relationships', it3:'Queries with Include and AsNoTracking', it4:'Write a Dockerfile for the API', it5:'docker compose for Postgres',
   nextLbl:'Next', it2meta:'2 notes, 1 error', errStat:'errors logged in the last 7 days', errLink:'Open error log →',
   roadPct:'10/24 items · 42%', doing:'In progress', noItems:'No items at this stop yet, not counted in the percentage.', addWeek:'+ Add week',
   dlgTitle:'Delete "Week 2 · EF Core"?', dlgBody:'This week has 2 unfinished items.', dlgLegend:'Items in this week', dlgMove:'Move to Week 1', dlgTrash:'Move to trash with the week', cancel:'Cancel', confirmDel:'Delete week',
+  t0n:'10 weeks · 29 items', t0d:'From design, a .NET API and a Next.js UI to putting the app online.', t0s:'Preview 10 weeks',
+  t1n:'10 weeks · 28 items', t1d:'From Docker to monitoring a live system.', t1s:'Preview 10 weeks',
+  t2n:'9 weeks · 25 items', t2d:'Build products on existing language models, from Python to evaluation and operations.', t2s:'Preview 9 weeks',
+  t0p:'<li><b>Spec and design</b><span>Write user stories with acceptance criteria · Draw an ERD for your app · Draw C4 levels 1 and 2 · Write your first ADR</span></li><li><b>First .NET API</b><span>Build CRUD with ASP.NET Core · Store data with EF Core and migrations · Return errors as ProblemDetails</span></li><li><b>API tests</b><span>Unit tests with xUnit · Integration tests with Testcontainers · Test that users cannot read each other’s data</span></li><li><b>TypeScript and React</b><span>Types, unions and generics in TypeScript · Components, props and state · Build a form with validation</span></li><li><b>Next.js with a real API</b><span>List and detail pages · All 4 states: loading, empty, error, data · UI tests with Playwright</span></li><li><b>Sign-in and authorization</b><span>Sessions versus tokens · Sign in with an HttpOnly cookie · Prevent CSRF and limit attempts</span></li><li><b>Docker</b><span>Write a multi-stage Dockerfile · Run web, API and DB with docker compose</span></li><li><b>CI with GitHub Actions</b><span>Build and test on every pull request · Scan dependencies for vulnerabilities</span></li><li><b>Put the app online</b><span>Deploy a live version with HTTPS · Keep secrets out of the source code · Run migrations safely on release</span></li><li><b>Operations</b><span>Structured logs with a trace ID · Alerts when the app fails · Back up the DB and test a restore</span></li>',
+  tplBack:'← Roadmaps', tplTitle:'Roadmap templates', tplSub:'Pick a ready-made line. You get your own copy to edit or delete freely.', tplUse:'Use this template', tplLink:'Templates', emptyTpl:'Browse templates',
   noteTitle:'Edit note', linkLbl:'Linked:', saved:'Saved', tabEdit:'Write', tabPrev:'Preview',
   a_navLabel:'Main navigation', a_logErr:'Log error', a_account:'Account', a_l1track:'10 weeks, at week 2', a_l2track:'4 weeks, at week 1', a_roadMenu:'Roadmap actions', a_weeksNav:'Weeks',
   a_weekMenu:'Week actions: rename, up, down, delete', a_weekMenu7:'Week actions', a_itemMenu:'Item actions', a_itemMenu2:'Item actions: in progress, move, up, down, delete', a_titleLbl:'Title (optional)', a_linkItem:'Link to an item', a_noteMenu:'Note actions: delete', a_viewMode:'View mode', a_mdLabel:'Markdown content',
@@ -364,9 +408,9 @@ function setLang(l) {
 }
 function show() {
   const s = location.hash.slice(1) || 'dashboard';
-  const id = ['dashboard', 'roadmap', 'note'].includes(s) ? s : 'dashboard';
+  const id = ['dashboard', 'roadmap', 'templates', 'note'].includes(s) ? s : 'dashboard';
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's-' + id));
-  document.querySelectorAll('[data-screen]').forEach(a => a.dataset.screen === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('[data-screen]').forEach(a => a.dataset.screen === (id === 'templates' ? 'roadmap' : id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
 // BR-38: mặc định theo hệ điều hành; đổi trong menu tài khoản thì lưu cookie (bản thật lưu cả vào tài khoản).
 function applyTheme(t) {
@@ -375,6 +419,8 @@ function applyTheme(t) {
   document.getElementById('themeVal').textContent = t === 'dark' ? (en ? 'Dark' : 'Tối') : (en ? 'Light' : 'Sáng');
 }
 function toggleTheme() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(t); document.cookie = 'theme=' + t + ';path=/;max-age=31536000;SameSite=Lax'; }
+// UC-11: khóa nút trong lúc chờ để không tạo hai lần
+function useTpl(b) { b.disabled = true; setTimeout(() => { b.disabled = false; location.hash = 'roadmap'; }, 400); }
 function tab(t) {
   for (const k of ['edit', 'prev']) {
     document.getElementById('tab-' + k).setAttribute('aria-selected', k === t);

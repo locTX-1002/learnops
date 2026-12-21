@@ -445,7 +445,7 @@ App chỉ public sau khi xong đợt 2.
 
 Sơ đồ vẽ bằng Mermaid trong `docs/so-do/` (dựng thử bằng mermaid-cli trước khi commit):
 - Bối cảnh: mục 2.1 (nguồn duy nhất, C4 mức 1 trỏ về đây).
-- [Use case](so-do/use-case.md): Khách, Người dùng và 10 use case đợt 1.
+- [Use case](so-do/use-case.md): Khách, Người dùng và 11 use case đợt 1.
 - [Swimlane](so-do/swimlane.md): UC-01 đến UC-06.
 - [Tuần tự](so-do/tuan-tu.md): đăng nhập BFF, xoay vòng refresh token và phát hiện dùng lại, tự lưu bị xung đột.
 - [Trạng thái](so-do/trang-thai.md): tài khoản, mục học, bản ghi xóa mềm.

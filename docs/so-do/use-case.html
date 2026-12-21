@@ -7,7 +7,7 @@
   svg text { font-family: "Segoe UI", Arial, sans-serif; }
 </style></head>
 <body>
-<svg id="c" width="1360" height="900" viewBox="0 0 1360 900" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg id="c" width="1360" height="980" viewBox="0 0 1360 980" xmlns="http://www.w3.org/2000/svg"></svg>
 <script>
 const svg = document.getElementById('c');
 const NS = 'http://www.w3.org/2000/svg';
@@ -23,7 +23,7 @@ el('text', { x: 40, y: 44, 'font-size': 22, 'font-weight': 700, fill: INK }, 'Le
 el('text', { x: 40, y: 70, 'font-size': 13.5, fill: MUTE }, 'Mã UC trùng tên luồng trong SRS. Job nền chạy bên trong LearnOps nên không vẽ thành actor (xem sơ đồ ngữ cảnh).');
 
 // Ranh giới hệ thống
-el('rect', { x: 220, y: 92, width: 940, height: 790, rx: 6, fill: '#fbfcfd', stroke: '#9aa5b1', 'stroke-width': 1.5 });
+el('rect', { x: 220, y: 92, width: 940, height: 870, rx: 6, fill: '#fbfcfd', stroke: '#9aa5b1', 'stroke-width': 1.5 });
 el('text', { x: 236, y: 116, 'font-size': 15, 'font-weight': 700, fill: INK }, 'LearnOps');
 
 // Gói kiểu thư mục UML: thẻ tên phía trên
@@ -61,24 +61,25 @@ uc('u1', 430, 210, 'UC-01', 'Đăng ký (xác minh email trước)');
 uc('u2', 430, 300, 'UC-02', 'Đăng nhập email, mật khẩu');
 uc('u3q', 430, 390, 'UC-03', 'Quên mật khẩu');
 
-goi(775, 132, 350, 348, 'Học tập');
+goi(775, 132, 350, 428, 'Học tập');
 uc('u7', 950, 200, 'UC-07', 'Tạo lộ trình, cập nhật tiến độ');
-uc('u4', 950, 280, 'UC-04', 'Xóa tuần trong lộ trình');
-uc('u8', 950, 360, 'UC-08', 'Ghi nhật ký lỗi');
-uc('u5', 950, 440, 'UC-05', 'Soạn ghi chú, tự lưu');
+uc('u11', 950, 280, 'UC-11', 'Dùng lộ trình mẫu');
+uc('u4', 950, 360, 'UC-04', 'Xóa tuần trong lộ trình');
+uc('u8', 950, 440, 'UC-08', 'Ghi nhật ký lỗi');
+uc('u5', 950, 520, 'UC-05', 'Soạn ghi chú, tự lưu');
 
-goi(775, 500, 350, 90, 'Thùng rác');
-uc('u6', 950, 555, 'UC-06', 'Xóa, khôi phục, xóa vĩnh viễn');
+goi(775, 580, 350, 90, 'Thùng rác');
+uc('u6', 950, 635, 'UC-06', 'Xóa, khôi phục, xóa vĩnh viễn');
 
-goi(575, 615, 350, 250, 'Tài khoản và cài đặt');
-uc('u9', 750, 680, 'UC-09', 'Đổi ngôn ngữ, sáng/tối');
-uc('u3d', 750, 755, 'UC-03', 'Đổi mật khẩu');
-uc('u10', 750, 830, 'UC-10', 'Đăng xuất, hết hạn phiên');
+goi(575, 695, 350, 250, 'Tài khoản và cài đặt');
+uc('u9', 750, 760, 'UC-09', 'Đổi ngôn ngữ, sáng/tối');
+uc('u3d', 750, 835, 'UC-03', 'Đổi mật khẩu');
+uc('u10', 750, 910, 'UC-10', 'Đăng xuất, hết hạn phiên');
 
 const khach = actor(110, 410, 'Khách');
-const nd = actor(1262, 660, 'Người dùng');
+const nd = actor(1262, 740, 'Người dùng');
 for (const id of ['u1', 'u2', 'u3q', 'u9']) noi(khach, id, 'l');
-for (const id of ['u7', 'u4', 'u8', 'u5', 'u6', 'u9', 'u3d', 'u10']) noi(nd, id, 'r');
+for (const id of ['u7', 'u11', 'u4', 'u8', 'u5', 'u6', 'u9', 'u3d', 'u10']) noi(nd, id, 'r');
 </script>
 </body>
 </html>

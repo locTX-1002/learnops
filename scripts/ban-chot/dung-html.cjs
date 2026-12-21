@@ -74,14 +74,14 @@ h += `<p style="page-break-before:always;font-size:16pt;font-weight:bold;color:#
 h += `<h1>Phần 1. Đặc tả yêu cầu (SRS)</h1>` + md('docs/srs.md');
 h += `<h1>Phần 2. Sơ đồ nghiệp vụ</h1>` + ['use-case', 'swimlane', 'tuan-tu', 'trang-thai'].map(f => md(`docs/so-do/${f}.md`)).join('');
 h += `<h1>Phần 3. Cơ sở dữ liệu (ERD)</h1>` +
-  `<p>Bản gốc: <code>docs/erd.dbml</code> (ERD 0.9, đã duyệt 17/12/2026; kiểm bằng skill review-erd: cú pháp, chạy SQL thật trên PGlite, pg_catalog). Ảnh dưới đây dựng tự động từ file DBML; cột <code>sessions.device_id</code> thuộc đợt 2 dù bảng <code>sessions</code> thuộc đợt 1.</p>` +
+  `<p>Bản gốc: <code>docs/erd.dbml</code> (ERD 0.10; bản 0.9 đã duyệt 17/12/2026; kiểm bằng skill review-erd: cú pháp, chạy SQL thật trên PGlite, pg_catalog). Ảnh dưới đây dựng tự động từ file DBML; cột <code>sessions.device_id</code> thuộc đợt 2 dù bảng <code>sessions</code> thuộc đợt 1.</p>` +
   `<h2>Bảng đợt 1 (MVP)</h2>` + img('erd-01-dot-1', 'Hình: ERD đợt 1') +
   `<h2>Bảng đợt 2–3 và các bảng đợt 1 liên quan</h2>` + img('erd-02-dot-2-3', 'Hình: ERD đợt 2–3');
 h += `<h1>Phần 4. Kiến trúc</h1>` + md('docs/kien-truc/c4.md') + adrs.map(f => md('docs/adr/' + f)).join('');
 h += `<h1>Phần 5. Test case đợt 1</h1>` + md('docs/test-cases-dot-1.md');
 h += `<h1>Phần 6. Giao diện</h1><h2>Wireframe (kiểu tuyến tàu)</h2>` +
-  ['dashboard', 'roadmap', 'note'].map(s =>
-    `<h3>Màn ${{ dashboard: 'Tổng quan', roadmap: 'Sửa lộ trình', note: 'Soạn ghi chú' }[s]}</h3>` +
+  ['dashboard', 'roadmap', 'templates', 'note'].map(s =>
+    `<h3>Màn ${{ dashboard: 'Tổng quan', roadmap: 'Sửa lộ trình', templates: 'Lộ trình mẫu', note: 'Soạn ghi chú' }[s]}</h3>` +
     img(`wireframe-${s}-desktop`, 'Máy tính, rộng 1280 px', 1) + img(`wireframe-${s}-mobile`, 'Điện thoại, rộng 360 px')).join('') +
   md('docs/moodboard.md');
 h += `</body></html>`;
