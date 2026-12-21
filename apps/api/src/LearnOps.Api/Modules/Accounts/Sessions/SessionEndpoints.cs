@@ -1,0 +1,39 @@
+using LearnOps.Api.Common.Errors;
+
+namespace LearnOps.Api.Modules.Accounts.Sessions;
+
+public sealed record RefreshRequest(string? RefreshToken);
+
+public static class SessionEndpoints
+{
+    public static void MapSessionEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapPost("/api/auth/refresh", async (
+            RefreshRequest request,
+            SessionService sessions,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await sessions.RefreshAsync(request.RefreshToken, http.Connection.RemoteIpAddress, cancellationToken);
+            return result.Succeeded
+                ? Results.Ok(result.Tokens)
+                : ApiProblemWriter.ToResult(ApiError.Unauthenticated, result.FailureReason);
+        });
+
+        endpoints.MapPost("/api/auth/logout", async (
+            SessionService sessions,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!SessionAuthentication.TryGetIds(http.User, out var userId, out var sessionId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            await sessions.LogoutAsync(userId, sessionId, cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(SessionAuthentication.LogoutPolicy)
+        .WithMetadata(new AllowRevokedSessionMetadata());
+    }
+}

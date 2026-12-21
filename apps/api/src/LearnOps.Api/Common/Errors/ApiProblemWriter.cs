@@ -10,6 +10,7 @@ namespace LearnOps.Api.Common.Errors;
 public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProblemDetailsWriter
 {
     private const string CodeKey = "code";
+    private const string ReasonKey = "reason";
 
     public bool CanWrite(ProblemDetailsContext context) => true;
 
@@ -35,13 +36,31 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
     }
 
     /// <summary>Trả lỗi từ middleware, nơi không có kết quả của endpoint để trả về.</summary>
-    public static ValueTask WriteAsync(HttpContext http, ApiError error)
+    public static ValueTask WriteAsync(HttpContext http, ApiError error, string? reason = null)
     {
         http.Response.StatusCode = error.Status;
-        return http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
+        var context = new ProblemDetailsContext
         {
             HttpContext = http,
             ProblemDetails = { Status = error.Status, Extensions = { [CodeKey] = error.Code } },
-        });
+        };
+        if (reason is not null)
+        {
+            context.ProblemDetails.Extensions[ReasonKey] = reason;
+        }
+
+        return http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(context);
+    }
+
+    /// <summary>Trả lỗi từ Minimal API endpoint theo đúng định dạng Problem Details kèm trường mở rộng reason.</summary>
+    public static IResult ToResult(ApiError error, string? reason = null)
+    {
+        var extensions = new Dictionary<string, object?> { [CodeKey] = error.Code };
+        if (reason is not null)
+        {
+            extensions[ReasonKey] = reason;
+        }
+
+        return Results.Problem(statusCode: error.Status, extensions: extensions);
     }
 }

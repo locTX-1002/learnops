@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using LearnOps.Api.Common.Http;
 using LearnOps.Api.Modules.Platform.Email;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -17,6 +19,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public const string PreviousKey = "test-previous-key-0123456789abcdef-012345678";
     public const string UserHeader = "X-Test-User";
 
+    public static string GenerateTestSigningKeyPem()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        return ecdsa.ExportPkcs8PrivateKeyPem();
+    }
+
     public LogCollector Logs { get; } = new();
 
     public HttpClient CreateBffClient(string key = CurrentKey)
@@ -32,6 +40,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("INTERNAL_API_KEY", CurrentKey);
         builder.UseSetting("INTERNAL_API_KEY_PREVIOUS", PreviousKey);
+        builder.UseSetting("Auth:JwtSigningKey", GenerateTestSigningKeyPem());
 
         // Các test dùng factory này không chạm DB; chuỗi chỉ để API khởi động được.
         builder.UseSetting("ConnectionStrings:Api", "Host=127.0.0.1;Port=1;Database=khong-dung");
@@ -72,6 +81,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 context.Response.WriteAsync(
                     $"{context.Connection.RemoteIpAddress}|{context.Request.Headers["X-Forwarded-For"]}|{context.Request.Headers[InternalKeyMiddleware.KeyHeader]}")));
             app.Map("/test/ok", branch => branch.Run(context => context.Response.WriteAsync("ok")));
+            app.Map("/test/whoami", branch => branch.Run(async context =>
+            {
+                if (context.User.Identity?.IsAuthenticated != true)
+                {
+                    await context.ChallengeAsync();
+                    return;
+                }
+
+                await context.Response.WriteAsJsonAsync(new { userId = context.User.FindFirst("sub")?.Value });
+            }));
         };
     }
 }

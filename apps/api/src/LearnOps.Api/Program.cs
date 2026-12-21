@@ -5,6 +5,7 @@ using LearnOps.Api.Common.Http;
 using LearnOps.Api.Common.Logging;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
+using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Platform;
 
 // Windows mặc định không in được tiếng Việt ra console; Linux đã là UTF-8.
@@ -24,7 +25,7 @@ builder.Services.AddApiErrors();
 builder.Services.AddInternalKey(builder.Configuration);
 builder.Services.AddWriteRateLimit();
 builder.Services.AddDatabase(builder.Configuration);
-builder.Services.AddAccountsModule();
+builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddPlatformModule(builder.Configuration);
 builder.Services.AddHealthChecks();
 
@@ -36,9 +37,12 @@ app.UseMiddleware<RequestLogMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseMiddleware<InternalKeyMiddleware>();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseRateLimiter();
 
 // Render gọi /health để biết API đã sẵn sàng (ADR-0006); không cần khóa nội bộ (ADR-0004), không chạm DB.
 app.MapHealthChecks(InternalKeyMiddleware.HealthPath);
+app.MapSessionEndpoints();
 
 app.Run();
