@@ -87,8 +87,11 @@ public sealed class LoginService(
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, newHash), cancellationToken);
         }
 
-        await lockouts.ResetAsync(normalizedEmail, clientIp, cancellationToken);
+        // Tạo phiên và xóa bộ đếm khóa trong cùng transaction để lỗi khi tạo phiên không vô tình xóa mất khóa đăng nhập.
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
         var tokens = await sessions.CreateAsync(user.Id, userAgent, clientIp, cancellationToken);
+        await lockouts.ResetAsync(normalizedEmail, clientIp, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
 
         return LoginResult.Ok(new LoginResponse(
             tokens.SessionId,

@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -5,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using LearnOps.Api.Common;
 using LearnOps.Api.Common.Http;
+using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
@@ -16,6 +18,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -153,6 +156,60 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         Assert.Null(sNull.UserAgent);
         Assert.Equal(400, sLong.UserAgent!.Length);
         Assert.Equal(longUa[..400], sLong.UserAgent);
+    }
+
+    [Fact]
+    public async Task UserAgent_chua_ky_tu_null_duoc_loc_va_khong_loi_500()
+    {
+        var email = NewEmail();
+        var ip = NewIpv4();
+        await AddUserWithPasswordAsync(email, ValidPassword);
+
+        using var rMixed = await PostLoginAsync(ip, email, ValidPassword, userAgent: "Mozilla/5.0\0Test");
+        Assert.Equal(HttpStatusCode.OK, rMixed.StatusCode);
+        var mixedSessionId = (await rMixed.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("sessionId").GetGuid();
+
+        using var rOnlyNull = await PostLoginAsync(ip, email, ValidPassword, userAgent: "\0\0");
+        Assert.Equal(HttpStatusCode.OK, rOnlyNull.StatusCode);
+        var onlyNullSessionId = (await rOnlyNull.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("sessionId").GetGuid();
+
+        await using var db = database.CreateContext();
+        var sMixed = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == mixedSessionId, Ct);
+        var sOnlyNull = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == onlyNullSessionId, Ct);
+        Assert.Equal("Mozilla/5.0Test", sMixed.UserAgent);
+        Assert.Null(sOnlyNull.UserAgent);
+    }
+
+    [Fact]
+    public async Task Loi_khi_tao_phien_khong_xoa_bo_dem_khoa()
+    {
+        host.Clock.SetUtcNow(BaseTime);
+        var email = NewEmail();
+        var ip = NewIpv4();
+        var user = await AddUserWithPasswordAsync(email, ValidPassword);
+
+        for (var i = 1; i <= 2; i++)
+        {
+            using var fail = await PostLoginAsync(ip, email, WrongPassword);
+            Assert.Equal(HttpStatusCode.Unauthorized, fail.StatusCode);
+        }
+
+        host.SessionInsertFault.FailForUser(user.Id);
+        try
+        {
+            using var response = await PostLoginAsync(ip, email, ValidPassword);
+            await ProblemAssert.IsAsync(response, HttpStatusCode.InternalServerError, "internal_error");
+        }
+        finally
+        {
+            host.SessionInsertFault.Reset();
+        }
+
+        await using var db = database.CreateContext();
+        var lockout = await db.LoginLockouts.AsNoTracking().SingleOrDefaultAsync(x => x.Email == email, Ct);
+        Assert.NotNull(lockout);
+        Assert.Equal(2, lockout.FailedCount);
+        Assert.False(await db.Sessions.AsNoTracking().AnyAsync(s => s.UserId == user.Id, Ct));
     }
 
     [Fact]
@@ -943,6 +1000,8 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
 
         public CountingPasswordHasher Hasher { get; } = new();
 
+        public SessionInsertFailureInterceptor SessionInsertFault { get; } = new();
+
         public WebApplicationFactory<Program> Api { get; private set; } = null!;
 
         public ValueTask InitializeAsync()
@@ -974,6 +1033,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
                         .ConfigurePrimaryHttpMessageHandler(() => new NonDisposingHandler(Turnstile));
                     services.RemoveAll<IPasswordHasher<User>>();
                     services.AddSingleton<IPasswordHasher<User>>(Hasher);
+                    services.AddDbContext<LearnOpsDbContext>(options => options.AddInterceptors(SessionInsertFault));
                 });
             });
 
@@ -1045,6 +1105,49 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
             var result = _inner.VerifyHashedPassword(user, hashedPassword, providedPassword);
             _onVerify?.Invoke(user);
             return result;
+        }
+    }
+
+    public sealed class SessionInsertFailureInterceptor : DbCommandInterceptor
+    {
+        private Guid? _targetUserId;
+
+        public void FailForUser(Guid userId) => _targetUserId = userId;
+
+        public void Reset() => _targetUserId = null;
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfMatched(command);
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfMatched(command);
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        private void ThrowIfMatched(DbCommand command)
+        {
+            if (_targetUserId is not { } userId)
+            {
+                return;
+            }
+
+            if (command.CommandText.Contains("INSERT INTO sessions", StringComparison.OrdinalIgnoreCase)
+                && command.Parameters.Cast<DbParameter>().Any(p => Equals(p.Value, userId)))
+            {
+                throw new InvalidOperationException("Giả lập lỗi DB khi ghi phiên đăng nhập.");
+            }
         }
     }
 

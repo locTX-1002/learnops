@@ -250,8 +250,14 @@ public sealed class SessionService(
             return null;
         }
 
-        var trimmed = userAgent.Trim();
-        return trimmed.Length <= MaxUserAgentLength ? trimmed : trimmed[..MaxUserAgentLength];
+        // Bỏ byte NUL (\0) trước khi cắt độ dài vì cột varchar của PostgreSQL từ chối ký tự này (lỗi 22021).
+        var cleaned = userAgent.Replace("\0", "", StringComparison.Ordinal).Trim();
+        if (cleaned.Length == 0)
+        {
+            return null;
+        }
+
+        return cleaned.Length <= MaxUserAgentLength ? cleaned : cleaned[..MaxUserAgentLength];
     }
 
     private sealed record RefreshTokenRow(

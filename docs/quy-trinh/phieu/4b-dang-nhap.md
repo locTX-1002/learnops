@@ -1,6 +1,6 @@
 # Phiếu 4b – Đăng nhập bằng email và mật khẩu
 
-Nhánh: `feat/api-login` (xếp trên `feat/api-session`, PR #20) · Worktree: `F:/learnops-wt/api-login` · Người làm: agy · Người review: Claude · Trạng thái: Chờ làm
+Nhánh: `feat/api-login` (xếp trên `feat/api-session`, PR #20) · Worktree: `F:/learnops-wt/api-login` · Người làm: agy · Người review: Claude (+ review độc lập agy) · Trạng thái: Đang review (đã sửa sau review độc lập)
 
 Mục 4 (xác thực): 4a phiên và token → **4b đăng nhập** → 4c đăng ký → 4d quên/đặt lại mật khẩu → 4e đổi mật khẩu, xác thực lại, thông tin tài khoản.
 
@@ -120,3 +120,13 @@ Không cần migration mới (bảng `login_lockouts` đã có). Thấy cần đ
 Ghi vào `docs/quy-trinh/phieu-4b-cau-hoi.md`.
 
 ## 10. Kết quả review
+
+### Review độc lập (agy, 21/12/2026)
+
+| # | Mức độ | Phát hiện | Trạng thái |
+|---|---|---|---|
+| 1 | Vừa (cần Lộc chốt) | `TurnstileVerifier.ClassifyFailure` fail-open cả khi `missing-input-secret` / `invalid-input-secret` (chỉ `LogError`, chưa có cảnh báo/healthcheck). Mục #5 trong `docs/quy-trinh/phieu-4b-cau-hoi.md` đang ghi `ĐÃ CHỐT (Claude)` — chờ Lộc xác nhận trực tiếp. | Chờ Lộc chốt |
+| 2 | Thấp–Vừa | `LoginService` gọi `lockouts.ResetAsync` ngoài transaction trước `sessions.CreateAsync`, và `SessionService.NormalizeUserAgent` chưa lọc byte `\0` (PostgreSQL `varchar(400)` lỗi `22021`). Nếu tạo phiên lỗi thì trả `500` nhưng bộ đếm khóa đã bị xóa. | **Đã sửa** (bỏ `\0` trong `NormalizeUserAgent` trước khi cắt độ dài; bọc `CreateAsync` + `ResetAsync` trong cùng transaction; thêm test trong `LoginTests.cs`) |
+| 3 | Thấp | `scripts/kiem-api.py` (commit `aee0e8c`) âm thầm bỏ qua kiểm khi thiếu `ErrorTexts.resx`, chưa đối chiếu `ErrorTexts.en.resx`, chưa kiểm `code`/`status` của mẫu JSON và `ApiError.cs` với bảng `docs/api/README.md`. | **Đã sửa** (báo lỗi rõ khi thiếu `ErrorTexts*.resx`/`ApiError.cs`; kiểm đồng bộ khóa vi/en & giá trị không rỗng; đối chiếu `code`/`status` với `docs/api/README.md` và kiểm đủ `.title`/`.detail`) |
+| 4 | Thấp | `/api/auth/login` chưa có `RequestSizeLimit` riêng và `Trim()` trước kiểm `254` ký tự; `JsonDocument.ParseAsync(stream)` ở `TurnstileVerifier` chưa giới hạn kích thước body phản hồi. | Ghi nhận để xử lý ở phiếu hardening sau |
+| 5 | Thấp (quy trình) | Trạng thái và mục 10 của phiếu 4b bỏ trống; các mục #2, #3, #4 trong `docs/quy-trinh/phieu-4b-cau-hoi.md` chờ Lộc chốt, #1 và #5 mới ghi Claude chốt. | **Đã cập nhật** phiếu này; chờ Lộc duyệt câu hỏi mở |
