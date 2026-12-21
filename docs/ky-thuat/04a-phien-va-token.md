@@ -1,219 +1,318 @@
-# 04a – Phiên đăng nhập và token (làm mới, đăng xuất): kỹ thuật dùng
+# 04a – Phiên đăng nhập và token (làm mới, đăng xuất)
 
-Phiếu: `docs/quy-trinh/phieu/4a-phien-va-token.md` · PR: (chờ mở) · Spec: `docs/api/xac-thuc/lam-moi-token.md`, `docs/api/xac-thuc/dang-xuat.md`
+Phiếu: `docs/quy-trinh/phieu/4a-phien-va-token.md` · PR: #20 · Spec: `docs/api/xac-thuc/lam-moi-token.md`, `docs/api/xac-thuc/dang-xuat.md` · Đọc trước: [bản đồ học](README.md)
 
-Tài liệu này giúp bạn hiểu code phiên đăng nhập và token làm việc ra sao, vì sao chọn từng kỹ thuật, và nếu bỏ bớt một lớp thì hệ thống hỏng ở chỗ nào.
+Tài liệu này giải thích cách LearnOps giữ người dùng đăng nhập, đổi vé hết hạn và đăng xuất ngay lập tức. Đọc xong bạn sẽ nắm luồng dữ liệu, biết code nằm ở file nào, hiểu vì sao chọn từng kỹ thuật và nhớ các lỗi thật đã gặp khi làm phiếu 4a. Các khái niệm chung như BFF, JWT, hash, transaction, khóa dòng đã có ở mục Từ điển trong [bản đồ học](README.md).
 
-## 1. Bài toán
-Mỗi khi người dùng đã đăng nhập gọi API, hệ thống phải trả lời nhanh 3 câu hỏi: *đúng là token do máy chủ cấp không, phiên này còn sống không, và có ai đang dùng trộm token cũ không?*
-Điểm khó nằm ở hai chỗ: (1) JWT thuần rất nhanh nhưng không thu hồi ngay được khi bấm Đăng xuất hay đổi mật khẩu, và (2) khi hai request cùng gửi một refresh token (do mạng trễ hoặc kẻ xấu đánh cắp), hệ thống phải đảm bảo **không bao giờ cấp 2 token mới**, đồng thời chỉ gửi **đúng 1 email cảnh báo**.
-Ngoài ra, mọi khóa ký và token đều là bí mật nên không được lưu nguyên bản trong DB hay lộ ra log/thông báo lỗi.
+## 0. Tóm tắt trong 3 dòng
+Phiếu 4a tạo phiên đăng nhập, cấp cặp token (access token 5 phút + refresh token dùng 1 lần), kiểm phiên trên mọi request, xoay vòng refresh token để phát hiện token bị trộm và cho phép đăng xuất có hiệu lực ngay.
+Kỹ thuật chính gồm chữ ký ES256 cho JWT, kiểm bảng `sessions` mỗi request, xoay vòng refresh token kèm hash SHA-256, khóa dòng `sessions` bằng `FOR NO KEY UPDATE` cùng `UPDATE` có điều kiện, ghi `last_seen_at` cách quãng 5 phút và email outbox trong cùng transaction.
+Điều quan trọng nhất cần nhớ: mọi nhánh động vào `sessions` và `refresh_tokens` phải khóa cùng thứ tự (`sessions` trước, `refresh_tokens` sau) để không sót token mới còn sống sau khi đã đăng xuất.
 
-## 2. Các kỹ thuật dùng
+## 1. Chức năng này làm gì (nghiệp vụ)
+Khi Lộc đã đăng nhập vào LearnOps, trình duyệt không tự cầm token mà chỉ cầm cookie `__Host-sid` gửi tới BFF (mô hình BFF, xem [bản đồ học](README.md)). BFF giữ hai loại vé ở phía máy chủ để nói chuyện với API:
+- **Access token (vé vào cửa ngắn hạn):** JWT sống đúng 5 phút (cho phép đồng hồ lệch tối đa 30 giây).
+- **Refresh token (vé đổi vé):** chuỗi bắt đầu bằng `rt_`, dùng đúng một lần để xin cặp token mới.
 
-### 2.1 Access token JWT ký bằng ES256 (bất đối xứng)
-- **Là gì:** JWT giống như một tấm vé giấy có ghi sẵn thông tin người giữ (`sub` = mã user, `sid` = mã phiên, `auth_time`, `iat`, `exp`) và có chữ ký chống sửa ở cuối. **ES256** (ECDSA trên đường cong P-256) dùng *một cặp khóa*: khóa riêng (chỉ API giữ) để ký vé, khóa công khai để kiểm vé. Khác với **HS256** dùng chung một bí mật cho cả ký lẫn kiểm.
-- **Dùng ở đâu trong code:**
-  - Nạp và kiểm khóa riêng P-256 lúc khởi động: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/JwtOptions.cs:28-63`
-  - Ký token 5 phút với claim tối thiểu (chuẩn hóa `expiresAt` từ `exp` để khớp từng giây): `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/AccessTokenIssuer.cs:12-32`
-  - Ép chỉ chấp nhận thuật toán `ES256` (chặn `alg: none` nhờ cả `RequireSignedTokens = true` mặc định lẫn `ValidAlgorithms`, và chặn chuyển sang `HS256`): `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionAuthentication.cs:53`
-- **Vì sao chọn:** Khớp mẫu response trong spec (`alg: ES256`) và sẵn sàng tách trách nhiệm sau này: nếu một service khác (ví dụ AI service Đợt 2) cần tự kiểm chữ ký JWT thì chỉ cần đưa khóa công khai, không bao giờ phải chia sẻ khóa ký. Đồng thời nếu khóa kiểm bị lộ cũng không ai giả mạo được token mới.
-- **Đánh đổi:** Khóa PEM dài hơn chuỗi bí mật HS256 và phải xử lý định dạng xuống dòng trong `.env` (`JwtOptions.cs:38`). Ký/kiểm bằng P-256 chậm hơn HMAC vài chục micro-giây nhưng không đáng kể với tải `< 1 QPS`.
-- **Phương án đã loại:** HS256 (dùng chung bí mật giữa bên ký và bên kiểm, dễ nhầm khi mở rộng nhiều service; và từng dính lỗi kinh điển khi code kiểm không ghim thuật toán).
+**Ví dụ cụ thể từ đầu tới cuối:**
+1. **10:00:** Lộc đăng nhập bằng `loc@example.com` trên Firefox (`Firefox/134.0`) từ IP `203.0.113.10`. API tạo một phiên mới (`sessions`) với `auth_time = 10:00`, `last_seen_at = 10:00`, `absolute_expires_at` = 90 ngày sau. API trả về access token `A1` (hết hạn lúc 10:05) và refresh token `R1` (hết hạn sau 7 ngày, không vượt quá mốc 90 ngày).
+2. **10:02:** Lộc mở trang lộ trình. BFF gửi `A1` lên API. API kiểm chữ ký `A1` và tra bảng `sessions` thấy phiên còn sống. Vì mới cách lần ghi `last_seen_at` trước có 2 phút (chưa đủ 5 phút), API **không** ghi lại `last_seen_at`.
+3. **10:06:** Lộc bấm tải tiếp. `A1` đã hết hạn lúc 10:05 (và quá mốc 30 giây sai lệch đồng hồ ở 10:05:31). BFF gọi `POST /api/auth/refresh` gửi `R1`. API đánh dấu `R1` đã dùng, tạo `R2` mới (giữ nguyên `auth_time = 10:00`), cập nhật `last_seen_at = 10:06`, ký access token `A2` (hết hạn 10:11) và trả cả hai cho BFF.
+4. **10:07 (tình huống bị trộm token):** Giả sử kẻ xấu lấy được `R1` cũ rồi gửi lên `POST /api/auth/refresh`. API thấy `R1` đã có `used_at`, lập tức thu hồi cả phiên (lý do `TokenReuse`), đánh dấu `R2` là đã dùng luôn, xếp 1 email cảnh báo `TokenReuseAlert` vào hàng đợi rồi trả `401` kèm `reason: "reused"`.
+5. **10:08:** Kẻ xấu (hoặc chính BFF) thử gửi lại `R1` hoặc `R2`. Vì phiên đã bị thu hồi trước đó, API chỉ trả `401` kèm `reason: "expired"` và **không** gửi thêm email cảnh báo nào.
+6. **Bấm Đăng xuất (ví dụ phiên khác đang sống):** Lộc bấm Đăng xuất. BFF gọi `POST /api/auth/logout`. API ghi `revoked_at` (lý do `Logout`), đánh dấu mọi refresh token chưa dùng là đã dùng và trả `204`. Dù sau đó Lộc cầm access token cũ (vẫn chưa hết 5 phút) gọi API dữ liệu, API từ chối ngay với `401`. Bấm Đăng xuất lần 2 với cùng access token còn hạn vẫn trả `204`.
 
-### 2.2 JWT ngắn hạn (5 phút) + kiểm phiên trong DB mỗi request
-- **Là gì:** Access token chỉ sống 5 phút (sai lệch đồng hồ tối đa 30 giây), nhưng API vẫn tra bảng `sessions` theo `sid` mỗi lần nhận request để biết phiên đã bị thu hồi hay hết hạn chưa.
-- **Dùng ở đâu trong code:**
-  - Khai báo 5 phút, `ClockSkew` 30 giây, 7 ngày không dùng, 90 ngày tối đa: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/JwtOptions.cs:15-19`
-  - Kiểm `LifetimeValidator` theo `TimeProvider` (để test tua đồng hồ được): `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionAuthentication.cs:57-58`, `84-108`
-  - Kiểm `sessions` trong `OnTokenValidated`: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionAuthentication.cs:128-140`
-- **Vì sao chọn:** Đáp ứng **BR-17** và **TC-56**: bấm Đăng xuất hoặc thu hồi từ xa phải có hiệu lực ngay lập tức, không được chờ token hết hạn. Còn việc JWT sống 5 phút giới hạn thiệt hại nếu token lọt ra ngoài và khớp luồng làm mới của BFF (ADR-0003).
-- **Đánh đổi:** Được khả năng thu hồi tức thì; mất 1 lần đọc DB theo khóa chính (`sid`) trên mỗi request đã đăng nhập. Với tải `< 1 QPS`, tra khóa chính UUID trong PostgreSQL tốn dưới 1 ms.
-- **Phương án đã loại:** JWT thuần không tra DB (không làm được BR-17/TC-56; đăng xuất xong người cầm token cũ vẫn gọi API thêm tới 5 phút).
+**Các quy tắc nghiệp vụ chính và vì sao cần chúng:**
+- **Access token sống 5 phút, nhưng API vẫn kiểm `sessions` mỗi request (BR-17, TC-56):** Chống người cầm token cũ (máy bị mất, kẻ trộm token) tiếp tục gọi API sau khi chủ tài khoản đã bấm Đăng xuất hoặc đổi mật khẩu.
+- **Xoay vòng refresh token dùng 1 lần, dùng lại thì hủy cả phiên (BR-18, TC-58):** Chống kẻ trộm dùng lại refresh token đã đánh cắp. Nếu phiên đã bị thu hồi sẵn thì chỉ trả `expired` và không gửi lặp email (TC-153 b), tránh bị lợi dụng gửi spam cảnh báo.
+- **Giữ nguyên `auth_time` khi làm mới token:** Chống kẻ trộm phiên hoặc tab mở lâu ngày cứ xoay token mỗi 5 phút để né yêu cầu nhập lại mật khẩu cho thao tác nhạy cảm (`auth_time` tối đa 10 phút, phiếu 4e).
+- **7 ngày không dùng thì hết hạn, tối đa 90 ngày dù dùng đều (BR-17, TC-59a/b/c):** Chống phiên cũ bỏ quên sống mãi; buộc người dùng xác thực lại định kỳ.
+- **Chỉ ghi `last_seen_at` khi đã cách lần trước ít nhất 5 phút (TC-112):** Giảm thao tác ghi DB vô ích khi người dùng thao tác liên tục hoặc mở nhiều tab.
+- **Đăng xuất gọi lại vẫn trả 204 (idempotent):** Mạng chập chờn khiến BFF gửi lại lệnh đăng xuất không được làm báo lỗi khó hiểu cho người dùng.
 
-### 2.3 Xoay vòng refresh token và phát hiện dùng lại (token reuse)
-- **Là gì:** Refresh token giống tấm phiếu đổi vé dùng đúng **1 lần**. Khi BFF đổi `R1` lấy `R2`, `R1` bị đánh dấu đã dùng. Nếu sau đó có ai gửi lại `R1`, máy chủ suy luận `R1` đã bị đánh cắp (hoặc lộ), nên thu hồi luôn cả phiên (kể cả `R2`) và gửi email cảnh báo cho chủ tài khoản.
-- **Dùng ở đâu trong code:**
-  - Sinh token 32 byte ngẫu nhiên có tiền tố `rt_` và tính hạn `min(now + 7 ngày, absolute_expires_at)`: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:219-241`
-  - Giữ nguyên `auth_time` ban đầu khi cấp access token mới (tránh làm mới token vô tình gia hạn ngưỡng xác thực lại 10 phút): `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:152-154`
-  - Nhánh phát hiện dùng lại, thu hồi phiên và vô hiệu toàn bộ token chưa dùng: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:83-89`, `127-140`, `180-217`
-- **Vì sao chọn:** Đáp ứng **BR-18**, **TC-58**, **TC-59 c**, **TC-153 b**. Nếu phiên đã thu hồi trước đó (ví dụ do logout, đổi mật khẩu hoặc đã báo `reused` rồi) thì trả `401 expired` và **không** gửi email cảnh báo thêm (`SessionService.cs:78-81`, `129-135`, `190-193`).
-- **Đánh đổi:** Rủi ro chấp nhận (ADR-0003): nếu API đã đổi `R1` → `R2` mà mạng rớt giữa chừng làm BFF không nhận được `R2`, lần sau BFF gửi lại `R1` sẽ bị coi là dùng lại và người dùng phải đăng nhập lại.
+## 2. Luồng đi từng bước
 
-### 2.4 Khóa dòng `sessions` (`FOR NO KEY UPDATE`) kết hợp `UPDATE` có điều kiện
-- **Là gì:** Trong nhánh làm mới bình thường, ngay đầu transaction ta khóa dòng `sessions` không điều kiện bằng `SELECT revoked_at FROM sessions WHERE id = @sid FOR NO KEY UPDATE` (SQL thô có tham số) rồi kiểm `revoked_at IS NULL` ngay. Với các bước đổi trạng thái (`used_at`, `revoked_at`), ta đẩy điều kiện kiểm tra thẳng vào mệnh đề `WHERE` của câu `UPDATE` trong PostgreSQL để chỉ đúng 1 request thắng (`1` dòng = thắng, `0` dòng = có người đi trước).
-- **Dùng ở đâu trong code:**
-  - Khóa dòng `sessions` không điều kiện đầu transaction của `RefreshAsync` và kiểm `revoked_at IS NULL`: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:103-112`
-  - Đánh dấu refresh token cũ kèm điều kiện phiên chưa thu hồi: `Where(t => t.Id == row.TokenId && t.UsedAt == null && db.Sessions.Any(s => s.Id == t.SessionId && s.RevokedAt == null)).ExecuteUpdateAsync(...)` tại `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:122-125`
-  - Thu hồi phiên vì dùng lại: `Where(s => s.Id == row.SessionId && s.RevokedAt == null).ExecuteUpdateAsync(...)` tại `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:184-188`
-  - Giữ chặt thứ tự khóa `sessions → refresh_tokens` ở mọi đường: `refresh` (`SessionService.cs:103-106`), `logout` (`SessionService.cs:163-172`), `reuse` (`SessionService.cs:184-197`)
-- **Vì sao chọn (cơ chế `FOR NO KEY UPDATE` vs `FOR KEY SHARE`):**
-  - Trước đây code dựa vào câu `UPDATE sessions SET last_seen_at ... WHERE last_seen_at <= staleBefore` để "chạm `sessions` trước". Khi phiên mới hoạt động **< 5 phút**, câu đó khớp **0 dòng** nên thực tế **không lấy khóa dòng nào trên `sessions`**.
-  - Ở trạng thái đó, khi `LogoutAsync`/`RevokeForReuse` chạy chen trước `INSERT refresh_tokens (R2)`, `INSERT` chỉ lấy khóa **`FOR KEY SHARE`** trên `sessions` (để bảo vệ khóa ngoại `session_id`). Vì **`FOR KEY SHARE` tương thích với `FOR NO KEY UPDATE`** mà `UPDATE sessions SET revoked_at = ...` lấy, hai giao dịch **không deadlock**, nhưng `LogoutAsync` có thể bỏ sót `R2` mới chèn (để `R2.used_at IS NULL` sau khi câu `UPDATE refresh_tokens` chạy xong theo snapshot `READ COMMITTED` cũ).
-  - Thêm `SELECT ... FOR NO KEY UPDATE` không điều kiện ngay đầu transaction buộc `LogoutAsync`/`RevokeForReuse` phải chờ `RefreshAsync` commit xong rồi mới đánh dấu thu hồi phiên và quét `refresh_tokens` theo snapshot mới, nên **không bao giờ để sót `R2` có `used_at IS NULL`**, đồng thời giữ đúng thứ tự khóa `sessions → refresh_tokens`.
-- **Đánh đổi:** Thêm 1 câu `SELECT ... FOR NO KEY UPDATE` rất nhẹ theo khóa chính UUID ở nhánh làm mới bình thường (tải `< 1 QPS` nên không đáng kể), đổi lại loại bỏ hoàn toàn trường hợp biên sót `R2`.
-- **Phương án đã loại:** Đọc entity rồi đổi `UsedAt` và `SaveChanges` (2 request cùng đọc `UsedAt == null` rồi cùng thành công → cấp 2 token mới); chỉ dựa vào `UPDATE last_seen_at` (không khóa `sessions` khi `< 5 phút`, vẫn sót `R2`).
-
-### 2.5 Chỉ lưu hash SHA-256 của refresh token
-- **Là gì:** Chuỗi gốc `rt_...` chỉ trả về đúng 1 lần cho BFF. Trong bảng `refresh_tokens`, DB chỉ lưu mã băm một chiều **SHA-256** (`bytea`, có unique index). Khi BFF gửi token lên, API băm chuỗi đó rồi mới tìm trong DB.
-- **Dùng ở đâu trong code:** `HashRefreshToken` tại `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:243-244`, dùng khi tạo mới (`SessionService.cs:236`) và khi tra cứu (`SessionService.cs:58`, `64`).
-- **Vì sao chọn:** Nếu DB hoặc bản sao lưu bị rò rỉ, kẻ xấu vẫn không lấy được chuỗi `rt_...` gốc để mạo danh người dùng. Vì token có 32 byte ngẫu nhiên (256 bit entropy), không cần băm chậm như mật khẩu (Argon2/PBKDF2) mà SHA-256 là vừa an toàn vừa cực nhanh.
-- **Đánh đổi:** Không thể tra cứu token gốc nếu mất; phía BFF phải giữ bản mã hóa trong `bff.sessions`.
-
-### 2.6 Giảm tần suất ghi `last_seen_at` (tối đa 5 phút/lần)
-- **Là gì:** Để biết phiên có quá 7 ngày không dùng hay không, ta cần cột `last_seen_at`. Nhưng thay vì cập nhật cột này ở **mọi** request, code chỉ ghi khi lần ghi trước đã cách ít nhất 5 phút.
-- **Dùng ở đâu trong code:**
-  - Hằng số 5 phút: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/JwtOptions.cs:20`
-  - Trong `OnTokenValidated`: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionAuthentication.cs:143-149`
-  - Trong `RefreshAsync`: `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:115-118`
-- **Vì sao chọn:** Đáp ứng **BR-17** và **TC-112**: giảm mạnh thao tác ghi vào DB (và giảm tạo rác WAL/row version trong Postgres) khi người dùng bấm liên tục hoặc mở nhiều tab. Điều kiện `s.LastSeenAt <= staleBefore` nằm trong cả `if` (để bỏ qua câu UPDATE luôn) lẫn `WHERE` (để hai request song song ở phút thứ 6 không ghi chồng vô ích).
-- **Đánh đổi:** `last_seen_at` có thể trễ tối đa 5 phút so với thao tác thật — hoàn toàn vô nghĩa so với ngưỡng hết hạn 7 ngày.
-
-### 2.7 Outbox email trong cùng transaction
-- **Là gì:** Khi phát hiện dùng lại token, API không gọi SMTP/Resend trực tiếp giữa request. Thay vào đó API ghi một dòng vào bảng `email_outbox` **cùng transaction** với lệnh thu hồi phiên; sau khi transaction commit, worker nền mới gửi email.
-- **Dùng ở đâu trong code:** `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:85-88`, `137-139`, `206-213`.
-- **Vì sao chọn:** Nếu DB lỗi/rollback thì không bao giờ gửi email cảnh báo giả; nếu SMTP/Resend tạm chậm thì request làm mới vẫn trả `401 reused` ngay và worker tự thử lại email sau. Đồng thời payload chỉ chứa tên trình duyệt (`Device`) và giờ phát hiện (`At`), không chứa token hay bí mật.
-- **Đánh đổi:** Email tới trễ vài giây so với gửi trực tiếp, nhưng tin cậy hơn hẳn và không chặn request của người dùng.
-
-## 3. Các kỹ thuật kết hợp với nhau thế nào
+Sơ đồ dưới đây mô tả luồng chính của **làm mới token (`POST /api/auth/refresh`)**, nhánh khó nhất của phiếu 4a:
 
 ```mermaid
 sequenceDiagram
   autonumber
+  actor N as Người dùng
+  participant B as Trình duyệt
   participant F as BFF
   participant A as API (SessionService)
   participant D as PostgreSQL
   participant O as Email Outbox
 
-  F->>A: POST /api/auth/refresh (R1)
-  Note over A: Băm SHA-256 (mục 2.5)
+  N->>B: Mở trang khi access token đã hết 5 phút
+  B->>F: Gửi request kèm cookie __Host-sid
+  F->>A: POST /api/auth/refresh kèm R1
+  A->>A: Kiểm tiền tố rt_ và băm SHA-256
   A->>D: Tìm R1 JOIN sessions theo hash
-  alt Không có, phiên thu hồi hoặc quá 7/90 ngày
-    A-->>F: 401 unauthenticated (reason: expired)
-  else R1 đã dùng (fast-path reuse — mục 2.3)
-    A->>D: BEGIN transaction
-    A->>D: UPDATE sessions SET revoked_at WHERE revoked_at IS NULL
-    alt Chưa thu hồi (1 dòng)
+  alt Không có, phiên đã thu hồi hoặc quá 7/90 ngày
+    A-->>F: 401 unauthenticated (reason expired)
+    F-->>B: Xóa phiên BFF và chuyển về trang đăng nhập
+  else R1 đã dùng trước đó (phát hiện dùng lại)
+    A->>D: BEGIN rồi UPDATE sessions SET revoked_at WHERE revoked_at IS NULL
+    alt Vừa thu hồi được (1 dòng)
       A->>D: Đánh dấu mọi refresh token chưa dùng của phiên
-      A->>O: Enqueue TokenReuseAlert (mục 2.7)
+      A->>O: Xếp email TokenReuseAlert trong cùng transaction
       A->>D: COMMIT
-      A-->>F: 401 unauthenticated (reason: reused)
+      A-->>F: 401 unauthenticated (reason reused)
     else Đã thu hồi sẵn (0 dòng)
       A->>D: COMMIT
-      A-->>F: 401 unauthenticated (reason: expired)
+      A-->>F: 401 unauthenticated (reason expired)
     end
   else R1 chưa dùng và còn hạn
-    A->>D: BEGIN transaction
-    A->>D: SELECT revoked_at FROM sessions WHERE id=S FOR NO KEY UPDATE (mục 2.4)
-    alt Phiên không tồn tại hoặc đã thu hồi
+    A->>D: BEGIN rồi SELECT revoked_at FROM sessions FOR NO KEY UPDATE
+    alt Phiên không còn hoặc đã thu hồi
       A->>D: ROLLBACK
-      A-->>F: 401 unauthenticated (reason: expired)
-    else Phiên còn sống (đã giữ khóa FOR NO KEY UPDATE)
-      A->>D: UPDATE sessions SET last_seen_at nếu >= 5 phút (mục 2.6)
-      A->>D: UPDATE refresh_tokens SET used_at WHERE id=R1 AND used_at IS NULL AND sessions.revoked_at IS NULL (mục 2.4)
+      A-->>F: 401 unauthenticated (reason expired)
+    else Phiên còn sống và đang giữ khóa
+      A->>D: UPDATE last_seen_at nếu cách lần trước từ 5 phút
+      A->>D: UPDATE R1 SET used_at WHERE used_at IS NULL và phiên chưa thu hồi
       alt Thắng (1 dòng)
-        A->>D: INSERT R2 (hash) + UPDATE R1.replaced_by_id = R2
+        A->>D: INSERT R2 (hash) và cập nhật R1.replaced_by_id
         A->>D: COMMIT
-        Note over A: Ký JWT ES256 5 phút, giữ auth_time (mục 2.1)
-        A-->>F: 200 + accessToken + R2
-      else 0 dòng (phiên vừa thu hồi hoặc token đã dùng)
-        A->>D: Kiểm sessions.revoked_at != null
+        A->>A: Ký JWT ES256 mới (giữ auth_time cũ)
+        A-->>F: 200 kèm accessToken và R2
+      else Thua (0 dòng)
+        A->>D: Kiểm sessions.revoked_at có khác NULL không
         alt Phiên đã thu hồi
           A->>D: ROLLBACK
-          A-->>F: 401 unauthenticated (reason: expired)
-        else Token đã bị dùng — nhánh reused (mục 2.3)
-          A->>D: UPDATE sessions SET revoked_at WHERE revoked_at IS NULL
-          alt Chưa thu hồi (1 dòng)
-            A->>D: Đánh dấu mọi refresh token chưa dùng của phiên
-            A->>O: Enqueue TokenReuseAlert (mục 2.7)
-            A->>D: COMMIT
-            A-->>F: 401 unauthenticated (reason: reused)
-          else Đã thu hồi sẵn (0 dòng)
-            A->>D: COMMIT
-            A-->>F: 401 unauthenticated (reason: expired)
-          end
+          A-->>F: 401 unauthenticated (reason expired)
+        else Token đã bị request khác dùng trước
+          A->>D: Thu hồi phiên (WHERE revoked_at IS NULL) và xếp tối đa 1 email
+          A->>D: COMMIT
+          A-->>F: 401 unauthenticated (reason reused hoặc expired)
         end
       end
     end
   end
 ```
 
-Thiếu bất kỳ kỹ thuật nào cũng tạo lỗ hổng:
-- Không khóa `sessions` bằng `FOR NO KEY UPDATE` trước khi làm mới (chỉ dựa vào `UPDATE last_seen_at`) → khi `< 5 phút`, `LogoutAsync` vẫn chạy xen trước `INSERT R2` (vì `FOR KEY SHARE` của khóa ngoại tương thích với `FOR NO KEY UPDATE` nên không deadlock), để sót `R2` có `used_at IS NULL` sau khi phiên đã thu hồi.
-- Có xoay vòng mà **không** có `UPDATE` có điều kiện (`WHERE used_at IS NULL`) → 2 request `R1` song song cùng cấp token mới (`R2`, `R3`) mà không phát hiện dùng lại.
-- Có `UPDATE` có điều kiện mà **không** có `WHERE revoked_at IS NULL` trước khi `Enqueue` → gửi trùng nhiều email cảnh báo (sai TC-153 b).
-- Có `sessions` trước `refresh_tokens` ở `LogoutAsync` nhưng ngược lại ở `RefreshAsync` → có nguy cơ deadlock khi người dùng bấm đăng xuất đúng lúc BFF tự làm mới token.
-- Có JWT ES256 mà **không** tra DB mỗi request → bấm đăng xuất xong access token cũ vẫn dùng được cho đến hết 5 phút.
-- Có outbox mà đặt **ngoài** transaction → phiên thu hồi thất bại vẫn gửi email cảnh báo, hoặc phiên đã thu hồi nhưng server crash trước khi xếp mail thì người dùng không hề được báo.
+Bảng từng bước cho cả luồng **làm mới**, **kiểm token mỗi request** và **đăng xuất**:
 
-## 4. Đi theo code
-Đọc theo thứ tự sau để dễ nắm từ ngoài vào trong:
-1. `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/JwtOptions.cs`: mọi hằng số thời hạn (5 phút / 30 giây / 7 ngày / 90 ngày) và cách nạp khóa P-256 an toàn lúc khởi động.
-2. `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionTokens.cs`: kiểu dữ liệu trả về (`SessionTokens`, `RefreshResult`) và mã lý do (`expired`, `reused`).
-3. `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/AccessTokenIssuer.cs`: cách ký JWT ES256 dùng `TimeProvider`.
-4. `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionAuthentication.cs`: middleware kiểm JWT + kiểm bảng `sessions` + cập nhật `last_seen_at` + ngoại lệ bỏ qua kiểm `revoked_at` cho logout.
-5. `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs`: toàn bộ nghiệp vụ `CreateAsync`, `RefreshAsync`, `LogoutAsync`.
-6. `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionEndpoints.cs`: nối `POST /api/auth/refresh` và `POST /api/auth/logout` vào HTTP.
-7. `apps/api/src/LearnOps.Api/Common/Errors/ApiProblemWriter.cs`: cách gắn thêm trường `reason` vào Problem Details.
-8. `apps/api/src/LearnOps.Api/Program.cs`: thứ tự middleware (`InternalKey` → `Authentication` → `Authorization` → `RateLimiter`).
-9. `apps/api/tests/LearnOps.Api.Tests/SessionTests.cs`: các bài kiểm thử mô phỏng từng kịch bản.
+| Bước | Ai làm | Làm gì | Code ở đâu | Sai/hỏng ở bước này thì sao |
+|---|---|---|---|---|
+| 1 | `SessionEndpoints` | Nhận `POST /api/auth/refresh`, truyền `refreshToken` và IP vào `SessionService.RefreshAsync` | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionEndpoints.cs:11-21` | Thiếu khóa nội bộ bị `InternalKeyMiddleware` chặn `401 internal_key_invalid` trước khi vào endpoint |
+| 2 | `SessionService` | Kiểm `rawRefreshToken` khác rỗng và bắt đầu bằng `rt_` | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:51-55` | Trả `401 unauthenticated` (`reason: "expired"`), không chạm DB |
+| 3 | `SessionService` | Băm SHA-256 rồi tra `refresh_tokens` ghép `sessions` theo `token_hash` | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:58-76` | Không có dòng, phiên đã thu hồi hoặc quá 7/90 ngày thì trả `401 expired` (`SessionService.cs:78-80`) |
+| 4 | `SessionService` | Nếu `row.UsedAt != null`, mở transaction đi thẳng nhánh thu hồi do dùng lại | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:83-89` | Nếu `revoked == 0` (đã thu hồi sẵn) thì trả `401 expired`, không gửi thêm email (`SessionService.cs:184-193`) |
+| 5 | `SessionService` | Kiểm `row.ExpiresAt <= now` | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:91-94` | Quá hạn refresh token thì trả `401 expired` |
+| 6 | `SessionService` | Mở transaction và khóa dòng `sessions` bằng `SELECT revoked_at ... FOR NO KEY UPDATE` | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:96-112` | Không còn dòng hoặc `revoked_at != null` thì rollback và trả `401 expired` |
+| 7 | `SessionService` | Ghi `last_seen_at = now` nếu đã cách lần trước ít nhất 5 phút | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:115-118` | Chỉ là tối ưu ghi; nếu phiên mới dùng dưới 5 phút thì khớp 0 dòng, vẫn an toàn vì đã khóa ở bước 6 |
+| 8 | `SessionService` | Đánh dấu `R1.used_at = now` kèm điều kiện `used_at IS NULL` và `sessions.revoked_at IS NULL` | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:122-125` | Trả 0 dòng thì kiểm phiên đã thu hồi chưa (dòng `129-135`): thu hồi rồi trả `expired`, chưa thì sang nhánh `reused` (dòng `137-139`) |
+| 9 | `SessionService` | Sinh `R2` (`min(now + 7 ngày, absolute_expires_at)`), lưu hash, ghi `R1.replaced_by_id = R2.Id`, commit | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:142-150`, `227-240` | Lỗi DB thì transaction rollback, `R1` vẫn chưa bị đánh dấu |
+| 10 | `AccessTokenIssuer` | Ký JWT ES256 sống 5 phút, giữ nguyên `row.SessionAuthTime` | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:153-154`, `AccessTokenIssuer.cs:12-32` | Khóa ký sai thì API đã không khởi động được từ lúc boot (`JwtOptions.cs:28-63`) |
+| 11 | `SessionAuthentication` | Trên request cần đăng nhập: kiểm chữ ký ES256, `iss`, `aud`, `exp` (sai lệch 30 giây), rồi tra `sessions` và throttle `last_seen_at` | `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionAuthentication.cs:44-68`, `110-150` | Sai chữ ký, `alg: none`, hết hạn hoặc phiên không hoạt động đều trả `401 unauthenticated` qua `OnChallenge` |
+| 12 | `SessionEndpoints` + `SessionService` | `POST /api/auth/logout`: vẫn kiểm chữ ký và hạn JWT, bỏ qua kiểm thu hồi phiên ở middleware, khóa/thu hồi `sessions` rồi đánh dấu `refresh_tokens.used_at` | `SessionEndpoints.cs:23-37`, `SessionAuthentication.cs:119-122`, `SessionService.cs:158-174` | Gọi lại khi phiên đã thu hồi vẫn trả `204`; JWT hết hạn (5 phút 31 giây) vẫn trả `401` |
 
-## 5. Lỗi hay gặp
+**Các nhánh lỗi chính:**
+- Thiếu token, sai chữ ký, `alg: none`, quá 5 phút 30 giây hoặc phiên đã thu hồi / quá 7/90 ngày → `401 unauthenticated` → BFF thử làm mới token; nếu làm mới cũng hỏng thì xóa phiên phía BFF và đưa người dùng về trang đăng nhập.
+- `refreshToken` rỗng, sai tiền tố `rt_`, không tồn tại trong DB, quá hạn hoặc phiên đã thu hồi trước đó → `401 unauthenticated` kèm `reason: "expired"` → BFF xóa phiên, không gửi email cảnh báo.
+- `refreshToken` đã dùng bị gửi lại khi phiên còn đang sống → `401 unauthenticated` kèm `reason: "reused"` → API hủy cả phiên, hẹn 1 email cảnh báo `TokenReuseAlert`, BFF xóa phiên.
+- Thiếu hoặc sai định dạng `Auth__JwtSigningKey` khi khởi động → API dừng ngay lúc boot (fail fast), thông báo rõ tên biến nhưng không in giá trị khóa.
+- Đăng xuất khi access token còn hạn và phiên đã thu hồi → `204 No Content` (không lỗi).
+
+## 3. Code đã viết gì
+
+| File | Vai trò (lời thường) | Đọc thứ tự |
+|---|---|---|
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/JwtOptions.cs` | Chứa các hằng số thời hạn (5 phút, 30 giây, 7 ngày, 90 ngày) và hàm đọc/kiểm khóa riêng ECDSA P-256 lúc khởi động | 1 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionTokens.cs` | Kiểu dữ liệu trả về (`SessionTokens`, `RefreshResult`) và hai lý do lỗi (`expired`, `reused`) | 2 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/AccessTokenIssuer.cs` | Ký access token JWT bằng thuật toán ES256, lấy giờ từ `TimeProvider` | 3 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionAuthentication.cs` | Middleware kiểm chữ ký JWT, kiểm bảng `sessions`, cập nhật `last_seen_at` cách quãng 5 phút, ngoại lệ `LogoutPolicy` cho đăng xuất | 4 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs` | Toàn bộ nghiệp vụ tạo phiên, xoay vòng refresh token, phát hiện dùng lại, khóa `FOR NO KEY UPDATE` và đăng xuất | 5 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionEndpoints.cs` | Khai báo 2 endpoint `POST /api/auth/refresh` và `POST /api/auth/logout` | 6 |
+| `apps/api/src/LearnOps.Api/Modules/Accounts/Emails/TokenReuseAlertEmail.cs` | Mẫu email cảnh báo khi phát hiện refresh token bị dùng lại (chỉ nhận tên thiết bị và giờ phát hiện) | 7 |
+| `apps/api/tests/LearnOps.Api.Tests/SessionTests.cs` | Bộ test tích hợp trên Postgres thật (Testcontainers), có interceptor tạo tranh chấp tất định và kiểm không rò token ra log | 8 |
+
+**File của phiếu trước đã sửa (và lý do):**
+- `apps/api/Directory.Packages.props:5`, `11`, `14` và `apps/api/src/LearnOps.Api/LearnOps.Api.csproj:5`: thêm `Microsoft.AspNetCore.Authentication.JwtBearer` bản `10.0.16`, bật ghim gói gián tiếp để vá `Microsoft.Bcl.Cryptography` lên `10.0.16`.
+- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:14`: gọi `services.AddSessionAuth(configuration)` để đăng ký toàn bộ dịch vụ phiên.
+- `apps/api/src/LearnOps.Api/Common/Errors/ApiProblemWriter.cs:13`, `41-69`, `72-92`: thêm trường mở rộng `reason` (cho `expired` / `reused`) và hàm `ToResult` cho Minimal API.
+- `apps/api/src/LearnOps.Api/Program.cs:41`, `47`: gắn `UseAuthentication()` (giữa `InternalKeyMiddleware` và `UseRateLimiter()`) và gọi `MapSessionEndpoints()`.
+- `.env.example`: thêm biến `Auth__JwtSigningKey` kèm lệnh `openssl` tự tạo khóa và hướng dẫn viết `\n` trên 1 dòng.
+
+*Ghi chú về phiếu 4b:* hàm `NormalizeUserAgent` trong `SessionService.cs:246-261` được sửa thêm khi làm review phiếu 4b để bỏ ký tự `\0` (tránh lỗi Postgres `22021` trên cột `varchar(400)`).
+
+## 4. Các kỹ thuật dùng
+
+### 4.1 Access token JWT ký bằng ES256 (bất đối xứng)
+- **Là gì:** JWT giống tấm vé ghi sẵn thông tin (`sub` là id người dùng, `sid` là id phiên, `auth_time`, `iat`, `exp`) kèm chữ ký chống sửa ở cuối. **ES256** dùng cặp khóa khác nhau: khóa riêng chỉ API giữ để ký, khóa công khai để bất kỳ ai cần kiểm chữ ký xác minh.
+- **Dùng ở đâu:** nạp và kiểm khóa P-256 ở `JwtOptions.cs:28-63` (chỉ nhận khóa riêng có đủ `D`, độ dài 256 bit, OID P-256); ký vé ở `AccessTokenIssuer.cs:12-32` (tắt giờ mặc định của thư viện tại dòng `10`); ghim thuật toán `ES256` ở `SessionAuthentication.cs:53`.
+- **Vì sao cần:** Khớp mẫu spec (`alg: ES256`) và chặn lỗi tấn công giả chữ ký kiểu `alg: none` hoặc đổi thuật toán sang `HS256`. Nếu bỏ ghim `ValidAlgorithms`, kẻ xấu có thể gửi vé không chữ ký hoặc lợi dụng khóa công khai làm khóa bí mật HS256.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | HS256 (khóa đối xứng) | Ngắn gọn, ký nhanh hơn vài chục micro-giây | Một khóa dùng cho cả ký lẫn kiểm; chia sẻ cho service khác dễ lộ quyền ký | Không khớp spec và kém an toàn khi tách AI service sau này |
+  | RS256 (RSA 2048) | Phổ biến lâu đời | Khóa PEM và chữ ký dài hơn nhiều so với ES256 | ES256 gọn và hiện đại hơn trên cùng mức bảo mật |
+
+- **Có tối ưu hơn được không:** Ở tải dưới 1 request/giây, P-256 không tốn đáng kể. Khi cần xoay khóa không gián đoạn (nhiều khóa ký cùng lúc), sẽ cần thêm `kid` trong header và danh sách khóa công khai cũ. Việc đó tốn thêm cấu hình và logic chọn khóa, chưa cần ở Đợt 1.
+
+### 4.2 JWT ngắn hạn 5 phút kết hợp kiểm phiên trong DB mỗi request
+- **Là gì:** Access token chỉ sống 5 phút, nhưng mỗi khi nhận request đã đăng nhập, API vẫn tra bảng `sessions` theo `sid` để xem phiên đã bị thu hồi hoặc quá hạn 7/90 ngày chưa.
+- **Dùng ở đâu:** hằng số thời hạn tại `JwtOptions.cs:15-19`; kiểm hạn theo `TimeProvider` tại `SessionAuthentication.cs:56-58`, `84-108`; tra bảng `sessions` tại `SessionAuthentication.cs:128-140`.
+- **Vì sao cần:** Đáp ứng BR-17 và TC-56: bấm Đăng xuất hoặc đổi mật khẩu phải chặn token cũ ngay lập tức. Nếu bỏ kiểm DB, người cầm token cũ vẫn gọi API thêm tới 5 phút sau khi đăng xuất.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | JWT thuần không tra DB | Không tốn 1 câu SELECT mỗi request | Không thu hồi ngay được khi đăng xuất | Trái BR-17 và TC-56 |
+  | Session cookie thuần (opaque ID) | Thu hồi ngay, không cần ký JWT | API phải đọc định danh phiên kiểu cookie, trái mô hình BFF dùng JWT | ADR-0003 đã chốt BFF cầm JWT |
+
+- **Có tối ưu hơn được không:** Khi tải tăng lớn (ví dụ hàng trăm request/giây) và 1 câu SELECT khóa chính UUID trở thành nút thắt, có thể thêm cache ngắn 5 đến 30 giây trong RAM hoặc Redis (chấp nhận thu hồi trễ bằng TTL cache hoặc phát tín hiệu xóa cache). Đổi lại phải vận hành thêm cache và chấp nhận nguy cơ dữ liệu lệch tạm thời.
+
+### 4.3 Xoay vòng refresh token và phát hiện dùng lại (token reuse)
+- **Là gì:** Refresh token giống phiếu đổi vé dùng đúng 1 lần. Đổi `R1` lấy `R2` thì `R1` bị gạch tên. Nếu `R1` xuất hiện lần nữa, API coi như vé đã lộ nên hủy luôn cả phiên (kể cả `R2`) và báo email cho chủ tài khoản.
+- **Dùng ở đâu:** tạo token mới (`min(now + 7 ngày, absolute_expires_at)`) tại `SessionService.cs:227-240`; giữ nguyên `auth_time` tại `SessionService.cs:153-154`; nhánh thu hồi do dùng lại tại `SessionService.cs:83-89`, `137-139`, `180-217`.
+- **Vì sao cần:** Đáp ứng BR-18, TC-58, TC-59c và TC-153b. Nếu bỏ bước kiểm dùng lại, kẻ trộm cầm `R1` cứ đổi token song song với chủ tài khoản mà không ai phát hiện. Nếu gửi cảnh báo cả khi phiên đã thu hồi sẵn thì kẻ xấu spam email người dùng được.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Refresh token cố định (không xoay) | Đơn giản, không bị lỗi mạng làm mất phiên | Lộ 1 lần là kẻ xấu dùng tới 90 ngày không hay biết | Trái BR-18 |
+  | Grace window (cho phép `R1` sống thêm vài giây sau khi đổi) | Chịu được mạng chập chờn hoặc tab đua nhau | Mở khe cho kẻ xấu dùng lại token trong cửa sổ đó | BFF đã có single-flight (ADR-0003); rủi ro rớt mạng được chấp nhận |
+
+- **Có tối ưu hơn được không:** Nếu sau này người dùng trên mạng di động yếu thường xuyên bị đăng xuất oan do API đổi `R1` sang `R2` xong nhưng BFF rớt mạng trước khi nhận `R2`, có thể cân nhắc cửa sổ ân hạn 5 đến 10 giây chỉ trả lại đúng cặp token đã tạo. Đổi lại logic lưu/mã hóa token phức tạp hơn.
+
+### 4.4 Khóa dòng `sessions` (`FOR NO KEY UPDATE`) và `UPDATE` có điều kiện
+- **Là gì:** Trong cùng một transaction, khi hai người cùng sửa `sessions` và `refresh_tokens`, ta luôn **khóa dòng `sessions` trước** bằng câu `SELECT revoked_at FROM sessions WHERE id = ... FOR NO KEY UPDATE`. Sau đó mọi lệnh đổi trạng thái (`used_at`, `revoked_at`) đều đặt điều kiện vào mệnh đề `WHERE` trong SQL để chỉ 1 request thắng.
+- **Dùng ở đâu:**
+  - Khóa dòng `sessions` không điều kiện đầu transaction trong `RefreshAsync`: `SessionService.cs:103-112`.
+  - Đánh dấu token cũ kèm kiểm phiên chưa thu hồi: `SessionService.cs:122-125`.
+  - Thu hồi phiên trong `LogoutAsync`: `SessionService.cs:163-172` (`sessions` trước, `refresh_tokens` sau).
+  - Thu hồi phiên vì dùng lại trong `RevokeForReuseInTransactionAsync`: `SessionService.cs:184-197`.
+- **Vì sao cần:** Nếu chỉ dựa vào `UPDATE last_seen_at` (chỉ chạy khi cách lần trước từ 5 phút), lúc phiên mới dùng dưới 5 phút thì câu `UPDATE` khớp 0 dòng và không khóa `sessions`. Khi đó `LogoutAsync` chạy xen trước `INSERT R2` được vì khóa ngoại `session_id` chỉ lấy `FOR KEY SHARE` (không xung đột với `FOR NO KEY UPDATE` của lệnh thu hồi phiên). Kết quả: không deadlock nhưng sót `R2` có `used_at IS NULL` sau khi phiên đã đăng xuất. Khóa chủ động đầu transaction chặn hẳn lỗi đó.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Đọc entity rồi đổi cờ và `SaveChanges` | Code C# ngắn | Hai request cùng đọc `UsedAt == null` rồi cùng cấp token mới | Lỗi tranh chấp (race condition) |
+  | Chỉ dựa vào `UPDATE last_seen_at` | Bớt 1 câu SQL khi >= 5 phút | Dưới 5 phút không khóa `sessions`, sót `R2` | Sai khi đăng xuất trùng lúc làm mới |
+  | Khóa cả bảng hoặc `SERIALIZABLE` | An toàn cao | Dễ bị lỗi retry `40001`, chậm hơn | Quá nặng so với khóa đúng 1 dòng theo UUID |
+
+- **Có tối ưu hơn được không:** Hiện thêm 1 câu `SELECT ... FOR NO KEY UPDATE` theo khóa chính UUID tốn dưới 1 ms ở tải nhỏ. Nếu tải rất cao thì chỉ cần tối ưu khi đo thấy lock contention trên cùng một phiên (hiếm vì mỗi người chỉ có 1 BFF single-flight).
+
+### 4.5 Chỉ lưu hash SHA-256 của refresh token
+- **Là gì:** Chuỗi gốc `rt_...` chỉ trả về 1 lần cho BFF. Trong bảng `refresh_tokens`, DB chỉ lưu mã băm một chiều SHA-256. Mỗi lần BFF gửi token lên, API băm chuỗi đó rồi mới tra DB.
+- **Dùng ở đâu:** `BuildRefreshToken` tại `SessionService.cs:227-240` (32 byte ngẫu nhiên + tiền tố `rt_`); `HashRefreshToken` tại `SessionService.cs:243-244`, dùng ở dòng `58` và `236`.
+- **Vì sao cần:** Nếu lộ DB hoặc bản sao lưu, kẻ xấu vẫn không lấy được chuỗi `rt_...` gốc để mạo danh.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Lưu nguyên văn token | Tra cứu dễ khi debug | Lộ DB là mất toàn bộ phiên còn sống | Nguy hiểm bảo mật |
+  | Băm chậm (Argon2 / PBKDF2) | Rất tốt cho mật khẩu ngắn | Tốn CPU vô ích và không tìm nhanh bằng unique index (mỗi lần phải có salt riêng) | Refresh token dài 256 bit ngẫu nhiên, không dò từ điển được |
+
+- **Có tối ưu hơn được không:** Không cần đổi. SHA-256 là chuẩn tối ưu cho token ngẫu nhiên entropy cao.
+
+### 4.6 Giảm tần suất ghi `last_seen_at` (5 phút/lần)
+- **Là gì:** Cột `last_seen_at` chỉ dùng để xét hạn 7 ngày không dùng, nên không cần ghi ở mọi click. API chỉ cập nhật cột này khi lần ghi trước đã cách ít nhất 5 phút.
+- **Dùng ở đâu:** hằng số tại `JwtOptions.cs:20`; trong `SessionAuthentication.cs:143-149` và `SessionService.cs:115-118`.
+- **Vì sao cần:** Đáp ứng BR-17 và TC-112. Nếu bỏ điều kiện 5 phút, mỗi lần tải trang gọi 5 API sẽ sinh 5 lần ghi DB và nhiều rác WAL/MVCC trong Postgres.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Ghi `last_seen_at` ở mọi request | Chính xác tới từng giây | Tốn ghi DB gấp nhiều lần, tạo tranh chấp dòng khi mở nhiều tab | Không cần thiết cho ngưỡng 7 ngày |
+  | Chỉ ghi lúc refresh token (không ghi ở middleware) | Bớt code kiểm ở middleware | Đúng ra vẫn lệch tối đa 5 phút nhưng làm `last_seen_at` phụ thuộc hoàn toàn vào vòng đời JWT | Phiếu 4a và TC-112 yêu cầu ghi theo 5 phút ở `OnTokenValidated` |
+
+- **Có tối ưu hơn được không:** Nếu sau này cần chính xác hơn hoặc bớt ghi hơn nữa, có thể tăng khoảng cách lên 15 đến 30 phút (vẫn rất nhỏ so với 7 ngày). Ở tải hiện tại, 5 phút là hợp lý.
+
+### 4.7 Email outbox trong cùng transaction
+- **Là gì:** Khi phát hiện dùng lại token, API không tự kết nối Resend/SMTP ngay giữa request. API ghi 1 dòng việc cần gửi vào bảng `email_outbox` ngay trong transaction thu hồi phiên; sau khi commit, worker nền mới gửi.
+- **Dùng ở đâu:** gọi `emailOutbox.Enqueue(...)` tại `SessionService.cs:206-213` (sau bước `revoked == 1` tại dòng `184-193`); mẫu email tại `TokenReuseAlertEmail.cs:14-33`.
+- **Vì sao cần:** Nếu DB lỗi rồi rollback thì không gửi email báo động giả. Nếu nhà cung cấp email tạm chậm thì request làm mới vẫn trả `401 reused` ngay. Payload chỉ mang `Device` và `At` (`TokenReuseAlertEmail.cs:12`), không chứa token hay bí mật.
+- **Cách khác và vì sao không chọn:**
+
+  | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
+  |---|---|---|---|
+  | Gửi SMTP/Resend thẳng trong request | Không cần bảng `email_outbox` | Chậm request; lỗi mạng mất email hoặc thu hồi fail vẫn gửi email | Không tin cậy |
+  | Hàng đợi riêng (RabbitMQ, SQS) | Tách hẳn worker ở tải lớn | Tốn tiền và công vận hành | Trái nguyên tắc 0 đồng (ADR-0002) |
+
+- **Có tối ưu hơn được không:** Đủ dùng tới khi tải tăng nhiều lần hoặc có nhiều loại job nền phức tạp.
+
+## 5. Các kỹ thuật kết hợp với nhau thế nào
+Mỗi lớp bù đúng một lỗ hổng của lớp khác:
+- **Có ES256 mà không tra DB mỗi request:** bấm Đăng xuất xong token cũ vẫn chạy thêm 5 phút.
+- **Có xoay vòng token mà không có `UPDATE ... WHERE used_at IS NULL`:** hai request cầm `R1` cùng lúc đều thành công, cấp ra 2 token mới mà không phát hiện dùng lại.
+- **Có `UPDATE` có điều kiện mà không có `if (revoked == 0)` trước khi gọi outbox:** hai request dùng lại token sẽ gửi lặp nhiều email cảnh báo (sai TC-153b).
+- **Có `LogoutAsync` khóa `sessions` trước `refresh_tokens` mà `RefreshAsync` không khóa `sessions` ngay đầu transaction:** ở mốc dưới 5 phút, `R2` mới có thể bị bỏ sót với `used_at IS NULL` dù phiên đã thu hồi.
+- **Có outbox nhưng đặt ngoài transaction:** DB rollback vẫn gửi email giả, hoặc tiến trình chết giữa chừng thì người dùng không bao giờ được cảnh báo.
+- **Có lưu hash mà quên tắt log token:** lộ log vẫn chiếm được phiên người dùng.
+
+## 6. Lỗi đã gặp và đã sửa trong lúc làm
+Hai lỗi thật của phiếu 4a từ bảng "Nhật ký sửa lỗi" trong [`AGENTS.md`](../../AGENTS.md):
+
+| Lỗi | Vì sao xảy ra | Ai/cách nào phát hiện | Sửa thế nào | Test giữ cho không tái phát |
+|---|---|---|---|---|
+| `dotnet restore` báo lỗ hổng mức cao (`NU1903`) sau khi thêm JwtBearer | Gói `Microsoft.AspNetCore.Authentication.JwtBearer` `10.0.16` kéo theo gói gián tiếp `Microsoft.Bcl.Cryptography` `10.0.2` dính `GHSA-jhxf-6qff-p2jg` (bản vá là `10.0.16`). Do bật cảnh báo thành lỗi (`TreatWarningsAsErrors`) nên restore đỏ | Chạy `dotnet restore` / kiểm gói khi làm phiếu 4a (ghi nhận trong `docs/quy-trinh/phieu-4a-cau-hoi.md`) | Bật `CentralPackageTransitivePinningEnabled` và ghim `Microsoft.Bcl.Cryptography` lên `10.0.16` tại `apps/api/Directory.Packages.props:5`, `14` (không thêm reference thừa vào `.csproj`) | Chạy `dotnet list package --vulnerable --include-transitive` sau mỗi lần thêm gói |
+| Làm mới token và đăng xuất chạy cùng lúc để sót refresh token mới (`used_at IS NULL`) | Ở phiên mới hoạt động dưới 5 phút, `UPDATE last_seen_at` khớp 0 dòng nên `RefreshAsync` không khóa dòng `sessions`. Lệnh `INSERT refresh_tokens` chỉ lấy khóa `FOR KEY SHARE` (không chặn `FOR NO KEY UPDATE` của `LogoutAsync`), nên `LogoutAsync` quét `refresh_tokens` theo snapshot cũ và bỏ sót `R2` | Review và phân tích tranh chấp khóa dòng của Postgres | Thêm `SELECT revoked_at AS "Value" FROM sessions WHERE id = {row.SessionId} FOR NO KEY UPDATE` ngay đầu transaction ở `SessionService.cs:103-112` để giữ chặt thứ tự khóa `sessions` rồi `refresh_tokens` | `Tranh_chap_logout_truoc_INSERT_refresh_token_khong_de_sot_token_used_at_null` trong `SessionTests.cs:431` (dùng `OneShotCommandInterceptor` tại dòng `805` và kiểm `pg_stat_activity` qua `WaitForLockWaitAsync` tại dòng `726`, không dùng `Task.Delay`) |
+
+**Các điểm đã chốt tạm trong `docs/quy-trinh/phieu-4a-cau-hoi.md`:**
+- `refreshToken` rỗng hoặc sai tiền tố `rt_` trả `401 expired` (`SessionService.cs:51-55`), không trả `400` để không lộ định dạng token.
+- `POST /api/auth/logout` bỏ qua toàn bộ kiểm tra DB (cả `revoked_at` lẫn 7/90 ngày) miễn là JWT đúng chữ ký và còn hạn (`SessionAuthentication.cs:119-122`), giúp đăng xuất luôn idempotent.
+- `JwtOptions.TryLoadSigningKey` (`JwtOptions.cs:38`) đổi `\n` thành xuống dòng thật để `.env` local viết khóa PEM trên 1 dòng; không sửa `EnvFile.cs`.
+- Khi làm mới token thành công cũng cập nhật `last_seen_at` theo ngưỡng 5 phút (`SessionService.cs:115-118`).
+- Chưa kiểm `users.status` (`PendingDeletion`) vì xóa tài khoản thuộc Đợt 2.
+
+## 7. Lỗi hay gặp khi tự viết lại
 
 | Lỗi | Hậu quả | Test bắt |
 |---|---|---|
-| Quên `MapInboundClaims = false` | Claim `sub` bị đổi tên thành `ClaimTypes.NameIdentifier`; `WriteRateLimit` và `/test/whoami` không đọc được user id | `Tao_phien_roi_goi_whoami_bang_access_token_tra_200_dung_user_id` |
-| Không ghim `ValidAlgorithms = [ES256]` | Mở lỗ hổng chấp nhận token giả `alg: none` hoặc chuyển thuật toán | `Khong_co_token_sai_chu_ky_alg_none_va_het_han_5m31s_deu_tra_401` |
-| Quên `SetDefaultTimesOnTokenCreation = false` | Thư viện tự lấy giờ máy thật cho `nbf`, sai khi tua đồng hồ test hoặc lệch giờ | Các test tua đồng hồ trong `SessionTests.cs` |
-| Ghi đè `auth_time = now` khi làm mới token | Người dùng cứ làm mới mỗi 5 phút là né được yêu cầu xác thực lại sau 10 phút | `TC58_va_TC153b_Lam_moi_xoay_vong_va_phat_hien_dung_lai_R1_chi_gui_1_email` |
-| Kiểm `UsedAt` trước khi kiểm `RevokedAt` | Gửi lại token cũ sau khi phiên đã thu hồi lại báo `reused` và gửi thêm email cảnh báo | `Dang_xuat_roi_dung_refresh_token_tra_401_expired_va_khong_gui_email`, `TC58_va_TC153b_...` |
-| Không dùng `UPDATE ... WHERE used_at IS NULL` | Hai request làm mới song song đều thành công (2 lần `200`); riêng `Task.WhenAll` không chắc chắn chen vào giữa `SELECT` và `UPDATE` nên cần interceptor tất định | `Hai_request_lam_moi_cung_R1_song_song_chi_dung_1_lan_200_va_1_lan_401_reused`, `Tranh_chap_token_bi_danh_dau_used_truoc_UPDATE_tra_401_reused_va_gui_1_email` |
-| Bỏ điều kiện `sessions.revoked_at IS NULL` khi khóa/đánh dấu token | Nếu phiên bị thu hồi (vd. đổi mật khẩu) xen trước khi làm mới mà không đụng `refresh_tokens`, request làm mới vẫn cấp token mới (`200`) | `Tranh_chap_phien_bi_thu_hoi_truoc_UPDATE_danh_dau_token_tra_401_expired_khong_tao_token_moi` |
-| Bỏ khóa `SELECT ... FOR NO KEY UPDATE` trên `sessions` đầu `RefreshAsync` | Khi `last_seen_at` < 5 phút, `UPDATE last_seen_at` không khóa dòng; `INSERT R2` chỉ lấy `FOR KEY SHARE` (tương thích `FOR NO KEY UPDATE` của `LogoutAsync`) nên không deadlock nhưng để sót `R2` có `used_at IS NULL` | `Tranh_chap_logout_truoc_INSERT_refresh_token_khong_de_sot_token_used_at_null` |
-| Không kiểm `if (revoked == 0)` sau khi thu hồi phiên vì reuse | Hai request cùng gửi lại token cũ đua nhau thu hồi sẽ trả nhầm `401 reused` và gửi lặp email `TokenReuseAlert` (sai TC-153 b) | `Tranh_chap_phien_da_thu_hoi_truoc_UPDATE_reuse_tra_401_expired_va_khong_gui_email_moi` |
-| Không giới hạn hạn refresh token theo `absolute_expires_at` | Ngày 89 cấp token hạn tới ngày 96, vượt giới hạn phiên 90 ngày | `TC59b_va_TC59c_Ngay_89_lam_moi_duoc_khong_vuot_90_ngay_va_ngay_90_cong_1_phut_bi_tu_choi` |
-| Quên chặn `revoked_at` với ngoại lệ riêng cho logout | Bấm đăng xuất lần 2 bị trả `401` thay vì `204` (phá tính idempotent) | `Dang_xuat_2_lan_voi_cung_access_token_deu_tra_204` |
-| In nguyên giá trị `Auth__JwtSigningKey` khi báo lỗi cấu hình | Lộ khóa ký mật ngay trong log khởi động | `Thieu_hoac_sai_Auth_JwtSigningKey_thi_khong_khoi_dong_va_khong_lo_gia_tri` |
-| Ghi access/refresh token vào log request hoặc lỗi | Kẻ đọc log chiếm được phiên người dùng | `AssertLogsDoNotContain(...)` trong `SessionTests.cs` |
+| Quên `options.MapInboundClaims = false` | Claim `sub` bị đổi tên dài, `WriteRateLimit` và endpoint không đọc được user id | `Tao_phien_roi_goi_whoami_bang_access_token_tra_200_dung_user_id` (`SessionTests.cs:87`) |
+| Không ghim `ValidAlgorithms = [ES256]` | Chấp nhận token `alg: none` hoặc bị tấn công đổi thuật toán | `Khong_co_token_sai_chu_ky_alg_none_va_het_han_5m31s_deu_tra_401` (`SessionTests.cs:124`) |
+| Quên `SetDefaultTimesOnTokenCreation = false` | Thư viện tự lấy giờ máy thật cho `nbf`, sai khi tua đồng hồ test | Các test tua đồng hồ trong `SessionTests.cs` |
+| Đặt `auth_time = now` khi làm mới token | Né được ngưỡng xác thực lại 10 phút chỉ bằng cách xoay token | `TC58_va_TC153b_Lam_moi_xoay_vong_va_phat_hien_dung_lai_R1_chi_gui_1_email` (`SessionTests.cs:248`) |
+| Kiểm `UsedAt` trước khi kiểm `RevokedAt` | Phiên đã thu hồi vẫn bị báo `reused` và gửi thêm email cảnh báo | `Dang_xuat_roi_dung_refresh_token_tra_401_expired_va_khong_gui_email` (`SessionTests.cs:200`) |
+| Không có `UPDATE ... WHERE used_at IS NULL` | Hai request làm mới song song đều trả `200` | `Hai_request_lam_moi_cung_R1_song_song_chi_dung_1_lan_200_va_1_lan_401_reused` (`SessionTests.cs:294`), `Tranh_chap_token_bi_danh_dau_used_truoc_UPDATE_tra_401_reused_va_gui_1_email` (`SessionTests.cs:319`) |
+| Bỏ kiểm `sessions.revoked_at IS NULL` khi đánh dấu token | Phiên bị thu hồi qua đường khác vẫn cấp token mới | `Tranh_chap_phien_bi_thu_hoi_truoc_UPDATE_danh_dau_token_tra_401_expired_khong_tao_token_moi` (`SessionTests.cs:352`) |
+| Quên `if (revoked == 0)` trước khi xếp email | Hai request dùng lại đua nhau gửi trùng email cảnh báo | `Tranh_chap_phien_da_thu_hoi_truoc_UPDATE_reuse_tra_401_expired_va_khong_gui_email_moi` (`SessionTests.cs:389`) |
+| Quên giới hạn hạn refresh token theo `absolute_expires_at` | Ngày 89 cấp vé sống tới ngày 96, vượt mốc 90 ngày | `TC59b_va_TC59c_Ngay_89_lam_moi_duoc_khong_vuot_90_ngay_va_ngay_90_cong_1_phut_bi_tu_choi` (`SessionTests.cs:535`) |
+| Quên ngoại lệ `AllowRevokedSessionMetadata` cho logout | Đăng xuất lần 2 bị `401` thay vì `204` | `Dang_xuat_2_lan_voi_cung_access_token_deu_tra_204` (`SessionTests.cs:176`) |
+| In giá trị `Auth__JwtSigningKey` khi báo lỗi cấu hình | Lộ khóa ký ngay trong log khởi động | `Thieu_hoac_sai_Auth_JwtSigningKey_thi_khong_khoi_dong_va_khong_lo_gia_tri` (`SessionTests.cs:603`) |
 
-## 6. Câu hỏi tự kiểm
+## 8. Câu hỏi tự kiểm
 
-1. **Vì sao trong LearnOps ta dùng ES256 thay vì HS256 để ký access token?**
+1. **Vì sao LearnOps ký JWT bằng ES256 thay vì HS256?**
    <details><summary>Đáp án</summary>
-   ES256 dùng cặp khóa bất đối xứng: chỉ API giữ khóa riêng để ký, nơi nào chỉ cần kiểm chữ ký (hoặc các service tương lai) chỉ cần khóa công khai. Như vậy nếu lộ khóa kiểm vẫn không giả mạo được token. HS256 dùng chung một bí mật cho cả ký lẫn kiểm nên phạm vi rủi ro lớn hơn.
+   ES256 dùng cặp khóa bất đối xứng: chỉ API giữ khóa riêng để ký, bên khác chỉ cần khóa công khai để kiểm. Nếu lộ khóa kiểm vẫn không giả mạo được token. HS256 dùng chung một khóa bí mật cho cả ký lẫn kiểm nên rủi ro lớn hơn khi mở rộng thêm service.
    </details>
 
-2. **Access token đã có hạn ngắn 5 phút, vì sao vẫn phải đọc bảng `sessions` trên mỗi request?**
+2. **Access token chỉ sống 5 phút, sao API vẫn phải đọc bảng `sessions` trên mỗi request?**
    <details><summary>Đáp án</summary>
-   Vì JWT thuần là không trạng thái: nếu người dùng bấm Đăng xuất hoặc đổi mật khẩu, token đã ký vẫn hợp lệ về mặt chữ ký cho tới khi hết 5 phút. Đọc `sessions.revoked_at` mỗi request đảm bảo thu hồi có hiệu lực ngay lập tức (BR-17, TC-56) và bắt được trường hợp quá 7 ngày không dùng / 90 ngày tuyệt đối.
+   Vì JWT thuần không thể thu hồi trước khi hết hạn. Nếu người dùng bấm Đăng xuất hoặc đổi mật khẩu, token đã ký vẫn còn hợp lệ về chữ ký tới hết 5 phút. Tra `sessions.revoked_at` mỗi request đảm bảo thu hồi có hiệu lực ngay (BR-17, TC-56) và bắt được phiên quá hạn 7/90 ngày.
    </details>
 
-3. **Tại sao `RefreshAsync` phải khóa `sessions` bằng `FOR NO KEY UPDATE` không điều kiện thay vì chỉ dựa vào `UPDATE last_seen_at`?**
+3. **Vì sao `RefreshAsync` phải chạy `SELECT ... FOR NO KEY UPDATE` đầu transaction thay vì chỉ dựa vào `UPDATE last_seen_at`?**
    <details><summary>Đáp án</summary>
-   Vì `UPDATE last_seen_at` có điều kiện `last_seen_at <= now - 5 phút`. Khi phiên mới dùng dưới 5 phút, câu `UPDATE` khớp 0 dòng và không lấy khóa dòng nào trên `sessions`. Lúc đó `LogoutAsync` vẫn chạy xen trước `INSERT refresh_tokens (R2)` được vì khóa ngoại chỉ lấy `FOR KEY SHARE` (tương thích với `FOR NO KEY UPDATE` của `LogoutAsync`), nên tuy không deadlock nhưng có thể để sót `R2` có `used_at IS NULL` dù phiên đã thu hồi. Khóa `SELECT ... FOR NO KEY UPDATE` không điều kiện đầu transaction giữ chặt thứ tự khóa `sessions → refresh_tokens` ở mọi nhánh và ngăn hẳn tình huống sót `R2`.
+   Khi phiên mới dùng dưới 5 phút, `UPDATE last_seen_at` khớp 0 dòng nên không khóa dòng `sessions`. Lúc đó `LogoutAsync` vẫn chạy chen trước `INSERT R2` được (vì khóa ngoại chỉ lấy `FOR KEY SHARE`, tương thích với `FOR NO KEY UPDATE`), dẫn tới sót `R2` có `used_at IS NULL` dù phiên đã thu hồi. Khóa chủ động đầu transaction giữ chặt thứ tự khóa `sessions` trước `refresh_tokens` ở mọi nhánh.
    </details>
 
-4. **Trong `RefreshAsync`, chuyện gì xảy ra nếu ta không kiểm `revoked == 0` trước khi `emailOutbox.Enqueue(...)`?**
+4. **Chuyện gì xảy ra nếu trong `RefreshAsync` ta quên kiểm `if (revoked == 0)` trước khi gọi `emailOutbox.Enqueue`?**
    <details><summary>Đáp án</summary>
-   Hai request dùng lại token chạy song song (hoặc các lần gửi lại sau đó) sẽ cùng xếp nhiều email `TokenReuseAlert` vào outbox dù phiên thực chất chỉ bị thu hồi đúng một lần (vi phạm TC-153 b và làm tốn hạn mức email).
+   Hai request dùng lại token chạy song song (hoặc các lần gửi lại sau) sẽ cùng xếp nhiều email `TokenReuseAlert` vào hàng đợi dù phiên chỉ bị thu hồi đúng một lần, vi phạm TC-153b và tốn hạn mức gửi email.
    </details>
 
-5. **Vì sao khi làm mới token ta không được đặt `auth_time = now`?**
+5. **Vì sao khi làm mới token ta không cập nhật `auth_time` thành giờ hiện tại?**
    <details><summary>Đáp án</summary>
-   Vì `auth_time` ghi lại lần cuối người dùng thực sự nhập mật khẩu/xác thực lại. Thao tác nhạy cảm yêu cầu `auth_time ≤ 10 phút` (phiếu 4e). Nếu làm mới token đẩy `auth_time` lên `now`, một kẻ trộm phiên hoặc tab mở suốt ngày chỉ cần xoay token mỗi 5 phút là không bao giờ bị hỏi lại mật khẩu.
+   `auth_time` ghi lại lần gần nhất người dùng tự xác thực (nhập mật khẩu). Các thao tác nhạy cảm đòi hỏi `auth_time` tối đa 10 phút (phiếu 4e). Nếu làm mới token đẩy `auth_time` lên giờ hiện tại, ai giữ phiên cũng né được bước xác thực lại mãi mãi.
    </details>
 
-6. **(Phỏng vấn) Nếu tải tăng 100 lần (khoảng 100 req/giây) và mỗi request đều tra bảng `sessions`, bạn sẽ xử lý thế nào?**
+6. **Vì sao refresh token chỉ băm SHA-256 thay vì PBKDF2 hay Argon2 như mật khẩu?**
    <details><summary>Đáp án</summary>
-   Đo thực tế p95 trước (`EXPLAIN ANALYZE` tra PK UUID, thêm pool kết nối phù hợp). Nếu đọc DB thành nút thắt vượt SLA (300 ms, NFR-01): có thể thêm cache ngắn hạn trong RAM hoặc Redis (5–30 giây) lưu trạng thái `revoked_at`/hết hạn theo `sid`, và chấp nhận đánh đổi thu hồi trễ bằng đúng TTL cache (hoặc bắn tín hiệu xóa cache qua pub/sub khi đăng xuất/thu hồi). Nếu chạy nhiều bản API thì `last_seen_at` vẫn ghi có điều kiện 5 phút/lần nên không gây nghẽn ghi.
+   Mật khẩu do người chọn nên dễ đoán, cần thuật toán chậm và salt riêng để chống dò khi lộ DB. Refresh token sinh ngẫu nhiên 32 byte (256 bit), không thể dò bằng từ điển, nên SHA-256 vừa an toàn vừa tra được nhanh trên unique index.
    </details>
 
-7. **Vì sao refresh token chỉ băm SHA-256 thay vì Argon2/bcrypt như mật khẩu?**
+7. **(Phỏng vấn) Nếu tải tăng 100 lần (100 request/giây) và chạy 2 bản API, bạn có phải sửa cơ chế phiên và token không, sửa phần nào?**
    <details><summary>Đáp án</summary>
-   Mật khẩu do con người nghĩ nên entropy thấp, dễ bị đoán bằng từ điển nếu DB lộ — phải dùng băm chậm có salt (Argon2/PBKDF2). Refresh token sinh ngẫu nhiên 32 byte (256 bit entropy), không thể dò ngược bằng từ điển hay brute-force nên SHA-256 vừa an toàn vừa tra cứu nhanh trên unique index.
+   Phần xoay vòng token và phát hiện dùng lại vẫn đúng khi chạy nhiều bản API vì khóa dòng `FOR NO KEY UPDATE` và `UPDATE` có điều kiện nằm trong PostgreSQL. Nút thắt cần đo trước là câu SELECT tra `sessions` ở mỗi request và lượng kết nối DB. Nếu độ trễ tăng vượt NFR-01, có thể thêm cache ngắn (5 đến 30 giây) trong Redis dùng chung giữa 2 bản API và xóa cache khi đăng xuất/thu hồi (chấp nhận đánh đổi thêm chi phí vận hành Redis). Cũng cần đảm bảo cả 2 bản API cùng dùng chung một biến khóa ký `Auth__JwtSigningKey`.
    </details>
 
-## 7. Tài liệu tham khảo
+## 9. Tài liệu tham khảo
 - [RFC 7519 – JSON Web Token (JWT)](https://datatracker.ietf.org/doc/html/rfc7519)
 - [RFC 7518 – JSON Web Algorithms (ES256)](https://datatracker.ietf.org/doc/html/rfc7518#section-3.4)
 - [RFC 9457 – Problem Details for HTTP APIs](https://datatracker.ietf.org/doc/html/rfc9457)

@@ -20,9 +20,9 @@ Bản 0.1 · 21/12/2026 · Lộc duyệt khung 21/12/2026
    - Thử ngược cho mỗi quy tắc quan trọng: cài lỗi vào code, test phải đỏ; trả lại code, test xanh (skill `testing-discipline` mục 5).
    - `code-review-expert` và `security-review`.
    - agy soát lần hai ở chế độ chỉ đọc (`--mode plan`), dùng phiên mới.
-   - Tài liệu kỹ thuật đủ 7 phần theo [mẫu](../ky-thuat/_mau.md), dòng code trích đúng.
-5. **Sửa theo review**: Claude ghi phát hiện vào cuối phiếu, giao agy sửa, rồi soát lại đúng chỗ vừa sửa.
-6. **Mở PR** (Claude commit, không ghi công AI), CI xanh, chạy `kiem-pr-san-sang.sh`, báo Lộc.
+   - Tài liệu kỹ thuật đủ mục 0–9 theo [mẫu](../ky-thuat/_mau.md) (nghiệp vụ có ví dụ, luồng từng bước, cách khác và có tối ưu hơn không, lỗi đã sửa), dòng code trích đúng.
+5. **Sửa theo review**: Claude ghi phát hiện vào cuối phiếu, giao agy sửa, rồi soát lại đúng chỗ vừa sửa. Mỗi lỗi thật đã sửa ghi một dòng vào bảng **Nhật ký sửa lỗi** trong [`AGENTS.md`](../../AGENTS.md) và mục 6 của tài liệu kỹ thuật.
+6. **Mở PR** (Claude commit, không ghi công AI), CI xanh, chạy `kiem-pr-san-sang.sh`, báo Lộc kèm tóm tắt luồng nghiệp vụ bằng lời thường. Cập nhật bảng chức năng trong [bản đồ học](../ky-thuat/README.md).
 7. **Lộc merge**. Claude xóa nhánh và worktree.
 
 ## Quy tắc
@@ -31,4 +31,5 @@ Bản 0.1 · 21/12/2026 · Lộc duyệt khung 21/12/2026
 - agy chỉ sửa file trong danh sách "được sửa" của phiếu. Muốn sửa file khác thì ghi lý do vào phiếu.
 - Thêm package: phải ghi trong phiếu, bản chính chủ, ghim phiên bản trong `Directory.Packages.props`.
 - Không đổi migration đã merge; cần đổi schema thì thêm migration mới và báo Claude.
-- Thiếu tài liệu kỹ thuật là phiếu chưa xong.
+- Thiếu tài liệu kỹ thuật hoặc thiếu dòng nhật ký sửa lỗi là phiếu chưa xong.
+- Trước khi code, agy đọc bảng Nhật ký sửa lỗi trong `AGENTS.md` và áp dụng cột "Cách phòng".
