@@ -1131,9 +1131,145 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         return JsonSerializer.Serialize(obj);
     }
 
-    private void AssertLogsDoNotContain(params string[] secrets)
+    [Fact]
+    public async Task TC05c_Gui_lai_sau_loi_mo_ho_gui_dung_noi_dung_khoa_cu_va_chi_co_1_signup_requests()
     {
-        foreach (var line in host.Logs.Lines)
+        var sepConn = await database.CreateSeparateDatabaseAsync();
+        try
+        {
+            var email = NewEmail();
+            await using var sepHost = CreateCustomHost(sepConn);
+            using var client = CreateBffClient(sepHost, NewIpv4());
+
+            using var signupResponse = await client.PostAsJsonAsync(
+                "/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken, language = "vi" }, Ct);
+            Assert.Equal(HttpStatusCode.Accepted, signupResponse.StatusCode);
+
+            using var stopping = new CancellationTokenSource();
+            var attempts = new List<(EmailMessage Message, string Key)>();
+            sepHost.Sender.OnSend = (message, key) =>
+            {
+                attempts.Add((message, key));
+                if (attempts.Count == 1)
+                {
+                    stopping.Cancel();
+                    // Giả lập kết nối đứt sau khi nhà cung cấp đã nhận email (kết quả mơ hồ).
+                    throw new IOException("connection reset after provider accepted");
+                }
+            };
+
+            var dispatcher = sepHost.Services.GetRequiredService<EmailDispatcher>();
+            await Assert.ThrowsAsync<IOException>(() => dispatcher.DispatchDueAsync(stopping.Token));
+
+            Guid outboxId;
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                var pending = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.ToEmail == email, Ct);
+                outboxId = pending.Id;
+                Assert.Equal((EmailStatus.Sending, 1), (pending.Status, pending.Attempts));
+                Assert.NotNull(pending.ContentSealed);
+                Assert.Equal(1, await db.SignupRequests.AsNoTracking().CountAsync(x => x.Email == email, Ct));
+            }
+
+            // Hết hạn nhận việc 2 phút (+ 1 giây), lần gửi lại dùng đúng nội dung đã mã hóa.
+            sepHost.Clock.SetUtcNow(BaseTime.AddMinutes(2).AddSeconds(1));
+            await dispatcher.DispatchDueAsync(Ct);
+
+            Assert.Equal(2, attempts.Count);
+            var first = attempts[0];
+            var second = attempts[1];
+            Assert.Equal($"outbox/{outboxId}", first.Key);
+            Assert.Equal(first.Key, second.Key);
+            Assert.Equal(first.Message.Subject, second.Message.Subject);
+            Assert.Equal(first.Message.Text, second.Message.Text);
+            Assert.Equal(first.Message.Html, second.Message.Html);
+
+            var tokenMatch = SignupLinkRegex().Match(second.Message.Text);
+            var codeMatch = SixDigitCodeRegex().Match(second.Message.Text);
+            Assert.True(tokenMatch.Success, $"Không tìm thấy link đăng ký: {second.Message.Text}");
+            Assert.True(codeMatch.Success, $"Không tìm thấy mã 6 số: {second.Message.Text}");
+            var rawToken = tokenMatch.Groups[1].Value;
+            var rawCode = codeMatch.Groups[1].Value;
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                var done = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == outboxId, Ct);
+                Assert.Equal((EmailStatus.Sent, 2), (done.Status, done.Attempts));
+                Assert.Null(done.ContentSealed);
+
+                var row = await db.SignupRequests.AsNoTracking().SingleAsync(x => x.Email == email, Ct);
+                Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)), row.TokenHash);
+                Assert.Equal(SignupCrypto.HashCode(sepHost.HmacKeyBytes, row.Id, rawCode), row.CodeHash);
+            }
+
+            AssertLogsDoNotContain(
+                sepHost.Logs, email, rawToken, rawCode, second.Message.Subject, sepHost.HmacKey, sepHost.EmailContentKey);
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    [Fact]
+    public async Task TC05c_Ban_ma_hong_danh_dau_failed_content_unreadable_khong_gui_va_khong_tao_signup_requests()
+    {
+        var sepConn = await database.CreateSeparateDatabaseAsync();
+        try
+        {
+            var email = NewEmail();
+            await using var sepHost = CreateCustomHost(sepConn);
+            var sealer = new EmailContentSealer(Convert.FromBase64String(sepHost.EmailContentKey));
+            var outboxId = Guid.CreateVersion7();
+            var secretSubject = "TIEU-DE-BI-MAT-998877";
+            var secretUrl = $"{PublicUrl}/signup/set-password?token=sg_secret_tampered";
+            var tampered = sealer.Seal(outboxId, new EmailContent(secretSubject, ["Mã 998877"], secretUrl, "Đặt mật khẩu"));
+            tampered[^1] ^= 0x01;
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                db.EmailOutbox.Add(new OutboxEmail
+                {
+                    Id = outboxId,
+                    Kind = EmailKind.SignupLink,
+                    ToEmail = email,
+                    Language = UiLanguage.Vi,
+                    Priority = EmailPolicy.Priority(EmailKind.SignupLink),
+                    Status = EmailStatus.Queued,
+                    ContentSealed = tampered,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddHours(24),
+                    CreatedAt = BaseTime,
+                });
+                await db.SaveChangesAsync(Ct);
+            }
+
+            var dispatcher = sepHost.Services.GetRequiredService<EmailDispatcher>();
+            await dispatcher.DispatchDueAsync(Ct);
+
+            Assert.Empty(sepHost.Sender.Sent);
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                var row = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == outboxId, Ct);
+                Assert.Equal(EmailStatus.Failed, row.Status);
+                Assert.Equal(EmailDispatcher.ContentUnreadableError, row.LastError);
+                Assert.Null(row.ContentSealed);
+                Assert.False(await db.SignupRequests.AsNoTracking().AnyAsync(x => x.Email == email, Ct));
+            }
+
+            AssertLogsDoNotContain(sepHost.Logs, email, "998877", secretUrl, secretSubject, sepHost.EmailContentKey);
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    private void AssertLogsDoNotContain(params string[] secrets) => AssertLogsDoNotContain(host.Logs, secrets);
+
+    private static void AssertLogsDoNotContain(LogCollector logs, params string[] secrets)
+    {
+        foreach (var line in logs.Lines)
         {
             foreach (var secret in secrets)
             {
@@ -1153,23 +1289,33 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         var logs = new LogCollector();
         var sender = new RecordingEmailSender();
         var hmacKey = ApiFactory.GenerateTestCodeHmacKey();
+        var emailContentKey = ApiFactory.GenerateTestEmailContentKey();
 
-        return new CustomHostFactory(connectionString, maxAccounts, hmacKey, turnstile, clock, logs, sender, configureDb);
+        return new CustomHostFactory(connectionString, maxAccounts, hmacKey, emailContentKey, turnstile, clock, logs, sender, configureDb);
     }
 
     private sealed class CustomHostFactory(
         string connectionString,
         int maxAccounts,
         string hmacKey,
+        string emailContentKey,
         LoginTests.SwitchableTurnstileHandler turnstile,
         FakeTimeProvider clock,
         LogCollector logs,
         RecordingEmailSender sender,
         Action<DbContextOptionsBuilder>? configureDb) : WebApplicationFactory<Program>
     {
+        public FakeTimeProvider Clock => clock;
+
         public LogCollector Logs => logs;
 
         public RecordingEmailSender Sender => sender;
+
+        public string HmacKey => hmacKey;
+
+        public byte[] HmacKeyBytes => Convert.FromBase64String(hmacKey);
+
+        public string EmailContentKey => emailContentKey;
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -1183,6 +1329,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             builder.UseSetting("ConnectionStrings:Api", connectionString);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+            builder.UseSetting("EMAIL_CONTENT_KEY", emailContentKey);
             builder.UseSetting("SMTP_HOST", "127.0.0.1");
             builder.UseSetting("SMTP_PORT", "1");
             builder.UseSetting("SMTP_SECURITY", "none");
@@ -1236,6 +1383,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
                 builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
                 builder.UseSetting("EMAIL_PROVIDER", "smtp");
                 builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+                builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
                 builder.UseSetting("SMTP_HOST", "127.0.0.1");
                 builder.UseSetting("SMTP_PORT", "1");
                 builder.UseSetting("SMTP_SECURITY", "none");
@@ -1266,8 +1414,11 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     {
         public List<(EmailMessage Message, string Key)> Sent { get; } = [];
 
+        public Action<EmailMessage, string>? OnSend { get; set; }
+
         public Task SendAsync(EmailMessage message, string idempotencyKey, CancellationToken cancellationToken)
         {
+            OnSend?.Invoke(message, idempotencyKey);
             Sent.Add((message, idempotencyKey));
             return Task.CompletedTask;
         }

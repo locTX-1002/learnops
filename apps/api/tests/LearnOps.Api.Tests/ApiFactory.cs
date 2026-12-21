@@ -30,6 +30,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public static string GenerateTestCodeHmacKey() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
+    public static string GenerateTestEmailContentKey() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(EmailOptions.ContentKeyLength));
+
     public LogCollector Logs { get; } = new();
 
     public HttpClient CreateBffClient(string key = CurrentKey, string? clientIp = null)
@@ -59,6 +62,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Api", "Host=127.0.0.1;Port=1;Database=khong-dung");
         builder.UseSetting("EMAIL_PROVIDER", "smtp");
         builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+        builder.UseSetting("EMAIL_CONTENT_KEY", GenerateTestEmailContentKey());
         builder.UseSetting("SMTP_HOST", "127.0.0.1");
         builder.UseSetting("SMTP_PORT", "1");
         builder.UseSetting("SMTP_SECURITY", "none");

@@ -60,6 +60,7 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
             builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+            builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
             builder.UseSetting("SMTP_HOST", "127.0.0.1");
             builder.UseSetting("SMTP_PORT", "1");
             builder.UseSetting("SMTP_SECURITY", "none");

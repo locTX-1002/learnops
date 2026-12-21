@@ -239,6 +239,7 @@ public sealed class TurnstileVerifierTests
         {
             ["EMAIL_PROVIDER"] = "smtp",
             ["EMAIL_FROM"] = "LearnOps <no-reply@learnops.test>",
+            ["EMAIL_CONTENT_KEY"] = ApiFactory.GenerateTestEmailContentKey(),
             ["SMTP_HOST"] = "127.0.0.1",
             ["SMTP_PORT"] = "1",
             ["SMTP_SECURITY"] = "none",

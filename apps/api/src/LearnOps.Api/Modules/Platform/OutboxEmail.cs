@@ -16,7 +16,7 @@ public enum EmailStatus
 
 /// <summary>
 /// Một email chờ gửi, ghi cùng transaction với nghiệp vụ (BR-29, ADR-0006).
-/// Không bao giờ chứa token, link hay mã: những thứ đó tạo lúc gửi.
+/// Khi chưa gửi không chứa token/link/mã; trong lúc gửi lại giữ bản mã hóa content_sealed và xóa khi xong (ADR-0008).
 /// </summary>
 public sealed class OutboxEmail
 {
@@ -41,6 +41,9 @@ public sealed class OutboxEmail
 
     /// <summary>JSON dữ liệu hiển thị (tên trình duyệt, thời điểm...).</summary>
     public string? Payload { get; init; }
+
+    /// <summary>Bản mã hóa AES-256-GCM của nội dung đã dựng, giữ trong lúc gửi lại và xóa khi xong (ADR-0008).</summary>
+    public byte[]? ContentSealed { get; set; }
 
     public required DateTimeOffset ExpiresAt { get; init; }
 

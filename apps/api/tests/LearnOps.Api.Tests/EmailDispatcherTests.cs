@@ -1,9 +1,12 @@
+using System.Data.Common;
+using System.Security.Cryptography;
 using LearnOps.Api.Common;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -18,6 +21,9 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
     private readonly FakeSender _sender = new();
     private readonly MutableTime _time = new() { Now = Start };
     private readonly LogCollector _logs = new();
+    private readonly EmailContentSealer _sealer = new(RandomNumberGenerator.GetBytes(EmailOptions.ContentKeyLength));
+    private readonly SealedWriteInterceptor _sealedWrite = new();
+    private readonly Dictionary<EmailKind, FakeComposer> _composers = [];
     private ServiceProvider _services = null!;
     private Func<CancellationToken, Task>? _beforeCompose;
 
@@ -32,14 +38,17 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         var connectionString = _connectionString = await database.CreateSeparateDatabaseAsync();
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.AddProvider(_logs));
-        services.AddDbContext<LearnOpsDbContext>(options => options.UseLearnOpsPostgres(connectionString));
+        services.AddDbContext<LearnOpsDbContext>(options => options.UseLearnOpsPostgres(connectionString).AddInterceptors(_sealedWrite));
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IEmailSender>(_sender);
+        services.AddSingleton(_sealer);
         services.AddSingleton<EmailDispatcher>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         foreach (var kind in Enum.GetValues<EmailKind>())
         {
-            services.AddSingleton<IEmailComposer>(new FakeComposer(kind, ct => _beforeCompose?.Invoke(ct) ?? Task.CompletedTask));
+            var composer = new FakeComposer(kind, ct => _beforeCompose?.Invoke(ct) ?? Task.CompletedTask);
+            _composers[kind] = composer;
+            services.AddSingleton<IEmailComposer>(composer);
         }
 
         _services = services.BuildServiceProvider();
@@ -62,6 +71,7 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         Assert.Equal($"outbox/{id}", Assert.Single(_sender.Sent).Key);
         var email = await FindAsync(id);
         Assert.Equal((EmailStatus.Sent, 1, Start), (email.Status, email.Attempts, email.SentAt));
+        Assert.Null(email.ContentSealed);
         Assert.Null(next);
     }
 
@@ -73,6 +83,7 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
 
         Assert.Equal(Start.AddMinutes(1), await Dispatcher.DispatchDueAsync(Ct));
         Assert.Equal((EmailStatus.Queued, 1), await StateAsync(id));
+        Assert.NotNull((await FindAsync(id)).ContentSealed);
 
         _time.Now = Start.AddSeconds(59);
         await Dispatcher.DispatchDueAsync(Ct);
@@ -81,10 +92,14 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         _time.Now = Start.AddMinutes(1);
         Assert.Equal(Start.AddMinutes(6), await Dispatcher.DispatchDueAsync(Ct));
         Assert.Equal((EmailStatus.Queued, 2), await StateAsync(id));
+        Assert.NotNull((await FindAsync(id)).ContentSealed);
 
         _time.Now = Start.AddMinutes(6);
         Assert.Null(await Dispatcher.DispatchDueAsync(Ct));
-        Assert.Equal((EmailStatus.Failed, 3), await StateAsync(id));
+        var failed = await FindAsync(id);
+        Assert.Equal((EmailStatus.Failed, 3), (failed.Status, failed.Attempts));
+        Assert.Null(failed.ContentSealed);
+        Assert.Equal(1, _composers[EmailKind.TokenReuseAlert].ComposeCount);
 
         _sender.Fail = null;
         _time.Now = Start.AddHours(1);
@@ -124,11 +139,14 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
     public async Task Ben_gui_chet_o_lan_thu_3_thi_bo()
     {
         var id = await EnqueueAsync(EmailKind.NewDevice);
-        await SetClaimedAsync(id, attempts: 3, until: Start.AddMinutes(-1));
+        var sealedBytes = _sealer.Seal(id, new EmailContent("Tiêu đề mật", ["Nội dung mật"]));
+        await SetClaimedAsync(id, attempts: 3, until: Start.AddMinutes(-1), sealedBytes);
 
         await Dispatcher.DispatchDueAsync(Ct);
 
-        Assert.Equal((EmailStatus.Failed, 3), await StateAsync(id));
+        var email = await FindAsync(id);
+        Assert.Equal((EmailStatus.Failed, 3), (email.Status, email.Attempts));
+        Assert.Null(email.ContentSealed);
         Assert.Empty(_sender.Sent);
     }
 
@@ -287,7 +305,10 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         _time.Now = Start.AddMinutes(2).AddSeconds(1);
         await Dispatcher.DispatchDueAsync(Ct);
         Assert.Equal($"outbox/{id}", Assert.Single(_sender.Sent).Key);
-        Assert.Equal((EmailStatus.Sent, 2), await StateAsync(id));
+        var sentEmail = await FindAsync(id);
+        Assert.Equal((EmailStatus.Sent, 2), (sentEmail.Status, sentEmail.Attempts));
+        Assert.Null(sentEmail.ContentSealed);
+        Assert.Equal(1, _composers[EmailKind.TokenReuseAlert].ComposeCount);
     }
 
     [Fact]
@@ -408,6 +429,176 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         Assert.DoesNotContain(_logs.Lines, line => line.Contains("bi-mat@learnops.test", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task Loi_thuong_lan_1_thi_lan_2_gui_dung_noi_dung_cu_va_sent_xoa_content_sealed()
+    {
+        var id = await EnqueueAsync(EmailKind.TokenReuseAlert);
+        var attemptMessages = new List<(string Key, EmailMessage Message)>();
+        _sender.RecordBeforeFail = (key, msg) => attemptMessages.Add((key, msg));
+        _sender.Fail = () => new EmailSendException("resend 500");
+
+        await Dispatcher.DispatchDueAsync(Ct);
+        var afterFail = await FindAsync(id);
+        Assert.Equal((EmailStatus.Queued, 1), (afterFail.Status, afterFail.Attempts));
+        Assert.NotNull(afterFail.ContentSealed);
+
+        _sender.Fail = null;
+        _time.Now = Start.AddMinutes(1);
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        var afterSent = await FindAsync(id);
+        Assert.Equal((EmailStatus.Sent, 2), (afterSent.Status, afterSent.Attempts));
+        Assert.Null(afterSent.ContentSealed);
+        Assert.Equal(1, _composers[EmailKind.TokenReuseAlert].ComposeCount);
+
+        var first = Assert.Single(attemptMessages);
+        var second = Assert.Single(_sender.Sent);
+        Assert.Equal(first.Key, second.Key);
+        Assert.Equal(first.Message.Subject, second.Message.Subject);
+        Assert.Equal(first.Message.Text, second.Message.Text);
+        Assert.Equal(first.Message.Html, second.Message.Html);
+    }
+
+    [Fact]
+    public async Task Claimed_until_bien_tru_1s_dung_moc_va_cong_1s_dung_noi_dung_cu()
+    {
+        var id = await EnqueueAsync(EmailKind.NewDevice);
+        var original = new EmailContent("Tiêu đề gốc", ["Nội dung gốc cố định"]);
+        var sealedBytes = _sealer.Seal(id, original);
+        var claimedUntil = Start.AddMinutes(2);
+        await SetClaimedAsync(id, attempts: 1, until: claimedUntil, sealedBytes);
+
+        // claimed_until - 1s: chưa được nhận lại.
+        _time.Now = claimedUntil.AddSeconds(-1);
+        await Dispatcher.DispatchDueAsync(Ct);
+        Assert.Empty(_sender.Sent);
+
+        // Đúng claimed_until: vẫn chưa nhận lại (chỉ nhận khi claimed_until < now).
+        _time.Now = claimedUntil;
+        await Dispatcher.DispatchDueAsync(Ct);
+        Assert.Empty(_sender.Sent);
+
+        // claimed_until + 1s: nhận lại và dùng đúng nội dung cũ.
+        _time.Now = claimedUntil.AddSeconds(1);
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        var sent = Assert.Single(_sender.Sent);
+        Assert.Equal($"outbox/{id}", sent.Key);
+        Assert.Equal("Tiêu đề gốc", sent.Message.Subject);
+        Assert.Contains("Nội dung gốc cố định", sent.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(0, _composers[EmailKind.NewDevice].ComposeCount);
+        Assert.Null((await FindAsync(id)).ContentSealed);
+    }
+
+    [Fact]
+    public async Task Expires_at_bien_tru_1s_van_gui_noi_dung_cu_va_dung_moc_thi_expired_xoa_content_sealed()
+    {
+        // a) expires_at - 1s: còn gửi được với nội dung cũ.
+        var sendableId = await EnqueueAsync(EmailKind.ResetPassword);
+        var expiresAt = (await FindAsync(sendableId)).ExpiresAt;
+        var sealedSendable = _sealer.Seal(sendableId, new EmailContent("Đặt lại mật khẩu gốc", ["Mã cũ 111222"]));
+        await SetQueuedWithSealedAsync(sendableId, sealedSendable, expiresAt.AddSeconds(-1));
+
+        _time.Now = expiresAt.AddSeconds(-1);
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        var sent = Assert.Single(_sender.Sent);
+        Assert.Equal($"outbox/{sendableId}", sent.Key);
+        Assert.Equal("Đặt lại mật khẩu gốc", sent.Message.Subject);
+        Assert.Contains("Mã cũ 111222", sent.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(0, _composers[EmailKind.ResetPassword].ComposeCount);
+        Assert.Null((await FindAsync(sendableId)).ContentSealed);
+
+        // b) Đúng expires_at: chuyển expired và xóa content_sealed, không gửi.
+        _sender.Sent.Clear();
+        _time.Now = Start;
+        var expiredId = await EnqueueAsync(EmailKind.ResetPassword);
+        var expiredAt = (await FindAsync(expiredId)).ExpiresAt;
+        var sealedExpired = _sealer.Seal(expiredId, new EmailContent("Sắp hết hạn", ["Nội dung"]));
+        await SetQueuedWithSealedAsync(expiredId, sealedExpired, expiredAt);
+
+        _time.Now = expiredAt;
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        var expiredRow = await FindAsync(expiredId);
+        Assert.Equal(EmailStatus.Expired, expiredRow.Status);
+        Assert.Null(expiredRow.ContentSealed);
+        Assert.Empty(_sender.Sent);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Ban_ma_bi_sua_1_byte_hoac_khoa_khac_thi_failed_content_unreadable_va_khong_gui(bool wrongKey)
+    {
+        var id = await EnqueueAsync(EmailKind.NewDevice);
+        var secretSubject = "BI-MAT-TIEU-DE-482913";
+        var sealer = wrongKey
+            ? new EmailContentSealer(RandomNumberGenerator.GetBytes(EmailOptions.ContentKeyLength))
+            : _sealer;
+        var sealedBytes = sealer.Seal(id, new EmailContent(secretSubject, ["BI-MAT-NOI-DUNG"]));
+        if (!wrongKey)
+        {
+            sealedBytes[^1] ^= 0x01;
+        }
+
+        await SetQueuedWithSealedAsync(id, sealedBytes, Start);
+
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        var email = await FindAsync(id);
+        Assert.Equal(EmailStatus.Failed, email.Status);
+        Assert.Equal(EmailDispatcher.ContentUnreadableError, email.LastError);
+        Assert.Null(email.ContentSealed);
+        Assert.Null(email.ClaimedUntil);
+        Assert.Empty(_sender.Sent);
+        Assert.Equal(0, _composers[EmailKind.NewDevice].ComposeCount);
+        Assert.Contains(_logs.Lines, line => line.Contains(id.ToString(), StringComparison.Ordinal));
+        Assert.DoesNotContain(_logs.Lines, line => line.Contains(secretSubject, StringComparison.Ordinal));
+        Assert.DoesNotContain(_logs.Lines, line => line.Contains("BI-MAT-NOI-DUNG", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Mat_viec_giua_compose_va_ghi_content_sealed_thi_khong_gui()
+    {
+        var id = await EnqueueAsync(EmailKind.NewDevice);
+        var newClaim = Start.AddMinutes(10);
+        _sealedWrite.BeforeExecute = async () =>
+        {
+            _sealedWrite.BeforeExecute = null;
+            await SetClaimedAsync(id, attempts: 2, until: newClaim);
+        };
+
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        Assert.Empty(_sender.Sent);
+        Assert.Null(_sealedWrite.BeforeExecute);
+        var email = await FindAsync(id);
+        Assert.Equal((EmailStatus.Sending, 2, newClaim), (email.Status, email.Attempts, email.ClaimedUntil));
+        Assert.Null(email.ContentSealed);
+        Assert.Null(email.LastError);
+    }
+
+    [Fact]
+    public async Task API_dung_giua_compose_va_ghi_content_sealed_thi_tra_email_ve_hang_doi_khong_mat_luot()
+    {
+        var id = await EnqueueAsync(EmailKind.NewDevice);
+        using var stopping = new CancellationTokenSource();
+        _sealedWrite.BeforeExecute = async () =>
+        {
+            _sealedWrite.BeforeExecute = null;
+            await stopping.CancelAsync();
+            stopping.Token.ThrowIfCancellationRequested();
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Dispatcher.DispatchDueAsync(stopping.Token));
+
+        Assert.Null(_sealedWrite.BeforeExecute);
+        var email = await FindAsync(id);
+        Assert.Equal((EmailStatus.Queued, 0, (DateTimeOffset?)null), (email.Status, email.Attempts, email.ClaimedUntil));
+        Assert.Empty(_sender.Sent);
+    }
+
     private async Task<Guid> EnqueueAsync(EmailKind kind)
     {
         await using var scope = _services.CreateAsyncScope();
@@ -438,14 +629,26 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         await db.SaveChangesAsync(Ct);
     }
 
-    private async Task SetClaimedAsync(Guid id, int attempts, DateTimeOffset until)
+    private async Task SetClaimedAsync(Guid id, int attempts, DateTimeOffset until, byte[]? contentSealed = null)
     {
         await using var scope = _services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<LearnOpsDbContext>().EmailOutbox.Where(x => x.Id == id).ExecuteUpdateAsync(
             set => set
                 .SetProperty(x => x.Status, EmailStatus.Sending)
                 .SetProperty(x => x.Attempts, attempts)
-                .SetProperty(x => x.ClaimedUntil, until),
+                .SetProperty(x => x.ClaimedUntil, until)
+                .SetProperty(x => x.ContentSealed, contentSealed),
+            Ct);
+    }
+
+    private async Task SetQueuedWithSealedAsync(Guid id, byte[] contentSealed, DateTimeOffset scheduledFor)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<LearnOpsDbContext>().EmailOutbox.Where(x => x.Id == id).ExecuteUpdateAsync(
+            set => set
+                .SetProperty(x => x.Status, EmailStatus.Queued)
+                .SetProperty(x => x.ScheduledFor, scheduledFor)
+                .SetProperty(x => x.ContentSealed, contentSealed),
             Ct);
     }
 
@@ -470,12 +673,40 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
 
     private sealed class FakeComposer(EmailKind kind, Func<CancellationToken, Task> beforeCompose) : IEmailComposer
     {
+        private int _composeCount;
+
         public EmailKind Kind => kind;
+
+        public int ComposeCount => Volatile.Read(ref _composeCount);
 
         public async Task<EmailContent> ComposeAsync(QueuedEmail email, CancellationToken cancellationToken)
         {
             await beforeCompose(cancellationToken);
-            return new EmailContent(kind.ToString(), ["nội dung"]);
+            var call = Interlocked.Increment(ref _composeCount);
+            return new EmailContent($"{kind} #{call}", [$"nội dung lần {call}"]);
+        }
+    }
+
+    private sealed class SealedWriteInterceptor : DbCommandInterceptor
+    {
+        public Func<Task>? BeforeExecute { get; set; }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (BeforeExecute is not null
+                && command.CommandText.Contains("UPDATE", StringComparison.OrdinalIgnoreCase)
+                && command.CommandText.Contains("email_outbox", StringComparison.OrdinalIgnoreCase)
+                && (command.CommandText.Contains("SET content_sealed", StringComparison.OrdinalIgnoreCase)
+                    || command.CommandText.Contains("SET \"content_sealed\"", StringComparison.OrdinalIgnoreCase)))
+            {
+                await BeforeExecute();
+            }
+
+            return result;
         }
     }
 
@@ -491,6 +722,8 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
 
         public Action? AfterSend { get; set; }
 
+        public Action<string, EmailMessage>? RecordBeforeFail { get; set; }
+
         public async Task SendAsync(EmailMessage message, string idempotencyKey, CancellationToken cancellationToken)
         {
             if (BeforeSend is not null)
@@ -500,6 +733,7 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
 
             if (Fail is not null)
             {
+                RecordBeforeFail?.Invoke(idempotencyKey, message);
                 throw Fail();
             }
 

@@ -20,6 +20,7 @@ public static class PlatformSetup
             options.SmtpSecurity = configuration["SMTP_SECURITY"] ?? "";
             options.SmtpUsername = configuration["SMTP_USERNAME"] ?? "";
             options.SmtpPassword = configuration["SMTP_PASSWORD"] ?? "";
+            options.ContentKey = configuration[EmailOptions.ContentKeyName] ?? "";
         }).ValidateOnStart();
         services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
 
@@ -33,6 +34,8 @@ public static class PlatformSetup
         });
 
         services.AddSingleton<EmailSignal>();
+        services.AddSingleton(provider =>
+            new EmailContentSealer(provider.GetRequiredService<IOptions<EmailOptions>>().Value.GetContentKeyBytes()));
         services.AddSingleton<EmailDispatcher>();
         services.AddScoped<IEmailQuota, EmailQuota>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();

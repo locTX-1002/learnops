@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using MailKit.Security;
 using MimeKit;
 
@@ -8,6 +9,8 @@ public sealed class EmailOptions
 {
     public const string Smtp = "smtp";
     public const string Resend = "resend";
+    public const string ContentKeyName = "EMAIL_CONTENT_KEY";
+    public const int ContentKeyLength = 32;
 
     public string Provider { get; set; } = "";
 
@@ -25,6 +28,20 @@ public sealed class EmailOptions
 
     public string SmtpPassword { get; set; } = "";
 
+    public string ContentKey { get; set; } = "";
+
+    /// <summary>Giải mã khóa AES-256-GCM 32 byte; chỉ gọi sau khi validator đã chạy lúc khởi động.</summary>
+    public byte[] GetContentKeyBytes()
+    {
+        var bytes = Convert.FromBase64String(ContentKey.Trim());
+        if (bytes.Length != ContentKeyLength)
+        {
+            throw new InvalidOperationException($"{ContentKeyName} phải giải mã ra đúng {ContentKeyLength} byte.");
+        }
+
+        return bytes;
+    }
+
     public SecureSocketOptions SmtpSocketOptions => SmtpSecurity switch
     {
         "none" => SecureSocketOptions.None,
@@ -41,7 +58,7 @@ public sealed class EmailOptions
             return "EMAIL_FROM phải có dạng \"Tên <dia-chi@ten-mien>\".";
         }
 
-        return Provider switch
+        var providerError = Provider switch
         {
             Resend when ResendApiKey.Length == 0 => "Thiếu RESEND_API_KEY khi EMAIL_PROVIDER=resend.",
             Resend => null,
@@ -51,5 +68,32 @@ public sealed class EmailOptions
             Smtp => null,
             _ => "EMAIL_PROVIDER phải là smtp hoặc resend.",
         };
+        if (providerError is not null)
+        {
+            return providerError;
+        }
+
+        if (string.IsNullOrWhiteSpace(ContentKey))
+        {
+            return $"Thiếu {ContentKeyName} (khóa AES-256-GCM base64 đúng {ContentKeyLength} byte; xem .env.example).";
+        }
+
+        var trimmed = ContentKey.Trim();
+        var buffer = new byte[trimmed.Length];
+        try
+        {
+            if (!Convert.TryFromBase64String(trimmed, buffer, out var length))
+            {
+                return $"{ContentKeyName} phải là chuỗi base64 hợp lệ.";
+            }
+
+            return length != ContentKeyLength
+                ? $"{ContentKeyName} phải giải mã ra đúng {ContentKeyLength} byte."
+                : null;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(buffer);
+        }
     }
 }

@@ -11,8 +11,9 @@ namespace LearnOps.Api.Modules.Platform.Email;
 /// rồi ghi kết quả có điều kiện để không đè lên bên đã nhận lại.
 /// </summary>
 public sealed class EmailDispatcher(
-    IServiceScopeFactory scopes, IEmailSender sender, TimeProvider time, ILogger<EmailDispatcher> logger)
+    IServiceScopeFactory scopes, IEmailSender sender, EmailContentSealer sealer, TimeProvider time, ILogger<EmailDispatcher> logger)
 {
+    public const string ContentUnreadableError = "content_unreadable";
     /// <returns>Lúc cần kiểm hàng đợi lần nữa, hoặc null nếu không còn gì chờ.</returns>
     public async Task<DateTimeOffset?> DispatchDueAsync(CancellationToken cancellationToken)
     {
@@ -48,10 +49,18 @@ public sealed class EmailDispatcher(
 
         var failed = await idle
             .Where(x => x.Status == EmailStatus.Sending && x.Attempts >= EmailPolicy.MaxAttempts)
-            .ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, EmailStatus.Failed), cancellationToken);
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Failed)
+                    .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                cancellationToken);
         var expired = await idle
             .Where(x => x.ExpiresAt <= now)
-            .ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, EmailStatus.Expired), cancellationToken);
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Expired)
+                    .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                cancellationToken);
 
         if (failed + expired > 0)
         {
@@ -125,9 +134,42 @@ public sealed class EmailDispatcher(
         var handedToProvider = false;
         try
         {
-            CultureInfo.CurrentUICulture = new CultureInfo(email.Language == UiLanguage.En ? "en" : "vi");
-            var queued = new QueuedEmail(email.Id, email.Kind, email.ToEmail, email.UserId, email.RequestIp, email.Payload, email.Language);
-            var content = await composer.ComposeAsync(queued, either.Token);
+            EmailContent content;
+            if (email.ContentSealed is not null)
+            {
+                var unsealed = sealer.Unseal(email.Id, email.ContentSealed);
+                if (unsealed is null)
+                {
+                    using var failWrite = new CancellationTokenSource(EmailPolicy.ResultWriteTimeout, time);
+                    await StillClaimed(db, email).ExecuteUpdateAsync(
+                        set => set
+                            .SetProperty(x => x.Status, EmailStatus.Failed)
+                            .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
+                            .SetProperty(x => x.LastError, ContentUnreadableError)
+                            .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                        failWrite.Token);
+                    logger.LogWarning("Không giải mã được nội dung email {Kind} {EmailId}, đánh dấu lỗi", email.Kind, email.Id);
+                    return;
+                }
+
+                content = unsealed;
+            }
+            else
+            {
+                CultureInfo.CurrentUICulture = new CultureInfo(email.Language == UiLanguage.En ? "en" : "vi");
+                var queued = new QueuedEmail(email.Id, email.Kind, email.ToEmail, email.UserId, email.RequestIp, email.Payload, email.Language);
+                content = await composer.ComposeAsync(queued, either.Token);
+                var sealedContent = sealer.Seal(email.Id, content);
+                var updated = await StillClaimed(db, email).ExecuteUpdateAsync(
+                    set => set.SetProperty(x => x.ContentSealed, sealedContent),
+                    either.Token);
+                if (updated == 0)
+                {
+                    logger.LogWarning("Mất quyền giữ email {Kind} {EmailId} trước khi gửi, bỏ qua", email.Kind, email.Id);
+                    return;
+                }
+            }
+
             handedToProvider = true;
             await sender.SendAsync(EmailRenderer.Render(email.ToEmail, content), $"outbox/{email.Id}", either.Token);
         }
@@ -159,7 +201,8 @@ public sealed class EmailDispatcher(
                 .SetProperty(x => x.Status, EmailStatus.Sent)
                 .SetProperty(x => x.SentAt, sentAt)
                 .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
-                .SetProperty(x => x.LastError, (string?)null),
+                .SetProperty(x => x.LastError, (string?)null)
+                .SetProperty(x => x.ContentSealed, (byte[]?)null),
             write.Token);
         logger.LogInformation("Đã gửi email {Kind} {EmailId}", email.Kind, email.Id);
     }
@@ -216,15 +259,27 @@ public sealed class EmailDispatcher(
         }
 
         var isLast = email.Attempts >= EmailPolicy.MaxAttempts;
-        var status = isLast ? EmailStatus.Failed : EmailStatus.Queued;
-        var retryAt = isLast ? email.ScheduledFor : now + EmailPolicy.RetryDelay(email.Attempts);
-        await StillClaimed(db, email).ExecuteUpdateAsync(
-            set => set
-                .SetProperty(x => x.Status, status)
-                .SetProperty(x => x.ScheduledFor, retryAt)
-                .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
-                .SetProperty(x => x.LastError, reason),
-            cancellationToken);
+        if (isLast)
+        {
+            await StillClaimed(db, email).ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Failed)
+                    .SetProperty(x => x.ScheduledFor, email.ScheduledFor)
+                    .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
+                    .SetProperty(x => x.LastError, reason)
+                    .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                cancellationToken);
+        }
+        else
+        {
+            await StillClaimed(db, email).ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Queued)
+                    .SetProperty(x => x.ScheduledFor, now + EmailPolicy.RetryDelay(email.Attempts))
+                    .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
+                    .SetProperty(x => x.LastError, reason),
+                cancellationToken);
+        }
         logger.Log(
             isLast ? LogLevel.Error : LogLevel.Warning,
             "Gửi email {Kind} {EmailId} lỗi lần {Attempt}: {Reason}", email.Kind, email.Id, email.Attempts, reason);
