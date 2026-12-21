@@ -12,7 +12,7 @@ public sealed class SnakeCaseEnumConverter<T>() : ValueConverter<T, string>(valu
 
     private static readonly Dictionary<string, T> Values = Texts.ToDictionary(pair => pair.Value, pair => pair.Key);
 
-    private static string ToText(T value) => Texts[value];
+    public static string ToText(T value) => Texts[value];
 
     private static T FromText(string text) => Values[text];
 }

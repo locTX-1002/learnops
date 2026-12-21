@@ -1,5 +1,6 @@
 using LearnOps.Api.Common;
 using LearnOps.Api.Modules.Accounts;
+using LearnOps.Api.Modules.Platform.Email;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -16,7 +17,10 @@ public static class DatabaseSetup
             throw new InvalidOperationException("Thiếu ConnectionStrings__Api (xem .env.example).");
         }
 
-        services.AddDbContext<LearnOpsDbContext>(options => options.UseLearnOpsPostgres(connectionString));
+        services.AddSingleton<EmailSignalInterceptor>();
+        services.AddDbContext<LearnOpsDbContext>((provider, options) => options
+            .UseLearnOpsPostgres(connectionString)
+            .AddInterceptors(provider.GetRequiredService<EmailSignalInterceptor>()));
     }
 
     public static DbContextOptionsBuilder UseLearnOpsPostgres(this DbContextOptionsBuilder options, string? connectionString) =>

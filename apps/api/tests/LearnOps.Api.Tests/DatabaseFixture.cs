@@ -33,15 +33,25 @@ public sealed class DatabaseFixture : IAsyncLifetime
     {
         await _postgres.StartAsync();
 
-        await RunRolesSqlAsync();
-        await ExecuteAsOwnerAsync(string.Join('\n', new[] { "learnops_api", "learnops_bff", "learnops_job" }
+        await RunRolesSqlAsync(OwnerConnectionString);
+        await ExecuteAsync(OwnerConnectionString, string.Join('\n', new[] { "learnops_api", "learnops_bff", "learnops_job" }
             .Select(role => $"ALTER ROLE {role} PASSWORD '{RolePassword}';")));
 
-        await using var owner = CreateContext(OwnerConnectionString);
-        await owner.Database.MigrateAsync();
+        await MigrateAsync(OwnerConnectionString);
 
         // Chạy lại sau migration: file phải an toàn khi chạy nhiều lần.
-        await RunRolesSqlAsync();
+        await RunRolesSqlAsync(OwnerConnectionString);
+    }
+
+    /// <summary>DB riêng cho test cần đếm hoặc xử lý mọi dòng, ví dụ hàng đợi email. Trả chuỗi kết nối của user API.</summary>
+    public async Task<string> CreateSeparateDatabaseAsync()
+    {
+        var name = $"rieng_{Guid.NewGuid():N}";
+        await ExecuteAsync(OwnerConnectionString, $"CREATE DATABASE {name}");
+        var owner = new NpgsqlConnectionStringBuilder(OwnerConnectionString) { Database = name }.ConnectionString;
+        await RunRolesSqlAsync(owner);
+        await MigrateAsync(owner);
+        return new NpgsqlConnectionStringBuilder(ApiConnectionString) { Database = name }.ConnectionString;
     }
 
     public async ValueTask DisposeAsync() => await _postgres.DisposeAsync();
@@ -72,12 +82,18 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return user;
     }
 
-    private async Task RunRolesSqlAsync() =>
-        await ExecuteAsOwnerAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "roles.sql")));
-
-    private async Task ExecuteAsOwnerAsync(string sql)
+    private static async Task MigrateAsync(string owner)
     {
-        await using var connection = new NpgsqlConnection(OwnerConnectionString);
+        await using var db = CreateContext(owner);
+        await db.Database.MigrateAsync();
+    }
+
+    private static async Task RunRolesSqlAsync(string owner) =>
+        await ExecuteAsync(owner, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "roles.sql")));
+
+    private static async Task ExecuteAsync(string connectionString, string sql)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();

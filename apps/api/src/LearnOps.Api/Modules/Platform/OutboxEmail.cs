@@ -1,17 +1,8 @@
 using System.Net;
 using LearnOps.Api.Common;
+using LearnOps.Api.Modules.Platform.Contracts;
 
 namespace LearnOps.Api.Modules.Platform;
-
-public enum EmailKind
-{
-    SignupLink,
-    ResetPassword,
-    AlreadyRegistered,
-    NewDevice,
-    TokenReuseAlert,
-    DeletionScheduled,
-}
 
 public enum EmailStatus
 {

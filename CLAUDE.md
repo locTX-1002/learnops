@@ -95,13 +95,15 @@ P1 Khảo sát & bằng chứng (READ) → P2 Phân tích/Thiết kế (READ) �
 
 ## 5. Runbook kỹ thuật & Lệnh kiểm chứng (Snapshot hiện tại)
 
-- **Hiện trạng repo:** đang ở **Tuần 1 (Đặc tả & Thiết kế)** (`docs/srs.md` v1.9, `docs/erd.dbml` 0.9, `docs/kien-truc/c4.md` 0.3, `docs/adr/0001..0007`, `docs/test-cases-dot-1.md` 0.10, `docs/so-do/`, `docs/wireframe/index.html`; phiên bản đúng nhất xem bảng trong `README.md`). **Tuần 2 bắt đầu 18/12:** đã có hạ tầng local (`docker-compose.yml`: Postgres 18 + Mailpit; `.env.example`); khung API rỗng `apps/api` (chỉ `/health`) + CI GitHub Actions; chưa có Web/AI.
+- **Hiện trạng repo:** **Tuần 2** (bắt đầu 18/12/2026). Tài liệu: phiên bản đúng nhất xem bảng trong `README.md`. Code: hạ tầng local (`docker-compose.yml`: Postgres 18 + Mailpit; `.env.example`), CI GitHub Actions, khung API `apps/api` (mẫu lỗi chung, khóa nội bộ, giới hạn 60 lần ghi/phút, log JSON, schema đợt 1, hàng đợi email). Chưa có API nghiệp vụ, Web, AI, job nền.
+- **Cấu trúc API (ADR-0001):** một project `src/LearnOps.Api`: `Common/` dùng chung; `Data/` là `DbContext`, cấu hình bảng, migration; `Modules/<Accounts|Roadmaps|ErrorLogs|Notes|Platform>/` là từng mảng nghiệp vụ. Module chỉ dùng phần `Contracts` của module khác (`ModuleBoundaryTests` kiểm). Email mới: viết một `IEmailComposer` trong module sở hữu, gọi `IEmailOutbox.Enqueue` trước `SaveChanges`; không để token hay link vào payload.
 - **API .NET (chạy từ `F:\learnops\apps\api`; SDK ghim trong `global.json`, test chạy bằng Microsoft.Testing.Platform):**
   ```powershell
   dotnet build                          # warning = lỗi (Directory.Build.props)
   dotnet test                           # cần Docker đang chạy: test tích hợp dùng Testcontainers postgres:18.7-alpine3.25
   dotnet format --verify-no-changes     # CI chạy đúng lệnh này
   dotnet list package --vulnerable --include-transitive
+  dotnet ef migrations add <Tên> --project src/LearnOps.Api -o Data/Migrations   # sau "dotnet tool restore"; cột mới của schema bff viết tay
   ```
   Phiên bản NuGet ghim tập trung ở `Directory.Packages.props`. CI: `.github/workflows/ci-api.yml` (khi đổi `apps/api/`), `ci-docs.yml` (khi đổi docs, chạy script đối chiếu); Dependabot mỗi tuần.
 - **Hạ tầng local (chạy từ `F:\learnops`):**

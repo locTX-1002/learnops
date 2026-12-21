@@ -1,0 +1,19 @@
+using System.Net;
+
+namespace LearnOps.Api.Modules.Platform.Contracts;
+
+public sealed record QueuedEmail(Guid Id, EmailKind Kind, string ToEmail, Guid? UserId, IPAddress? RequestIp, string? Payload);
+
+/// <summary>Chữ thường, chưa mã hóa HTML. Phần dựng email tự mã hóa.</summary>
+public sealed record EmailContent(string Subject, IReadOnlyList<string> Paragraphs);
+
+/// <summary>
+/// Module sở hữu loại email nào thì viết nội dung loại đó. Được gọi ngay lúc gửi, nên link và mã tạo ở đây (BR-29).
+/// Ngôn ngữ của email đã được đặt sẵn ở CurrentUICulture.
+/// </summary>
+public interface IEmailComposer
+{
+    EmailKind Kind { get; }
+
+    Task<EmailContent> ComposeAsync(QueuedEmail email, CancellationToken cancellationToken);
+}

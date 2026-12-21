@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using LearnOps.Api.Common.Http;
+using LearnOps.Api.Modules.Platform.Email;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -34,8 +35,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         // Các test dùng factory này không chạm DB; chuỗi chỉ để API khởi động được.
         builder.UseSetting("ConnectionStrings:Api", "Host=127.0.0.1;Port=1;Database=khong-dung");
+        builder.UseSetting("EMAIL_PROVIDER", "smtp");
+        builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+        builder.UseSetting("SMTP_HOST", "127.0.0.1");
+        builder.UseSetting("SMTP_PORT", "1");
+        builder.UseSetting("SMTP_SECURITY", "none");
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
-        builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestPipeline>());
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<IStartupFilter, TestPipeline>();
+            services.Remove(services.Single(service => service.ImplementationType == typeof(EmailWorker)));
+        });
     }
 
     private sealed class TestPipeline : IStartupFilter

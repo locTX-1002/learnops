@@ -1,0 +1,49 @@
+using System.Globalization;
+using LearnOps.Api.Modules.Platform.Contracts;
+using LearnOps.Api.Modules.Platform.Email;
+using Microsoft.Extensions.Options;
+
+namespace LearnOps.Api.Modules.Platform;
+
+public static class PlatformSetup
+{
+    public static void AddPlatformModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<EmailOptions>().Configure(options =>
+        {
+            options.Provider = configuration["EMAIL_PROVIDER"] ?? "";
+            options.From = configuration["EMAIL_FROM"] ?? "";
+            options.ResendApiKey = configuration["RESEND_API_KEY"] ?? "";
+            options.SmtpHost = configuration["SMTP_HOST"] ?? "";
+            options.SmtpPort = int.TryParse(configuration["SMTP_PORT"], CultureInfo.InvariantCulture, out var port) ? port : 0;
+            options.SmtpSecurity = configuration["SMTP_SECURITY"] ?? "";
+            options.SmtpUsername = configuration["SMTP_USERNAME"] ?? "";
+            options.SmtpPassword = configuration["SMTP_PASSWORD"] ?? "";
+        }).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
+
+        services.AddSingleton<SmtpEmailSender>();
+        services.AddSingleton<IEmailSender>(provider =>
+        {
+            var options = provider.GetRequiredService<IOptions<EmailOptions>>();
+            return options.Value.Provider == EmailOptions.Resend
+                ? new ResendEmailSender(CreateResendClient(), options)
+                : provider.GetRequiredService<SmtpEmailSender>();
+        });
+
+        services.AddSingleton<EmailSignal>();
+        services.AddSingleton<EmailDispatcher>();
+        services.AddScoped<IEmailOutbox, EmailOutbox>();
+        services.AddHostedService<EmailWorker>();
+    }
+
+    // Client sống cùng API; đổi kết nối định kỳ để theo kịp khi nhà cung cấp đổi địa chỉ IP.
+    private static HttpClient CreateResendClient() =>
+        new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }) { BaseAddress = ResendEmailSender.BaseAddress };
+
+    private sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
+    {
+        public ValidateOptionsResult Validate(string? name, EmailOptions options) =>
+            options.FindError() is { } error ? ValidateOptionsResult.Fail(error) : ValidateOptionsResult.Success;
+    }
+}

@@ -3,6 +3,7 @@ using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
+using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

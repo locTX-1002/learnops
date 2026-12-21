@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="unknown_device" xml:space="preserve">
+    <value>an unknown device</value>
+  </data>
+  <data name="token_reuse_alert.subject" xml:space="preserve">
+    <value>LearnOps signed out one of your devices</value>
+  </data>
+  <data name="token_reuse_alert.what" xml:space="preserve">
+    <value>We signed you out of LearnOps on {0} at {1} (Vietnam time, day/month/year).</value>
+  </data>
+  <data name="token_reuse_alert.why" xml:space="preserve">
+    <value>That session showed signs of being copied by someone else. A network error can sometimes cause this too.</value>
+  </data>
+  <data name="token_reuse_alert.todo" xml:space="preserve">
+    <value>If you're not sure this was you, sign in again and change your password in Settings.</value>
+  </data>
+</root>

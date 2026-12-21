@@ -1,5 +1,6 @@
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.Platform;
+using LearnOps.Api.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
