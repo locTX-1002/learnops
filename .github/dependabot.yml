@@ -11,6 +11,12 @@ updates:
     groups:
       minor-patch: { update-types: [minor, patch] }
     ignore:
-      # Provider EF Core của .NET 10 đi với Npgsql 10; nâng bản lớn cùng lúc với .NET và EF Core.
-      - dependency-name: Npgsql
+      # EF Core, provider và Npgsql phải cùng bản lớn với .NET; nâng cùng lúc, không nâng lẻ.
+      - dependency-name: 'Npgsql*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Microsoft.EntityFrameworkCore*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: EFCore.NamingConventions
+        update-types: ['version-update:semver-major']
+      - dependency-name: dotnet-ef
         update-types: ['version-update:semver-major']

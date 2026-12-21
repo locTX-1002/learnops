@@ -16,7 +16,7 @@ Stack dự kiến: Next.js (TypeScript, BFF), ASP.NET Core (C#), FastAPI (Python
 | [API design đợt 1](docs/api/README.md) (46 API, theo template 7 mục) | 0.4: 12 API xác thực đã duyệt (20/12/2026); 34 API còn lại chờ review nội dung |
 | [STRIDE xác thực](docs/bao-mat/stride-dang-nhap.md) | 0.1, nháp, chờ Lộc duyệt |
 | [ADR](docs/adr/) 0001–0007 | Đã chấp nhận (0001–0006 Lộc duyệt 17/12/2026; 0007 tên miền email Lộc chọn 18/12/2026, chờ soát nội dung) |
-| [Wireframe](docs/wireframe/index.html) (4 màn) | Kiểu "tuyến tàu", Lộc chọn 18/12/2026 |
+| [Wireframe](docs/wireframe/index.html) (3 màn) | Kiểu "tuyến tàu", Lộc chọn 18/12/2026 |
 | [Moodboard](docs/moodboard.md) (5 mẫu) | 0.1, Lộc chọn hướng A "công cụ developer yên tĩnh" |
 
 Ảnh sơ đồ, ERD, wireframe: [docs/so-do/anh](docs/so-do/anh/). Bản chốt để đọc/in (DOCX + PDF, không đưa lên git) dựng lại bằng `scripts/ban-chot/dung.ps1` sau mỗi lần sửa tài liệu, ra thư mục `ban-chot/`.
@@ -36,4 +36,22 @@ docker compose up -d   # Postgres 18 + Mailpit
 - Mail gửi từ app khi dev vào Mailpit: http://localhost:8025. Muốn nhận vào Gmail thật thì làm theo khối Gmail trong `.env.example`.
 - Dừng: `docker compose stop`. Không dùng `docker compose down -v` (xóa dữ liệu DB).
 
-API (.NET 10, thư mục `apps/api`): `dotnet build`, `dotnet test` (cần Docker đang chạy vì test tích hợp dùng Postgres thật qua Testcontainers). Chạy thử: điền `INTERNAL_API_KEY` trong `.env` rồi `dotnet run --project src/LearnOps.Api` (http://localhost:5131); mọi request trừ `/health` phải có header `X-LearnOps-Internal-Key`. Mỗi PR chạy CI trên GitHub Actions: `ci-api` (format, build, test, quét gói lỗi) và `ci-docs` (đối chiếu tài liệu).
+API (.NET 10, thư mục `apps/api`): `dotnet build`, `dotnet test` (cần Docker đang chạy vì test tích hợp dùng Postgres thật qua Testcontainers). Mỗi PR chạy CI trên GitHub Actions: `ci-api` (format, build, test, quét gói lỗi) và `ci-docs` (đối chiếu tài liệu).
+
+Chuẩn bị DB và chạy API lần đầu (Postgres local đang chạy, đã điền `POSTGRES_PASSWORD`, `ConnectionStrings__Owner`, `INTERNAL_API_KEY` trong `.env`):
+
+```powershell
+# Ở gốc repo: tạo 3 user quyền hạn chế, rồi đặt mật khẩu cho user của API (gõ khi được hỏi)
+docker compose up -d
+docker compose cp db/roles.sql postgres:/tmp/roles.sql
+docker compose exec postgres psql -U learnops_owner -d learnops -v ON_ERROR_STOP=1 -f /tmp/roles.sql
+docker compose exec postgres psql -U learnops_owner -d learnops -c "\password learnops_api"
+# Điền mật khẩu vừa đặt vào ConnectionStrings__Api trong .env
+
+# Trong apps/api: tạo bảng bằng user chủ DB, rồi chạy API
+dotnet tool restore
+dotnet ef database update --project src/LearnOps.Api
+dotnet run --project src/LearnOps.Api     # http://localhost:5131, /health không cần khóa
+```
+
+Mọi request khác phải có header `X-LearnOps-Internal-Key`. Đổi bảng thì sửa entity và cấu hình trong `Data/Configurations`, rồi `dotnet ef migrations add <Tên> --project src/LearnOps.Api -o Data/Migrations`.

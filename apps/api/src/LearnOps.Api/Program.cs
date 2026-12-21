@@ -3,6 +3,7 @@ using LearnOps.Api.Common;
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Common.Http;
 using LearnOps.Api.Common.Logging;
+using LearnOps.Api.Data;
 
 // Windows mặc định không in được tiếng Việt ra console; Linux đã là UTF-8.
 Console.OutputEncoding = Encoding.UTF8;
@@ -20,6 +21,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApiErrors();
 builder.Services.AddInternalKey(builder.Configuration);
 builder.Services.AddWriteRateLimit();
+builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();

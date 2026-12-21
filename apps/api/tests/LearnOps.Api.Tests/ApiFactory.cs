@@ -31,6 +31,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("INTERNAL_API_KEY", CurrentKey);
         builder.UseSetting("INTERNAL_API_KEY_PREVIOUS", PreviousKey);
+
+        // Các test dùng factory này không chạm DB; chuỗi chỉ để API khởi động được.
+        builder.UseSetting("ConnectionStrings:Api", "Host=127.0.0.1;Port=1;Database=khong-dung");
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestPipeline>());
     }

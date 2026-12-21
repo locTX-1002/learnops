@@ -2,10 +2,10 @@
 name: ci-api
 on:
   pull_request:
-    paths: ['apps/api/**', '.github/workflows/ci-api.yml']
+    paths: ['apps/api/**', 'db/**', '.github/workflows/ci-api.yml']
   push:
     branches: [main]
-    paths: ['apps/api/**', '.github/workflows/ci-api.yml']
+    paths: ['apps/api/**', 'db/**', '.github/workflows/ci-api.yml']
 
 permissions:
   contents: read
@@ -27,6 +27,8 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -44,6 +46,12 @@ jobs:
         run: dotnet format --verify-no-changes --no-restore
 
       - run: dotnet build -c Release --no-restore
+
+      # Đổi entity mà quên tạo migration thì đỏ ở đây; lệnh không cần kết nối DB.
+      - name: Migration khớp model
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project src/LearnOps.Api --configuration Release --no-build
 
       # Docker có sẵn trên runner ubuntu nên Testcontainers chạy được, không cần service container.
       - name: Test

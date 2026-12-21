@@ -14,3 +14,7 @@ dotnet_sort_system_directives_first = true
 [*.{csproj,props,slnx,json,yml}]
 indent_style = space
 indent_size = 2
+
+# File do "dotnet ef" sinh ra.
+[**/Migrations/*.cs]
+generated_code = true

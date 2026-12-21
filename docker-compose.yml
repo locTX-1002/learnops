@@ -11,7 +11,7 @@ services:
     image: postgres:18.7-alpine3.25
     environment:
       POSTGRES_DB: learnops
-      # User chủ sở hữu, chỉ dùng cho migration (ADR-0002). 3 user runtime tạo bằng db/roles.sql ở bước sau.
+      # User chủ sở hữu, chỉ dùng cho migration (ADR-0002). 3 user runtime tạo bằng db/roles.sql.
       POSTGRES_USER: learnops_owner
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Chưa đặt POSTGRES_PASSWORD trong .env}
     ports:
