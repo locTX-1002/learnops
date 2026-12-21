@@ -447,6 +447,27 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         Assert.Null(await GetLockoutAsync(email, ip1));
     }
 
+    // Stryker tìm ra: đổi "lockedUntil > now" thành ">=" mà không test nào đỏ. Đúng giây hết khóa phải mở.
+    [Fact]
+    public async Task Dung_giay_het_khoa_15_phut_thi_mo_khoa()
+    {
+        host.Clock.SetUtcNow(BaseTime);
+        var email = NewEmail();
+        var ip = NewIpv4();
+        await AddUserWithPasswordAsync(email, ValidPassword);
+        host.Turnstile.SetPassAll();
+
+        for (var i = 1; i <= 5; i++)
+        {
+            using var fail = await PostLoginAsync(ip, email, WrongPassword, turnstileToken: i >= 4 ? ValidTurnstileToken : null);
+            Assert.Equal(HttpStatusCode.Unauthorized, fail.StatusCode);
+        }
+
+        host.Clock.SetUtcNow(BaseTime.AddMinutes(15));
+        using var atExpiry = await PostLoginAsync(ip, email, ValidPassword);
+        Assert.Equal(HttpStatusCode.OK, atExpiry.StatusCode);
+    }
+
     [Fact]
     public async Task Sau_khi_het_khoa_15_phut_sai_lai_1_lan_thi_dem_tu_1()
     {
