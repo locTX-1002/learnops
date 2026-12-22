@@ -1,6 +1,6 @@
 # ADR-0008: Giữ nội dung email đã mã hóa trong lúc gửi lại
 
-Ngày: 21/12/2026 · Trạng thái: **Đã chấp nhận hướng** (Lộc chọn cách D, 21/12/2026); chi tiết chờ Lộc soát · Liên quan: FR-01, BR-29, BR-45, NFR-07; [ADR-0005](0005-sao-luu.md), [ADR-0006](0006-ha-tang-render.md), [ADR-0007](0007-ten-mien-email.md)
+Ngày: 21/12/2026 · Trạng thái: **Đã chấp nhận hướng** (Lộc chọn cách D, 21/12/2026); Lộc duyệt ERD 0.12 kèm theo, 22/12/2026 · Liên quan: FR-01, BR-29, BR-45, NFR-07; [ADR-0005](0005-sao-luu.md), [ADR-0006](0006-ha-tang-render.md), [ADR-0007](0007-ten-mien-email.md)
 
 ## Bối cảnh
 - Outbox tạo link và mã 6 số lúc gửi (BR-29), rồi gửi qua Resend với `Idempotency-Key: outbox/{id}`.
