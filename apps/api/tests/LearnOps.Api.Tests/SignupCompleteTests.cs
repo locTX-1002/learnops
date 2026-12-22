@@ -3,18 +3,21 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using LearnOps.Api.Common;
 using LearnOps.Api.Common.Http;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
+using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +25,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace LearnOps.Api.Tests;
@@ -1075,6 +1079,468 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == sessionId, Ct);
         Assert.Equal(IPAddress.Parse(ipv4), session.Ip);
     }
+
+    [Fact]
+    public async Task CheckLink_token_rong_va_bien_do_dai_200_201()
+    {
+        var token200 = $"sg_{Guid.NewGuid():N}{new string('a', SignupPolicy.MaxTokenInputLength - 35)}";
+        var token201 = $"sg_{Guid.NewGuid():N}{new string('b', SignupPolicy.MaxTokenInputLength - 34)}";
+        Assert.Equal(SignupPolicy.MaxTokenInputLength, token200.Length);
+        Assert.Equal(SignupPolicy.MaxTokenInputLength + 1, token201.Length);
+
+        var email200 = NewEmail();
+        var emptyRowId = Guid.CreateVersion7();
+        await SeedSignupRequestAsync(id: emptyRowId, email: NewEmail(), tokenHash: SignupCrypto.HashToken(""));
+        await SeedSignupRequestAsync(email: email200, tokenHash: SignupCrypto.HashToken(token200));
+        await SeedSignupRequestAsync(email: NewEmail(), tokenHash: SignupCrypto.HashToken(token201));
+
+        try
+        {
+            await using (var scope = host.Api.Services.CreateAsyncScope())
+            {
+                var service = scope.ServiceProvider.GetRequiredService<SignupCompleteService>();
+                var emptyResult = await service.CheckLinkAsync("", Ct);
+                Assert.Equal(SignupLinkCheckFailureKind.LinkExpired, emptyResult.Failure);
+            }
+
+            using (var ok200 = await GetLinkAsync(NewIpv4(), token200))
+            {
+                Assert.Equal(HttpStatusCode.OK, ok200.StatusCode);
+                var body = await ok200.Content.ReadFromJsonAsync<JsonElement>(Ct);
+                Assert.Equal(SignupCrypto.MaskEmail(email200), body.GetProperty("email").GetString());
+            }
+
+            using (var gone201 = await GetLinkAsync(NewIpv4(), token201))
+            {
+                await ProblemAssert.IsAsync(gone201, HttpStatusCode.Gone, "link_expired");
+            }
+        }
+        finally
+        {
+            await using var db = database.CreateContext();
+            await db.SignupRequests.Where(x => x.Id == emptyRowId).ExecuteDeleteAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Complete_token_rong_va_bien_do_dai_200_201()
+    {
+        var token200 = $"sg_{Guid.NewGuid():N}{new string('a', SignupPolicy.MaxTokenInputLength - 35)}";
+        var token201 = $"sg_{Guid.NewGuid():N}{new string('b', SignupPolicy.MaxTokenInputLength - 34)}";
+        Assert.Equal(SignupPolicy.MaxTokenInputLength, token200.Length);
+        Assert.Equal(SignupPolicy.MaxTokenInputLength + 1, token201.Length);
+
+        var emptyRowId = Guid.CreateVersion7();
+        await SeedSignupRequestAsync(
+            id: emptyRowId,
+            email: NewEmail(),
+            completionTokenHash: SignupCrypto.HashToken(""),
+            completionExpiresAt: BaseTime.AddMinutes(15));
+        await SeedSignupRequestAsync(email: NewEmail(), tokenHash: SignupCrypto.HashToken(token200));
+        await SeedSignupRequestAsync(email: NewEmail(), tokenHash: SignupCrypto.HashToken(token201));
+
+        try
+        {
+            await using (var scope = host.Api.Services.CreateAsyncScope())
+            {
+                var service = scope.ServiceProvider.GetRequiredService<SignupCompleteService>();
+                var emptyResult = await service.CompleteAsync(null, "", SafePassword, null, IPAddress.Parse(NewIpv4()), Ct);
+                Assert.Equal(CompleteSignupFailureKind.LinkExpired, emptyResult.Failure);
+            }
+
+            using (var gone201 = await PostCompleteAsync(NewIpv4(), linkToken: token201, password: SafePassword))
+            {
+                await ProblemAssert.IsAsync(gone201, HttpStatusCode.Gone, "link_expired");
+            }
+
+            using (var ok200 = await PostCompleteAsync(NewIpv4(), linkToken: token200, password: SafePassword))
+            {
+                Assert.Equal(HttpStatusCode.Created, ok200.StatusCode);
+            }
+        }
+        finally
+        {
+            await using var db = database.CreateContext();
+            await db.SignupRequests.Where(x => x.Id == emptyRowId).ExecuteDeleteAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task VerifyCode_hai_yeu_cau_cung_CreatedAt_chon_dong_Id_lon_hon()
+    {
+        var email = NewEmail();
+        await SeedSignupRequestAsync(id: GuidWithLeadingHex('1'), email: email, code: "111111", createdAt: BaseTime);
+        await SeedSignupRequestAsync(id: GuidWithLeadingHex('f'), email: email, code: "222222", createdAt: BaseTime);
+
+        using var res = await PostVerifyCodeAsync(NewIpv4(), email, "222222");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task VerifyCode_dung_moc_het_khoa_CodeLockedUntil_bang_now_ma_dung_200_va_ma_sai_400()
+    {
+        var emailWrong = NewEmail();
+        await SeedSignupRequestAsync(
+            email: emailWrong,
+            code: "123456",
+            codeExpiresAt: BaseTime.AddMinutes(10),
+            codeLockedUntil: BaseTime,
+            codeAttempts: 0);
+
+        using (var wrongRes = await PostVerifyCodeAsync(NewIpv4(), emailWrong, "654321"))
+        {
+            var err = await ProblemAssert.IsAsync(wrongRes, HttpStatusCode.BadRequest, "invalid_code");
+            Assert.Equal(4, err.GetProperty("attemptsLeft").GetInt32());
+        }
+
+        var emailRight = NewEmail();
+        await SeedSignupRequestAsync(
+            email: emailRight,
+            code: "123456",
+            codeExpiresAt: BaseTime.AddMinutes(10),
+            codeLockedUntil: BaseTime,
+            codeAttempts: 0);
+
+        using var rightRes = await PostVerifyCodeAsync(NewIpv4(), emailRight, "123456");
+        Assert.Equal(HttpStatusCode.OK, rightRes.StatusCode);
+        var body = await rightRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.StartsWith("ct_", body.GetProperty("completionToken").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task VerifyCode_tra_410_som_khong_UPDATE_khi_het_han_hoac_da_doi_ve_hoac_da_dung()
+    {
+        var emailExpired = NewEmail();
+        await SeedSignupRequestAsync(email: emailExpired, code: "123456", codeExpiresAt: BaseTime);
+
+        var emailHasTicket = NewEmail();
+        await SeedSignupRequestAsync(
+            email: emailHasTicket,
+            code: "123456",
+            codeExpiresAt: BaseTime.AddMinutes(10),
+            completionTokenHash: SignupCrypto.HashToken($"ct_{Guid.NewGuid():N}"),
+            completionExpiresAt: BaseTime.AddMinutes(15));
+
+        var emailUsed = NewEmail();
+        await SeedSignupRequestAsync(
+            email: emailUsed,
+            code: "123456",
+            codeExpiresAt: BaseTime.AddMinutes(10),
+            usedAt: BaseTime.AddMinutes(-1));
+
+        foreach (var email in new[] { emailExpired, emailHasTicket, emailUsed })
+        {
+            var counter = new SignupRequestUpdateCountingInterceptor();
+            var result = await RunWithDirectServiceAsync(counter, s => s.VerifyCodeAsync(email, "123456", Ct));
+            Assert.Equal(VerifyCodeFailureKind.LinkExpired, result.Failure);
+            Assert.Equal(0, counter.SignupRequestUpdateCount);
+        }
+    }
+
+    [Fact]
+    public async Task VerifyCode_tranh_chap_ma_vua_vo_hieu_dung_moc_now_va_giai_quyet_het_khoa_dung_moc_now()
+    {
+        var email1 = NewEmail();
+        var id1 = Guid.CreateVersion7();
+        await SeedSignupRequestAsync(id: id1, email: email1, code: "123456", codeExpiresAt: BaseTime.AddMinutes(10));
+
+        var expireAtNowInterceptor = new BeforeSignupRequestUpdateInterceptor(async ct =>
+        {
+            await using var otherDb = database.CreateContext();
+            await otherDb.SignupRequests
+                .Where(x => x.Id == id1)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.CodeExpiresAt, BaseTime), ct);
+        });
+        var res1 = await RunWithDirectServiceAsync(expireAtNowInterceptor, s => s.VerifyCodeAsync(email1, "123456", Ct));
+        Assert.True(expireAtNowInterceptor.Triggered);
+        Assert.Equal(VerifyCodeFailureKind.LinkExpired, res1.Failure);
+
+        var email2 = NewEmail();
+        var id2 = Guid.CreateVersion7();
+        await SeedSignupRequestAsync(
+            id: id2,
+            email: email2,
+            code: "123456",
+            codeExpiresAt: BaseTime.AddMinutes(10),
+            codeLockedUntil: BaseTime);
+
+        var markUsedInterceptor = new BeforeSignupRequestUpdateInterceptor(async ct =>
+        {
+            await using var otherDb = database.CreateContext();
+            await otherDb.SignupRequests
+                .Where(x => x.Id == id2)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, BaseTime), ct);
+        });
+        var res2 = await RunWithDirectServiceAsync(markUsedInterceptor, s => s.VerifyCodeAsync(email2, "123456", Ct));
+        Assert.True(markUsedInterceptor.Triggered);
+        Assert.Equal(VerifyCodeFailureKind.LinkExpired, res2.Failure);
+    }
+
+    [Fact]
+    public async Task Complete_chuan_hoa_IP_goi_service_truc_tiep_IPv4_mapped_va_giu_nguyen_IPv6_thuan()
+    {
+        var emailIpv6 = NewEmail();
+        var credsIpv6 = await RequestAndDispatchAsync(emailIpv6, NewIpv4(), "vi");
+
+        using (var resIpv6 = await PostCompleteAsync("2001:db8::42", linkToken: credsIpv6.Token, password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, resIpv6.StatusCode);
+            var sessionId = (await resIpv6.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("sessionId").GetGuid();
+
+            await using var db = database.CreateContext();
+            var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == sessionId, Ct);
+            Assert.Equal(IPAddress.Parse("2001:db8::42"), session.Ip);
+        }
+
+        var emailMapped = NewEmail();
+        var credsMapped = await RequestAndDispatchAsync(emailMapped, NewIpv4(), "vi");
+
+        CompleteSignupResult mappedResult;
+        await using (var scope = host.Api.Services.CreateAsyncScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<SignupCompleteService>();
+            mappedResult = await service.CompleteAsync(
+                credsMapped.Token,
+                null,
+                SafePassword,
+                null,
+                IPAddress.Parse("::ffff:10.9.8.7"),
+                Ct);
+        }
+
+        Assert.Equal(CompleteSignupFailureKind.None, mappedResult.Failure);
+        await using (var db = database.CreateContext())
+        {
+            var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == mappedResult.Response!.SessionId, Ct);
+            Assert.Equal(IPAddress.Parse("10.9.8.7"), session.Ip);
+            Assert.Equal(AddressFamily.InterNetwork, session.Ip!.AddressFamily);
+        }
+    }
+
+    [Fact]
+    public async Task Complete_het_han_link_hoac_ve_dung_moc_now_tra_410_truoc_kiem_mat_khau_lo()
+    {
+        host.Hibp.SetPwned("Password123");
+
+        // Link hết hạn đúng mốc now (== ExpiresAt) -> 410 trước khi gọi HIBP.
+        var e1 = NewEmail();
+        var c1 = await RequestAndDispatchAsync(e1, NewIpv4(), "vi");
+        host.Clock.SetUtcNow(c1.SentAt.AddHours(24));
+        using (var res1 = await PostCompleteAsync(NewIpv4(), linkToken: c1.Token, password: "Password123"))
+        {
+            await ProblemAssert.IsAsync(res1, HttpStatusCode.Gone, "link_expired");
+        }
+
+        // Vé có CompletionExpiresAt == null (link vẫn còn hạn) -> 410 trước khi gọi HIBP.
+        var nowNull = host.Clock.GetUtcNow();
+        var ctNull = $"ct_{Guid.NewGuid():N}";
+        await SeedSignupRequestAsync(
+            email: NewEmail(),
+            expiresAt: nowNull.AddHours(24),
+            completionTokenHash: SignupCrypto.HashToken(ctNull),
+            completionExpiresAt: null);
+        using (var resNull = await PostCompleteAsync(NewIpv4(), completionToken: ctNull, password: "Password123"))
+        {
+            await ProblemAssert.IsAsync(resNull, HttpStatusCode.Gone, "link_expired");
+        }
+
+        // Vé hết hạn đúng mốc now (== CompletionExpiresAt) khi link vẫn còn hạn -> 410 trước khi gọi HIBP.
+        var e2 = NewEmail();
+        var c2 = await RequestAndDispatchAsync(e2, NewIpv4(), "vi");
+        var verifiedAt = host.Clock.GetUtcNow();
+        var ct2 = await VerifyAndGetTokenAsync(e2, c2.Code);
+        host.Clock.SetUtcNow(verifiedAt.AddMinutes(15));
+        using (var res2 = await PostCompleteAsync(NewIpv4(), completionToken: ct2, password: "Password123"))
+        {
+            await ProblemAssert.IsAsync(res2, HttpStatusCode.Gone, "link_expired");
+        }
+    }
+
+    [Fact]
+    public async Task Complete_bang_ve_khi_link_da_het_han_van_201()
+    {
+        var email = NewEmail();
+        var ct = $"ct_{Guid.NewGuid():N}";
+        await SeedSignupRequestAsync(
+            email: email,
+            expiresAt: BaseTime,
+            completionTokenHash: SignupCrypto.HashToken(ct),
+            completionExpiresAt: BaseTime.AddMinutes(15));
+
+        using var res = await PostCompleteAsync(NewIpv4(), completionToken: ct, password: SafePassword);
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Complete_bang_ve_khong_lam_hong_ve_cua_email_khac_va_khong_vo_hieu_ma_cua_email_khac()
+    {
+        var emailA = NewEmail();
+        var credsA = await RequestAndDispatchAsync(emailA, NewIpv4(), "vi");
+        var ctA = await VerifyAndGetTokenAsync(emailA, credsA.Code);
+
+        var emailB = NewEmail();
+        var credsB = await RequestAndDispatchAsync(emailB, NewIpv4(), "vi");
+        var ctB = await VerifyAndGetTokenAsync(emailB, credsB.Code);
+
+        var emailC = NewEmail();
+        var credsC = await RequestAndDispatchAsync(emailC, NewIpv4(), "vi");
+
+        using (var completeA = await PostCompleteAsync(NewIpv4(), completionToken: ctA, password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, completeA.StatusCode);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var rowB = await db.SignupRequests.AsNoTracking().SingleAsync(r => r.Email == emailB, Ct);
+            Assert.Null(rowB.UsedAt);
+
+            var rowC = await db.SignupRequests.AsNoTracking().SingleAsync(r => r.Email == emailC, Ct);
+            Assert.True(rowC.CodeExpiresAt > BaseTime);
+        }
+
+        using (var completeB = await PostCompleteAsync(NewIpv4(), completionToken: ctB, password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, completeB.StatusCode);
+        }
+
+        using (var verifyC = await PostVerifyCodeAsync(NewIpv4(), emailC, credsC.Code))
+        {
+            Assert.Equal(HttpStatusCode.OK, verifyC.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Complete_mac_dinh_tai_khoan_moi_AiEnabled_Status_Theme_va_ngon_ngu_vi()
+    {
+        var email = NewEmail();
+        var creds = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+
+        using var res = await PostCompleteAsync(NewIpv4(), linkToken: creds.Token, password: SafePassword);
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var userObj = body.GetProperty("user");
+        Assert.Equal("vi", userObj.GetProperty("uiLanguage").GetString());
+        Assert.Equal("system", userObj.GetProperty("uiTheme").GetString());
+
+        await using var db = database.CreateContext();
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Email == email, Ct);
+        Assert.True(user.AiEnabled);
+        Assert.Equal(AccountStatus.Active, user.Status);
+        Assert.Equal(UiLanguage.Vi, user.UiLanguage);
+        Assert.Equal(UiTheme.System, user.UiTheme);
+        Assert.Equal(BaseTime, user.CreatedAt);
+        Assert.Equal(BaseTime, user.UpdatedAt);
+    }
+
+    private async Task<SignupRequest> SeedSignupRequestAsync(
+        string email,
+        Guid? id = null,
+        byte[]? tokenHash = null,
+        string code = "123456",
+        short codeAttempts = 0,
+        DateTimeOffset? codeLockedUntil = null,
+        DateTimeOffset? codeExpiresAt = null,
+        DateTimeOffset? expiresAt = null,
+        byte[]? completionTokenHash = null,
+        DateTimeOffset? completionExpiresAt = null,
+        DateTimeOffset? usedAt = null,
+        UiLanguage language = UiLanguage.Vi,
+        DateTimeOffset? createdAt = null)
+    {
+        var rowId = id ?? Guid.CreateVersion7();
+        var created = createdAt ?? BaseTime;
+        var row = new SignupRequest
+        {
+            Id = rowId,
+            Email = email,
+            TokenHash = tokenHash ?? SignupCrypto.HashToken($"sg_{Guid.NewGuid():N}"),
+            CodeHash = SignupCrypto.HashCode(host.HmacKeyBytes, rowId, code),
+            CodeAttempts = codeAttempts,
+            CodeLockedUntil = codeLockedUntil,
+            CodeExpiresAt = codeExpiresAt ?? created.AddMinutes(15),
+            ExpiresAt = expiresAt ?? created.AddHours(24),
+            CompletionTokenHash = completionTokenHash,
+            CompletionExpiresAt = completionExpiresAt,
+            UsedAt = usedAt,
+            Language = language,
+            CreatedAt = created,
+        };
+
+        await using var db = database.CreateContext();
+        db.SignupRequests.Add(row);
+        await db.SaveChangesAsync(Ct);
+        return row;
+    }
+
+    private static Guid GuidWithLeadingHex(char hexDigit) =>
+        Guid.Parse($"{hexDigit}{Guid.NewGuid().ToString("D")[1..]}");
+
+    private async Task<TResult> RunWithDirectServiceAsync<TResult>(
+        IInterceptor interceptor,
+        Func<SignupCompleteService, Task<TResult>> action)
+    {
+        var dbOptions = new DbContextOptionsBuilder<LearnOpsDbContext>();
+        dbOptions.UseLearnOpsPostgres(database.ApiConnectionString);
+        dbOptions.AddInterceptors(interceptor);
+
+        await using var db = new LearnOpsDbContext(dbOptions.Options);
+        await using var scope = host.Api.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var service = new SignupCompleteService(
+            db,
+            sp.GetRequiredService<IOptions<SignupOptions>>(),
+            sp.GetRequiredService<IPwnedPasswordChecker>(),
+            sp.GetRequiredService<IPasswordHasher<User>>(),
+            sp.GetRequiredService<SessionService>(),
+            host.Clock);
+
+        return await action(service);
+    }
+
+    private sealed class SignupRequestUpdateCountingInterceptor : DbCommandInterceptor
+    {
+        public int SignupRequestUpdateCount { get; private set; }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (IsSignupRequestUpdate(command.CommandText))
+            {
+                SignupRequestUpdateCount++;
+            }
+
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
+    }
+
+    private sealed class BeforeSignupRequestUpdateInterceptor(Func<CancellationToken, Task> onBeforeUpdate) : DbCommandInterceptor
+    {
+        public bool Triggered { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!Triggered && IsSignupRequestUpdate(command.CommandText))
+            {
+                Triggered = true;
+                await onBeforeUpdate(cancellationToken);
+            }
+
+            return result;
+        }
+    }
+
+    private static bool IsSignupRequestUpdate(string sql) =>
+        sql.Contains("UPDATE", StringComparison.OrdinalIgnoreCase)
+        && sql.Contains("signup_requests", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Mọi cột của dòng thành chuỗi (byte[] base64, thời gian ISO) để so "DB không đổi".</summary>
     private static string RowSnapshot(object row) => string.Join("|", row.GetType().GetProperties()
