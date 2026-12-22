@@ -24,3 +24,7 @@ TestResults/
 StrykerOutput/
 *.user
 .vs/
+
+# Tài liệu học, phiếu việc, nhật ký sửa lỗi giữ ở kho riêng trên máy, không đẩy lên GitHub (22/12/2026)
+docs/ky-thuat/
+docs/quy-trinh/
