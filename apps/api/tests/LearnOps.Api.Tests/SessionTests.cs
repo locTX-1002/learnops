@@ -11,6 +11,7 @@ using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.Accounts.Emails;
 using LearnOps.Api.Modules.Accounts.Sessions;
+using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
@@ -58,6 +59,7 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
             builder.UseSetting("App:PublicUrl", ApiFactory.TestPublicUrl);
             builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
             builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
+            builder.UseSetting(SignupOptions.MaxAccountsName, ApiFactory.SharedDbMaxAccounts);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
             builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
