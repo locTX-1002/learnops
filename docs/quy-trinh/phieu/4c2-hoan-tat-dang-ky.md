@@ -1,6 +1,6 @@
 # Phiếu 4c2 – Kiểm link, nhập mã và hoàn tất đăng ký
 
-Nhánh: `feat/api-signup-complete` (xếp trên `feat/api-signup` của 4c1) · Worktree: `F:/learnops-wt/api-signup-complete` · Người làm: agy · Người review: Claude · Trạng thái: Chờ 4c1 xong
+Nhánh: `feat/api-signup-complete` (xếp trên `feat/api-signup` của 4c1) · Worktree: `F:/learnops-wt/api-signup-complete` · Người làm: agy · Người review: Claude · Trạng thái: Xong phần code (Claude làm tiếp khi agy hết hạn mức), chờ agy soát lần hai 4c1 xong
 
 ## 1. Mục tiêu
 Ba API còn lại của đăng ký: kiểm link (không tiêu thụ), nhập mã 6 số đổi lấy vé đặt mật khẩu, và hoàn tất (đặt mật khẩu, tạo tài khoản, tự đăng nhập). Dữ liệu đầu vào là các dòng `signup_requests` mà composer của 4c1 đã tạo.
@@ -73,10 +73,27 @@ Postgres thật. Dựng dòng `signup_requests` bằng chính composer của 4c1
 | TC-161 (phần API) | Gọi GET link, quét toàn bộ log của API | Không dòng nào chứa token; đường dẫn hiện `/api/auth/signup/links/***` |
 | — | Log của mọi request trên | Không chứa email, mật khẩu, mã, vé, token, IP đầy đủ |
 
+### 6.1 Bảng mốc biên (bắt buộc, agy điền cột Tên test)
+Mốc thời gian kiểm đủ t−1s, t, t+1s bằng `FakeTimeProvider`. Nhóm biên nào không áp dụng thì ghi lý do dưới bảng.
+
+| Quy tắc | Dưới ngưỡng | Đúng ngưỡng | Vượt ngưỡng | Biên thời gian (t−1s, t, t+1s) | Tên test |
+|---|---|---|---|---|---|
+| Mã hết hạn 15 phút (`code_expires_at`) | – | – | – | 14:59 đúng mã được; 15:00 410; 15:01 410 || `TC78_Va_Bien_han_ma_15_phut_va_han_link_24_gio` |
+| Link hết hạn 24 giờ (`expires_at`) | – | – | – | 23:59:59 200; 24:00:00 410; 24:00:01 410 || `TC78_Va_Bien_han_ma_15_phut_va_han_link_24_gio` |
+| Vé đặt mật khẩu hết hạn 15 phút từ lúc đúng mã | – | – | – | t−1s 201; t 410; t+1s 410 || `TC148_Ve_dat_mat_khau_15_phut_tu_luc_dung_ma_dung_mot_lan_va_DB_khong_luu_goc` |
+| Sai mã 5 lần → khóa 15 phút | 4 sai: 400, `attemptsLeft` 1 | 5 sai: 423 | lần 6 vẫn 423 | khóa đến t: t−1s 423; t mở; t+1s mở, bộ đếm về 0 || `TC113_...`, `TC129_a_b_...` (t−1s), `TC129_c_Dung_moc_het_khoa_15_phut_mo_khoa_va_bo_dem_ve_0` (t, t+1s) |
+| 10 lần sai trong 24 giờ → khóa 24 giờ | 9 | 10 | 11 | cửa sổ 24 giờ: lần sai lúc 23:59:59 vẫn tính, 24:00:00 mở cửa sổ mới || `TC129_e_Sai_10_lan_trong_24_gio_khoa_24_gio_va_bien_cua_so_24_gio`, `Bien_cua_so_24_gio_RecordCodeFailureSql_mo_moi_dung_moc_24h_khong_khoa_24h` |
+| Mật khẩu 8–128 ký tự | 7 | 8 và 128 | 129 | – || `TC152_Mat_khau_7_129_bi_400_link_chua_dung_8_va_128_duoc_201` |
+| Mã đúng 6 chữ số ASCII | 5 số | 6 số | 7 số; chữ số Unicode (`٤`), khoảng trắng | – || `Nhap_ma_sai_dang_tra_400_khong_tinh_lan_sai` (12345, 1234567, ٤٤٤٤٤٤, khoảng trắng) |
+| `link-ip` 30 lần/phút | 29 | 30 | 31 → 429 | cửa sổ phút: lần 31 ở giây 59 bị chặn, sang phút mới được || `TC151_Gioi_han_30_lan_phut_tron_3_API_lan_31_tra_429_IP_khac_binh_thuong` |
+| BR-37 tối đa tài khoản | MaxAccounts − 2 | MaxAccounts − 1 (người cuối được) | MaxAccounts → 403 | – || `TC95_Buoc3_Toi_da_3_da_co_2_hai_nguoi_hoan_tat_song_song_1_lan_201_1_lan_403` |
+| HIBP quá 3 giây | 2,9 s chờ kết quả | 3 s | 3,1 s cho qua, có log | – || `Bien_timeout_3_giay_2900ms_cho_ket_qua_3000ms_va_3100ms_cho_qua_co_log` |
+
 ## 7. Lệnh kiểm
 Như phiếu 4c1 (chạy `dotnet test` đủ 2 lần liền đều xanh). Thêm `python scripts/kiem-api.py` (tiêu đề lỗi mới phải khớp spec).
 
 ## 8. Tiêu chí xong
+- Thử ngược tay cho 4 quy tắc: khóa sau 5 lần sai, vé dùng một lần, BR-37 khi hoàn tất song song, mật khẩu lộ không tiêu thụ link (cài lỗi → đỏ → trả lại). Claude chạy độ bao phủ và Stryker khi review (công cụ nằm ở PR #23, chưa có trên nhánh này).
 - Đủ test mục 6, lệnh mục 7 qua; thử ngược: UPDATE có điều kiện khi sai mã, `completion_token_hash IS NULL`, `used_at IS NULL`, khóa chỗ, bắt unique email → 409, kiểm dạng mật khẩu trước DB, che token trong log, giới hạn 30/phút.
 - `docs/ky-thuat/04c2-hoan-tat-dang-ky.md` đủ 7 phần, trích `file:dòng` đúng. Ít nhất giải thích: GET không tiêu thụ link (bộ quét link của hộp thư), vé dùng một lần sau khi đúng mã, UPDATE có điều kiện chống gõ song song, k-anonymity của HIBP và padding, khóa chỗ bằng advisory lock, bắt vi phạm unique thay vì kiểm-rồi-làm, che token trong log.
 - agy không commit, không push.
@@ -85,3 +102,9 @@ Như phiếu 4c1 (chạy `dotnet test` đủ 2 lần liền đều xanh). Thêm 
 Ghi vào `docs/quy-trinh/phieu-4c2-cau-hoi.md`.
 
 ## 10. Kết quả review
+- **agy làm (21/12/2026):** viết phần lớn code và test, hết hạn mức trước khi chạy kiểm. Claude làm nốt: tạo phiên trong transaction (lệch spec, có test lỗi giữa chừng, thử ngược đỏ); cách ly DB của test; interceptor gắn bằng `ConfigureDbContext`, cờ `Armed`; tách `TC129_c`; hàm hỗ trợ kiểm có email mới. Chi tiết: bảng Nhật ký sửa lỗi `AGENTS.md` và mục 6 của `docs/ky-thuat/04c2-hoan-tat-dang-ky.md`.
+- **agy soát độc lập (22/12/2026, chỉ đọc):**
+  1. Thứ tự `403 signup_closed` / `409 already_registered` lệch sơ đồ spec: Lộc chốt A (22/12/2026), sửa spec theo code; xem `docs/quy-trinh/phieu-4c2-cau-hoi.md` câu 1.
+  2. Gọi HIBP (tối đa 3 giây) và băm mật khẩu trước khi kiểm trần tài khoản: chỉ người cầm link/vé hợp lệ mới tới bước này, không phải lỗ hổng; ghi vào mục 4.2 tài liệu học, chưa đổi.
+  3. Log ghi đường dẫn `/api/auth/signup/links/***` thay cho mẫu `{token}`: chủ ý, an toàn hơn; giữ nguyên.
+- **Kiểm độc lập:** toàn bộ test 2 lần, build `-warnaserror`, `dotnet format`, migration khớp model, các script kiểm tài liệu 0 lỗi. Stryker trên `SignupCompleteService.cs` bị dừng vì máy hết RAM, chạy lại sau.

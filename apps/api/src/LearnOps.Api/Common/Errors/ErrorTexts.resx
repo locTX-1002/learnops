@@ -102,4 +102,37 @@
   <data name="signup.language_invalid" xml:space="preserve">
     <value>Ngôn ngữ chỉ nhận vi hoặc en.</value>
   </data>
+  <data name="password_pwned.title" xml:space="preserve">
+    <value>Mật khẩu đã bị lộ</value>
+  </data>
+  <data name="password_pwned.detail" xml:space="preserve">
+    <value>Mật khẩu này đã xuất hiện trong dữ liệu bị lộ. Hãy chọn mật khẩu khác.</value>
+  </data>
+  <data name="invalid_code.title" xml:space="preserve">
+    <value>Mã không đúng</value>
+  </data>
+  <data name="invalid_code.detail" xml:space="preserve">
+    <value>Mã xác nhận không đúng. Kiểm tra lại rồi thử lại.</value>
+  </data>
+  <data name="already_registered.title" xml:space="preserve">
+    <value>Email đã có tài khoản</value>
+  </data>
+  <data name="already_registered.detail" xml:space="preserve">
+    <value>Email này đã có tài khoản. Bạn có thể đăng nhập hoặc đặt lại mật khẩu.</value>
+  </data>
+  <data name="link_expired.title" xml:space="preserve">
+    <value>Link hoặc mã đã hết hạn</value>
+  </data>
+  <data name="link_expired.detail" xml:space="preserve">
+    <value>Link hoặc mã đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu gửi lại.</value>
+  </data>
+  <data name="signup.code_invalid" xml:space="preserve">
+    <value>Mã gồm 6 chữ số.</value>
+  </data>
+  <data name="signup.token_choice_invalid" xml:space="preserve">
+    <value>Cần đúng một trong linkToken hoặc completionToken.</value>
+  </data>
+  <data name="signup.password_length" xml:space="preserve">
+    <value>Mật khẩu từ 8 đến 128 ký tự.</value>
+  </data>
 </root>

@@ -1,9 +1,10 @@
 using System.Text.Json;
 using LearnOps.Api.Common.Http;
+using LearnOps.Api.Common.Logging;
 
 namespace LearnOps.Api.Tests;
 
-// NFR-07, TC-75, STRIDE I5: log có mã tra cứu nhưng không có dữ liệu nhạy cảm.
+// NFR-07, TC-75, TC-161, STRIDE I5: log có mã tra cứu nhưng không có dữ liệu nhạy cảm.
 public sealed class RequestLogTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -17,7 +18,7 @@ public sealed class RequestLogTests
         client.DefaultRequestHeaders.Add("traceparent", $"00-{traceId}-00f067aa0ba902b7-01");
         client.DefaultRequestHeaders.Add(InternalKeyMiddleware.ClientIpHeader, "203.0.113.7");
 
-        using var notFound = await client.GetAsync("/api/auth/signup/links/BI-MAT-123?email=a@learnops.test", Ct);
+        using var notFound = await client.GetAsync("/api/khong-ton-tai/BI-MAT-123?email=a@learnops.test", Ct);
         using var failed = await client.GetAsync("/test/throw/BI-MAT-123", Ct);
 
         // Chỉ xét log sẽ được in ra với mức log trong appsettings.json.
@@ -33,6 +34,14 @@ public sealed class RequestLogTests
             Assert.DoesNotContain("203.0.113.7", line, StringComparison.Ordinal);
         });
     }
+
+    [Theory]
+    [InlineData("/api/auth/signup/links/sg_SECRET-123", "/api/auth/signup/links/***")]
+    [InlineData("/api/auth/signup/links/{token}", "/api/auth/signup/links/***")]
+    [InlineData("/api/auth/password-reset/links/pr_SECRET-456?x=1", "/api/auth/password-reset/links/***?x=1")]
+    [InlineData("/api/auth/password-reset/links/{token}", "/api/auth/password-reset/links/***")]
+    public void TokenPathMask_che_token_link_dang_ky_va_dat_lai_mat_khau(string input, string expected) =>
+        Assert.Equal(expected, TokenPathMask.Mask(input));
 
     [Fact]
     public async Task Health_khong_ghi_log_moi_lan_goi()

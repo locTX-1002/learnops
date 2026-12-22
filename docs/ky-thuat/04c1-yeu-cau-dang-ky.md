@@ -116,8 +116,8 @@ Bảng từng bước:
 | Bước | Ai làm | Làm gì | Code ở đâu | Sai/hỏng ở bước này thì sao |
 |---|---|---|---|---|
 | 1 | `InternalKeyMiddleware` | Kiểm khóa nội bộ, bỏ `X-Forwarded-For`, đọc `X-LearnOps-Client-IP`, `MapToIPv4()` và bỏ `ScopeId` | `apps/api/src/LearnOps.Api/Common/Http/InternalKeyMiddleware.cs:52-68` | Thiếu/sai khóa trả `401 internal_key_invalid`; IP hỏng để `null` |
-| 2 | `WriteRateLimit` | Policy `signup-ip`: gộp IPv6 `/64`, tối đa 5 request/giờ/IP | `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `52-80` | Vượt trần trả `429 rate_limited` + header `Retry-After` + `retryAfterSeconds` |
-| 3 | `SignupEndpoints` | Kiểm `RemoteIpAddress != null`; trim email, validate `email` (dùng lại `LoginEndpoints.IsValidEmail`) và `language` (`null`/`""` → `vi`, khớp chính xác `vi`/`en`) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEndpoints.cs:23-39`, `65-105` | Thiếu IP trả `500 internal_error`; sai dữ liệu trả `400 validation_failed` |
+| 2 | `WriteRateLimit` | Policy `signup-ip`: gộp IPv6 `/64`, tối đa 5 request/giờ/IP | `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `54-99` | Vượt trần trả `429 rate_limited` + header `Retry-After` + `retryAfterSeconds` |
+| 3 | `SignupEndpoints` | Kiểm `RemoteIpAddress != null`; trim email, validate `email` (dùng lại `LoginEndpoints.IsValidEmail`) và `language` (`null`/`""` → `vi`, khớp chính xác `vi`/`en`) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEndpoints.cs:23-39`, `171-216` (4c2 tách `ValidateEmail` để dùng chung) | Thiếu IP trả `500 internal_error`; sai dữ liệu trả `400 validation_failed` |
 | 4 | `SignupService` | Chuẩn hóa `MapToIPv4()` ngay đầu hàm cho cả caller nội bộ/test | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:40` | Đảm bảo lưu đúng IPv4 và khớp `<<= ipv4/32` khi đếm BR-24 |
 | 5 | `TurnstileVerifier` | Gọi Cloudflare bắt buộc trước khi chạm DB | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:41-45` | `Failed` trả `403 turnstile_required`; `Unavailable` cho qua có ghi log |
 | 6 | `SignupService` | Đếm `users`, so với `SignupOptions.MaxAccounts` (BR-37) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:47-52` | Đủ chỗ trả `403 signup_closed` cùng JSON cho mọi email |
@@ -155,7 +155,7 @@ Bảng từng bước:
 - `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailComposer.cs:6-14`, `26`: thêm `UiLanguage Language` và `DateTimeOffset ClaimedUntil` vào `QueuedEmail` để composer không đọc ngầm `CurrentUICulture` và kiểm được quyền giữ việc.
 - `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:18-40`, `105-108`, `167-172`: tạo DI scope (và `DbContext`) riêng cho mỗi email; dùng chung `EmailQuota.EvaluateAsync`; truyền `email.Language` và `claimedUntil` vào `QueuedEmail`.
 - `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailRenderer.cs`: hỗ trợ nút bấm (`ActionUrl`, `ActionLabel`) và đoạn chân trang (`FooterParagraphs`) có mã hóa HTML.
-- `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `52-80`: thêm policy `signup-ip` (5 lần/giờ/IP, gộp IPv6 `/64`).
+- `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `54-99`: thêm policy `signup-ip` (5 lần/giờ/IP, gộp IPv6 `/64`).
 - `apps/api/src/LearnOps.Api/Common/Errors/ApiError.cs`, `ErrorTexts.resx`, `ErrorTexts.en.resx`: thêm mã `signup_closed`, `email_quota_exhausted` và thông báo song ngữ.
 - `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:29`: đăng ký module đăng ký và parse `Signup__MaxAccounts` bằng `NumberStyles.Integer` + `CultureInfo.InvariantCulture`.
 - `docs/quy-trinh/phieu-4c1-cau-hoi.md:24-26`: đính chính mục 4 (`InternalKeyMiddleware` đã `MapToIPv4()`, `SignupService` nay cũng tự chuẩn hóa).
@@ -188,7 +188,7 @@ Bảng từng bước:
 
 ### 4.3 SHA-256 cho link dài, HMAC-SHA256 gắn `id` dòng cho mã 6 số
 - **Là gì:** Token link (`sg_` + 32 byte ngẫu nhiên = 256 bit) không thể dò thử nên băm SHA-256 trần là đủ. Ngược lại, mã 6 số chỉ có 1 triệu khả năng (`000000`–`999999`): nếu băm SHA-256 trần thì lộ DB là dò ra hết chưa tới 1 giây. HMAC-SHA256 trộn thêm khóa bí mật `Auth__CodeHmacKey` (nằm ngoài DB) và chuỗi `"{id dòng}:{mã}"` để chặn dò offline lẫn chặn tráo `code_hash` giữa hai dòng.
-- **Dùng ở đâu:** `SignupCrypto.cs:12-29`, `SignupRequestFactory.cs:63-72`, `SignupOptions.cs:38-60` (kiểm khóa ≥ 32 byte base64 lúc khởi động).
+- **Dùng ở đâu:** `SignupCrypto.cs:12-35`, `SignupRequestFactory.cs:63-72`, `SignupOptions.cs:38-60` (kiểm khóa ≥ 32 byte base64 lúc khởi động).
 - **Vì sao cần:** Đáp ứng BR-45 và TC-106. Nếu bỏ HMAC hoặc bỏ `id`, lộ DB là suy ra được mã 6 số hoặc chép hash từ dòng khác sang.
 - **Cách khác và vì sao không chọn:**
 
@@ -201,7 +201,7 @@ Bảng từng bước:
 
 ### 4.4 Khóa giao dịch `pg_advisory_xact_lock` theo email
 - **Là gì:** Mỗi email có một ổ khóa 64-bit tính từ băm của `"{scope}:{email chữ thường}"`. Khi 2 request (hoặc 2 worker) xử lý cùng một email cùng lúc, Postgres buộc bên thứ hai chờ cho tới khi transaction của bên thứ nhất commit/rollback (tự nhả khóa, không bao giờ treo khóa nếu API sập).
-- **Dùng ở đâu:** hàm tạo khóa `SignupCrypto.cs:32-37`; khóa xếp hàng `SignupService.cs:25`, `78`, `84` (`signup-outbox`); khóa tạo `signup_requests` `SignupRequestFactory.cs:21`, `30`, `32` (`signup-request`).
+- **Dùng ở đâu:** hàm tạo khóa `SignupCrypto.cs:56-61`; khóa xếp hàng `SignupService.cs:25`, `78`, `84` (`signup-outbox`); khóa tạo `signup_requests` `SignupRequestFactory.cs:21`, `30`, `32` (`signup-request`).
 - **Vì sao cần:** Chặn race condition ở cả 2 nơi: (1) hai request đăng ký cùng thấy 2 dòng/giờ rồi cùng xếp thành 4 dòng (vượt BR-24 = 3), và (2) hai composer chạy song song cùng tạo 2 mã 6 số còn hiệu lực cùng lúc.
 - **Cách khác và vì sao không chọn:**
 
@@ -239,7 +239,7 @@ Bảng từng bước:
 
 ### 4.7 Hợp đồng chỉ đọc `IEmailQuota` và chuẩn hóa IPv4-mapped + gộp IPv6 `/64`
 - **Là gì:** API hỏi hạn mức email qua `IEmailQuota` (chỉ đọc, không giữ `QuotaLockKey`), dùng chung đúng hàm tính `EmailQuota.EvaluateAsync` với worker để không lặp code và giữ ranh giới module (ADR-0001). Địa chỉ IPv4-mapped (`::ffff:203.0.113.10`) được đổi về IPv4 ở cả biên `InternalKeyMiddleware` lẫn đầu `SignupService`, còn IPv6 được gộp theo `/64` khi kiểm rate limit RAM và khi truy vấn `request_ip <<= cidr` trong Postgres.
-- **Dùng ở đâu:** `IEmailQuota.cs:12`, `EmailQuota.cs:13-56`, `EmailDispatcher.cs:105-108`, `InternalKeyMiddleware.cs:54-61`, `SignupService.cs:40`, `130-135`, `WriteRateLimit.cs:52-80`.
+- **Dùng ở đâu:** `IEmailQuota.cs:12`, `EmailQuota.cs:13-56`, `EmailDispatcher.cs:105-108`, `InternalKeyMiddleware.cs:54-61`, `SignupService.cs:40`, `130-135`, `WriteRateLimit.cs:54-99`.
 - **Vì sao cần:** Đáp ứng BR-29, BR-40, BR-44, ADR-0004 và TC-110. Nếu không chuẩn hóa `MapToIPv4()`, phép `<<= 203.0.113.10/32` của Postgres sẽ trả `false` cho `::ffff:203.0.113.10` và làm lọt BR-24.
 - **Cách khác và vì sao không chọn:**
 

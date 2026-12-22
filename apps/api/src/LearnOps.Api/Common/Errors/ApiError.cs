@@ -7,12 +7,16 @@ namespace LearnOps.Api.Common.Errors;
 public sealed record ApiError(int Status, string Code)
 {
     public static readonly ApiError ValidationFailed = new(StatusCodes.Status400BadRequest, "validation_failed");
+    public static readonly ApiError PasswordPwned = new(StatusCodes.Status400BadRequest, "password_pwned");
+    public static readonly ApiError InvalidCode = new(StatusCodes.Status400BadRequest, "invalid_code");
     public static readonly ApiError Unauthenticated = new(StatusCodes.Status401Unauthorized, "unauthenticated");
     public static readonly ApiError InvalidCredentials = new(StatusCodes.Status401Unauthorized, "invalid_credentials");
     public static readonly ApiError InternalKeyInvalid = new(StatusCodes.Status401Unauthorized, "internal_key_invalid");
     public static readonly ApiError TurnstileRequired = new(StatusCodes.Status403Forbidden, "turnstile_required");
     public static readonly ApiError SignupClosed = new(StatusCodes.Status403Forbidden, "signup_closed");
     public static readonly ApiError NotFound = new(StatusCodes.Status404NotFound, "not_found");
+    public static readonly ApiError AlreadyRegistered = new(StatusCodes.Status409Conflict, "already_registered");
+    public static readonly ApiError LinkExpired = new(StatusCodes.Status410Gone, "link_expired");
     public static readonly ApiError PayloadTooLarge = new(StatusCodes.Status413PayloadTooLarge, "payload_too_large");
     public static readonly ApiError Locked = new(StatusCodes.Status423Locked, "locked");
     public static readonly ApiError RateLimited = new(StatusCodes.Status429TooManyRequests, "rate_limited");
@@ -22,12 +26,16 @@ public sealed record ApiError(int Status, string Code)
     public static IReadOnlyList<ApiError> All { get; } =
     [
         ValidationFailed,
+        PasswordPwned,
+        InvalidCode,
         Unauthenticated,
         InvalidCredentials,
         InternalKeyInvalid,
         TurnstileRequired,
         SignupClosed,
         NotFound,
+        AlreadyRegistered,
+        LinkExpired,
         PayloadTooLarge,
         Locked,
         RateLimited,

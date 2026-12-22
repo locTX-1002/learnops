@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
+using LearnOps.Api.Modules.Platform.Passwords;
 using LearnOps.Api.Modules.Platform.Turnstile;
 using Microsoft.Extensions.Options;
 
@@ -57,6 +58,7 @@ public static class PlatformSetup
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<TurnstileOptions>, TurnstileOptionsValidator>();
         services.AddHttpClient<ITurnstileVerifier, TurnstileVerifier>(client => client.Timeout = TurnstileOptions.Timeout);
+        services.AddHttpClient<IPwnedPasswordChecker, HibpPasswordChecker>(client => client.Timeout = HibpPasswordChecker.RequestTimeout);
     }
 
     // Client sống cùng API; đổi kết nối định kỳ để theo kịp khi nhà cung cấp đổi địa chỉ IP.
