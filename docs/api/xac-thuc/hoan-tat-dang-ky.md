@@ -154,7 +154,7 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
         </tr>
         <tr>
             <td>403</td>
-            <td>Đủ số tài khoản tối đa (kiểm lại trong transaction)</td>
+            <td>Đủ số tài khoản tối đa (kiểm lại trong transaction). Kiểm trước 409: khi đã đủ chỗ, email đã có tài khoản cũng nhận 403 (Lộc chốt 22/12/2026)</td>
 <td>
 
 ```json
@@ -206,11 +206,11 @@ flowchart TD
   c2{"Mật khẩu chưa bị lộ<br/>hoặc HIBP lỗi?"}
   c2 -- Không --> f2["Trả 400 password_pwned"] --> k([Kết thúc])
   c2 -- Có --> c3
-  c3{"Email chưa có tài khoản?"}
-  c3 -- Không --> f3["Trả 409"] --> k([Kết thúc])
+  c3{"Còn chỗ (khóa đếm)?"}
+  c3 -- Không --> f3["Trả 403 signup_closed<br/>(kiểm trước 409: đóng đăng ký thì không lộ email đã có tài khoản)"] --> k([Kết thúc])
   c3 -- Có --> c4
-  c4{"Còn chỗ (khóa đếm)?"}
-  c4 -- Không --> f4["Trả 403 signup_closed"] --> k([Kết thúc])
+  c4{"Email chưa có tài khoản?"}
+  c4 -- Không --> f4["Trả 409"] --> k([Kết thúc])
   c4 -- Có --> ok0
   ok0["Tạo tài khoản đã xác minh, vô hiệu link và mã"] --> ok1
   ok1["Tạo phiên + refresh token"] --> ok2
@@ -249,12 +249,12 @@ sequenceDiagram
         F-->>B: Giải thích, yêu cầu mật khẩu khác
       else An toàn hoặc HIBP lỗi
         A->>D: Transaction: kiểm chỗ, kiểm email, tạo tài khoản, phiên
-        alt Email đã có tài khoản
-          A-->>F: 409 already_registered
-          F-->>B: Báo bạn đã có tài khoản, nút Đăng nhập
-        else Đủ chỗ
+        alt Đủ chỗ (kiểm trước, kể cả email đã có tài khoản)
           A-->>F: 403 signup_closed
           F-->>B: Báo LearnOps đang đủ chỗ
+        else Email đã có tài khoản
+          A-->>F: 409 already_registered
+          F-->>B: Báo bạn đã có tài khoản, nút Đăng nhập
         else Thành công
           A-->>F: 201 + token
           F->>D: Ghi bff.sessions

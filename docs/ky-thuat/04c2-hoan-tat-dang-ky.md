@@ -85,6 +85,7 @@ sequenceDiagram
 - **Vì sao:** "đếm users < trần thì thêm" là 2 bước; không khóa thì 2 người cùng đếm thấy 2 < 3 và cùng thêm, thành 4 tài khoản.
 - **Cách khác:** khóa cả bảng (`LOCK TABLE users`, chặn cả đăng nhập), bảng đếm riêng có ràng buộc `CHECK` (thêm bảng chỉ để đếm). Khóa tư vấn chỉ chặn đúng việc hoàn tất đăng ký.
 - **Tối ưu:** băm mật khẩu (PBKDF2, chậm có chủ đích) làm **trước** khi lấy khóa (`SignupCompleteService.cs:207`), để không giữ khóa toàn cục lâu.
+- **Thứ tự 403 trước 409 (Lộc chốt 22/12/2026):** kiểm chỗ ngay sau khi lấy khóa, trước khi kiểm email trùng; khi đã đủ chỗ, người cầm link của email đã có tài khoản cũng chỉ thấy 403, không dò được email nào đã đăng ký. Test `Da_du_cho_va_email_da_co_tai_khoan_thi_tra_403_khong_lo_409_con_cho_thi_409`.
 - **Đánh đổi (agy soát ra):** vì vậy khi đã hết chỗ, request vẫn tốn một lần gọi HIBP (tới 3 giây) và một lần băm rồi mới nhận 403. Chấp nhận được vì chỉ người cầm link hoặc vé hợp lệ mới tới bước này. Muốn tiết kiệm thì đếm trước một lần không khóa để trả 403 sớm, rồi vẫn đếm lại trong khóa.
 
 ### 4.3 Vé dùng một lần sau khi nhập mã
@@ -109,7 +110,7 @@ sequenceDiagram
 | Test chập chờn khi chạy cả bộ (28 test đỏ, đổi theo lần chạy) | Hai class test dùng chung DB: worker gửi email của class này lấy mất email của class kia; hạn mức email/ngày và trần tài khoản cộng dồn | Chạy cả bộ, chạy riêng thì xanh | Host của 4c2 dùng DB riêng; host dùng DB chung đặt trần tài khoản cao | Class test có gửi email hay đếm toàn bảng thì dùng DB riêng |
 | Interceptor tranh chấp không chạy | Thay `DbContextOptions` bằng `AddDbContext` mới không gắn được interceptor | Test báo không thấy chờ khóa | Dùng `ConfigureDbContext(o => o.AddInterceptors(...))` | Mọi test tranh chấp phải assert interceptor đã chạy |
 | Interceptor chặn nhầm câu đếm ở bước đăng ký | Khớp mọi `COUNT(*)` trên `users` | Sau khi interceptor chạy được, TC-95 trả 500 | Cờ `Armed`, chỉ bật ở pha hoàn tất | Interceptor bật đúng lúc cần |
-| Test biên mở khóa lấy mã cũ mà không biết | BR-24 (3 email/giờ) chặn lặng lẽ lần gửi thứ 4, hàm hỗ trợ lấy email cũ | TC-129 trả 410 thay vì 400 | Tách bước mốc 15 phút ra test riêng (`apps/api/tests/LearnOps.Api.Tests/SignupCompleteTests.cs:485`); hàm hỗ trợ kiểm có email mới | Hàm hỗ trợ trong test phải assert hành động thật sự xảy ra |
+| Test biên mở khóa lấy mã cũ mà không biết | BR-24 (3 email/giờ) chặn lặng lẽ lần gửi thứ 4, hàm hỗ trợ lấy email cũ | TC-129 trả 410 thay vì 400 | Tách bước mốc 15 phút ra test riêng (`apps/api/tests/LearnOps.Api.Tests/SignupCompleteTests.cs:513`); hàm hỗ trợ kiểm có email mới | Hàm hỗ trợ trong test phải assert hành động thật sự xảy ra |
 
 ## 7. Lỗi hay gặp khi tự viết lại
 - Kiểm link bằng POST hoặc đánh dấu đã dùng khi GET: bộ quét link của hộp thư làm mất link.

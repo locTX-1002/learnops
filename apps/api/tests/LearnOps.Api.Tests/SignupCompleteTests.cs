@@ -253,6 +253,34 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         Assert.Equal(HttpStatusCode.Created, retry.StatusCode);
     }
 
+    [Fact]
+    public async Task Da_du_cho_va_email_da_co_tai_khoan_thi_tra_403_khong_lo_409_con_cho_thi_409()
+    {
+        var email = NewEmail();
+        var ip = NewIpv4();
+        var creds = await RequestAndDispatchAsync(email, ip, "vi");
+        int userCount;
+        await using (var db = database.CreateContext())
+        {
+            // Link thứ hai của cùng email đã hoàn tất trước (BR-39): email này đã có tài khoản.
+            db.Users.Add(new User { Email = email, EmailVerifiedAt = BaseTime, SecurityStamp = "s", CreatedAt = BaseTime, UpdatedAt = BaseTime });
+            await db.SaveChangesAsync(Ct);
+            userCount = await db.Users.CountAsync(Ct);
+        }
+
+        // Lộc chốt 22/12/2026: đã đủ chỗ thì kiểm 403 trước, không cho biết email đã có tài khoản.
+        await using (var fullApi = CreateCustomHost(maxAccounts: userCount))
+        {
+            using var client = fullApi.CreateBffClient(clientIp: ip);
+            using var closed = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct);
+            await ProblemAssert.IsAsync(closed, HttpStatusCode.Forbidden, "signup_closed");
+        }
+
+        using var openClient = host.Api.CreateBffClient(clientIp: ip);
+        using var exists = await openClient.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct);
+        await ProblemAssert.IsAsync(exists, HttpStatusCode.Conflict, "already_registered");
+    }
+
     private sealed class FailSessionInsertInterceptor : DbCommandInterceptor
     {
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
@@ -1109,7 +1137,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         return client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken, completionToken, password, userAgent }, Ct);
     }
 
-    private WebApplicationFactory<Program> CreateCustomHost(IInterceptor interceptor) =>
+    private WebApplicationFactory<Program> CreateCustomHost(IInterceptor? interceptor = null, int? maxAccounts = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
@@ -1119,6 +1147,11 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             builder.UseSetting("App:PublicUrl", PublicUrl);
             builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
             builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
+            if (maxAccounts is not null)
+            {
+                builder.UseSetting("Signup:MaxAccounts", maxAccounts.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
             builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
@@ -1135,7 +1168,11 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
                 services.AddSingleton<IPwnedPasswordChecker>(new SafeHibp());
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(host.Sender);
-                services.ConfigureDbContext<LearnOpsDbContext>(options => options.AddInterceptors(interceptor));
+                if (interceptor is not null)
+                {
+                    services.ConfigureDbContext<LearnOpsDbContext>(options => options.AddInterceptors(interceptor));
+                }
+
                 services.Remove(services.Single(s => s.ImplementationType == typeof(EmailWorker)));
             });
         });
