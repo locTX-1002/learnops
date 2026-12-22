@@ -24,11 +24,11 @@ Ba API đặt lại mật khẩu: yêu cầu link (luôn 202), kiểm link (khô
   - Thứ tự như 4c1: giới hạn tần suất theo IP → validate email (400) → Turnstile **bắt buộc** (403, Turnstile lỗi thì cho qua kèm log, như 4c1) → hạn mức email (BR-29) → BR-24 → xếp outbox → 202.
   - BR-29: `IEmailQuota.GetStateAsync(now).IsBlocked(EmailKind.ResetPassword)` → 429 `email_quota_exhausted` kèm `retryAfterSeconds`. Đặt lại dùng phần 30 email/ngày còn lại sau 70 email đăng ký (đã có trong `EmailQuota`, TC-134).
   - BR-24 (3 lần/giờ mỗi email, 10 lần/giờ mỗi IP /64, **tính chung với đăng ký**): dùng lại cách đếm của `SignupService` (danh sách loại đã có `EmailKind.ResetPassword`), cùng `pg_advisory_xact_lock` theo email. Vượt thì vẫn 202, không xếp outbox.
-  - Email không có tài khoản: 202 giống hệt, không xếp outbox, thời gian xử lý không khác biệt đáng kể (không gọi thêm dịch vụ ngoài). Tài khoản `PendingDeletion` (chờ xóa): **vẫn gửi link** (mặc định chờ Lộc xác nhận, mục 9.2), vì SRS FR-12 cho người chờ xóa đăng nhập lại để hủy; chặn thì người quên mật khẩu không hủy được.
+  - Email không có tài khoản: 202 giống hệt, không xếp outbox, thời gian xử lý không khác biệt đáng kể (không gọi thêm dịch vụ ngoài). Tài khoản `PendingDeletion` (chờ xóa): **vẫn gửi link** (Lộc duyệt 22/12/2026), vì SRS FR-12 cho người chờ xóa đăng nhập lại để hủy; chặn thì người quên mật khẩu không hủy được.
   - Outbox: `EmailKind.ResetPassword`, `priority` 1, `expires_at` 30 phút (đã có trong `EmailPolicy`), `payload` null, `language` lấy `users.ui_language`.
 - **Composer `ResetPasswordEmail`:**
   - Lúc gửi mới tạo `one_time_tokens` (`purpose = reset_password`): token `pr_` + base64url(32 byte), lưu SHA-256, `expires_at = now + 30 phút` (tính từ lúc gửi, BR-29).
-  - Trong transaction của composer: **gọi `IEmailOutbox.HoldClaimAsync` trước** (ADR-0008), rồi vô hiệu các token reset cũ còn hạn của user (`expires_at = now`), rồi thêm token mới. Link cũ chết khi có link mới (khác đăng ký: đặt lại là thao tác nhạy cảm). Ghi vào mục 9 nếu spec nói khác.
+  - Trong transaction của composer: **gọi `IEmailOutbox.HoldClaimAsync` trước** (ADR-0008), rồi vô hiệu các token reset cũ còn hạn của user (`expires_at = now`), rồi thêm token mới. Link cũ chết khi có link mới (khác đăng ký: đặt lại là thao tác nhạy cảm). Lộc duyệt 22/12/2026.
   - Link: `{PublicUrl}/reset-password?token=pr_...`. Nội dung email vi/en, theo mẫu email đăng ký.
 - **Kiểm link (GET, không tiêu thụ):** tìm theo SHA-256; không có, quá hạn, đã dùng, → 410 `link_expired` (một lỗi cho mọi trường hợp). 200 trả `email` đã che (`SignupCrypto.MaskEmail`) và `expiresAt`. `Referrer-Policy: no-referrer`. Policy `link-ip`.
 - **Đặt mật khẩu mới (`POST /password-reset/complete`):**
@@ -100,7 +100,7 @@ Thử ngược bắt buộc (cài lỗi → đỏ → trả lại), ghi vào bá
 - Không commit, không push. Câu hỏi ghi mục 9, không tự quyết nghiệp vụ.
 
 ## 9. Câu hỏi
-1. (Claude, chờ Lộc) Có link đặt lại mới thì link cũ còn hạn có chết không? Phiếu đang chọn **có** (đặt lại là thao tác nhạy cảm, chỉ link mới nhất dùng được), khác đăng ký (link cũ vẫn dùng được).
-2. (Claude, chờ Lộc) Tài khoản đang chờ xóa yêu cầu đặt lại mật khẩu: phiếu đang chọn **vẫn gửi link** (đặt xong đăng nhập sẽ thấy màn hình "Hủy yêu cầu xóa" theo FR-12). Lộc đồng ý không?
+1. (Lộc duyệt 22/12/2026: **có**) Có link đặt lại mới thì link cũ còn hạn có chết không? Phiếu đang chọn **có** (đặt lại là thao tác nhạy cảm, chỉ link mới nhất dùng được), khác đăng ký (link cũ vẫn dùng được).
+2. (Lộc duyệt 22/12/2026: **vẫn gửi**) Tài khoản đang chờ xóa yêu cầu đặt lại mật khẩu: phiếu đang chọn **vẫn gửi link** (đặt xong đăng nhập sẽ thấy màn hình "Hủy yêu cầu xóa" theo FR-12). Lộc đồng ý không?
 
 ## 10. Kết quả review
