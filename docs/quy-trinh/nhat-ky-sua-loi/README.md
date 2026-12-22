@@ -6,7 +6,7 @@ Trước 22/12/2026 nhật ký là một bảng chung trong `AGENTS.md`. Mỗi P
 
 ## Đọc trước khi code
 
-Chạy script dưới trước mỗi phiếu. Bản `--phong` in mỗi lỗi một dòng, mở đầu bằng mã phiếu, để agent lướt hết 37+ quy tắc trong vài giây và áp dụng quy tắc nào liên quan tới phần sắp sửa (ví dụ phiếu có transaction thì đọc kỹ các dòng về khóa và thứ tự ghi).
+Chạy script dưới trước mỗi phiếu. Bản `--phong` in mỗi lỗi một dòng, mở đầu bằng mã phiếu, nên đọc hết hơn 37 quy tắc chỉ mất vài giây. Áp dụng quy tắc nào liên quan tới phần sắp sửa: ví dụ phiếu có transaction thì đọc kỹ các dòng về khóa và thứ tự ghi.
 
 ```bash
 python scripts/nhat-ky-sua-loi.py --phong   # mỗi lỗi một dòng "Cách phòng", đọc nhanh
