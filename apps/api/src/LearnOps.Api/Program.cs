@@ -5,6 +5,7 @@ using LearnOps.Api.Common.Http;
 using LearnOps.Api.Common.Logging;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
+using LearnOps.Api.Modules.Accounts.Login;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Platform;
 
@@ -44,5 +45,6 @@ app.UseRateLimiter();
 // Render gọi /health để biết API đã sẵn sàng (ADR-0006); không cần khóa nội bộ (ADR-0004), không chạm DB.
 app.MapHealthChecks(InternalKeyMiddleware.HealthPath);
 app.MapSessionEndpoints();
+app.MapLoginEndpoints();
 
 app.Run();

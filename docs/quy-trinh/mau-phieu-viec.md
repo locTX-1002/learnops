@@ -38,7 +38,8 @@ dotnet ef migrations has-pending-model-changes --project src/LearnOps.Api
 
 ## 8. Tiêu chí xong
 - Đủ test ở mục 6, lệnh mục 7 qua.
-- Tài liệu kỹ thuật `docs/ky-thuat/NN-<tên>.md` theo mẫu, đủ 7 phần.
+- Tài liệu kỹ thuật `docs/ky-thuat/NN-<tên>.md` theo mẫu, đủ mục 0–9.
+- Lỗi tìm thấy và đã sửa trong lúc làm: ghi vào mục 6 của tài liệu và bảng Nhật ký sửa lỗi trong `AGENTS.md`.
 - Không sửa file ngoài mục 5 (hoặc đã ghi lý do).
 - Câu hỏi chưa rõ ghi ở mục 9, không tự quyết.
 

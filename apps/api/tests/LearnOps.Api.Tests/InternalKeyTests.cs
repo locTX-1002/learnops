@@ -55,6 +55,7 @@ public sealed class InternalKeyTests(ApiFactory factory) : IClassFixture<ApiFact
     [Theory]
     [InlineData("203.0.113.7", "203.0.113.7")]
     [InlineData("2001:db8::7", "2001:db8::7")]
+    [InlineData("2001:db8::7%1", "2001:db8::7")]
     [InlineData("::ffff:203.0.113.7", "203.0.113.7")]
     [InlineData("khong-phai-ip", "")]
     [InlineData(null, "")]
