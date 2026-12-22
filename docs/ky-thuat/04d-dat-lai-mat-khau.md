@@ -6,7 +6,7 @@ Spec: [quên mật khẩu](../api/xac-thuc/quen-mat-khau.md); [kiểm link](../a
 ## 0. Tóm tắt trong 3 dòng
 - Chức năng làm ba API đặt lại mật khẩu. API xin link trả `202`. API kiểm link chỉ đọc. API hoàn tất đổi mật khẩu và tự đăng nhập.
 - Kỹ thuật chính gồm hàng đợi outbox (bảng lưu việc gửi email), đóng băng AES-256-GCM và `pg_advisory_xact_lock`. Luồng còn dùng `UPDATE` có điều kiện, HIBP và `link-ip` 30 lần/phút.
-- Bước hoàn tất chạy trong một transaction (giao dịch cơ sở dữ liệu). API đổi mật khẩu, vô hiệu link, thu hồi phiên cũ, mở khóa và tạo phiên mới cùng lúc.
+- Bước hoàn tất chạy trong một transaction (giao dịch cơ sở dữ liệu). API đổi mật khẩu, vô hiệu link, thu hồi phiên cũ, mở khóa, hủy email chờ gửi và tạo phiên mới cùng lúc.
 
 ## 1. Chức năng này làm gì (nghiệp vụ)
 
@@ -61,7 +61,7 @@ sequenceDiagram
   A->>D: Đọc token + user theo SHA-256 (tìm trước HIBP)
   A->>H: Gửi 5 ký tự đầu SHA-1 (tối đa 3 giây)
   A->>A: Băm mật khẩu PBKDF2 ngoài transaction
-  A->>D: BEGIN; UPDATE used_at; UPDATE users; thu hồi sessions; vô hiệu refresh_tokens; xóa login_lockouts; hết hạn link khác; tạo session mới; COMMIT
+  A->>D: BEGIN; UPDATE used_at; UPDATE users; thu hồi sessions; vô hiệu refresh_tokens; xóa login_lockouts; hết hạn link khác; hủy email chờ gửi; tạo session mới; COMMIT
   A-->>B: 200 LoginResponse (tự đăng nhập)
 ```
 
@@ -70,12 +70,12 @@ sequenceDiagram
 | 1 | Endpoint | Kiểm IP khác null, kiểm email (tối đa 254 ký tự), gọi service | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetEndpoints.cs:15-55` | Thiếu IP trả `500 internal_error`; email sai trả `400 validation_failed` |
 | 2 | Service | Chuẩn hóa IPv4-mapped, kiểm Turnstile bắt buộc | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:34-39` | Token thiếu hoặc sai trả `403 turnstile_required`; dịch vụ lỗi thì cho qua kèm log |
 | 3 | Service | Kiểm hạn mức ngày/tháng BR-29 cho `EmailKind.ResetPassword` | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:41-48` | Hết 100/100: trả `429 email_quota_exhausted` kèm `Retry-After` |
-| 4 | Service | Khóa `pg_advisory_xact_lock` chung với đăng ký, kiểm BR-24, xếp outbox (`payload = null`) | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:50-78` | Vượt 3/giờ/email, 10/giờ/IP hoặc thiếu user: vẫn trả `202` rỗng |
+| 4 | Service | Khóa `pg_advisory_xact_lock` chung với đăng ký, kiểm BR-24, xếp outbox (`payload = null`) | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:50-79` | Vượt 3/giờ/email, 10/giờ/IP hoặc thiếu user: vẫn trả `202` rỗng |
 | 5 | Composer | Khóa `HoldClaimAsync`, khóa theo `user_id`, vô hiệu link cũ, chèn `one_time_tokens` hạn 30 phút | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/ResetPasswordEmail.cs:36-69` | Mất quyền giữ việc: rollback và ném `EmailClaimLostException`, không gửi thư |
 | 6 | Endpoint | Gắn `Referrer-Policy: no-referrer`, giới hạn `link-ip` 30 lần/phút, kiểm link chỉ đọc | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetEndpoints.cs:57-81` | Quá 30/phút trả `429 rate_limited`; link sai, hết hạn hoặc đã dùng trả `410 link_expired` |
-| 7 | Service | Tìm token hợp lệ trước khi gọi HIBP để chặn token rác | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:114-149` | Mật khẩu lộ trả `400 password_pwned`, link chưa bị tiêu thụ |
+| 7 | Service | Tìm token hợp lệ trước khi gọi HIBP để chặn token rác | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:115-149` | Mật khẩu lộ trả `400 password_pwned`, link chưa bị tiêu thụ |
 | 8 | Service | Băm PBKDF2 ngoài transaction để không giữ khóa DB lâu | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:152-162` | Giảm tối đa thời gian giữ khóa dòng ở transaction kế |
-| 9 | Service | Một transaction: cập nhật `used_at`, `users`, thu hồi `sessions`, vô hiệu `refresh_tokens`, xóa `login_lockouts`, hết hạn token khác, tạo session mới | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:164-219` | Bất kỳ bước nào lỗi (kể cả tạo phiên): rollback toàn bộ, giữ mật khẩu cũ và link |
+| 9 | Service | Một transaction: cập nhật `used_at`, `users`, thu hồi `sessions`, vô hiệu `refresh_tokens`, xóa `login_lockouts`, hết hạn token khác, hủy email đặt lại `queued`/`deferred`, tạo session mới | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:164-223` | Bất kỳ bước nào lỗi (kể cả tạo phiên): rollback toàn bộ, giữ mật khẩu cũ, link và email chờ gửi |
 
 ### Các nhánh lỗi chính
 - Thiếu `X-LearnOps-Client-IP` trên cả 3 API. Trả `500 internal_error` kèm log cảnh báo; người dùng thấy lỗi hệ thống.
@@ -97,12 +97,13 @@ sequenceDiagram
 | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/ResetPasswordEmail.cs` | Composer tạo link đặt lại lúc gửi, kiểm `HoldClaimAsync`, vô hiệu link cũ rồi lưu hash mới | 4 |
 | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs` | Xử lý 3 nghiệp vụ: yêu cầu link, kiểm link chỉ đọc, đặt mật khẩu mới trong một transaction | 5 |
 | `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetEndpoints.cs` | Ánh xạ 3 route, kiểm IP, validate đầu vào, gắn `Referrer-Policy` và `link-ip` | 6 |
-| `apps/api/tests/LearnOps.Api.Tests/PasswordResetTests.cs` | Bộ 23 test tích hợp trên Postgres riêng, gồm tranh chấp, rollback, gửi lại ADR-0008, mốc biên | 7 |
+| `apps/api/tests/LearnOps.Api.Tests/PasswordResetTests.cs` | Bộ 25 test tích hợp trên Postgres riêng, gồm tranh chấp, rollback, hủy email chờ gửi, gửi lại ADR-0008, mốc biên | 7 |
 
 ### File của phiếu trước đã sửa
 - `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:84`, `108-137`. Tách `internal static IsWithinBr24Async` để đăng ký và đặt lại dùng chung câu đếm BR-24 (3/giờ/email, 10/giờ/IP `/64`).
 - `apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts.resx:138-140` và `apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts.en.resx:138-140`. Thêm khóa `password_reset.token_required` cho lỗi thiếu token ở API hoàn tất đặt lại.
 - `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:42-43`. Đăng ký DI (Dependency Injection – tiêm phụ thuộc) cho `PasswordResetService` và `ResetPasswordEmail`.
+- `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailOutbox.cs:21-25` và `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailOutbox.cs:45-54`. Thêm hợp đồng `CancelPendingAsync` để hủy email `queued`/`deferred` cùng loại trong transaction hiện tại mà không phá ranh giới module ADR-0001.
 - `apps/api/src/LearnOps.Api/Program.cs:9`, `52`. Gắn route `app.MapPasswordResetEndpoints()` vào ứng dụng (ngoài mục 5 ban đầu của phiếu, đã ghi nhận ở mục 9 của phiếu).
 
 ## 4. Các kỹ thuật dùng
@@ -139,7 +140,7 @@ sequenceDiagram
 
 ### 4.3 `UPDATE` có điều kiện `used_at IS NULL` và thứ tự khóa `sessions` rồi `refresh_tokens`
 - **Là gì:** Cơ chế này giống thẻ cào chỉ bấm lỗ được một lần tại quầy. API gộp điều kiện `used_at IS NULL AND expires_at > now` thẳng vào câu `ExecuteUpdateAsync`. Tiếp đó API thu hồi `sessions` trước rồi mới đánh dấu `refresh_tokens`.
-- **Dùng ở đâu:** `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:168-202`.
+- **Dùng ở đâu:** `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:168-201`.
 - **Vì sao cần:** Chặn hai request song song cùng tiêu thụ một link (TC-48). Giữ thứ tự khóa `sessions` rồi `refresh_tokens` giống `SessionService` để tránh deadlock (kẹt khóa chéo) khi đua với làm mới token hoặc đăng xuất.
 - **Ví dụ có số:** Lúc `10:10`, hai request gửi cùng token L3. PostgreSQL khóa dòng để bên thắng cập nhật được `1` dòng và trả `200`. Bên thua nhận `0` dòng, rollback rồi trả `410 link_expired`.
 - **Nếu bỏ đi thì hỏng gì:** Bỏ điều kiện `used_at IS NULL` làm cả hai request đều trả `200` (thử ngược 2). Đảo thứ tự khóa có thể gây deadlock khi trùng lúc đăng xuất hoặc làm mới token. Bỏ thu hồi `sessions` làm access token cũ vẫn gọi API được tối đa 5 phút (thử ngược 1).
@@ -153,11 +154,12 @@ sequenceDiagram
 - **Có tối ưu hơn được không:** Một transaction ngắn trong PostgreSQL đủ rõ ràng và dễ kiểm thử. Không cần chuyển logic vào stored procedure.
 
 ### 4.4 Kiểm token trước HIBP, băm PBKDF2 ngoài transaction và gom mọi ghi DB vào một transaction
-- **Là gì:** Giống đầu bếp sơ chế nguyên liệu trên bàn phụ xong mới bật bếp nấu một mạch. API kiểm token còn hạn trước khi gọi HIBP. Sau đó API chạy PBKDF2 (hàm băm mật khẩu chậm có chủ đích) ngoài transaction. Mọi câu ghi DB cuối cùng gom vào một transaction duy nhất.
-- **Dùng ở đâu:** `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:122-219`.
-- **Vì sao cần:** Tránh biến API thành bàn đạp gọi HIBP bằng token rác. Không giữ khóa DB trong lúc chờ mạng HIBP (tối đa 3 giây) hoặc chạy PBKDF2. Bảo đảm tài khoản không bao giờ rơi vào trạng thái nửa vời khi tạo phiên mới gặp lỗi (TC-48).
-- **Ví dụ có số:** Gửi token giả trả `410` với `0` lượt gọi HIBP. Mật khẩu lộ trả `400 password_pwned` sau tối đa 3 giây và link vẫn còn nguyên. Nếu bước `INSERT INTO sessions` lỗi, API trả `500` và rollback toàn bộ. Mật khẩu cũ, phiên cũ và link đều giữ nguyên.
-- **Nếu bỏ đi thì hỏng gì:** Tạo phiên sau khi commit sẽ để lại mật khẩu đã đổi nhưng link mất và không tự đăng nhập (thử ngược 3). Đánh dấu `used_at` trước HIBP khiến mật khẩu lộ làm mất luôn link người dùng.
+- **Là gì:** Giống đầu bếp sơ chế nguyên liệu xong mới bật bếp nấu một mạch. API kiểm token trước khi gọi HIBP rồi chạy PBKDF2 (hàm băm mật khẩu chậm) ngoài transaction. Mọi câu ghi DB cuối cùng gom vào một transaction duy nhất, gồm cả hủy email đặt lại chờ gửi.
+- **Dùng ở đâu:** `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:122-223`. Bước hủy `email_outbox` gọi hàm mới của `Platform` là `IEmailOutbox.CancelPendingAsync` (`apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailOutbox.cs:21-25`), cài bằng `ExecuteUpdateAsync` có kiểu ở `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailOutbox.cs:45-54` và chạy chung transaction của `DbContext` scoped (dòng `219`). Cách này giữ ranh giới module ADR-0001 mà không viết SQL thuần hay chuỗi tên trạng thái trong `Accounts`.
+- **Vì sao cần:** Tránh gửi token rác ra HIBP và không giữ khóa DB khi chờ mạng. Tài khoản không rơi vào trạng thái nửa vời nếu tạo phiên lỗi (TC-48). Hủy dòng `queued` và `deferred` ngăn phát hành link mới sau khi mật khẩu đã đổi.
+- **Khoảng hở còn lại:** API không đụng dòng `sending` vì worker đang giữ quyền xử lý. Composer đã có `HoldClaimAsync` và vô hiệu token cũ. Dù vậy, vẫn còn khoảng hở nhỏ nếu worker đã nhận việc trước lúc commit nhưng chưa sinh token.
+- **Ví dụ có số:** Gửi token giả trả `410` với `0` lượt gọi HIBP. Lúc `10:05`, link L1 đã gửi; lúc `10:06`, Lộc xin thêm email thứ hai còn ở `queued`. Lúc `10:10`, Lộc hoàn tất bằng L1 nên email thứ hai chuyển thành `expired` và xóa `content_sealed`. Worker chạy sau đó gửi `0` email và tạo `0` token mới. Nếu `INSERT INTO sessions` lỗi, API trả `500` và rollback toàn bộ. Mật khẩu cũ, phiên cũ, link và email `queued` đều giữ nguyên.
+- **Nếu bỏ đi thì hỏng gì:** Tạo phiên sau khi commit để lại mật khẩu đã đổi nhưng link mất và không tự đăng nhập. Bỏ hủy `email_outbox` khiến worker gửi thêm link mới sau khi mật khẩu đã đổi.
 - **Cách khác và vì sao không chọn:**
 
   | Cách | Ưu | Nhược | Vì sao không chọn ở đây |
@@ -169,7 +171,7 @@ sequenceDiagram
 
 ### 4.5 Xóa toàn bộ `login_lockouts` theo email thay vì chỉ một IP
 - **Là gì:** Giống đổi ổ khóa nhà xong tháo luôn chốt kẹt ở cả cửa trước lẫn cửa sau. Khi đặt lại thành công, API xóa mọi dòng trong bảng `login_lockouts` khớp `email`.
-- **Dùng ở đâu:** `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:205-207`.
+- **Dùng ở đâu:** `apps/api/src/LearnOps.Api/Modules/Accounts/PasswordReset/PasswordResetService.cs:204-206`.
 - **Vì sao cần:** Người dùng hay bị khóa ở laptop rồi bấm link đặt lại trên điện thoại (IP khác). Họ cần đăng nhập lại ngay trên laptop sau khi đổi mật khẩu (TC-03d, TC-48).
 - **Ví dụ có số:** Lúc `10:00`, `loc@example.com` sai 5 lần ở IP 1 và IP 2 nên bị khóa tới `10:15`. Lúc `10:10`, Lộc đặt lại mật khẩu từ IP 3. Ngay sau đó, cả IP 1 và IP 2 đăng nhập mật khẩu mới được `200`, còn mật khẩu cũ trả `401`.
 - **Nếu bỏ đi thì hỏng gì:** Chỉ xóa theo IP hoàn tất khiến người dùng quay về laptop vẫn dính mã `423` tới `10:15`. Thử ngược 5 đã chứng minh test đỏ khi nhận `Locked` thay vì `Unauthorized`.
@@ -207,6 +209,7 @@ Hãy xét tình huống kẻ tấn công xả yêu cầu xen kẽ đăng ký và
 | Trích dẫn ở tài liệu cũ bị lệch sau khi sửa code chung | 14 trích dẫn trong `04a`, `04b`, `04c1` lệch dòng | Tách `IsWithinBr24Async` trong `SignupService.cs` nhưng ban đầu chỉ chạy `kiem-trich-dan.py` cho riêng `04d` | Chạy `kiem-trich-dan.py --sua` cho toàn bộ `docs/ky-thuat/*.md` và soát tay lại chỗ code đổi | Luôn chạy `kiem-trich-dan.py` không truyền tên file để quét toàn bộ tài liệu sau mỗi phiếu |
 | Token không `Trim` khoảng trắng đầu/cuối | Gửi token đúng kèm khoảng trắng ở `POST /api/auth/password-reset/complete` trả `410 link_expired` | `PasswordResetEndpoints` chỉ kiểm `IsNullOrWhiteSpace` rồi truyền thẳng `request.Token` chưa `Trim()` vào `CompleteAsync` | `Trim()` token trước khi validate và truyền xuống `CompleteAsync` (và `CheckLinkAsync`) | Mọi chuỗi người dùng nhập/copy đều `Trim()` ở endpoint; test `Token_kem_khoang_trang_dau_cuoi_van_dat_lai_mat_khau_duoc_200` |
 | Ví dụ xuyên suốt tự mâu thuẫn | Mục 1 viết `10:07` xin lần 3 (L3 làm L2 chết) nhưng `10:10` lại dùng L2 được `200` | Ghép thêm lần 3 minh họa BR-24 nhưng quên cập nhật link và mốc hạn ở các đoạn sau | Thống nhất dùng L3 (hạn `10:37`) cho mốc `10:10` ở mục 1 và mục 4.3 | Rà lại dòng thời gian ví dụ từ đầu tới cuối sau mỗi lần thêm tình huống |
+| Hoàn tất vẫn để email đặt lại chờ gửi phát hành link mới | Đổi mật khẩu bằng L1 xong, worker chạy sau vẫn gửi thêm email đặt lại còn nằm ở `queued`/`deferred` (phát hiện ở review của agy) | `CompleteAsync` chỉ vô hiệu `one_time_tokens`, chưa hủy dòng `email_outbox` `ResetPassword` chờ gửi | Trong cùng transaction `CompleteAsync` (trước `sessions.CreateAsync`), chuyển dòng `ResetPassword` ở `queued`/`deferred` sang `expired` và xóa `content_sealed`; không đụng `sending` (ghi rõ khoảng hở nhỏ) | Khi một thao tác làm vô hiệu token, xét cả việc còn chờ trong outbox sẽ sinh token mới; test `Hoan_tat_dat_lai_huy_email_dat_lai_cho_gui_Queued_va_Deferred_worker_khong_gui_them` và `Hoan_tat_dat_lai_khong_huy_email_cua_user_khac_loai_khac_hoac_dang_gui` |
 
 ## 7. Lỗi hay gặp khi tự viết lại
 

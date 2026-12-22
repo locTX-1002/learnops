@@ -104,6 +104,7 @@ Thử ngược bắt buộc (cài lỗi → đỏ → trả lại), ghi vào bá
 2. (Lộc duyệt 22/12/2026: **vẫn gửi**) Tài khoản đang chờ xóa yêu cầu đặt lại mật khẩu: phiếu đang chọn **vẫn gửi link** (đặt xong đăng nhập sẽ thấy màn hình "Hủy yêu cầu xóa" theo FR-09). Lộc đồng ý không?
 3. **Đã xử lý (Claude, 22/12/2026): phiếu viết sai, làm theo spec (không có 429 theo IP).** Giới hạn IP 429 trên `POST /api/auth/password-reset`:** Mục 4 ghi "giới hạn tần suất theo IP → validate email (400) → ...", nhưng SRS (BR-24, BR-40), spec `docs/api/xac-thuc/quen-mat-khau.md`, mục 5 và mục 6/6.1 (lần 11 vẫn trả `202` theo BR-24) không khai policy 429 riêng cho `/password-reset`. Code hiện làm theo SRS/spec (chỉ áp BR-24 trả `202`), dễ thêm `.RequireRateLimiting(...)` nếu Lộc muốn chặn 429.
 4. **Ghi nhận file ngoài mục 5:** Sửa thêm 2 dòng trong `apps/api/src/LearnOps.Api/Program.cs` (`using` và `app.MapPasswordResetEndpoints()`) để đăng ký 3 route mới.
+5. **Lộc chốt 22/12/2026: hủy email đặt lại chờ gửi khi hoàn tất.** Trong cùng transaction `PasswordResetService.CompleteAsync` (trước `sessions.CreateAsync`), chuyển mọi dòng `email_outbox` `ResetPassword` của tài khoản ở trạng thái `queued`/`deferred` sang `expired` và xóa `content_sealed` để không phát hành thêm link sau khi mật khẩu đã đổi. Không đụng dòng `sending` (worker đang giữ; composer đã có `HoldClaimAsync` và vô hiệu token cũ); còn khoảng hở nhỏ nếu worker đã nhận việc trước lúc commit nhưng chưa sinh token.
 
 ## 10. Kết quả review
 - **TDD (đỏ trước xanh sau):** chạy `dotnet test -- --filter-class LearnOps.Api.Tests.PasswordResetTests` trước khi cài đặt → `Failed! total: 22, failed: 22, succeeded: 0` (đều `NotFound`).
@@ -153,6 +154,49 @@ Thử ngược bắt buộc (cài lỗi → đỏ → trả lại), ghi vào bá
   - `dotnet test` lần 1 → `Passed! total: 337, failed: 0, succeeded: 337, skipped: 0, duration: 26s 129ms`.
   - `dotnet test` lần 2 → `Passed! total: 337, failed: 0, succeeded: 337, skipped: 0, duration: 28s 652ms`.
   - `python ../test-tooling/scripts/kiem-trich-dan.py` → `Kết quả kiểm trích dẫn: 248 trích dẫn, 0 lỗi`.
+  - `python scripts/kiem-tai-lieu.py` → `Kết quả kiểm tài liệu: 0 lỗi`.
+  - `python scripts/doi-chieu-kien-truc.py` → `Kết quả đối chiếu: 0 lỗi`.
+  - `python scripts/kiem-api.py` → `Kết quả kiểm spec API: 0 lỗi`.
+  - `python C:/Users/qhung/.claude/skills/viet-tai-lieu/kiem-van-ban.py docs/ky-thuat/04d-dat-lai-mat-khau.md` → `Kết quả docs/ky-thuat/04d-dat-lai-mat-khau.md: 0 lỗi, 0 cảnh báo`.
+
+### Review đợt 3 (22/12/2026)
+- **A. `PasswordResetService.cs`:** thêm `ExecuteSqlAsync` tham số hóa trong cùng transaction `CompleteAsync` (sau vô hiệu `one_time_tokens`, trước `sessions.CreateAsync`) cập nhật `email_outbox` có `user_id = row.UserId`, `kind = 'reset_password'`, `status IN ('queued', 'deferred')` thành `status = 'expired', content_sealed = NULL` (khớp `EmailDispatcher.cs:55-63`, bảng không có cột `updated_at`). Dùng `ExecuteSqlAsync` thay vì tham chiếu `EmailStatus` trực tiếp để giữ ranh giới module ADR-0001 (`ModuleBoundaryTests`: `EmailStatus` nằm trong `Platform`, không nằm trong `.Contracts`). Không đụng dòng `sending`; đã ghi chú khoảng hở nhỏ nếu worker đã nhận việc trước lúc commit nhưng chưa sinh token.
+- **B. `PasswordResetTests.cs`:**
+  - Mở rộng `Loi_khi_tao_phien_moi_thi_khong_doi_mat_khau_giu_phien_cu_va_link_dung_lai_duoc`: xin thêm email đặt lại thứ 2 ở `Queued`; lỗi khi tạo phiên thì vẫn `Queued`; thử lại thành công thì chuyển `Expired` và xóa `ContentSealed`.
+  - Thêm `Hoan_tat_dat_lai_huy_email_dat_lai_cho_gui_Queued_va_Deferred_worker_khong_gui_them`: cả `Queued` lẫn `Deferred` (có `ContentSealed`) đều thành `Expired`, `ContentSealed = null`; chạy worker 1 lượt không gửi thêm email nào và không tạo token đặt lại mới.
+  - Thêm `Hoan_tat_dat_lai_khong_huy_email_cua_user_khac_loai_khac_hoac_dang_gui`: dòng `ResetPassword` `Queued` của user khác, `TokenReuseAlert` `Queued`, `NewDevice` `Deferred` và `ResetPassword` `Sending` (giữ nguyên `ClaimedUntil`) của cùng user đều không bị đổi.
+- **C. `docs/ky-thuat/04d-dat-lai-mat-khau.md`:** cập nhật mục 0, sơ đồ và bảng mục 2, số test mục 3 (`23` → `25`), kỹ thuật 4.4 (bước hủy email chờ gửi, `ExecuteSqlAsync`, khoảng hở `sending`, ví dụ có số), số dòng trích dẫn `PasswordResetService.cs`, và thêm dòng lỗi vào mục 6 ("Hoàn tất vẫn để email đặt lại chờ gửi phát hành link mới", phát hiện ở review của agy).
+- **D. Phiếu `4d-dat-lai-mat-khau.md`:** thêm câu hỏi 5 ở mục 9 và mục Review đợt 3 này ở mục 10.
+- **E. `AGENTS.md`:** thêm 1 dòng Nhật ký sửa lỗi (cách phòng: khi một thao tác làm vô hiệu token, xét cả việc còn chờ trong outbox sẽ sinh token mới).
+- **F. `docs/api/xac-thuc/dat-lai-mat-khau.md`:** thêm 1 đoạn ngắn trong `## Overview` nêu việc hủy dòng `email_outbox` `queued`/`deferred` sang `expired` (không đụng `sending`), giữ nguyên template 7 mục.
+- **Kết quả kiểm thật:**
+  - `dotnet build -warnaserror` → `Build succeeded. 0 Warning(s) 0 Error(s)`.
+  - `dotnet format --verify-no-changes` → exit 0.
+  - Thử ngược (tạm bỏ câu `UPDATE email_outbox` trong `CompleteAsync`, chạy `dotnet test -- --filter-class LearnOps.Api.Tests.PasswordResetTests`) → `Failed! total: 25, failed: 4, succeeded: 21`: `Loi_khi_tao_phien_moi_thi_khong_doi_mat_khau_giu_phien_cu_va_link_dung_lai_duoc` (`Expected: Expired, Actual: Queued`, dòng 834) và `Hoan_tat_dat_lai_huy_email_dat_lai_cho_gui_Queued_va_Deferred_worker_khong_gui_them` (`Expected: Expired, Actual: Queued`, dòng 885); kèm 2 test sau (`HIBP_lo_...`, `TC152_...`) đỏ dây chuyền `Expected: 1, Actual: 2` vì dòng `Queued` chưa hủy bị worker gửi nhầm. Đã trả lại code gốc.
+  - `dotnet test` lần 1 → `Passed! total: 339, failed: 0, succeeded: 339, skipped: 0, duration: 31s 542ms`.
+  - `dotnet test` lần 2 → `Passed! total: 339, failed: 0, succeeded: 339, skipped: 0, duration: 32s 608ms`.
+  - `python ../test-tooling/scripts/kiem-trich-dan.py` → `Kết quả kiểm trích dẫn: 248 trích dẫn, 0 lỗi`.
+  - `python scripts/kiem-tai-lieu.py` → `Kết quả kiểm tài liệu: 0 lỗi`.
+  - `python scripts/doi-chieu-kien-truc.py` → `Kết quả đối chiếu: 0 lỗi`.
+  - `python scripts/kiem-api.py` → `Kết quả kiểm spec API: 0 lỗi`.
+  - `python C:/Users/qhung/.claude/skills/viet-tai-lieu/kiem-van-ban.py docs/ky-thuat/04d-dat-lai-mat-khau.md` → `Kết quả docs/ky-thuat/04d-dat-lai-mat-khau.md: 0 lỗi, 0 cảnh báo`.
+
+### Review đợt 3b – Phương án A (22/12/2026)
+- **Lý do sửa thêm `IEmailOutbox.cs`, `EmailOutbox.cs`, `SessionTests.cs`:** đổi sang hợp đồng `IEmailOutbox` theo ADR-0001, review Claude + agy.
+- **Thay đổi code:**
+  - `IEmailOutbox.cs`: thêm `Task<int> CancelPendingAsync(Guid userId, EmailKind kind, CancellationToken cancellationToken)` kèm XML doc ngắn (chỉ hủy `queued`/`deferred`, không đụng `sending`; chạy trong transaction hiện tại của `DbContext` scoped).
+  - `EmailOutbox.cs`: cài bằng `db.EmailOutbox.Where(...).ExecuteUpdateAsync` có kiểu (`Status = EmailStatus.Expired`, `ContentSealed = null`), giống `EmailDispatcher`.
+  - `PasswordResetService.cs`: bỏ `ResetPasswordKindText` và SQL thuần, gọi `emailOutbox.CancelPendingAsync(row.UserId, EmailKind.ResetPassword, cancellationToken)`; giữ nguyên comment khoảng hở dòng `sending`.
+  - `SessionTests.cs`: cập nhật mock `RejectEmailOutbox` thêm `CancelPendingAsync`. Không có mock/cài đặt `IEmailOutbox` nào khác trong `apps/api`.
+- **Thay đổi tài liệu:** `docs/ky-thuat/04d-dat-lai-mat-khau.md` bổ sung mục `IEmailOutbox.cs:21-25` và `EmailOutbox.cs:45-54` ở mục 3, cập nhật mục 4.4 nhắc hàm mới ở `Platform`, và cập nhật tay toàn bộ khoảng dòng `PasswordResetService.cs` sau khi bỏ `ResetPasswordKindText` (vì `kiem-trich-dan.py` bỏ qua dòng chưa commit).
+- **Kết quả kiểm thật:**
+  - `dotnet build -warnaserror` → `Build succeeded. 0 Warning(s) 0 Error(s)`.
+  - `dotnet format --verify-no-changes` → exit 0.
+  - Thử ngược (bỏ `|| x.Status == EmailStatus.Deferred` trong `EmailOutbox.CancelPendingAsync`, chạy `dotnet test -- --filter-class LearnOps.Api.Tests.PasswordResetTests`) → `Failed! total: 25, failed: 1, succeeded: 24, skipped: 0, duration: 30s 548ms`: `Hoan_tat_dat_lai_huy_email_dat_lai_cho_gui_Queued_va_Deferred_worker_khong_gui_them` (`Expected: Expired, Actual: Deferred`, `PasswordResetTests.cs:889`). Đã trả lại code gốc.
+  - `dotnet test -- --filter-class LearnOps.Api.Tests.ModuleBoundaryTests` → `Passed! total: 1, failed: 0, succeeded: 1, skipped: 0, duration: 5s 156ms`.
+  - `dotnet test` lần 1 → `Passed! total: 339, failed: 0, succeeded: 339, skipped: 0, duration: 27s 446ms`.
+  - `dotnet test` lần 2 → `Passed! total: 339, failed: 0, succeeded: 339, skipped: 0, duration: 28s 882ms`.
+  - `python F:/learnops/scripts/kiem-trich-dan.py` *(do không còn `../test-tooling/scripts/kiem-trich-dan.py` và worktree không có `scripts/kiem-trich-dan.py`)* → `Kết quả kiểm trích dẫn: 252 trích dẫn, 0 lỗi`.
   - `python scripts/kiem-tai-lieu.py` → `Kết quả kiểm tài liệu: 0 lỗi`.
   - `python scripts/doi-chieu-kien-truc.py` → `Kết quả đối chiếu: 0 lỗi`.
   - `python scripts/kiem-api.py` → `Kết quả kiểm spec API: 0 lỗi`.

@@ -12,7 +12,7 @@ namespace LearnOps.Api.Modules.Accounts.PasswordReset;
 
 /// <summary>
 /// Ba nghiệp vụ đặt lại mật khẩu: yêu cầu link (luôn 202), kiểm link (chỉ đọc),
-/// và hoàn tất (đổi mật khẩu, thu hồi mọi phiên cũ, mở khóa đăng nhập, tự đăng nhập trong một transaction).
+/// và hoàn tất (đổi mật khẩu, thu hồi mọi phiên cũ, mở khóa đăng nhập, hủy email đặt lại chờ gửi, tự đăng nhập trong một transaction).
 /// </summary>
 public sealed class PasswordResetService(
     LearnOpsDbContext db,
@@ -212,6 +212,11 @@ public sealed class PasswordResetService(
                 && t.UsedAt == null
                 && t.ExpiresAt > txNow)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.ExpiresAt, txNow), cancellationToken);
+
+        // Hủy email đặt lại còn chờ gửi để không phát hành link mới sau khi mật khẩu đã đổi.
+        // Không đụng dòng sending (worker đang giữ; composer đã có HoldClaimAsync và vô hiệu token cũ):
+        // vẫn còn khoảng hở nhỏ nếu worker đã nhận việc trước lúc commit này nhưng chưa sinh token.
+        await emailOutbox.CancelPendingAsync(row.UserId, EmailKind.ResetPassword, cancellationToken);
 
         // Tạo phiên mới trong cùng transaction: lỗi ở đây thì mật khẩu không đổi, phiên cũ còn và link dùng lại được.
         var tokens = await sessions.CreateAsync(row.UserId, userAgent, normalizedIp, cancellationToken);

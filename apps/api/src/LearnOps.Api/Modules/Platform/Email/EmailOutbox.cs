@@ -41,4 +41,15 @@ public sealed class EmailOutbox(LearnOpsDbContext db, TimeProvider time) : IEmai
             .ToListAsync(cancellationToken);
         return held.Count == 1;
     }
+
+    public Task<int> CancelPendingAsync(Guid userId, EmailKind kind, CancellationToken cancellationToken) =>
+        db.EmailOutbox
+            .Where(x => x.UserId == userId
+                && x.Kind == kind
+                && (x.Status == EmailStatus.Queued || x.Status == EmailStatus.Deferred))
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Expired)
+                    .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                cancellationToken);
 }

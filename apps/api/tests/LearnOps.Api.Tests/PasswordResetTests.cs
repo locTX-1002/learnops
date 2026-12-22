@@ -781,6 +781,21 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         await TriggerLockoutAsync(ip1, user.Email);
         var issued = await RequestAndDispatchResetAsync(user.Email, ip2);
 
+        // Xin thêm yêu cầu thứ hai để dòng ResetPassword ở trạng thái Queued (không chạy worker).
+        using (var secondReq = await PostResetRequestAsync(ip2, user.Email, ValidTurnstileToken))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, secondReq.StatusCode);
+        }
+
+        Guid queuedOutboxId;
+        await using (var db = database.CreateContext())
+        {
+            queuedOutboxId = await db.EmailOutbox.AsNoTracking()
+                .Where(x => x.UserId == user.Id && x.Kind == EmailKind.ResetPassword && x.Status == EmailStatus.Queued)
+                .Select(x => x.Id)
+                .SingleAsync(Ct);
+        }
+
         await using (var failingApi = CreateCustomHost(database.ApiConnectionString, interceptor: new FailSessionInsertInterceptor()))
         {
             using var client = failingApi.CreateBffClient(clientIp: ip2);
@@ -804,11 +819,192 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
 
             var tokenRow = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(issued.Token), Ct);
             Assert.Null(tokenRow.UsedAt);
+
+            var stillQueued = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == queuedOutboxId, Ct);
+            Assert.Equal(EmailStatus.Queued, stillQueued.Status);
         }
 
         // Thử lại trên host bình thường thành công.
         using var retry = await PostResetCompleteAsync(ip2, issued.Token, NewPassword);
         Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+
+        await using (var db = database.CreateContext())
+        {
+            var cancelled = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == queuedOutboxId, Ct);
+            Assert.Equal(EmailStatus.Expired, cancelled.Status);
+            Assert.Null(cancelled.ContentSealed);
+        }
+    }
+
+    [Fact]
+    public async Task Hoan_tat_dat_lai_huy_email_dat_lai_cho_gui_Queued_va_Deferred_worker_khong_gui_them()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var issued = await RequestAndDispatchResetAsync(user.Email, ip);
+
+        using (var secondReq = await PostResetRequestAsync(ip, user.Email, ValidTurnstileToken))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, secondReq.StatusCode);
+        }
+
+        Guid queuedId;
+        var deferredId = Guid.CreateVersion7();
+        await using (var db = database.CreateContext())
+        {
+            queuedId = await db.EmailOutbox.AsNoTracking()
+                .Where(x => x.UserId == user.Id && x.Kind == EmailKind.ResetPassword && x.Status == EmailStatus.Queued)
+                .Select(x => x.Id)
+                .SingleAsync(Ct);
+
+            db.EmailOutbox.Add(new OutboxEmail
+            {
+                Id = deferredId,
+                UserId = user.Id,
+                ToEmail = user.Email,
+                Kind = EmailKind.ResetPassword,
+                Language = user.UiLanguage,
+                Priority = EmailPolicy.Priority(EmailKind.ResetPassword),
+                Status = EmailStatus.Deferred,
+                ContentSealed = [1, 2, 3],
+                ScheduledFor = BaseTime.AddHours(1),
+                ExpiresAt = BaseTime.AddHours(2),
+                CreatedAt = BaseTime,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        using (var complete = await PostResetCompleteAsync(ip, issued.Token, NewPassword))
+        {
+            Assert.Equal(HttpStatusCode.OK, complete.StatusCode);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var queued = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == queuedId, Ct);
+            Assert.Equal(EmailStatus.Expired, queued.Status);
+            Assert.Null(queued.ContentSealed);
+
+            var deferred = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == deferredId, Ct);
+            Assert.Equal(EmailStatus.Expired, deferred.Status);
+            Assert.Null(deferred.ContentSealed);
+        }
+
+        var sentBefore = host.Sender.Sent.Count;
+        await DispatchAsync();
+        Assert.Equal(sentBefore, host.Sender.Sent.Count);
+
+        await using (var db = database.CreateContext())
+        {
+            var tokens = await db.OneTimeTokens.AsNoTracking().Where(t => t.UserId == user.Id).ToListAsync(Ct);
+            var onlyToken = Assert.Single(tokens);
+            Assert.Equal(SignupCrypto.HashToken(issued.Token), onlyToken.TokenHash);
+            Assert.Equal(BaseTime, onlyToken.UsedAt);
+        }
+    }
+
+    [Fact]
+    public async Task Hoan_tat_dat_lai_khong_huy_email_cua_user_khac_loai_khac_hoac_dang_gui()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var otherUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var issued = await RequestAndDispatchResetAsync(user.Email, ip);
+
+        var otherUserResetQueuedId = Guid.CreateVersion7();
+        var sameUserAlertQueuedId = Guid.CreateVersion7();
+        var sameUserNoticeDeferredId = Guid.CreateVersion7();
+        var sameUserResetSendingId = Guid.CreateVersion7();
+        var claimedUntil = BaseTime.AddMinutes(2);
+
+        await using (var db = database.CreateContext())
+        {
+            db.EmailOutbox.AddRange(
+                new OutboxEmail
+                {
+                    Id = otherUserResetQueuedId,
+                    UserId = otherUser.Id,
+                    ToEmail = otherUser.Email,
+                    Kind = EmailKind.ResetPassword,
+                    Language = otherUser.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.ResetPassword),
+                    Status = EmailStatus.Queued,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                },
+                new OutboxEmail
+                {
+                    Id = sameUserAlertQueuedId,
+                    UserId = user.Id,
+                    ToEmail = user.Email,
+                    Kind = EmailKind.TokenReuseAlert,
+                    Language = user.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.TokenReuseAlert),
+                    Status = EmailStatus.Queued,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                },
+                new OutboxEmail
+                {
+                    Id = sameUserNoticeDeferredId,
+                    UserId = user.Id,
+                    ToEmail = user.Email,
+                    Kind = EmailKind.NewDevice,
+                    Language = user.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.NewDevice),
+                    Status = EmailStatus.Deferred,
+                    ScheduledFor = BaseTime.AddHours(1),
+                    ExpiresAt = BaseTime.AddHours(2),
+                    CreatedAt = BaseTime,
+                },
+                new OutboxEmail
+                {
+                    Id = sameUserResetSendingId,
+                    UserId = user.Id,
+                    ToEmail = user.Email,
+                    Kind = EmailKind.ResetPassword,
+                    Language = user.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.ResetPassword),
+                    Status = EmailStatus.Sending,
+                    ClaimedUntil = claimedUntil,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        Guid[] seededIds = [otherUserResetQueuedId, sameUserAlertQueuedId, sameUserNoticeDeferredId, sameUserResetSendingId];
+        try
+        {
+            using var complete = await PostResetCompleteAsync(ip, issued.Token, NewPassword);
+            Assert.Equal(HttpStatusCode.OK, complete.StatusCode);
+
+            await using var db = database.CreateContext();
+            var otherReset = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == otherUserResetQueuedId, Ct);
+            Assert.Equal(EmailStatus.Queued, otherReset.Status);
+
+            var sameAlert = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == sameUserAlertQueuedId, Ct);
+            Assert.Equal(EmailStatus.Queued, sameAlert.Status);
+
+            var sameNotice = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == sameUserNoticeDeferredId, Ct);
+            Assert.Equal(EmailStatus.Deferred, sameNotice.Status);
+
+            var sameSending = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == sameUserResetSendingId, Ct);
+            Assert.Equal(EmailStatus.Sending, sameSending.Status);
+            Assert.Equal(claimedUntil, sameSending.ClaimedUntil);
+        }
+        finally
+        {
+            await using var db = database.CreateContext();
+            await db.EmailOutbox
+                .Where(x => seededIds.Contains(x.Id))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.Status, EmailStatus.Expired)
+                    .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null), Ct);
+        }
     }
 
     [Fact]
