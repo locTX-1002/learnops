@@ -131,7 +131,7 @@ Bảng từng bước cho cả luồng **làm mới**, **kiểm token mỗi requ
 **File của phiếu trước đã sửa (và lý do):**
 - `apps/api/Directory.Packages.props:5`, `11`, `14` và `apps/api/src/LearnOps.Api/LearnOps.Api.csproj:5`: thêm `Microsoft.AspNetCore.Authentication.JwtBearer` bản `10.0.16`, bật ghim gói gián tiếp để vá `Microsoft.Bcl.Cryptography` lên `10.0.16`.
 - `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:17`: gọi `services.AddSessionAuth(configuration)` để đăng ký toàn bộ dịch vụ phiên.
-- `apps/api/src/LearnOps.Api/Common/Errors/ApiProblemWriter.cs:13`, `41-69`, `72-92`: thêm trường mở rộng `reason` (cho `expired` / `reused`) và hàm `ToResult` cho Minimal API.
+- `apps/api/src/LearnOps.Api/Common/Errors/ApiProblemWriter.cs:13`, `41-69`, `72-92`: thêm trường mở rộng `reason` (cho `expired` / `reused`) và hàm `ToResult` cho Minimal API (4b, 4c2 thêm trường khác vào cùng hàm).
 - `apps/api/src/LearnOps.Api/Program.cs:42`, `48`: gắn `UseAuthentication()` (giữa `InternalKeyMiddleware` và `UseRateLimiter()`) và gọi `MapSessionEndpoints()`.
 - `.env.example`: thêm biến `Auth__JwtSigningKey` kèm lệnh `openssl` tự tạo khóa và hướng dẫn viết `\n` trên 1 dòng.
 

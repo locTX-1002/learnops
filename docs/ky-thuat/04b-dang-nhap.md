@@ -102,7 +102,7 @@ Bảng từng bước:
 | Bước | Ai làm | Làm gì | Code ở đâu | Sai/hỏng ở bước này thì sao |
 |---|---|---|---|---|
 | 1 | `InternalKeyMiddleware` | Xác thực khóa nội bộ, bỏ `X-Forwarded-For`, đọc `X-LearnOps-Client-IP` và bỏ `ScopeId` của IPv6 | `apps/api/src/LearnOps.Api/Common/Http/InternalKeyMiddleware.cs:32-34`, `43`, `52-68` | Thiếu/sai khóa trả `401 internal_key_invalid`; IP hỏng thì để `RemoteIpAddress = null` |
-| 2 | `WriteRateLimit` | Policy `login-ip`: chuẩn hóa IPv6 `/64`, tối đa 20 request/phút/IP | `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:14-18`, `35-50`, `51-62` | Vượt 20 lần/phút trả `429 rate_limited`, header `Retry-After` và `retryAfterSeconds`; thiếu IP thì cho qua để bước 3 trả 500 |
+| 2 | `WriteRateLimit` | Policy `login-ip`: chuẩn hóa IPv6 `/64`, tối đa 20 request/phút/IP | `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:14-19`, `37-52`, `51-62` | Vượt 20 lần/phút trả `429 rate_limited`, header `Retry-After` và `retryAfterSeconds`; thiếu IP thì cho qua để bước 3 trả 500 |
 | 3 | `LoginEndpoints` | Kiểm `RemoteIpAddress != null`; cắt khoảng trắng email, kiểm dữ liệu vào (email <= 254: hằng `MaxEmailLength` dùng chung với đăng ký; mật khẩu <= 128) | `apps/api/src/LearnOps.Api/Modules/Accounts/Login/LoginEndpoints.cs:10-11`, `23-39`, `62-104` | Thiếu IP trả `500 internal_error` kèm log cảnh báo; dữ liệu sai trả `400 validation_failed`, không tăng bộ đếm |
 | 4 | `LoginLockoutService` | Đọc `login_lockouts` theo `(email, IP /64)`; nếu `locked_until > now` tính `retryAfterSeconds` làm tròn lên | `apps/api/src/LearnOps.Api/Modules/Accounts/Login/LoginLockoutService.cs:25-54` | Đang khóa trả `423 locked` ngay ở `LoginService.cs:48-51`, không kiểm Turnstile hay mật khẩu |
 | 5 | `TurnstileVerifier` | Nếu `failed_count >= 3`, kiểm token (`<= 2048` ký tự), gọi Cloudflare với timeout 3 giây | `LoginService.cs:53-60`, `TurnstileVerifier.cs:17-84`, `86-126` | `Failed` trả `403 turnstile_required` không tăng đếm; `Unavailable` ghi log và tạm cho qua |
@@ -135,13 +135,13 @@ Bảng từng bước:
 | `apps/api/tests/LearnOps.Api.Tests/LoginTests.cs` | Bộ test tích hợp trên Postgres thật cho toàn bộ luồng đăng nhập, khóa, song song, băm giả, rehash CAS, song ngữ, ẩn bí mật trong log | 11 |
 
 **File của phiếu trước đã sửa (và lý do):**
-- `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:14-18`, `35-81`: thêm policy `login-ip` (20 lần/phút/IP) và dùng lại `OnRejected` trả `retryAfterSeconds`.
+- `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:14-19`, `37-100`: thêm policy `login-ip` (20 lần/phút/IP) và dùng lại `OnRejected` trả `retryAfterSeconds`.
 - `apps/api/src/LearnOps.Api/Common/Http/InternalKeyMiddleware.cs:52-68`: bỏ `ScopeId` của IPv6 (ví dụ `%1`) để không lỗi khi ghi cột `inet` của `sessions`.
-- `apps/api/src/LearnOps.Api/Common/Errors/ApiError.cs:11`, `13`, `16`: thêm 3 mã `invalid_credentials`, `turnstile_required`, `locked`.
-- `apps/api/src/LearnOps.Api/Common/Errors/ApiProblemWriter.cs:14`, `41-92`: thêm trường mở rộng `turnstileRequired` và `retryAfterSeconds`.
+- `apps/api/src/LearnOps.Api/Common/Errors/ApiError.cs:15`, `13`, `16`: thêm 3 mã `invalid_credentials`, `turnstile_required`, `locked`.
+- `apps/api/src/LearnOps.Api/Common/Errors/ApiProblemWriter.cs:14`, `41-92`: thêm trường mở rộng `turnstileRequired` và `retryAfterSeconds` (4c2 thêm `attemptsLeft` cùng cách).
 - `apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts.resx` và `ErrorTexts.en.resx`: thêm chuỗi tiêu đề/chi tiết cho 3 mã mới, thêm lỗi theo trường `login.*` song ngữ và đồng bộ lại 4 tiêu đề cũ cho khớp spec.
 - `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:18-21`: đăng ký `IPasswordHasher<User>`, `DummyPasswordHash`, `LoginLockoutService`, `LoginService`.
-- `apps/api/src/LearnOps.Api/Modules/Platform/PlatformSetup.cs:55-59`, `72-76`: đăng ký `TurnstileOptions` (validate lúc khởi động) và `HttpClient` cho `ITurnstileVerifier`.
+- `apps/api/src/LearnOps.Api/Modules/Platform/PlatformSetup.cs:56-60`, `74-78`: đăng ký `TurnstileOptions` (validate lúc khởi động) và `HttpClient` cho `ITurnstileVerifier`.
 - `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:246-261`: bỏ ký tự `\0` trong `NormalizeUserAgent` trước khi cắt 400 ký tự.
 - `apps/api/src/LearnOps.Api/Program.cs:49`: gọi `app.MapLoginEndpoints()`.
 - `.env.example`: thêm biến `Turnstile__SecretKey` kèm khóa test của Cloudflare.
@@ -202,7 +202,7 @@ Bảng từng bước:
 
 ### 4.5 Rate limiter fixed window theo IP (trong RAM)
 - **Là gì:** Chia thời gian thành từng ô cố định 1 phút; mỗi IP tối đa 20 request đăng nhập (tính cả request 400). Quá 20 lần thì middleware chặn ngay với `429 rate_limited`, header `Retry-After` và `retryAfterSeconds`, không chạm DB hay chạy PBKDF2.
-- **Dùng ở đâu:** policy `login-ip` tại `WriteRateLimit.cs:14-18`, `35-50`, `51-62`; gắn lên endpoint tại `LoginEndpoints.cs:59`.
+- **Dùng ở đâu:** policy `login-ip` tại `WriteRateLimit.cs:14-19`, `37-52`, `51-62`; gắn lên endpoint tại `LoginEndpoints.cs:59`.
 - **Vì sao cần:** Đáp ứng BR-40, BR-47 và TC-107 bằng middleware có sẵn của ASP.NET Core, không thêm chi phí Redis.
 - **Cách khác và vì sao không chọn:**
 
@@ -216,7 +216,7 @@ Bảng từng bước:
 
 ### 4.6 Gộp IPv6 theo dải `/64` và bỏ `ScopeId`
 - **Là gì:** Nhà mạng thường cấp cho mỗi máy/mạng IPv6 cả dải `/64`. `ClientIp.ToLimitKey` giữ nguyên IPv4 (đưa IPv4-mapped `::ffff:a.b.c.d` về IPv4), còn IPv6 thì xóa 64 bit cuối về `0` (vd `2001:db8:1:1::10` và `2001:db8:1:1::99` cùng thành `2001:db8:1:1::`). Ngoài ra ở biên `InternalKeyMiddleware.ParseIp`, địa chỉ IPv6 có `%scope` (vd `%1`) được dựng lại từ mảng bytes để bỏ `ScopeId` trước khi đi sâu vào app.
-- **Dùng ở đâu:** `ClientIp.cs:9-29`; `WriteRateLimit.cs:44`; `LoginLockoutService.cs:28`, `63`, `92`; `InternalKeyMiddleware.cs:52-68`. Riêng `sessions.ip` vẫn nhận IP đầy đủ (`LoginService.cs:92`).
+- **Dùng ở đâu:** `ClientIp.cs:9-29`; `WriteRateLimit.cs:46`; `LoginLockoutService.cs:28`, `63`, `92`; `InternalKeyMiddleware.cs:52-68`. Riêng `sessions.ip` vẫn nhận IP đầy đủ (`LoginService.cs:92`).
 - **Vì sao cần:** Đáp ứng ADR-0004, BR-40 và TC-110. Nếu dùng đủ 128 bit, kẻ xấu đổi đuôi IPv6 mỗi request là né sạch khóa và rate limit; còn nếu giữ `ScopeId`, Npgsql có thể lỗi khi ghi vào cột `inet`.
 - **Cách khác và vì sao không chọn:**
 

@@ -102,3 +102,9 @@ Như phiếu 4c1 (chạy `dotnet test` đủ 2 lần liền đều xanh). Thêm 
 Ghi vào `docs/quy-trinh/phieu-4c2-cau-hoi.md`.
 
 ## 10. Kết quả review
+- **agy làm (21/12/2026):** viết phần lớn code và test, hết hạn mức trước khi chạy kiểm. Claude làm nốt: tạo phiên trong transaction (lệch spec, có test lỗi giữa chừng, thử ngược đỏ); cách ly DB của test; interceptor gắn bằng `ConfigureDbContext`, cờ `Armed`; tách `TC129_c`; hàm hỗ trợ kiểm có email mới. Chi tiết: bảng Nhật ký sửa lỗi `AGENTS.md` và mục 6 của `docs/ky-thuat/04c2-hoan-tat-dang-ky.md`.
+- **agy soát độc lập (22/12/2026, chỉ đọc):**
+  1. Thứ tự `403 signup_closed` / `409 already_registered` lệch sơ đồ spec: chờ Lộc chốt, xem `docs/quy-trinh/phieu-4c2-cau-hoi.md` câu 1.
+  2. Gọi HIBP (tối đa 3 giây) và băm mật khẩu trước khi kiểm trần tài khoản: chỉ người cầm link/vé hợp lệ mới tới bước này, không phải lỗ hổng; ghi vào mục 4.2 tài liệu học, chưa đổi.
+  3. Log ghi đường dẫn `/api/auth/signup/links/***` thay cho mẫu `{token}`: chủ ý, an toàn hơn; giữ nguyên.
+- **Kiểm độc lập:** toàn bộ test 2 lần, build `-warnaserror`, `dotnet format`, migration khớp model, các script kiểm tài liệu 0 lỗi. Stryker trên `SignupCompleteService.cs` bị dừng vì máy hết RAM, chạy lại sau.

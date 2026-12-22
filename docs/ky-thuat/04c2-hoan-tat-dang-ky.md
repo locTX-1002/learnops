@@ -85,6 +85,7 @@ sequenceDiagram
 - **Vì sao:** "đếm users < trần thì thêm" là 2 bước; không khóa thì 2 người cùng đếm thấy 2 < 3 và cùng thêm, thành 4 tài khoản.
 - **Cách khác:** khóa cả bảng (`LOCK TABLE users`, chặn cả đăng nhập), bảng đếm riêng có ràng buộc `CHECK` (thêm bảng chỉ để đếm). Khóa tư vấn chỉ chặn đúng việc hoàn tất đăng ký.
 - **Tối ưu:** băm mật khẩu (PBKDF2, chậm có chủ đích) làm **trước** khi lấy khóa (`SignupCompleteService.cs:207`), để không giữ khóa toàn cục lâu.
+- **Đánh đổi (agy soát ra):** vì vậy khi đã hết chỗ, request vẫn tốn một lần gọi HIBP (tới 3 giây) và một lần băm rồi mới nhận 403. Chấp nhận được vì chỉ người cầm link hoặc vé hợp lệ mới tới bước này. Muốn tiết kiệm thì đếm trước một lần không khóa để trả 403 sớm, rồi vẫn đếm lại trong khóa.
 
 ### 4.3 Vé dùng một lần sau khi nhập mã
 - Mã 6 số chỉ có 1 triệu giá trị, nên không dùng mã làm chìa khóa đặt mật khẩu. Gõ đúng mã thì đổi lấy vé ngẫu nhiên 32 byte, DB chỉ lưu SHA-256, sống 15 phút (`SignupPolicy.CompletionTokenLifetime`).
