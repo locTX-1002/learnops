@@ -24,7 +24,7 @@ Ba API đặt lại mật khẩu: yêu cầu link (luôn 202), kiểm link (khô
   - Thứ tự: validate email (400) → Turnstile **bắt buộc** (403, Turnstile lỗi thì cho qua kèm log, như 4c1) → hạn mức email (BR-29) → BR-24 → xếp outbox → 202.
   - BR-29: `IEmailQuota.GetStateAsync(now).IsBlocked(EmailKind.ResetPassword)` → 429 `email_quota_exhausted` kèm `retryAfterSeconds`. Đặt lại dùng phần 30 email/ngày còn lại sau 70 email đăng ký (đã có trong `EmailQuota`, TC-134).
   - BR-24 (3 lần/giờ mỗi email, 10 lần/giờ mỗi IP /64, **tính chung với đăng ký**): dùng lại cách đếm của `SignupService` (danh sách loại đã có `EmailKind.ResetPassword`), cùng `pg_advisory_xact_lock` theo email. Vượt thì vẫn 202, không xếp outbox.
-  - Email không có tài khoản: 202 giống hệt, không xếp outbox, thời gian xử lý không khác biệt đáng kể (không gọi thêm dịch vụ ngoài). Tài khoản `PendingDeletion` (chờ xóa): **vẫn gửi link** (Lộc duyệt 22/12/2026), vì SRS FR-12 cho người chờ xóa đăng nhập lại để hủy; chặn thì người quên mật khẩu không hủy được.
+  - Email không có tài khoản: 202 giống hệt, không xếp outbox, thời gian xử lý không khác biệt đáng kể (không gọi thêm dịch vụ ngoài). Tài khoản `PendingDeletion` (chờ xóa): **vẫn gửi link** (Lộc duyệt 22/12/2026), vì SRS FR-09 cho người chờ xóa đăng nhập lại để hủy; chặn thì người quên mật khẩu không hủy được.
   - Outbox: `EmailKind.ResetPassword`, `priority` 1, `expires_at` 30 phút (đã có trong `EmailPolicy`), `payload` null, `language` lấy `users.ui_language`.
 - **Composer `ResetPasswordEmail`:**
   - Lúc gửi mới tạo `one_time_tokens` (`purpose = reset_password`): token `pr_` + base64url(32 byte), lưu SHA-256, `expires_at = now + 30 phút` (tính từ lúc gửi, BR-29).
@@ -101,7 +101,7 @@ Thử ngược bắt buộc (cài lỗi → đỏ → trả lại), ghi vào bá
 
 ## 9. Câu hỏi
 1. (Lộc duyệt 22/12/2026: **có**) Có link đặt lại mới thì link cũ còn hạn có chết không? Phiếu đang chọn **có** (đặt lại là thao tác nhạy cảm, chỉ link mới nhất dùng được), khác đăng ký (link cũ vẫn dùng được).
-2. (Lộc duyệt 22/12/2026: **vẫn gửi**) Tài khoản đang chờ xóa yêu cầu đặt lại mật khẩu: phiếu đang chọn **vẫn gửi link** (đặt xong đăng nhập sẽ thấy màn hình "Hủy yêu cầu xóa" theo FR-12). Lộc đồng ý không?
+2. (Lộc duyệt 22/12/2026: **vẫn gửi**) Tài khoản đang chờ xóa yêu cầu đặt lại mật khẩu: phiếu đang chọn **vẫn gửi link** (đặt xong đăng nhập sẽ thấy màn hình "Hủy yêu cầu xóa" theo FR-09). Lộc đồng ý không?
 3. **Đã xử lý (Claude, 22/12/2026): phiếu viết sai, làm theo spec (không có 429 theo IP).** Giới hạn IP 429 trên `POST /api/auth/password-reset`:** Mục 4 ghi "giới hạn tần suất theo IP → validate email (400) → ...", nhưng SRS (BR-24, BR-40), spec `docs/api/xac-thuc/quen-mat-khau.md`, mục 5 và mục 6/6.1 (lần 11 vẫn trả `202` theo BR-24) không khai policy 429 riêng cho `/password-reset`. Code hiện làm theo SRS/spec (chỉ áp BR-24 trả `202`), dễ thêm `.RequireRateLimiting(...)` nếu Lộc muốn chặn 429.
 4. **Ghi nhận file ngoài mục 5:** Sửa thêm 2 dòng trong `apps/api/src/LearnOps.Api/Program.cs` (`using` và `app.MapPasswordResetEndpoints()`) để đăng ký 3 route mới.
 
@@ -139,4 +139,22 @@ Thử ngược bắt buộc (cài lỗi → đỏ → trả lại), ghi vào bá
 - **Phiếu sai 2 chỗ (lỗi của Claude, đã sửa):**
   - Mục 4 ghi thêm bước giới hạn IP mà spec không có (agy hỏi đúng ở câu 3).
   - Mục 7 chỉ kiểm trích dẫn của 04d, nên 14 trích dẫn ở 04a, 04b, 04c1 bị code 4d làm lệch mà không ai thấy. Claude sửa bằng `kiem-trich-dan.py --sua` và đọc lại tay dòng 125 của 04c1 (hàm đếm BR-24 tách thành `IsWithinBr24Async`, khoảng trích vẫn đúng).
+
+### Review đợt 2 (agy + Claude, 22/12/2026)
+- **A. `PasswordResetEndpoints.cs` + `PasswordResetTests.cs`:** `Trim()` token trước khi validate và truyền xuống `CompleteAsync` (và `CheckLinkAsync` ở `GET /api/auth/password-reset/links/{token}`). Đổi `ValidateComplete` nhận `trimmedToken` kiểm `IsNullOrEmpty`. Thêm test `Token_kem_khoang_trang_dau_cuoi_van_dat_lai_mat_khau_duoc_200` (gồm token chỉ khoảng trắng `400`, `GET` có `%20` `200`, `complete` kèm khoảng trắng `200`, đăng nhập mật khẩu mới `200`).
+- **B. `PasswordResetService.cs:61`:** sửa comment `FR-12` → `FR-09` (hủy yêu cầu xóa tài khoản `PendingDeletion`).
+- **C. `docs/ky-thuat/04d-dat-lai-mat-khau.md`:** thống nhất ví dụ xuyên suốt (mốc `10:07` tạo L3 làm L2 chết, hạn `10:37`; mốc `10:10` ở mục 1 và mục 4.3 dùng L3); đổi `FR-12` → `FR-09`; thay "vé" bằng `token hoàn tất` (`completion token`); giữ ghi chú "quyết định Lộc duyệt 22/12/2026" đúng 1 lần ở quy tắc nghiệp vụ; cập nhật số test (`22` → `23`) và dòng trích dẫn `PasswordResetEndpoints.cs:120`; thêm 2 dòng vào mục 6 ("Token không `Trim` khoảng trắng đầu/cuối", "Ví dụ xuyên suốt tự mâu thuẫn").
+- **D. Phiếu `4d-dat-lai-mat-khau.md`:** đổi `FR-12` → `FR-09` (mục 4 và mục 9 câu 2); bổ sung mục review đợt 2 này.
+- **E. `AGENTS.md`:** thêm 1 dòng Nhật ký sửa lỗi cho lỗi token không `Trim` (cách phòng: mọi chuỗi người dùng nhập/copy đều `Trim()` ở endpoint).
+- **Kết quả kiểm thật:**
+  - `dotnet build -warnaserror` → `Build succeeded. 0 Warning(s) 0 Error(s)`.
+  - `dotnet format --verify-no-changes` → exit 0.
+  - Thử ngược (bỏ `Trim()` khi truyền vào `CompleteAsync`): `Token_kem_khoang_trang_dau_cuoi_van_dat_lai_mat_khau_duoc_200` đỏ tại dòng 1030 (`Expected: OK, Actual: Gone`, `POST /api/auth/password-reset/complete trả 410`). Đã trả lại `token`.
+  - `dotnet test` lần 1 → `Passed! total: 337, failed: 0, succeeded: 337, skipped: 0, duration: 26s 129ms`.
+  - `dotnet test` lần 2 → `Passed! total: 337, failed: 0, succeeded: 337, skipped: 0, duration: 28s 652ms`.
+  - `python ../test-tooling/scripts/kiem-trich-dan.py` → `Kết quả kiểm trích dẫn: 248 trích dẫn, 0 lỗi`.
+  - `python scripts/kiem-tai-lieu.py` → `Kết quả kiểm tài liệu: 0 lỗi`.
+  - `python scripts/doi-chieu-kien-truc.py` → `Kết quả đối chiếu: 0 lỗi`.
+  - `python scripts/kiem-api.py` → `Kết quả kiểm spec API: 0 lỗi`.
+  - `python C:/Users/qhung/.claude/skills/viet-tai-lieu/kiem-van-ban.py docs/ky-thuat/04d-dat-lai-mat-khau.md` → `Kết quả docs/ky-thuat/04d-dat-lai-mat-khau.md: 0 lỗi, 0 cảnh báo`.
 

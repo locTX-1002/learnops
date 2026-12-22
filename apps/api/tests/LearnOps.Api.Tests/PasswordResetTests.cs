@@ -1008,6 +1008,33 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     }
 
     [Fact]
+    public async Task Token_kem_khoang_trang_dau_cuoi_van_dat_lai_mat_khau_duoc_200()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var issued = await RequestAndDispatchResetAsync(user.Email, ip);
+
+        using (var blankToken = await PostResetCompleteAsync(ip, "   ", NewPassword))
+        {
+            var body = await ProblemAssert.IsAsync(blankToken, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.True(body.GetProperty("errors").TryGetProperty("token", out _));
+        }
+
+        using (var checkPadded = await GetResetLinkAsync(ip, Uri.EscapeDataString($" {issued.Token} ")))
+        {
+            Assert.Equal(HttpStatusCode.OK, checkPadded.StatusCode);
+        }
+
+        using (var completePadded = await PostResetCompleteAsync(ip, $"  {issued.Token}  ", NewPassword))
+        {
+            Assert.Equal(HttpStatusCode.OK, completePadded.StatusCode);
+        }
+
+        using var login = await PostLoginAsync(ip, user.Email, NewPassword);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+
+    [Fact]
     public async Task Thieu_IP_tra_500_internal_error_tren_ca_3_API_dat_lai_mat_khau()
     {
         using var client = host.Api.CreateBffClient(clientIp: null);

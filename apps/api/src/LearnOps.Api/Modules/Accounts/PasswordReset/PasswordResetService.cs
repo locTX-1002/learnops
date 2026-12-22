@@ -58,7 +58,7 @@ public sealed class PasswordResetService(
             return PasswordResetRequestResult.Accepted();
         }
 
-        // Vẫn gửi link cho tài khoản PendingDeletion để người dùng đăng nhập lại hủy yêu cầu xóa (FR-12).
+        // Vẫn gửi link cho tài khoản PendingDeletion để người dùng đăng nhập lại hủy yêu cầu xóa (FR-09).
         var user = await db.Users.AsNoTracking()
             .Where(u => u.Email == normalizedEmail)
             .Select(u => new { u.Id, u.Email, u.UiLanguage })

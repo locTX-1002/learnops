@@ -71,7 +71,7 @@ public static class PasswordResetEndpoints
                 return ApiProblemWriter.ToResult(ApiError.InternalError);
             }
 
-            var result = await resetService.CheckLinkAsync(token, cancellationToken);
+            var result = await resetService.CheckLinkAsync(token.Trim(), cancellationToken);
             return result.Failure switch
             {
                 PasswordResetLinkCheckFailureKind.None => Results.Ok(result.Response),
@@ -96,14 +96,15 @@ public static class PasswordResetEndpoints
                 return ApiProblemWriter.ToResult(ApiError.InternalError);
             }
 
-            var errors = ValidateComplete(request.Token, request.Password, texts);
+            var token = request.Token?.Trim() ?? "";
+            var errors = ValidateComplete(token, request.Password, texts);
             if (errors.Count > 0)
             {
                 return ValidationResult(errors);
             }
 
             var result = await resetService.CompleteAsync(
-                request.Token!,
+                token,
                 request.Password!,
                 request.UserAgent,
                 clientIp,
@@ -145,10 +146,10 @@ public static class PasswordResetEndpoints
     }
 
     private static Dictionary<string, string[]> ValidateComplete(
-        string? token, string? password, IStringLocalizer<ErrorTexts> texts)
+        string trimmedToken, string? password, IStringLocalizer<ErrorTexts> texts)
     {
         var errors = new Dictionary<string, string[]>();
-        if (string.IsNullOrWhiteSpace(token))
+        if (string.IsNullOrEmpty(trimmedToken))
         {
             errors["token"] = [texts["password_reset.token_required"]];
         }
