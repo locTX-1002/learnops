@@ -23,6 +23,15 @@ public sealed class ErrorLog
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    public Guid? DeletedBatchId { get; set; }
+
+    /// <summary>Giữ dấu vết khi xóa mục/lộ trình gỡ liên kết, để Hoàn tác gắn lại (UC-06).</summary>
+    public Guid? UnlinkedBatchId { get; set; }
+
+    public Guid? PrevItemId { get; set; }
+
+    public DateTimeOffset? UnlinkedAt { get; set; }
+
     public required DateTimeOffset CreatedAt { get; init; }
 
     public required DateTimeOffset UpdatedAt { get; set; }
