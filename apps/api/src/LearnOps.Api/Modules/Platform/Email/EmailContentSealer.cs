@@ -95,6 +95,8 @@ public sealed class EmailContentSealer
     private static void WriteAad(Span<byte> destination, byte version, Guid outboxId)
     {
         destination[0] = version;
+        // Guid.TryWriteBytes ghi theo thứ tự byte riêng của .NET (3 nhóm đầu little-endian), khác chuỗi UUID;
+        // công cụ ngoài .NET muốn giải mã content_sealed phải ghép AAD theo đúng thứ tự này.
         if (!outboxId.TryWriteBytes(destination[1..]))
         {
             throw new InvalidOperationException("Không ghi được outboxId vào AAD.");

@@ -212,7 +212,7 @@ public sealed class EmailDispatcher(
         // nhà cung cấp đã nhận, ghi "sent" kể cả khi API đang dừng, nếu không email sẽ bị gửi lần nữa.
         using var write = new CancellationTokenSource(EmailPolicy.ResultWriteTimeout, time);
         var sentAt = time.GetUtcNow();
-        await StillClaimed(db, email).ExecuteUpdateAsync(
+        var sentUpdated = await StillClaimed(db, email).ExecuteUpdateAsync(
             set => set
                 .SetProperty(x => x.Status, EmailStatus.Sent)
                 .SetProperty(x => x.SentAt, sentAt)
@@ -220,6 +220,13 @@ public sealed class EmailDispatcher(
                 .SetProperty(x => x.LastError, (string?)null)
                 .SetProperty(x => x.ContentSealed, (byte[]?)null),
             write.Token);
+        if (sentUpdated == 0)
+        {
+            // Bên nhận lại sẽ gửi cùng Idempotency-Key nên nhà cung cấp không gửi đôi; ở đây chỉ không được ghi đè trạng thái.
+            logger.LogWarning("Mất quyền giữ email {Kind} {EmailId} sau khi nhà cung cấp đã nhận, bên đang giữ sẽ ghi kết quả", email.Kind, email.Id);
+            return;
+        }
+
         logger.LogInformation("Đã gửi email {Kind} {EmailId}", email.Kind, email.Id);
     }
 

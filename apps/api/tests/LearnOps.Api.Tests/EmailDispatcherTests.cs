@@ -589,6 +589,27 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
     }
 
     [Fact]
+    public async Task Gui_xong_nhung_mat_quyen_giu_truoc_khi_ghi_sent_thi_log_canh_bao_khong_bao_da_gui()
+    {
+        var id = await EnqueueAsync(EmailKind.NewDevice);
+        var newClaim = Start.AddMinutes(10);
+        _sender.BeforeSend = async () =>
+        {
+            _sender.BeforeSend = null;
+            await SetClaimedAsync(id, attempts: 2, until: newClaim);
+        };
+
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        var email = await FindAsync(id);
+        Assert.Single(_sender.Sent);
+        Assert.Equal((EmailStatus.Sending, 2, newClaim), (email.Status, email.Attempts, email.ClaimedUntil));
+        Assert.Null(email.SentAt);
+        Assert.Contains(_logs.Lines, line => line.Contains("Mất quyền giữ email", StringComparison.Ordinal) && line.Contains(id.ToString(), StringComparison.Ordinal));
+        Assert.DoesNotContain(_logs.Lines, line => line.Contains("Đã gửi email", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Mat_viec_giua_compose_va_ghi_content_sealed_thi_khong_gui()
     {
         var id = await EnqueueAsync(EmailKind.NewDevice);

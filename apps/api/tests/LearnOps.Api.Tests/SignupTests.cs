@@ -1543,6 +1543,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
                 builder.UseSetting(SignupOptions.PublicUrlName, PublicUrl);
                 builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
                 builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
+                // DB dùng chung tích lũy users của mọi class test; test BR-37 dùng DB riêng với trần riêng.
+                builder.UseSetting(SignupOptions.MaxAccountsName, ApiFactory.SharedDbMaxAccounts);
                 builder.UseSetting("EMAIL_PROVIDER", "smtp");
                 builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
                 builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());

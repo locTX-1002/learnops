@@ -33,6 +33,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public static string GenerateTestEmailContentKey() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(EmailOptions.ContentKeyLength));
 
+    /// <summary>Trần BR-37 cho host dùng DB chung: DB chung tích lũy users của mọi class test.</summary>
+    public const string SharedDbMaxAccounts = "1000000";
+
     public LogCollector Logs { get; } = new();
 
     public HttpClient CreateBffClient(string key = CurrentKey, string? clientIp = null)

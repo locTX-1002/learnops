@@ -1,6 +1,6 @@
 # Phiếu 4c1 – Yêu cầu đăng ký và email đăng ký
 
-Nhánh: `feat/api-signup` (xếp trên `feat/api-login`, PR #21) · Worktree: `F:/learnops-wt/api-signup` · Người làm: agy · Người review: Claude · Trạng thái: Chờ làm
+Nhánh: `feat/api-signup` (xếp trên `feat/api-login`, PR #21) · Worktree: `F:/learnops-wt/api-signup` · Người làm: agy · Người review: Claude · Trạng thái: Xong code, chờ Lộc merge (PR #22)
 
 Mục 4 (xác thực): 4a phiên và token → 4b đăng nhập → **4c đăng ký** (4c1 yêu cầu đăng ký và email → 4c2 kiểm link, nhập mã, hoàn tất) → 4d quên/đặt lại mật khẩu → 4e đổi mật khẩu, xác thực lại, thông tin tài khoản.
 
@@ -103,3 +103,8 @@ Chạy `dotnet test` đủ 2 lần liền đều xanh (tránh test chập chờn
 Ghi vào `docs/quy-trinh/phieu-4c1-cau-hoi.md`.
 
 ## 10. Kết quả review
+- **Vòng 1 (Claude, 21/12/2026):** 6 lỗi, agy sửa ở `ecf5589`: email lỗi `SaveChanges` làm entity rò sang email sau trong cùng lượt (mỗi email một scope riêng); IP dạng `::ffff:a.b.c.d`; test `TC05c_TC79` kiểm thiếu trường; `SeedOutboxAsync` để `Queued` trên DB dùng chung; `int.TryParse` thiếu `InvariantCulture`; ngôn ngữ email lấy ngầm từ `CurrentUICulture`. Xem bảng Nhật ký sửa lỗi trong `AGENTS.md`.
+- **P1-1 (gửi lại sau lỗi mơ hồ ra mã khác):** Lộc chọn cách D, làm ở phiếu `4c1b-giu-noi-dung-email.md` (`3b7214b`, `959fe50`), ADR-0008, ERD 0.12 Lộc duyệt 22/12/2026.
+- **agy soát độc lập (22/12/2026, chế độ chỉ đọc):** xác nhận ADR-0008 không còn gửi 2 nội dung khác nhau. Một mục thấp: ghi `Sent` không kiểm số dòng, nên khi đã mất quyền giữ vẫn log "Đã gửi email". Claude sửa: kiểm `updated == 0` và log cảnh báo, kèm test `Gui_xong_nhung_mat_quyen_giu_truoc_khi_ghi_sent_thi_log_canh_bao_khong_bao_da_gui` (đỏ trước khi sửa). Thêm chú thích thứ tự byte của Guid trong AAD (`EmailContentSealer`).
+- **Sau rebase lên 4b mới (22/12/2026):** 5 test đăng ký đỏ `403 signup_closed` vì test 4b mới thêm user vào DB dùng chung, vượt trần 50 (cùng nguyên nhân dòng 22/12 của 4c2 trong `AGENTS.md`). Sửa như 4c2: host dùng DB chung đặt `ApiFactory.SharedDbMaxAccounts`.
+- **Kiểm độc lập:** build `-warnaserror`, `dotnet format`, migration khớp model, toàn bộ test 2 lần, `kiem-tai-lieu`, `doi-chieu-kien-truc`, `kiem-api`, `kiem-tc`, `kiem-trich-dan` 0 lỗi (rebase lên 4b làm lệch 32 trích dẫn ở 04a/04b, đã sửa).
