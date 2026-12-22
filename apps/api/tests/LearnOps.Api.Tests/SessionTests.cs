@@ -54,10 +54,13 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
             builder.UseEnvironment("Testing");
             builder.UseSetting("INTERNAL_API_KEY", ApiFactory.CurrentKey);
             builder.UseSetting("Auth:JwtSigningKey", pem);
+            builder.UseSetting("Auth:CodeHmacKey", ApiFactory.GenerateTestCodeHmacKey());
+            builder.UseSetting("App:PublicUrl", ApiFactory.TestPublicUrl);
             builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
             builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+            builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
             builder.UseSetting("SMTP_HOST", "127.0.0.1");
             builder.UseSetting("SMTP_PORT", "1");
             builder.UseSetting("SMTP_SECURITY", "none");
@@ -853,6 +856,9 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
     {
         public void Enqueue(EmailRequest request) =>
             throw new InvalidOperationException("Logout không được xếp email.");
+
+        public Task<bool> HoldClaimAsync(Guid outboxId, DateTimeOffset claimedUntil, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Logout không được giữ email.");
     }
 
     private sealed class WhoAmIPipeline : IStartupFilter

@@ -36,6 +36,18 @@
   <data name="turnstile_required.detail" xml:space="preserve">
     <value>Complete the security check and try again.</value>
   </data>
+  <data name="signup_closed.title" xml:space="preserve">
+    <value>LearnOps is currently full</value>
+  </data>
+  <data name="signup_closed.detail" xml:space="preserve">
+    <value>The maximum number of accounts has been reached. Please try again later.</value>
+  </data>
+  <data name="email_quota_exhausted.title" xml:space="preserve">
+    <value>Email system is busy</value>
+  </data>
+  <data name="email_quota_exhausted.detail" xml:space="preserve">
+    <value>We can't send verification emails right now. Please try again later.</value>
+  </data>
   <data name="locked.title" xml:space="preserve">
     <value>Temporarily locked</value>
   </data>
@@ -86,5 +98,8 @@
   </data>
   <data name="login.password_max_length" xml:space="preserve">
     <value>Password must be at most {0} characters.</value>
+  </data>
+  <data name="signup.language_invalid" xml:space="preserve">
+    <value>Language must be vi or en.</value>
   </data>
 </root>

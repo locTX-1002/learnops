@@ -24,22 +24,26 @@ public sealed class EmailEndToEndTests(DatabaseFixture database) : IAsyncLifetim
         .Build();
 
     private WebApplicationFactory<Program> _api = null!;
+    private string _connectionString = null!;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
     {
-        var connectionString = await database.CreateSeparateDatabaseAsync();
+        var connectionString = _connectionString = await database.CreateSeparateDatabaseAsync();
         await _mailpit.StartAsync();
         _api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("INTERNAL_API_KEY", ApiFactory.CurrentKey);
             builder.UseSetting("Auth:JwtSigningKey", ApiFactory.GenerateTestSigningKeyPem());
+            builder.UseSetting("Auth:CodeHmacKey", ApiFactory.GenerateTestCodeHmacKey());
+            builder.UseSetting("App:PublicUrl", ApiFactory.TestPublicUrl);
             builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
             builder.UseSetting("ConnectionStrings:Api", connectionString);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+            builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
             builder.UseSetting("SMTP_HOST", _mailpit.Hostname);
             builder.UseSetting("SMTP_PORT", _mailpit.GetMappedPublicPort(1025).ToString(System.Globalization.CultureInfo.InvariantCulture));
             builder.UseSetting("SMTP_SECURITY", "none");
@@ -51,6 +55,7 @@ public sealed class EmailEndToEndTests(DatabaseFixture database) : IAsyncLifetim
     {
         await _api.DisposeAsync();
         await _mailpit.DisposeAsync();
+        DatabaseFixture.ReleasePool(_connectionString);
     }
 
     [Fact]

@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.11 (21/12/2026), dựa trên SRS v1.13
-// Người viết: AI · Người review: Lộc · Trạng thái: 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
+// ERD LearnOps – bản 0.12 (21/12/2026), dựa trên SRS v1.13
+// Người viết: AI · Người review: Lộc · Trạng thái: 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.11 → 0.12 (ADR-0008): email_outbox thêm content_sealed (nội dung email mã hóa AES-256-GCM giữ trong lúc gửi lại, xóa khi sent/failed/expired).
 // 0.10 → 0.11 (vòng 20, review API): notes, error_logs thêm deleted_batch_id (xóa ghi chú/lỗi trả lô để hoàn tác, UC-06 bước 2), unlinked_batch_id + prev_item_id + unlinked_at (Hoàn tác xóa mục/lộ trình/tuần gắn lại liên kết; job xóa trắng khi quá hạn hoàn tác hoặc khi mục cũ đã bị xóa cứng).
 // 0.9 → 0.10 (vòng 17): signup_requests thêm completion_token_hash, completion_expires_at (vé đặt mật khẩu); email đã có tài khoản cũng có dòng signup_requests với link, mã không gửi cho ai.
 // 0.8 → 0.9 (sau vòng 15, review ngoài): login_lockouts thêm index updated_at, job dọn mọi dòng im quá 1 ngày (kể cả chưa khóa); bỏ index items_moved_ix tạo trùng trong file kiểm thêm; email_outbox thêm status sending + claimed_until (job gửi email thông báo không token); bff.sessions thêm token_version, bỏ SELECT FOR UPDATE khi làm mới token (ADR-0003).
@@ -449,6 +450,7 @@ Table email_outbox {
   status varchar(20) [not null, note: 'queued | sending | sent | failed | deferred | expired; sending = đã có API hoặc job nhận gửi (ADR-0006)']
   claimed_until timestamptz [note: 'hạn nhận việc 2 phút; quá hạn mà còn sending thì bên khác nhận lại; ghi kết quả có điều kiện đúng claimed_until đã nhận']
   payload jsonb [note: 'dữ liệu hiển thị ghi lúc xếp hàng (tên trình duyệt/thiết bị, thời điểm, ngày xóa); không token, không mật khẩu; API và job dựng cùng nội dung']
+  content_sealed bytea [note: 'nội dung đã dựng (tiêu đề, HTML/chữ) mã hóa AES-256-GCM (0x01 + nonce 12 byte + bản mã + tag 16 byte, AAD = id dòng) bằng EMAIL_CONTENT_KEY ngoài DB; chỉ giữ trong lúc gửi lại để cùng Idempotency-Key luôn cùng nội dung; xóa khi sang sent/failed/expired (ADR-0008)']
   expires_at timestamptz [not null, note: 'hạn của yêu cầu gửi: reset 30 phút, xác minh 24 giờ, thông báo 7 ngày; quá hạn chưa gửi thì expired, không gửi']
   last_error varchar(500) [note: 'lỗi lần gửi gần nhất, không chứa nội dung email']
   scheduled_for timestamptz [not null, note: 'chỉ email thông báo được dời sang ngày sau khi hết 100 email/ngày (BR-29)']
@@ -462,7 +464,7 @@ Table email_outbox {
     (request_ip, created_at)
     user_id
   }
-  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Không lưu token gốc: email có link (signup_link: tạo signup_requests kèm mã 6 số; reset_password: tạo one_time_tokens) ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng xong (sent, failed, expired) quá 30 ngày kể từ created_at thì job xóa cứng (BR-36).'
+  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Khi chưa gửi lần nào chỉ giữ payload, không lưu token gốc: email có link (signup_link: tạo signup_requests kèm mã 6 số; reset_password: tạo one_time_tokens) dựng ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Ngoại lệ duy nhất (ADR-0008): content_sealed giữ bản mã hóa AES-256-GCM của nội dung đã dựng trong lúc gửi lại để đảm bảo lần thử lại gửi đúng nội dung cũ cùng Idempotency-Key; khóa EMAIL_CONTENT_KEY nằm ngoài DB và cột bị xóa về null khi dòng sang sent, failed hoặc expired. Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng xong (sent, failed, expired) quá 30 ngày kể từ created_at thì job xóa cứng (BR-36).'
 }
 
 // ───────────── Nhật ký hoạt động, xuất dữ liệu ─────────────

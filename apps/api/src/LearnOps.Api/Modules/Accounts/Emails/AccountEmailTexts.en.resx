@@ -27,4 +27,40 @@
   <data name="token_reuse_alert.todo" xml:space="preserve">
     <value>If you're not sure this was you, sign in again and change your password in Settings.</value>
   </data>
+  <data name="signup_link.subject" xml:space="preserve">
+    <value>Verify your email to create your LearnOps account</value>
+  </data>
+  <data name="signup_link.intro" xml:space="preserve">
+    <value>Click the button below to set your password and create your LearnOps account. This link is valid for 24 hours.</value>
+  </data>
+  <data name="signup_link.button" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="signup_link.code" xml:space="preserve">
+    <value>Or enter this 6-digit code (valid for 15 minutes): {0}</value>
+  </data>
+  <data name="signup_link.fallback_link" xml:space="preserve">
+    <value>If the button doesn't open, copy this link: {0}</value>
+  </data>
+  <data name="signup_link.ignore" xml:space="preserve">
+    <value>If you didn't sign up for LearnOps, you can ignore this email.</value>
+  </data>
+  <data name="already_registered.subject" xml:space="preserve">
+    <value>This email already has a LearnOps account</value>
+  </data>
+  <data name="already_registered.intro" xml:space="preserve">
+    <value>Someone tried to sign up for LearnOps with this email, but it already has an account.</value>
+  </data>
+  <data name="already_registered.button" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="already_registered.login_link" xml:space="preserve">
+    <value>Sign in at: {0}</value>
+  </data>
+  <data name="already_registered.forgot_link" xml:space="preserve">
+    <value>Forgot your password? Reset it at: {0}</value>
+  </data>
+  <data name="already_registered.ignore" xml:space="preserve">
+    <value>If you didn't sign up for LearnOps, you can ignore this email.</value>
+  </data>
 </root>

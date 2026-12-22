@@ -130,9 +130,9 @@ Bảng từng bước cho cả luồng **làm mới**, **kiểm token mỗi requ
 
 **File của phiếu trước đã sửa (và lý do):**
 - `apps/api/Directory.Packages.props:5`, `11`, `14` và `apps/api/src/LearnOps.Api/LearnOps.Api.csproj:5`: thêm `Microsoft.AspNetCore.Authentication.JwtBearer` bản `10.0.16`, bật ghim gói gián tiếp để vá `Microsoft.Bcl.Cryptography` lên `10.0.16`.
-- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:14`: gọi `services.AddSessionAuth(configuration)` để đăng ký toàn bộ dịch vụ phiên.
+- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:17`: gọi `services.AddSessionAuth(configuration)` để đăng ký toàn bộ dịch vụ phiên.
 - `apps/api/src/LearnOps.Api/Common/Errors/ApiProblemWriter.cs:13`, `41-69`, `72-92`: thêm trường mở rộng `reason` (cho `expired` / `reused`) và hàm `ToResult` cho Minimal API.
-- `apps/api/src/LearnOps.Api/Program.cs:41`, `47`: gắn `UseAuthentication()` (giữa `InternalKeyMiddleware` và `UseRateLimiter()`) và gọi `MapSessionEndpoints()`.
+- `apps/api/src/LearnOps.Api/Program.cs:42`, `48`: gắn `UseAuthentication()` (giữa `InternalKeyMiddleware` và `UseRateLimiter()`) và gọi `MapSessionEndpoints()`.
 - `.env.example`: thêm biến `Auth__JwtSigningKey` kèm lệnh `openssl` tự tạo khóa và hướng dẫn viết `\n` trên 1 dòng.
 
 *Ghi chú về phiếu 4b:* hàm `NormalizeUserAgent` trong `SessionService.cs:246-261` được sửa thêm khi làm review phiếu 4b để bỏ ký tự `\0` (tránh lỗi Postgres `22021` trên cột `varchar(400)`).
@@ -250,7 +250,7 @@ Hai lỗi thật của phiếu 4a từ bảng "Nhật ký sửa lỗi" trong [`A
 | Lỗi | Vì sao xảy ra | Ai/cách nào phát hiện | Sửa thế nào | Test giữ cho không tái phát |
 |---|---|---|---|---|
 | `dotnet restore` báo lỗ hổng mức cao (`NU1903`) sau khi thêm JwtBearer | Gói `Microsoft.AspNetCore.Authentication.JwtBearer` `10.0.16` kéo theo gói gián tiếp `Microsoft.Bcl.Cryptography` `10.0.2` dính `GHSA-jhxf-6qff-p2jg` (bản vá là `10.0.16`). Do bật cảnh báo thành lỗi (`TreatWarningsAsErrors`) nên restore đỏ | Chạy `dotnet restore` / kiểm gói khi làm phiếu 4a (ghi nhận trong `docs/quy-trinh/phieu-4a-cau-hoi.md`) | Bật `CentralPackageTransitivePinningEnabled` và ghim `Microsoft.Bcl.Cryptography` lên `10.0.16` tại `apps/api/Directory.Packages.props:5`, `14` (không thêm reference thừa vào `.csproj`) | Chạy `dotnet list package --vulnerable --include-transitive` sau mỗi lần thêm gói |
-| Làm mới token và đăng xuất chạy cùng lúc để sót refresh token mới (`used_at IS NULL`) | Ở phiên mới hoạt động dưới 5 phút, `UPDATE last_seen_at` khớp 0 dòng nên `RefreshAsync` không khóa dòng `sessions`. Lệnh `INSERT refresh_tokens` chỉ lấy khóa `FOR KEY SHARE` (không chặn `FOR NO KEY UPDATE` của `LogoutAsync`), nên `LogoutAsync` quét `refresh_tokens` theo snapshot cũ và bỏ sót `R2` | Review và phân tích tranh chấp khóa dòng của Postgres | Thêm `SELECT revoked_at AS "Value" FROM sessions WHERE id = {row.SessionId} FOR NO KEY UPDATE` ngay đầu transaction ở `SessionService.cs:103-112` để giữ chặt thứ tự khóa `sessions` rồi `refresh_tokens` | `Tranh_chap_logout_truoc_INSERT_refresh_token_khong_de_sot_token_used_at_null` trong `SessionTests.cs:431` (dùng `OneShotCommandInterceptor` tại dòng `805` và kiểm `pg_stat_activity` qua `WaitForLockWaitAsync` tại dòng `726`, không dùng `Task.Delay`) |
+| Làm mới token và đăng xuất chạy cùng lúc để sót refresh token mới (`used_at IS NULL`) | Ở phiên mới hoạt động dưới 5 phút, `UPDATE last_seen_at` khớp 0 dòng nên `RefreshAsync` không khóa dòng `sessions`. Lệnh `INSERT refresh_tokens` chỉ lấy khóa `FOR KEY SHARE` (không chặn `FOR NO KEY UPDATE` của `LogoutAsync`), nên `LogoutAsync` quét `refresh_tokens` theo snapshot cũ và bỏ sót `R2` | Review và phân tích tranh chấp khóa dòng của Postgres | Thêm `SELECT revoked_at AS "Value" FROM sessions WHERE id = {row.SessionId} FOR NO KEY UPDATE` ngay đầu transaction ở `SessionService.cs:103-112` để giữ chặt thứ tự khóa `sessions` rồi `refresh_tokens` | `Tranh_chap_logout_truoc_INSERT_refresh_token_khong_de_sot_token_used_at_null` trong `SessionTests.cs:434` (dùng `OneShotCommandInterceptor` tại dòng `805` và kiểm `pg_stat_activity` qua `WaitForLockWaitAsync` tại dòng `726`, không dùng `Task.Delay`) |
 
 **Các điểm đã chốt tạm trong `docs/quy-trinh/phieu-4a-cau-hoi.md`:**
 - `refreshToken` rỗng hoặc sai tiền tố `rt_` trả `401 expired` (`SessionService.cs:51-55`), không trả `400` để không lộ định dạng token.
@@ -263,17 +263,17 @@ Hai lỗi thật của phiếu 4a từ bảng "Nhật ký sửa lỗi" trong [`A
 
 | Lỗi | Hậu quả | Test bắt |
 |---|---|---|
-| Quên `options.MapInboundClaims = false` | Claim `sub` bị đổi tên dài, `WriteRateLimit` và endpoint không đọc được user id | `Tao_phien_roi_goi_whoami_bang_access_token_tra_200_dung_user_id` (`SessionTests.cs:87`) |
-| Không ghim `ValidAlgorithms = [ES256]` | Chấp nhận token `alg: none` hoặc bị tấn công đổi thuật toán | `Khong_co_token_sai_chu_ky_alg_none_va_het_han_5m31s_deu_tra_401` (`SessionTests.cs:124`) |
+| Quên `options.MapInboundClaims = false` | Claim `sub` bị đổi tên dài, `WriteRateLimit` và endpoint không đọc được user id | `Tao_phien_roi_goi_whoami_bang_access_token_tra_200_dung_user_id` (`SessionTests.cs:90`) |
+| Không ghim `ValidAlgorithms = [ES256]` | Chấp nhận token `alg: none` hoặc bị tấn công đổi thuật toán | `Khong_co_token_sai_chu_ky_alg_none_va_het_han_5m31s_deu_tra_401` (`SessionTests.cs:127`) |
 | Quên `SetDefaultTimesOnTokenCreation = false` | Thư viện tự lấy giờ máy thật cho `nbf`, sai khi tua đồng hồ test | Các test tua đồng hồ trong `SessionTests.cs` |
-| Đặt `auth_time = now` khi làm mới token | Né được ngưỡng xác thực lại 10 phút chỉ bằng cách xoay token | `TC58_va_TC153b_Lam_moi_xoay_vong_va_phat_hien_dung_lai_R1_chi_gui_1_email` (`SessionTests.cs:248`) |
-| Kiểm `UsedAt` trước khi kiểm `RevokedAt` | Phiên đã thu hồi vẫn bị báo `reused` và gửi thêm email cảnh báo | `Dang_xuat_roi_dung_refresh_token_tra_401_expired_va_khong_gui_email` (`SessionTests.cs:200`) |
-| Không có `UPDATE ... WHERE used_at IS NULL` | Hai request làm mới song song đều trả `200` | `Hai_request_lam_moi_cung_R1_song_song_chi_dung_1_lan_200_va_1_lan_401_reused` (`SessionTests.cs:294`), `Tranh_chap_token_bi_danh_dau_used_truoc_UPDATE_tra_401_reused_va_gui_1_email` (`SessionTests.cs:319`) |
-| Bỏ kiểm `sessions.revoked_at IS NULL` khi đánh dấu token | Phiên bị thu hồi qua đường khác vẫn cấp token mới | `Tranh_chap_phien_bi_thu_hoi_truoc_UPDATE_danh_dau_token_tra_401_expired_khong_tao_token_moi` (`SessionTests.cs:352`) |
-| Quên `if (revoked == 0)` trước khi xếp email | Hai request dùng lại đua nhau gửi trùng email cảnh báo | `Tranh_chap_phien_da_thu_hoi_truoc_UPDATE_reuse_tra_401_expired_va_khong_gui_email_moi` (`SessionTests.cs:389`) |
-| Quên giới hạn hạn refresh token theo `absolute_expires_at` | Ngày 89 cấp vé sống tới ngày 96, vượt mốc 90 ngày | `TC59b_va_TC59c_Ngay_89_lam_moi_duoc_khong_vuot_90_ngay_va_ngay_90_cong_1_phut_bi_tu_choi` (`SessionTests.cs:535`) |
-| Quên ngoại lệ `AllowRevokedSessionMetadata` cho logout | Đăng xuất lần 2 bị `401` thay vì `204` | `Dang_xuat_2_lan_voi_cung_access_token_deu_tra_204` (`SessionTests.cs:176`) |
-| In giá trị `Auth__JwtSigningKey` khi báo lỗi cấu hình | Lộ khóa ký ngay trong log khởi động | `Thieu_hoac_sai_Auth_JwtSigningKey_thi_khong_khoi_dong_va_khong_lo_gia_tri` (`SessionTests.cs:603`) |
+| Đặt `auth_time = now` khi làm mới token | Né được ngưỡng xác thực lại 10 phút chỉ bằng cách xoay token | `TC58_va_TC153b_Lam_moi_xoay_vong_va_phat_hien_dung_lai_R1_chi_gui_1_email` (`SessionTests.cs:251`) |
+| Kiểm `UsedAt` trước khi kiểm `RevokedAt` | Phiên đã thu hồi vẫn bị báo `reused` và gửi thêm email cảnh báo | `Dang_xuat_roi_dung_refresh_token_tra_401_expired_va_khong_gui_email` (`SessionTests.cs:203`) |
+| Không có `UPDATE ... WHERE used_at IS NULL` | Hai request làm mới song song đều trả `200` | `Hai_request_lam_moi_cung_R1_song_song_chi_dung_1_lan_200_va_1_lan_401_reused` (`SessionTests.cs:297`), `Tranh_chap_token_bi_danh_dau_used_truoc_UPDATE_tra_401_reused_va_gui_1_email` (`SessionTests.cs:322`) |
+| Bỏ kiểm `sessions.revoked_at IS NULL` khi đánh dấu token | Phiên bị thu hồi qua đường khác vẫn cấp token mới | `Tranh_chap_phien_bi_thu_hoi_truoc_UPDATE_danh_dau_token_tra_401_expired_khong_tao_token_moi` (`SessionTests.cs:355`) |
+| Quên `if (revoked == 0)` trước khi xếp email | Hai request dùng lại đua nhau gửi trùng email cảnh báo | `Tranh_chap_phien_da_thu_hoi_truoc_UPDATE_reuse_tra_401_expired_va_khong_gui_email_moi` (`SessionTests.cs:392`) |
+| Quên giới hạn hạn refresh token theo `absolute_expires_at` | Ngày 89 cấp vé sống tới ngày 96, vượt mốc 90 ngày | `TC59b_va_TC59c_Ngay_89_lam_moi_duoc_khong_vuot_90_ngay_va_ngay_90_cong_1_phut_bi_tu_choi` (`SessionTests.cs:538`) |
+| Quên ngoại lệ `AllowRevokedSessionMetadata` cho logout | Đăng xuất lần 2 bị `401` thay vì `204` | `Dang_xuat_2_lan_voi_cung_access_token_deu_tra_204` (`SessionTests.cs:179`) |
+| In giá trị `Auth__JwtSigningKey` khi báo lỗi cấu hình | Lộ khóa ký ngay trong log khởi động | `Thieu_hoac_sai_Auth_JwtSigningKey_thi_khong_khoi_dong_va_khong_lo_gia_tri` (`SessionTests.cs:606`) |
 
 ## 8. Câu hỏi tự kiểm
 

@@ -11,22 +11,32 @@ namespace LearnOps.Api.Modules.Platform.Email;
 /// rồi ghi kết quả có điều kiện để không đè lên bên đã nhận lại.
 /// </summary>
 public sealed class EmailDispatcher(
-    IServiceScopeFactory scopes, IEmailSender sender, TimeProvider time, ILogger<EmailDispatcher> logger)
+    IServiceScopeFactory scopes, IEmailSender sender, EmailContentSealer sealer, TimeProvider time, ILogger<EmailDispatcher> logger)
 {
+    public const string ContentUnreadableError = "content_unreadable";
     /// <returns>Lúc cần kiểm hàng đợi lần nữa, hoặc null nếu không còn gì chờ.</returns>
     public async Task<DateTimeOffset?> DispatchDueAsync(CancellationToken cancellationToken)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<LearnOpsDbContext>();
-        var composers = scope.ServiceProvider.GetServices<IEmailComposer>().ToDictionary(composer => composer.Kind);
-
-        await CloseDeadEmailsAsync(db, cancellationToken);
-        while (await ClaimNextAsync(db, composers.Keys, cancellationToken) is { } email)
+        await using (var initScope = scopes.CreateAsyncScope())
         {
-            await SendAsync(db, email, composers[email.Kind], cancellationToken);
+            var db = initScope.ServiceProvider.GetRequiredService<LearnOpsDbContext>();
+            await CloseDeadEmailsAsync(db, cancellationToken);
         }
 
-        return await FindNextCheckAsync(db, cancellationToken);
+        // Mỗi email chạy trong một DI scope (và DbContext) riêng để lỗi ChangeTracker không rò sang email sau.
+        while (true)
+        {
+            await using var emailScope = scopes.CreateAsyncScope();
+            var db = emailScope.ServiceProvider.GetRequiredService<LearnOpsDbContext>();
+            var composers = emailScope.ServiceProvider.GetServices<IEmailComposer>().ToDictionary(composer => composer.Kind);
+            var email = await ClaimNextAsync(db, composers.Keys, cancellationToken);
+            if (email is null)
+            {
+                return await FindNextCheckAsync(db, cancellationToken);
+            }
+
+            await SendAsync(db, email, composers[email.Kind], cancellationToken);
+        }
     }
 
     /// <summary>Bỏ email quá hạn và email đã hết lượt mà bên gửi chết giữa chừng.</summary>
@@ -39,10 +49,18 @@ public sealed class EmailDispatcher(
 
         var failed = await idle
             .Where(x => x.Status == EmailStatus.Sending && x.Attempts >= EmailPolicy.MaxAttempts)
-            .ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, EmailStatus.Failed), cancellationToken);
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Failed)
+                    .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                cancellationToken);
         var expired = await idle
             .Where(x => x.ExpiresAt <= now)
-            .ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, EmailStatus.Expired), cancellationToken);
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Expired)
+                    .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                cancellationToken);
 
         if (failed + expired > 0)
         {
@@ -84,35 +102,13 @@ public sealed class EmailDispatcher(
 
     private async Task<EmailKind[]> FindKindsOverQuotaAsync(LearnOpsDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var today = StartOfDay(now);
-        var month = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
-        var sentToday = db.EmailOutbox.Where(x => x.Status == EmailStatus.Sent && x.SentAt >= today);
-
-        // Email bên khác đang gửi chỉ chặn nhận thêm, không làm dời email: nó có thể gửi lỗi và trả lại chỗ.
-        var inFlight = db.EmailOutbox.Where(x => x.Status == EmailStatus.Sending && x.ClaimedUntil > now);
-        var sent = await sentToday.CountAsync(cancellationToken);
-        var sentMonth = await db.EmailOutbox.CountAsync(x => x.Status == EmailStatus.Sent && x.SentAt >= month, cancellationToken);
-        if (sent >= EmailPolicy.DailyLimit || sentMonth >= EmailPolicy.MonthlyLimit)
+        var state = await EmailQuota.EvaluateAsync(db, now, cancellationToken);
+        if (state.ShouldDeferNotices)
         {
             await DeferNoticesAsync(db, now, cancellationToken);
-            return Enum.GetValues<EmailKind>();
         }
 
-        var sending = await inFlight.CountAsync(cancellationToken);
-        if (sent + sending >= EmailPolicy.DailyLimit)
-        {
-            return Enum.GetValues<EmailKind>();
-        }
-
-        // Cuối tháng: chừa chỗ cho người đã có tài khoản lấy lại được quyền truy cập (BR-29).
-        if (sentMonth + sending >= EmailPolicy.MonthlyLimit - EmailPolicy.MonthlyReserve)
-        {
-            return Enum.GetValues<EmailKind>().Except(EmailPolicy.MonthlyReserveKinds).ToArray();
-        }
-
-        var signups = await sentToday.CountAsync(x => EmailPolicy.SignupKinds.Contains(x.Kind), cancellationToken)
-            + await inFlight.CountAsync(x => EmailPolicy.SignupKinds.Contains(x.Kind), cancellationToken);
-        return signups < EmailPolicy.DailySignupLimit ? [] : EmailPolicy.SignupKinds;
+        return state.BlockedKinds;
     }
 
     /// <summary>Chỉ dời email thông báo; email có link hay mã cứ chờ, quá hạn thì bỏ (BR-29).</summary>
@@ -138,11 +134,60 @@ public sealed class EmailDispatcher(
         var handedToProvider = false;
         try
         {
-            CultureInfo.CurrentUICulture = new CultureInfo(email.Language == UiLanguage.En ? "en" : "vi");
-            var queued = new QueuedEmail(email.Id, email.Kind, email.ToEmail, email.UserId, email.RequestIp, email.Payload);
-            var content = await composer.ComposeAsync(queued, either.Token);
+            EmailContent content;
+            if (email.ContentSealed is not null)
+            {
+                var unsealed = sealer.Unseal(email.Id, email.ContentSealed);
+                if (unsealed is null)
+                {
+                    using var failWrite = new CancellationTokenSource(EmailPolicy.ResultWriteTimeout, time);
+                    var updated = await StillClaimed(db, email).ExecuteUpdateAsync(
+                        set => set
+                            .SetProperty(x => x.Status, EmailStatus.Failed)
+                            .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
+                            .SetProperty(x => x.LastError, ContentUnreadableError)
+                            .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                        failWrite.Token);
+                    if (updated == 0)
+                    {
+                        logger.LogWarning("Mất quyền giữ email {Kind} {EmailId} khi không giải mã được nội dung, bỏ qua", email.Kind, email.Id);
+                    }
+                    else
+                    {
+                        logger.LogWarning("Không giải mã được nội dung email {Kind} {EmailId}, đánh dấu lỗi", email.Kind, email.Id);
+                    }
+
+                    return;
+                }
+
+                content = unsealed;
+            }
+            else
+            {
+                CultureInfo.CurrentUICulture = new CultureInfo(email.Language == UiLanguage.En ? "en" : "vi");
+                var claimedUntil = email.ClaimedUntil
+                    ?? throw new InvalidOperationException($"Email {email.Id} ở trạng thái sending nhưng thiếu claimed_until.");
+                var queued = new QueuedEmail(
+                    email.Id, email.Kind, email.ToEmail, email.UserId, email.RequestIp, email.Payload, email.Language, claimedUntil);
+                content = await composer.ComposeAsync(queued, either.Token);
+                var sealedContent = sealer.Seal(email.Id, content);
+                var updated = await StillClaimed(db, email).ExecuteUpdateAsync(
+                    set => set.SetProperty(x => x.ContentSealed, sealedContent),
+                    either.Token);
+                if (updated == 0)
+                {
+                    logger.LogWarning("Mất quyền giữ email {Kind} {EmailId} trước khi gửi, bỏ qua", email.Kind, email.Id);
+                    return;
+                }
+            }
+
             handedToProvider = true;
             await sender.SendAsync(EmailRenderer.Render(email.ToEmail, content), $"outbox/{email.Id}", either.Token);
+        }
+        catch (EmailClaimLostException)
+        {
+            logger.LogWarning("Mất quyền giữ email {Kind} {EmailId} khi dựng nội dung, bỏ qua", email.Kind, email.Id);
+            return;
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
@@ -167,13 +212,21 @@ public sealed class EmailDispatcher(
         // nhà cung cấp đã nhận, ghi "sent" kể cả khi API đang dừng, nếu không email sẽ bị gửi lần nữa.
         using var write = new CancellationTokenSource(EmailPolicy.ResultWriteTimeout, time);
         var sentAt = time.GetUtcNow();
-        await StillClaimed(db, email).ExecuteUpdateAsync(
+        var sentUpdated = await StillClaimed(db, email).ExecuteUpdateAsync(
             set => set
                 .SetProperty(x => x.Status, EmailStatus.Sent)
                 .SetProperty(x => x.SentAt, sentAt)
                 .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
-                .SetProperty(x => x.LastError, (string?)null),
+                .SetProperty(x => x.LastError, (string?)null)
+                .SetProperty(x => x.ContentSealed, (byte[]?)null),
             write.Token);
+        if (sentUpdated == 0)
+        {
+            // Bên nhận lại sẽ gửi cùng Idempotency-Key nên nhà cung cấp không gửi đôi; ở đây chỉ không được ghi đè trạng thái.
+            logger.LogWarning("Mất quyền giữ email {Kind} {EmailId} sau khi nhà cung cấp đã nhận, bên đang giữ sẽ ghi kết quả", email.Kind, email.Id);
+            return;
+        }
+
         logger.LogInformation("Đã gửi email {Kind} {EmailId}", email.Kind, email.Id);
     }
 
@@ -229,15 +282,27 @@ public sealed class EmailDispatcher(
         }
 
         var isLast = email.Attempts >= EmailPolicy.MaxAttempts;
-        var status = isLast ? EmailStatus.Failed : EmailStatus.Queued;
-        var retryAt = isLast ? email.ScheduledFor : now + EmailPolicy.RetryDelay(email.Attempts);
-        await StillClaimed(db, email).ExecuteUpdateAsync(
-            set => set
-                .SetProperty(x => x.Status, status)
-                .SetProperty(x => x.ScheduledFor, retryAt)
-                .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
-                .SetProperty(x => x.LastError, reason),
-            cancellationToken);
+        if (isLast)
+        {
+            await StillClaimed(db, email).ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Failed)
+                    .SetProperty(x => x.ScheduledFor, email.ScheduledFor)
+                    .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
+                    .SetProperty(x => x.LastError, reason)
+                    .SetProperty(x => x.ContentSealed, (byte[]?)null),
+                cancellationToken);
+        }
+        else
+        {
+            await StillClaimed(db, email).ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(x => x.Status, EmailStatus.Queued)
+                    .SetProperty(x => x.ScheduledFor, now + EmailPolicy.RetryDelay(email.Attempts))
+                    .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
+                    .SetProperty(x => x.LastError, reason),
+                cancellationToken);
+        }
         logger.Log(
             isLast ? LogLevel.Error : LogLevel.Warning,
             "Gửi email {Kind} {EmailId} lỗi lần {Attempt}: {Reason}", email.Kind, email.Id, email.Attempts, reason);

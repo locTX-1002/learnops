@@ -1032,10 +1032,13 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
                 builder.UseEnvironment("Testing");
                 builder.UseSetting("INTERNAL_API_KEY", ApiFactory.CurrentKey);
                 builder.UseSetting("Auth:JwtSigningKey", ApiFactory.GenerateTestSigningKeyPem());
+                builder.UseSetting("Auth:CodeHmacKey", ApiFactory.GenerateTestCodeHmacKey());
+                builder.UseSetting("App:PublicUrl", ApiFactory.TestPublicUrl);
                 builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
                 builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
                 builder.UseSetting("EMAIL_PROVIDER", "smtp");
                 builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+                builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
                 builder.UseSetting("SMTP_HOST", "127.0.0.1");
                 builder.UseSetting("SMTP_PORT", "1");
                 builder.UseSetting("SMTP_SECURITY", "none");

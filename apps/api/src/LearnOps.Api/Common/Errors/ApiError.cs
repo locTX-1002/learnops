@@ -11,10 +11,12 @@ public sealed record ApiError(int Status, string Code)
     public static readonly ApiError InvalidCredentials = new(StatusCodes.Status401Unauthorized, "invalid_credentials");
     public static readonly ApiError InternalKeyInvalid = new(StatusCodes.Status401Unauthorized, "internal_key_invalid");
     public static readonly ApiError TurnstileRequired = new(StatusCodes.Status403Forbidden, "turnstile_required");
+    public static readonly ApiError SignupClosed = new(StatusCodes.Status403Forbidden, "signup_closed");
     public static readonly ApiError NotFound = new(StatusCodes.Status404NotFound, "not_found");
     public static readonly ApiError PayloadTooLarge = new(StatusCodes.Status413PayloadTooLarge, "payload_too_large");
     public static readonly ApiError Locked = new(StatusCodes.Status423Locked, "locked");
     public static readonly ApiError RateLimited = new(StatusCodes.Status429TooManyRequests, "rate_limited");
+    public static readonly ApiError EmailQuotaExhausted = new(StatusCodes.Status429TooManyRequests, "email_quota_exhausted");
     public static readonly ApiError InternalError = new(StatusCodes.Status500InternalServerError, "internal_error");
 
     public static IReadOnlyList<ApiError> All { get; } =
@@ -24,10 +26,12 @@ public sealed record ApiError(int Status, string Code)
         InvalidCredentials,
         InternalKeyInvalid,
         TurnstileRequired,
+        SignupClosed,
         NotFound,
         PayloadTooLarge,
         Locked,
         RateLimited,
+        EmailQuotaExhausted,
         InternalError,
     ];
 

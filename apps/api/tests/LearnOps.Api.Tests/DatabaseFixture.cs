@@ -48,11 +48,13 @@ public sealed class DatabaseFixture : IAsyncLifetime
     {
         var name = $"rieng_{Guid.NewGuid():N}";
         await ExecuteAsync(OwnerConnectionString, $"CREATE DATABASE {name}");
-        var owner = new NpgsqlConnectionStringBuilder(OwnerConnectionString) { Database = name }.ConnectionString;
+        // Pooling = false: UseLearnOpsPostgres có MapEnum nên EF Core tạo NpgsqlDataSource riêng,
+        // NpgsqlConnection.ClearPool không đóng được pool đó; tắt pool cho DB dùng một lần để tránh lỗi 53300.
+        var owner = new NpgsqlConnectionStringBuilder(OwnerConnectionString) { Database = name, Pooling = false }.ConnectionString;
         await RunRolesSqlAsync(owner);
         await MigrateAsync(owner);
         ReleasePool(owner);
-        return new NpgsqlConnectionStringBuilder(ApiConnectionString) { Database = name }.ConnectionString;
+        return new NpgsqlConnectionStringBuilder(ApiConnectionString) { Database = name, Pooling = false }.ConnectionString;
     }
 
     /// <summary>
