@@ -138,4 +138,16 @@
   <data name="password_reset.token_required" xml:space="preserve">
     <value>Token không được để trống.</value>
   </data>
+  <data name="reauth_required.title" xml:space="preserve">
+    <value>Cần xác thực lại</value>
+  </data>
+  <data name="reauth_required.detail" xml:space="preserve">
+    <value>Xác thực lại mật khẩu để tiếp tục thao tác này.</value>
+  </data>
+  <data name="password_change.current_password_required" xml:space="preserve">
+    <value>Mật khẩu hiện tại không được để trống.</value>
+  </data>
+  <data name="password_change.current_password_incorrect" xml:space="preserve">
+    <value>Mật khẩu hiện tại không đúng.</value>
+  </data>
 </root>
