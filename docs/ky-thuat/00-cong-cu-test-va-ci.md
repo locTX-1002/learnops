@@ -80,7 +80,7 @@ sequenceDiagram
 ### 4.4 Quét bí mật bằng gitleaks
 - **Là gì:** dò chuỗi trông như khóa, token, mật khẩu trong commit.
 - **Vì sao tự tải binary thay vì dùng action:** action bên thứ ba có thể bị chiếm quyền. Tải bản phát hành chính chủ rồi kiểm SHA-256 với file checksum của chính dự án đó thì đổi bản giả sẽ bị phát hiện.
-- **`.gitleaks.toml`:** đã soát tay 8 chỗ gitleaks báo trong lịch sử, đều là giá trị giả (khóa test `0123456789abcdef...`, token mẫu cắt ngắn). Bỏ qua thư mục test và đúng mẫu token đó; đã thử một khóa trông như thật vẫn bị bắt.
+- **`.gitleaks.toml`:** đã soát tay 8 chỗ gitleaks báo trong lịch sử, đều là giá trị giả (khóa test `0123456789abcdef...`, token mẫu cắt ngắn). Chỉ bỏ qua đúng từng giá trị đó (regex khớp nguyên giá trị), không bỏ qua cả thư mục; thử ngược: cài khóa `sk_live_...` vào một file trong `apps/api/tests` thì gitleaks báo.
 - **Cách khác:** GitHub secret scanning bật sẵn khi repo public (bổ sung, không thay thế, vì nó chạy sau khi đã đẩy lên).
 
 ### 4.5 Ghim action theo SHA commit
@@ -101,6 +101,7 @@ sequenceDiagram
 |---|---|---|---|---|
 | Stryker báo "Given path does not exist" | Đoán sai tên file solution | Chạy thật | Dùng `LearnOps.slnx` | Lệnh đã chạy thật ghi trong skill `test-tu-dong` |
 | Stryker báo "Test projects cannot be specified when running Stryker in solution context" | Có file `.slnx` thì Stryker chạy chế độ solution | Chạy thật | Bỏ `test-projects`, khai `solution` + `project` | Như trên |
+| Allowlist gitleaks bỏ qua cả `apps/api/tests/**/*.cs` | Lúc đầu chọn cách nhanh cho 8 giá trị giả | agy soát độc lập 22/12/2026 | Thay bằng regex đúng từng giá trị giả; quét lại mọi nhánh; cài khóa giả trông như thật vào thư mục test thì bị bắt | Allowlist chỉ theo giá trị, mỗi giá trị mới phải soát tay |
 | `kiem-tc.py` báo 9 lỗi oan | Tài liệu ghi TC-59 với mục a) b) c), test ghi `TC59a` | Chạy trên code thật | Hiểu chữ cái là mục con khi dòng TC có "a)" | Thử ngược bằng mã giả TC999 vẫn bị bắt |
 | Biên `locked_until == now` chưa có test | Test chỉ kiểm trước và sau mốc | Stryker (mutant còn sống ở `LoginLockoutService.cs` dòng 43) | Thêm test ở PR #21 | Bảng mốc biên bắt buộc cột "Biên thời gian (t−1s, t, t+1s)" |
 

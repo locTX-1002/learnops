@@ -1,12 +1,19 @@
-# Quét bí mật bằng gitleaks (CI: secret-scan.yml). Dùng bộ luật mặc định, chỉ bỏ qua giá trị giả đã soát tay 21/12/2026.
+# Quét bí mật bằng gitleaks (CI: secret-scan.yml). Dùng bộ luật mặc định.
+# Chỉ bỏ qua đúng từng giá trị giả đã soát tay; không bỏ qua cả thư mục, để khóa thật lỡ dán vào test vẫn bị bắt.
+# Thêm giá trị mới: soát tay là giả, thêm một dòng regex khớp nguyên giá trị (neo bằng \b hoặc ký tự cụ thể).
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Giá trị giả trong test và mẫu JSON cắt ngắn trong spec API"
-paths = [
-  '''apps/api/tests/LearnOps\.Api\.Tests/.*\.cs''',
-]
+description = "Giá trị giả trong test và mẫu JSON cắt ngắn trong spec API (soát tay 21-22/12/2026)"
 regexes = [
+  # JWT cắt ngắn trong ví dụ phản hồi của spec API.
   '''eyJhbGciOiJFUzI1NiIs\.\.\.''',
+  # Khóa HMAC giả trong SignupOptionsTests: base64 và hex của "0123456789abcdef" lặp lại.
+  '''MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=''',
+  '''\b0123456789abcdef0123456789abcdef\b''',
+  # Khóa nội bộ cũ giả trong ApiFactory (kiểm xoay khóa).
+  '''test-previous-key-0123456789abcdef-012345678\b''',
+  # Tiêu đề email giả dùng để kiểm nội dung không lọt vào log.
+  '''BI-MAT-TIEU-DE-\d{6}''',
 ]
