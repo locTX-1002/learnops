@@ -6,7 +6,7 @@ LearnOps is a solo learning project built in public. It is designed for a zero b
 
 ## Status
 
-The API is built feature by feature. Each feature ships as one pull request with integration tests on a real PostgreSQL and a learner guide in [docs/ky-thuat](docs/ky-thuat/README.md).
+The API is built feature by feature. Each feature ships as one pull request with integration tests on a real PostgreSQL.
 
 | Feature | State |
 |---|---|
@@ -68,17 +68,16 @@ All documents are in Vietnamese.
 
 | Document | Version |
 |---|---|
-| [Software requirements (SRS)](docs/srs.md) | v1.13 approved (21/12/2026) |
+| [Software requirements (SRS)](docs/srs.md) | v1.14 approved (22/12/2026) |
 | [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.14 approved (21/12/2026) |
-| [ERD](docs/erd.dbml) | 0.12 approved (22/12/2026) |
+| [ERD](docs/erd.dbml) | 0.13 approved (22/12/2026) |
 | [C4 architecture](docs/kien-truc/c4.md) | 0.4 approved (21/12/2026) |
 | [API design, phase 1](docs/api/README.md) | 0.5: 12 authentication APIs approved |
 | [STRIDE threat model for authentication](docs/bao-mat/stride-dang-nhap.md) | 0.2 approved (21/12/2026) |
 | [Sample roadmaps](docs/lo-trinh-mau.md) | 0.1 approved (21/12/2026) |
 | [Architecture decision records](docs/adr/) | ADR 0001–0008 accepted |
-| [Learner guide](docs/ky-thuat/README.md) | One guide per feature |
 
-How AI agents work in this repository: [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md). How coding tickets are written and reviewed: [ticket workflow](docs/quy-trinh/giao-viec-agy.md).
+How AI agents work in this repository: [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md).
 
 ## License
 
