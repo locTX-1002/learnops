@@ -17,4 +17,10 @@ public interface IEmailOutbox
     /// Khóa dòng outbox (FOR UPDATE) trong transaction hiện tại và xác nhận worker vẫn giữ đúng lần nhận này.
     /// </summary>
     Task<bool> HoldClaimAsync(Guid outboxId, DateTimeOffset claimedUntil, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Hủy email cùng loại của người dùng đang ở trạng thái queued/deferred (không đụng sending);
+    /// chạy trong transaction hiện tại của DbContext scoped.
+    /// </summary>
+    Task<int> CancelPendingAsync(Guid userId, EmailKind kind, CancellationToken cancellationToken);
 }

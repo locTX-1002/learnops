@@ -74,36 +74,14 @@ public sealed class SignupService(
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var windowStart = now - SignupPolicy.EmailWindow;
         var lockKey = SignupCrypto.AdvisoryLockKey(OutboxLockScope, email);
-        var networkCidr = ToNetworkCidr(clientIp);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         // Khóa theo email để hai request cùng email không cùng thấy 2 rồi cùng xếp thành 4.
         // Theo IP không khóa: chấp nhận lệch vài email khi đua ở quy mô < 1 QPS.
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockKey})", cancellationToken);
 
-        var emailCount = await db.EmailOutbox.AsNoTracking()
-            .CountAsync(
-                x => x.CreatedAt >= windowStart && x.ToEmail == email && Br24Kinds.Contains(x.Kind),
-                cancellationToken);
-        if (emailCount >= SignupPolicy.MaxEmailsPerHourPerAddress)
-        {
-            await transaction.CommitAsync(cancellationToken);
-            return;
-        }
-
-        var ipCount = await db.Database
-            .SqlQuery<int>(
-                $"""
-                SELECT COUNT(*)::int AS "Value"
-                FROM email_outbox
-                WHERE created_at >= {windowStart}
-                  AND kind = ANY ({Br24KindTexts})
-                  AND request_ip <<= {networkCidr}::inet
-                """)
-            .SingleAsync(cancellationToken);
-        if (ipCount >= SignupPolicy.MaxEmailsPerHourPerIp)
+        if (!await IsWithinBr24Async(db, email, clientIp, now, cancellationToken))
         {
             await transaction.CommitAsync(cancellationToken);
             return;
@@ -125,6 +103,38 @@ public sealed class SignupService(
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    internal static async Task<bool> IsWithinBr24Async(
+        LearnOpsDbContext db,
+        string email,
+        IPAddress normalizedIp,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var windowStart = now - SignupPolicy.EmailWindow;
+        var networkCidr = ToNetworkCidr(normalizedIp);
+
+        var emailCount = await db.EmailOutbox.AsNoTracking()
+            .CountAsync(
+                x => x.CreatedAt >= windowStart && x.ToEmail == email && Br24Kinds.Contains(x.Kind),
+                cancellationToken);
+        if (emailCount >= SignupPolicy.MaxEmailsPerHourPerAddress)
+        {
+            return false;
+        }
+
+        var ipCount = await db.Database
+            .SqlQuery<int>(
+                $"""
+                SELECT COUNT(*)::int AS "Value"
+                FROM email_outbox
+                WHERE created_at >= {windowStart}
+                  AND kind = ANY ({Br24KindTexts})
+                  AND request_ip <<= {networkCidr}::inet
+                """)
+            .SingleAsync(cancellationToken);
+        return ipCount < SignupPolicy.MaxEmailsPerHourPerIp;
     }
 
     private static string ToNetworkCidr(IPAddress ip)

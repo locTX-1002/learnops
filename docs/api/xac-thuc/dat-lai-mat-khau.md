@@ -7,6 +7,8 @@
 
 Khách gửi link token + mật khẩu mới. Trong một transaction: đổi mật khẩu, vô hiệu link, **thu hồi mọi phiên cũ**, mở khóa đăng nhập của email, rồi tạo phiên mới để **tự đăng nhập** trên thiết bị này. Liên quan: FR-10, UC-03, BR-40, TC-48, TC-03d, TC-151, TC-152.
 
+Cùng trong transaction đó, hệ thống hủy mọi email đặt lại mật khẩu của tài khoản còn chờ gửi (`email_outbox` ở trạng thái `queued` hoặc `deferred` chuyển sang `expired`) để không phát hành thêm link sau khi đổi mật khẩu; dòng đang gửi (`sending`) không đụng tới vì worker đang giữ.
+
 ## API Specification
 
 | API        | URL                               |
