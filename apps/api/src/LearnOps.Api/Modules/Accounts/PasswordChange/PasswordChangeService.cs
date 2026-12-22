@@ -110,6 +110,19 @@ public sealed class PasswordChangeService(
             return PasswordChangeResult.CurrentPasswordIncorrect();
         }
 
+        // Khóa và kiểm lại phiên hiện tại trong transaction sau khi UPDATE users để giữ thứ tự khóa
+        // users -> sessions -> refresh_tokens -> login_lockouts và chặn đổi mật khẩu nếu phiên vừa bị thu hồi.
+        var lockedSession = await db.Database
+            .SqlQuery<DateTimeOffset?>(
+                $"SELECT revoked_at AS \"Value\" FROM sessions WHERE id = {sessionId} AND user_id = {userId} FOR NO KEY UPDATE")
+            .ToListAsync(cancellationToken);
+
+        if (lockedSession.Count == 0 || lockedSession[0] is not null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return PasswordChangeResult.Unauthenticated();
+        }
+
         // Giữ thứ tự khóa sessions -> refresh_tokens giống SessionService để tránh deadlock.
         await db.Sessions
             .Where(s => s.UserId == userId && s.Id != sessionId && s.RevokedAt == null)

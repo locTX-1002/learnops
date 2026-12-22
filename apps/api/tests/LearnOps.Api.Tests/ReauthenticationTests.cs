@@ -120,6 +120,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
             var row = await db.LoginLockouts.AsNoTracking().SingleAsync(x => x.Email == user.Email && x.Ip == ip, Ct);
             Assert.Equal(i, row.FailedCount);
             Assert.Null(row.LockedUntil);
+            Assert.DoesNotContain(host.Logs.Lines.Skip(logsBefore), line => line.Contains("khóa", StringComparison.OrdinalIgnoreCase));
         }
 
         // Lần 5: 401 và khóa 15 phút.
@@ -135,14 +136,17 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
             Assert.Equal(BaseTime.AddMinutes(15), row.LockedUntil);
         }
 
-        Assert.Contains(host.Logs.Lines.Skip(logsBefore), line => line.Contains("khóa", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(host.Logs.Lines.Skip(logsBefore), line => line.Contains("Tạm khóa", StringComparison.OrdinalIgnoreCase));
 
         // Lần 6 gõ đúng mật khẩu ngay lúc khóa -> 423 retryAfterSeconds = 900.
+        var logsBeforeSixth = host.Logs.Lines.Count;
         using (var sixth = await PostReauthAsync(ip, session.AccessToken, CurrentPassword))
         {
             var body = await ProblemAssert.IsAsync(sixth, HttpStatusCode.Locked, "locked");
             Assert.Equal(900, body.GetProperty("retryAfterSeconds").GetInt32());
         }
+
+        Assert.Contains(host.Logs.Lines.Skip(logsBeforeSixth), line => line.Contains("đang tạm khóa", StringComparison.OrdinalIgnoreCase));
 
         // Biên t - 1s (14:59): vẫn bị khóa, retryAfterSeconds = 1.
         host.Clock.SetUtcNow(BaseTime.AddMinutes(4));

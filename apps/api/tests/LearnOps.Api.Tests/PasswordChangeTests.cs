@@ -324,6 +324,10 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         {
             Assert.Equal(HttpStatusCode.NoContent, changeAfter.StatusCode);
         }
+
+        AssertLogsDoNotContain(
+            user.Email, OldPassword, NewPassword, WrongPassword,
+            session.AccessToken, session.RefreshToken, s12.AccessToken, ip1, ip2);
     }
 
     [Fact]
@@ -394,6 +398,124 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         await using var db = database.CreateContext();
         var updated = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
         Assert.NotEqual(user.PasswordHash, updated.PasswordHash);
+
+        AssertLogsDoNotContain(user.Email, OldPassword, NewPassword, session.AccessToken, session.RefreshToken, ip);
+    }
+
+    [Fact]
+    public async Task Thu_tu_kiem_mat_khau_cu_sai_va_mat_khau_moi_da_lo_tra_400_currentPassword_khong_goi_HIBP()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
+        var leaked = "Leaked@2026-Order-Check";
+        host.Hibp.SetPwned(leaked);
+
+        using var res = await PostChangeAsync(ip, session.AccessToken, WrongPassword, leaked);
+        var body = await ProblemAssert.IsAsync(res, HttpStatusCode.BadRequest, "validation_failed");
+        var messages = body.GetProperty("errors").GetProperty("currentPassword").EnumerateArray().Select(x => x.GetString()).ToArray();
+        Assert.Contains("Mật khẩu hiện tại không đúng.", messages);
+        Assert.Equal(0, host.Hibp.CallCount);
+
+        await using var db = database.CreateContext();
+        var still = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+        Assert.Equal(user.PasswordHash, still.PasswordHash);
+        var lockout = await db.LoginLockouts.AsNoTracking().SingleAsync(x => x.Email == user.Email && x.Ip == ip, Ct);
+        Assert.Equal(1, lockout.FailedCount);
+        Assert.Null(lockout.LockedUntil);
+    }
+
+    [Fact]
+    public async Task Doi_mat_khau_tai_khoan_A_khong_anh_huong_phien_refresh_token_va_hash_cua_tai_khoan_B()
+    {
+        var userA = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var userB = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var oldHashB = userB.PasswordHash;
+        var oldStampB = userB.SecurityStamp;
+
+        var ipA = NewIpv4();
+        var ipB1 = NewIpv4();
+        var ipB2 = NewIpv4();
+        var sessionA = await LoginAndGetTokensAsync(ipA, userA.Email, OldPassword);
+        var sessionB1 = await LoginAndGetTokensAsync(ipB1, userB.Email, OldPassword);
+        var sessionB2 = await LoginAndGetTokensAsync(ipB2, userB.Email, OldPassword);
+
+        using (var changed = await PostChangeAsync(ipA, sessionA.AccessToken, OldPassword, NewPassword))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var stillB = await db.Users.AsNoTracking().SingleAsync(u => u.Id == userB.Id, Ct);
+            Assert.Equal(oldHashB, stillB.PasswordHash);
+            Assert.Equal(oldStampB, stillB.SecurityStamp);
+
+            var sB1 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == sessionB1.SessionId, Ct);
+            var sB2 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == sessionB2.SessionId, Ct);
+            Assert.Null(sB1.RevokedAt);
+            Assert.Null(sB1.RevokeReason);
+            Assert.Null(sB2.RevokedAt);
+            Assert.Null(sB2.RevokeReason);
+
+            var rtB1 = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == sessionB1.SessionId, Ct);
+            var rtB2 = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == sessionB2.SessionId, Ct);
+            Assert.Null(rtB1.UsedAt);
+            Assert.Null(rtB2.UsedAt);
+        }
+
+        using (var wB1 = await GetWhoAmIAsync(ipB1, sessionB1.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, wB1.StatusCode);
+        }
+
+        using (var rB1 = await PostRefreshAsync(ipB1, sessionB1.RefreshToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, rB1.StatusCode);
+        }
+
+        using (var wB2 = await GetWhoAmIAsync(ipB2, sessionB2.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, wB2.StatusCode);
+        }
+
+        using (var rB2 = await PostRefreshAsync(ipB2, sessionB2.RefreshToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, rB2.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Phien_da_thu_hoi_hoac_thieu_token_tra_401_unauthenticated()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
+
+        using (var noAuth = host.Api.CreateBffClient(clientIp: ip))
+        {
+            using var res = await noAuth.PostAsJsonAsync(
+                "/api/auth/password/change",
+                new { currentPassword = OldPassword, newPassword = NewPassword },
+                Ct);
+            await ProblemAssert.IsAsync(res, HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        using (var logoutClient = host.Api.CreateBffClient(clientIp: ip))
+        {
+            logoutClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+            using var logout = await logoutClient.PostAsync("/api/auth/logout", null, Ct);
+            Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+        }
+
+        using (var afterLogout = await PostChangeAsync(ip, session.AccessToken, OldPassword, NewPassword))
+        {
+            await ProblemAssert.IsAsync(afterLogout, HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        await using var db = database.CreateContext();
+        var still = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+        Assert.Equal(user.PasswordHash, still.PasswordHash);
     }
 
     [Fact]
@@ -494,6 +616,77 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         {
             var body = await ProblemAssert.IsAsync(blocked, HttpStatusCode.Locked, "locked");
             Assert.Equal(900, body.GetProperty("retryAfterSeconds").GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task Dang_xuat_giua_chung_khi_dang_kiem_HIBP_tra_401_khong_doi_mat_khau_giu_phien_khac()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var oldHash = user.PasswordHash;
+        var oldStamp = user.SecurityStamp;
+        var ip1 = NewIpv4();
+        var ip2 = NewIpv4();
+        var browser1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
+        var browser2 = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
+
+        using var blockingHibp = new BlockingHibpHandler();
+        await using var customApi = CreateCustomHost(database.ApiConnectionString, hibpHandler: blockingHibp);
+
+        using var changeClient = customApi.CreateBffClient(clientIp: ip1);
+        changeClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", browser1.AccessToken);
+        var changeTask = changeClient.PostAsJsonAsync(
+            "/api/auth/password/change",
+            new { currentPassword = OldPassword, newPassword = NewPassword },
+            Ct);
+
+        try
+        {
+            await blockingHibp.Entered.WaitAsync(TimeSpan.FromSeconds(5), Ct);
+
+            using var logoutClient = customApi.CreateBffClient(clientIp: ip1);
+            logoutClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", browser1.AccessToken);
+            using var logoutRes = await logoutClient.PostAsync("/api/auth/logout", null, Ct);
+            Assert.Equal(HttpStatusCode.NoContent, logoutRes.StatusCode);
+
+            blockingHibp.Release();
+        }
+        finally
+        {
+            blockingHibp.Release();
+        }
+
+        using (var changeRes = await changeTask)
+        {
+            await ProblemAssert.IsAsync(changeRes, HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var still = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+            Assert.Equal(oldHash, still.PasswordHash);
+            Assert.Equal(oldStamp, still.SecurityStamp);
+
+            var s1 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == browser1.SessionId, Ct);
+            Assert.NotNull(s1.RevokedAt);
+            Assert.Equal(SessionRevokeReason.Logout, s1.RevokeReason);
+
+            var s2 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == browser2.SessionId, Ct);
+            Assert.Null(s2.RevokedAt);
+            Assert.Null(s2.RevokeReason);
+
+            var rt2 = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == browser2.SessionId, Ct);
+            Assert.Null(rt2.UsedAt);
+        }
+
+        using (var w2 = await GetWhoAmIAsync(ip2, browser2.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, w2.StatusCode);
+        }
+
+        using (var r2 = await PostRefreshAsync(ip2, browser2.RefreshToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, r2.StatusCode);
         }
     }
 
@@ -619,7 +812,13 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         using (var currentTooLong = await PostChangeAsync(ip, session.AccessToken, new string('c', 129), NewPassword))
         {
             var body = await ProblemAssert.IsAsync(currentTooLong, HttpStatusCode.BadRequest, "validation_failed");
-            Assert.True(body.GetProperty("errors").TryGetProperty("currentPassword", out _));
+            var messages = body.GetProperty("errors").GetProperty("currentPassword").EnumerateArray().Select(e => e.GetString()).ToArray();
+            Assert.Contains("Mật khẩu tối đa 128 ký tự.", messages);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            Assert.Equal(0, await db.LoginLockouts.AsNoTracking().CountAsync(x => x.Email == user.Email, Ct));
         }
 
         // Mật khẩu hiện tại đúng 128 ký tự phải được chấp nhận (giết mutant > thành >=).
@@ -817,7 +1016,8 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         return user;
     }
 
-    private WebApplicationFactory<Program> CreateCustomHost(string connectionString, IInterceptor interceptor) =>
+    private WebApplicationFactory<Program> CreateCustomHost(
+        string connectionString, IInterceptor? interceptor = null, HttpMessageHandler? hibpHandler = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
@@ -842,9 +1042,12 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
                 services.AddSingleton<ITurnstileVerifier>(host.Turnstile);
                 services.AddHttpClient<IPwnedPasswordChecker, HibpPasswordChecker>(
                         c => c.Timeout = HibpPasswordChecker.RequestTimeout)
-                    .ConfigurePrimaryHttpMessageHandler(() => new NonDisposingHandler(host.Hibp));
+                    .ConfigurePrimaryHttpMessageHandler(() => new NonDisposingHandler(hibpHandler ?? host.Hibp));
                 services.Remove(services.Single(s => s.ImplementationType == typeof(EmailWorker)));
-                services.ConfigureDbContext<LearnOpsDbContext>(o => o.AddInterceptors(interceptor));
+                if (interceptor is not null)
+                {
+                    services.ConfigureDbContext<LearnOpsDbContext>(o => o.AddInterceptors(interceptor));
+                }
             });
         });
 
@@ -931,6 +1134,26 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         {
             await Api.DisposeAsync();
             DatabaseFixture.ReleasePool(Db.ApiConnectionString);
+        }
+    }
+
+    private sealed class BlockingHibpHandler : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Entered => _entered.Task;
+
+        public void Release() => _release.TrySetResult();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            _entered.TrySetResult();
+            await _release.Task.WaitAsync(cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("", Encoding.UTF8, "text/plain"),
+            };
         }
     }
 
