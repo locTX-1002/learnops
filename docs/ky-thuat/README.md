@@ -70,12 +70,13 @@ Module chỉ gọi nhau qua `Contracts/` (ví dụ Accounts gọi `Platform/Cont
 | Thứ tự | Chức năng | Tài liệu | PR |
 |---|---|---|---|
 | 0 | Công cụ kiểm chất lượng test và CI (độ bao phủ, Stryker, kiem-tc, gitleaks) | [00-cong-cu-test-va-ci.md](00-cong-cu-test-va-ci.md) | chore/test-tooling |
-| 1 | Nền tảng: khuôn lỗi, khóa nội bộ, giới hạn ghi, DB, migration, user DB quyền hạn chế, outbox email | *chưa có tài liệu riêng, sẽ bổ sung* | #12, #13, #14 |
-| 2 | Phiên đăng nhập, JWT, làm mới token, đăng xuất | [04a-phien-va-token.md](04a-phien-va-token.md) | #20 |
-| 3 | Đăng nhập bằng email + mật khẩu | [04b-dang-nhap.md](04b-dang-nhap.md) | #21 |
-| 4 | Đăng ký: yêu cầu và email | [04c1-yeu-cau-dang-ky.md](04c1-yeu-cau-dang-ky.md) | (chờ mở) |
-| 5 | Đăng ký: kiểm link, nhập mã, hoàn tất | [04c2-hoan-tat-dang-ky.md](04c2-hoan-tat-dang-ky.md) | (chờ mở) |
-| 6 | Đặt lại mật khẩu: quên mật khẩu, kiểm link, đặt mật khẩu mới | [04d-dat-lai-mat-khau.md](04d-dat-lai-mat-khau.md) | (chờ mở) |
+| 1 | Nền tảng HTTP và DB: khuôn lỗi, IP thật, khóa nội bộ, giới hạn ghi, log JSON, schema đợt 1, user DB quyền hạn chế | [01-nen-tang-http-va-db.md](01-nen-tang-http-va-db.md) | #12, #13 (repo cũ) |
+| 2 | Gửi email qua outbox, worker, đóng băng nội dung, hạn mức, HIBP và Turnstile | [02-gui-email-qua-outbox.md](02-gui-email-qua-outbox.md) | #14 (repo cũ) |
+| 3 | Phiên đăng nhập, JWT, làm mới token, đăng xuất | [04a-phien-va-token.md](04a-phien-va-token.md) | #20 |
+| 4 | Đăng nhập bằng email + mật khẩu | [04b-dang-nhap.md](04b-dang-nhap.md) | #21 |
+| 5 | Đăng ký: yêu cầu và email | [04c1-yeu-cau-dang-ky.md](04c1-yeu-cau-dang-ky.md) | (chờ mở) |
+| 6 | Đăng ký: kiểm link, nhập mã, hoàn tất | [04c2-hoan-tat-dang-ky.md](04c2-hoan-tat-dang-ky.md) | (chờ mở) |
+| 7 | Đặt lại mật khẩu: quên mật khẩu, kiểm link, đặt mật khẩu mới | [04d-dat-lai-mat-khau.md](04d-dat-lai-mat-khau.md) | (chờ mở) |
 
 Cách đọc một chức năng: (1) mục 1–2 của tài liệu (nghiệp vụ, luồng) → (2) mở file test của chức năng, đọc tên test như danh sách yêu cầu → (3) đọc code theo bảng ở mục 3 → (4) mục 4 kỹ thuật và mục 6 lỗi đã sửa → (5) tự trả lời câu hỏi mục 8 trước khi mở đáp án.
 
