@@ -106,14 +106,14 @@ Test tích hợp trên Postgres thật, tất định (đồng hồ giả, khôn
 
 | Quy tắc | Dưới ngưỡng | Đúng ngưỡng | Vượt ngưỡng | Biên thời gian (t−1s, t, t+1s) | Tên test |
 |---|---|---|---|---|---|
-| Cửa sổ xác thực 10 phút | 9:59 → 204 | 10:00 → 204 | 10:01 → 403 | auth_time + 9:59 / 10:00 / 10:01 | |
-| Độ dài mật khẩu mới (BR-01) | 7 → 400 | 8 và 128 → 204 | 129 → 400 | – | |
-| Số lần sai trước khi khóa | 4 → 400/401, chưa khóa | 5 → khóa | lần 6 → 423 | – | |
-| Thời gian khóa 15 phút | 14:59 → 423 | 15:00 → hết khóa | 15:01 → hết khóa | locked_until −1s / = / +1s | |
-| Bộ đếm reset khi thành công | 4 sai + đúng → 0 | – | – | – | |
-| Bộ đếm chung đăng nhập + xác thực lại + đổi | 3 + 1 → chưa khóa | 3 + 2 → khóa | – | – | |
-| Đồng thời: 2 request đổi | – | đúng 1 thắng | – | – | |
-| Chuẩn hóa IP | IPv4 và `::ffff:IPv4` chung một bộ đếm | – | – | – | |
+| Cửa sổ xác thực 10 phút | 9:59 → 204 | 10:00 → 204 | 10:01 → 403 | auth_time + 9:59 / 10:00 / 10:01 | `Bien_cua_so_10_phut_9_59_va_10_00_tra_204_10_01_tra_403` |
+| Độ dài mật khẩu mới (BR-01) | 7 → 400 | 8 và 128 → 204 | 129 → 400 | – | `TC152_Mat_khau_moi_7_129_tra_400_khong_doi_8_128_tra_204` |
+| Số lần sai trước khi khóa | 4 → 400/401, chưa khóa | 5 → khóa | lần 6 → 423 | – | `Sai_lan_5_tra_401_va_khoa_15_phut_lan_6_go_dung_tra_423_retryAfterSeconds_900`; `TC149a_b_c_Sai_mat_khau_cu_5_lan_lan_6_dung_423_IP1_423_IP2_200_phien_hien_tai_van_dung_duoc` |
+| Thời gian khóa 15 phút | 14:59 → 423 | 15:00 → hết khóa | 15:01 → hết khóa | locked_until −1s / = / +1s | `TC149d_Het_khoa_dung_15_00_va_15_01_sai_1_lan_khong_khoa_lai_roi_go_dung_204`; `TC149a_b_c_Sai_mat_khau_cu_5_lan_lan_6_dung_423_IP1_423_IP2_200_phien_hien_tai_van_dung_duoc` |
+| Bộ đếm reset khi thành công | 4 sai + đúng → 0 | – | – | – | `Bon_lan_sai_roi_go_dung_tra_204_reset_bo_dem_sai_tiep_khong_khoa`; `Doi_thanh_cong_khi_bo_dem_dang_4_reset_bo_dem_ve_0` |
+| Bộ đếm chung đăng nhập + xác thực lại + đổi | 3 + 1 → chưa khóa | 3 + 2 → khóa | – | – | `Bo_dem_chung_sai_3_lan_dang_nhap_va_2_lan_xac_thuc_lai_khoa_ca_dang_nhap`; `Bo_dem_chung_dang_nhap_xac_thuc_lai_va_doi_mat_khau_va_chuan_hoa_IPv4_mapped` |
+| Đồng thời: 2 request đổi | – | đúng 1 thắng | – | – | `Hai_request_doi_mat_khau_cung_luc_dung_1_lan_204_1_lan_400_khong_tang_bo_dem` |
+| Chuẩn hóa IP | IPv4 và `::ffff:IPv4` chung một bộ đếm | – | – | – | `Chuan_hoa_IPv4_va_IPv4_mapped_IPv6_chung_bo_dem_khoa`; `Bo_dem_chung_dang_nhap_xac_thuc_lai_va_doi_mat_khau_va_chuan_hoa_IPv4_mapped` |
 
 Nhóm không áp dụng: lịch (không có mốc theo ngày), hai trần cùng chạm (chỉ một trần), cấu hình (không có cấu hình mới), dữ liệu có sẵn (bảng đã có từ migration trước, không thêm cột).
 
@@ -152,6 +152,63 @@ python ~/.claude/skills/viet-tai-lieu/kiem-van-ban.py docs/ky-thuat/04e-doi-mat-
 ## 9. Câu hỏi
 1. **(Claude tạm chọn, chờ Lộc)** Mật khẩu mới trùng mật khẩu hiện tại: spec không nói. Tạm chọn **cho phép** (không thêm mã lỗi ngoài spec). Nếu Lộc muốn chặn thì sửa spec trước rồi mới code.
 2. **(Claude tạm chọn, chờ Lộc)** Tài khoản đang chờ xóa (`PendingDeletion`) gọi hai API này: FR-09 chưa làm nên chưa có màn "Hủy yêu cầu xóa". Tạm chọn **không chặn ở phiếu này**; phiếu FR-09 sẽ quyết API nào bị chặn khi chờ xóa.
+3. **(Ghi nhận file ngoài mục 5)** Chạy `python scripts/kiem-trich-dan.py --sua` sửa **11 trích dẫn bị dời dòng** ở `docs/ky-thuat/04a-phien-va-token.md` (3), `04b-dang-nhap.md` (4), `04c1-yeu-cau-dang-ky.md` (1), `04d-dat-lai-mat-khau.md` (3) do thêm `using` và đăng ký DI/endpoint vào `AccountsSetup.cs` và `Program.cs`.
+4. **(Ghi nhận môi trường/nhánh)** Trên nhánh `feat/api-password-change` tại `96cb07e`, file `scripts/nhat-ky-sua-loi.py` và thư mục `docs/quy-trinh/nhat-ky-sua-loi/` chưa tồn tại (nhật ký sửa lỗi của nhánh này vẫn nằm trong bảng của `AGENTS.md`). Không tự tạo script/thư mục ngoài phạm vi phiếu; đã đọc và áp dụng cột Cách phòng trong bảng Nhật ký sửa lỗi của `AGENTS.md`.
 
 ## 10. Kết quả review
+### Báo cáo của agy
+- **TDD (đỏ trước xanh sau):** tạo `ReauthenticationTests.cs` (13 test) và `PasswordChangeTests.cs` (19 test) trước khi viết code → `dotnet build` báo đúng 2 lỗi `CS0234` (thiếu namespace `PasswordChange` và `Reauthentication`).
+- **Build & format (sau lần sửa cuối):**
+  - `dotnet build -warnaserror` → `Build succeeded. 0 Warning(s) 0 Error(s)` (`2.47s`).
+  - `dotnet format --verify-no-changes` → exit `0`.
+- **EF migrations:** `dotnet ef migrations has-pending-model-changes --project src/LearnOps.Api` → `No changes have been made to the model since the last migration.`
+- **Chạy đủ bộ test 2 lần liền (sau lần sửa cuối, gồm cả phần siết assert sau Stryker):**
+  - Lần 1: `Test run summary: Passed! total: 371, failed: 0, succeeded: 371, skipped: 0, duration: 39s 780ms`.
+  - Lần 2: `Test run summary: Passed! total: 371, failed: 0, succeeded: 371, skipped: 0, duration: 37s 164ms`.
+  - *(Trước khi siết 3 assert sau Stryker: cả 2 lần đều `371/371` — `35s 577ms` và `34s 480ms`.)*
+- **Độ bao phủ Cobertura (`tom-tat-bao-phu.py`, `267/282` dòng = `94.7%` trên 7 file):**
+  - `ReauthPolicy.cs`: `100.0%` dòng, `50.0%` nhánh — thiếu nhánh dòng `19(1/2)` (`authTime` null khi session không tồn tại hoặc đã thu hồi; `SessionAuthentication` đã chặn trước nên không đi vào qua HTTP).
+  - `ReauthenticationEndpoints.cs`: `94.4%` dòng, `82.4%` nhánh — chưa chạy dòng `21-22` (`TryGetIds` false, bị framework chặn trước) và `48` (`Unauthenticated` fallback).
+  - `PasswordChangeEndpoints.cs`: `95.5%` dòng, `85.0%` nhánh — chưa chạy dòng `21-22` (`TryGetIds` false) và `52` (`Unauthenticated` fallback).
+  - `ReauthenticationService.cs`: `90.0%` dòng, `85.7%` nhánh — chưa chạy dòng `32-33` (`user is null`, khóa ngoại DB ngăn qua HTTP) và `66-68` (`updated == 0` khi phiên bị thu hồi giữa lúc kiểm mật khẩu và cập nhật `auth_time`).
+  - `PasswordChangeService.cs`: `97.6%` dòng, `95.8%` nhánh — chưa chạy dòng `59-60` (`user is null`, khóa ngoại DB ngăn qua HTTP).
+  - `ReauthenticationModels.cs`: `83.3%` dòng — dòng `17` (factory `Unauthenticated()`).
+  - `PasswordChangeModels.cs`: `93.8%` dòng — dòng `33` (factory `Unauthenticated()`).
+- **Stryker trên `PasswordChangeService.cs`:**
+  - Lệnh: `dotnet stryker --mutate "**/PasswordChange/PasswordChangeService.cs" --test-case-filter "FullyQualifiedName~PasswordChangeTests"` (`7m52s`).
+  - *(Lượt 1 không lọc test class treo hơn 10 phút ở `Capturing per-test coverage for 371 tests`; lượt 2 bọc dấu `'` trong `--mutate "['...']"` trên PowerShell tạo `0` mutant. Cả hai đã ghi vào mục 6 tài liệu học.)*
+  - Kết quả: **`85.00%`**, `Killed: 51`, `Survived: 8`, `NoCoverage: 1`, `Timeout: 0`, `Errors: 0`.
+  - Xử lý từng mutant sống / `NoCoverage`:
+    - `L33:28` (`true`/`false` trên `IsIPv4MappedToIPv6`): **tương đương** — `LoginLockoutService` đã gọi `ClientIp.ToLimitKey(ip)` (có `MapToIPv4()`).
+    - `L109:13` (xóa `await tx.RollbackAsync`): **tương đương** — `await using var tx` tự rollback khi dispose chưa commit.
+    - `L59:9` (`NoCoverage`, khối `user is null`): **không chạm qua HTTP** vì `sessions` có FK tới `users` và `SessionAuthentication` đã kiểm phiên sống.
+    - `L48:13` (`currentPasswordRequired || currentPasswordTooLong` → `&&`): **lỗ hổng assert thật** → đã siết `Thieu_currentPassword_hoac_newPassword_tra_400_dung_truong` kiểm đúng chuỗi `"Mật khẩu hiện tại không được để trống."` và `login_lockouts == 0`. Thử ngược đỏ (`Assert.Contains() Failure: Item not found in collection`).
+    - `L66:13` và `L66:31` (xóa / rỗng chuỗi log cảnh báo khi đang tạm khóa `423`): **lỗ hổng assert thật** → đã siết `TC149a_b_c_...` kiểm log chứa `"đang tạm khóa"` sau lần 6. Thử ngược đỏ (`Assert.Contains() Failure: Filter not matched in collection`).
+    - `L133:13` (`>=` → `<` và `!(...)`): **lỗ hổng assert thật** → đã siết `TC149a_b_c_...` kiểm các lần 1–4 không log `"khóa"` và lần 5 log `"Tạm khóa"`. Thử ngược đỏ (`Assert.DoesNotContain() Failure: Filter matched in collection`).
+  - *(Chưa chạy lại Stryker vòng 2 sau khi siết 3 assert trên; đã xác minh bằng 3 lần thử ngược thủ công đều đỏ đúng chỗ và trả lại code gốc.)*
+- **5 lần thử ngược bắt buộc (mục 7, đều đỏ đúng test rồi đã trả code gốc):**
+  1. Đọc claim `auth_time` trong JWT thay cho DB → `Access_token_cap_truoc_khi_xac_thuc_lai_van_doi_mat_khau_duoc_vi_doc_DB` đỏ (`Expected: NoContent, Actual: Forbidden`).
+  2. Đổi `<=` thành `<` trong `ReauthPolicy.cs` → `Bien_cua_so_10_phut_9_59_va_10_00_tra_204_10_01_tra_403` đỏ (`Expected: NoContent, Actual: Forbidden`).
+  3. Bỏ `s.Id != sessionId` khi thu hồi phiên → `TC50_Doi_mat_khau_o_trinh_duyet_1_sai_roi_dung_thu_hoi_trinh_duyet_2_giu_trinh_duyet_1` đỏ (`Assert.Null() Failure: Expected: null, Actual: 2026-12-22T10:02:00.0000000+00:00`).
+  4. Bỏ điều kiện `u.PasswordHash == user.PasswordHash` → `Hai_request_doi_mat_khau_cung_luc_dung_1_lan_204_1_lan_400_khong_tang_bo_dem` đỏ (`Expected: [NoContent, BadRequest], Actual: [NoContent, NoContent]`).
+  5. Bỏ `lockouts.ResetAsync` trong `ReauthenticationService.cs` → `Bon_lan_sai_roi_go_dung_tra_204_reset_bo_dem_sai_tiep_khong_khoa` đỏ (`Expected: 0, Actual: 1`).
+- **Script kiểm (chạy với `$env:PYTHONIOENCODING='utf-8'`):**
+  - `python scripts/kiem-tai-lieu.py` → `Kết quả kiểm tài liệu: 0 lỗi`.
+  - `python scripts/doi-chieu-kien-truc.py` → `Kết quả đối chiếu: 0 lỗi` *(sau khi sửa 2 link ADR sai tên ở cuối `04e-doi-mat-khau-va-xac-thuc-lai.md`: `0001-tach-service.md`, `0004-truyen-ip-that.md`)*.
+  - `python scripts/kiem-api.py` → `Kết quả kiểm spec API: 0 lỗi`.
+  - `python scripts/kiem-tc.py` → `Test case còn hiệu lực: 146 · đã có test tự động: 44 (30%)` (`FR-10`: `4/4`, `FR-12`: `4/5`) — `Kết quả đối chiếu test case: 0 lỗi`.
+  - `python scripts/kiem-trich-dan.py` → `Kết quả kiểm trích dẫn: 277 trích dẫn, 0 lỗi`.
+  - `python ~/.claude/skills/viet-tai-lieu/kiem-van-ban.py docs/ky-thuat/04e-doi-mat-khau-va-xac-thuc-lai.md` → `Kết quả docs/ky-thuat/04e-doi-mat-khau-va-xac-thuc-lai.md: 0 lỗi, 0 cảnh báo`.
+  - `python scripts/nhat-ky-sua-loi.py`: **NOT RUN** (file chưa tồn tại trên nhánh `feat/api-password-change` tại `96cb07e`; xem mục 9 câu 4).
+
 (Claude ghi: phát hiện, mức độ, đã sửa chưa)
+
+### Claude review độc lập (22/12/2026)
+Đã kiểm: đọc toàn bộ `PasswordChangeService`, `ReauthenticationService`, `ReauthPolicy`, hai endpoint, diff `ApiError`/resx/DI; tự chạy cả bộ test 3 lần (lần cuối 371/371, 0 lỗi); thử ngược thêm 2 lỗi ngoài 5 lần của agy, cả 2 đỏ đúng 1 test: (a) bỏ đánh dấu refresh token khi thu hồi phiên, (b) đưa kiểm 10 phút xuống sau kiểm độ dài. Đã đọc ví dụ xuyên suốt của 04e. Gitleaks chạy ở CI.
+
+| # | Mức | Phát hiện | Đã sửa |
+|---|---|---|---|
+| 1 | P2 | `ReauthenticationEndpoints` chỉ chặn mật khẩu rỗng, không chặn trên 128 ký tự như đăng nhập và đổi mật khẩu (`login.password_max_length`). Mọi API nhận mật khẩu phải giới hạn độ dài trước khi băm. Thêm kiểm `> SignupPolicy.MaxPasswordLength` → 400 `validation_failed` ở trường `password`, kèm test 128 → đi tiếp, 129 → 400 và bộ đếm không tăng. | Chưa |
+| 2 | P3 | 04e mục 4.3 dùng phân bổ lần sai "3 đăng nhập + 1 xác thực lại + 1 đổi mật khẩu", mâu thuẫn ví dụ xuyên suốt ở mục 1 ("3 đăng nhập + 2 đổi mật khẩu"). Chọn một cách (gợi ý: sửa mục 1 thành 3 + 1 + 1 để minh họa cả IPv4-mapped) và soát lại mọi mục dùng con số này. | Chưa |
+| 3 | P3 | 04e mục 1: "access token cấp lúc `10:19`" cùng phút với lần xác thực lại `10:19`. Nói rõ token được làm mới **trước** khi xác thực lại; token làm mới **sau** đó sẽ mang `auth_time = 10:19` vì `SessionService` đọc `auth_time` từ DB khi cấp. | Chưa |
+| 4 | – | Stryker chưa chạy lại sau khi siết 3 assert; agy đã thử ngược tay đúng 3 mutant đó. Chấp nhận, không cần chạy lại. | Không cần |

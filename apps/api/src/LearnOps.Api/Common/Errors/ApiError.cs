@@ -13,6 +13,7 @@ public sealed record ApiError(int Status, string Code)
     public static readonly ApiError InvalidCredentials = new(StatusCodes.Status401Unauthorized, "invalid_credentials");
     public static readonly ApiError InternalKeyInvalid = new(StatusCodes.Status401Unauthorized, "internal_key_invalid");
     public static readonly ApiError TurnstileRequired = new(StatusCodes.Status403Forbidden, "turnstile_required");
+    public static readonly ApiError ReauthRequired = new(StatusCodes.Status403Forbidden, "reauth_required");
     public static readonly ApiError SignupClosed = new(StatusCodes.Status403Forbidden, "signup_closed");
     public static readonly ApiError NotFound = new(StatusCodes.Status404NotFound, "not_found");
     public static readonly ApiError AlreadyRegistered = new(StatusCodes.Status409Conflict, "already_registered");
@@ -32,6 +33,7 @@ public sealed record ApiError(int Status, string Code)
         InvalidCredentials,
         InternalKeyInvalid,
         TurnstileRequired,
+        ReauthRequired,
         SignupClosed,
         NotFound,
         AlreadyRegistered,

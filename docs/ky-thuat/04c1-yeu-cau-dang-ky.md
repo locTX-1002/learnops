@@ -157,7 +157,7 @@ Bảng từng bước:
 - `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailRenderer.cs`: hỗ trợ nút bấm (`ActionUrl`, `ActionLabel`) và đoạn chân trang (`FooterParagraphs`) có mã hóa HTML.
 - `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `54-99`: thêm policy `signup-ip` (5 lần/giờ/IP, gộp IPv6 `/64`).
 - `apps/api/src/LearnOps.Api/Common/Errors/ApiError.cs`, `ErrorTexts.resx`, `ErrorTexts.en.resx`: thêm mã `signup_closed`, `email_quota_exhausted` và thông báo song ngữ.
-- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:30`: đăng ký module đăng ký và parse `Signup__MaxAccounts` bằng `NumberStyles.Integer` + `CultureInfo.InvariantCulture`.
+- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:32`: đăng ký module đăng ký và parse `Signup__MaxAccounts` bằng `NumberStyles.Integer` + `CultureInfo.InvariantCulture`.
 - `docs/quy-trinh/phieu-4c1-cau-hoi.md:24-26`: đính chính mục 4 (`InternalKeyMiddleware` đã `MapToIPv4()`, `SignupService` nay cũng tự chuẩn hóa).
 
 ## 4. Các kỹ thuật dùng

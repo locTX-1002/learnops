@@ -6,7 +6,9 @@ using LearnOps.Api.Common.Logging;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.Accounts.Login;
+using LearnOps.Api.Modules.Accounts.PasswordChange;
 using LearnOps.Api.Modules.Accounts.PasswordReset;
+using LearnOps.Api.Modules.Accounts.Reauthentication;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.Platform;
@@ -50,5 +52,7 @@ app.MapSessionEndpoints();
 app.MapLoginEndpoints();
 app.MapSignupEndpoints();
 app.MapPasswordResetEndpoints();
+app.MapReauthenticationEndpoints();
+app.MapPasswordChangeEndpoints();
 
 app.Run();

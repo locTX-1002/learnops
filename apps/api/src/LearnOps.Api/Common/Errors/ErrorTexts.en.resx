@@ -138,4 +138,16 @@
   <data name="password_reset.token_required" xml:space="preserve">
     <value>Token is required.</value>
   </data>
+  <data name="reauth_required.title" xml:space="preserve">
+    <value>Re-authentication required</value>
+  </data>
+  <data name="reauth_required.detail" xml:space="preserve">
+    <value>Confirm your password again to continue this action.</value>
+  </data>
+  <data name="password_change.current_password_required" xml:space="preserve">
+    <value>Current password is required.</value>
+  </data>
+  <data name="password_change.current_password_incorrect" xml:space="preserve">
+    <value>Current password is incorrect.</value>
+  </data>
 </root>

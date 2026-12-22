@@ -102,9 +102,9 @@ sequenceDiagram
 ### File của phiếu trước đã sửa
 - `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:84`, `108-137`. Tách `internal static IsWithinBr24Async` để đăng ký và đặt lại dùng chung câu đếm BR-24 (3/giờ/email, 10/giờ/IP `/64`).
 - `apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts.resx:138-140` và `apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts.en.resx:138-140`. Thêm khóa `password_reset.token_required` cho lỗi thiếu token ở API hoàn tất đặt lại.
-- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:42-43`. Đăng ký DI (Dependency Injection – tiêm phụ thuộc) cho `PasswordResetService` và `ResetPasswordEmail`.
+- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:44-45`. Đăng ký DI (Dependency Injection – tiêm phụ thuộc) cho `PasswordResetService` và `ResetPasswordEmail`.
 - `apps/api/src/LearnOps.Api/Modules/Platform/Contracts/IEmailOutbox.cs:21-25` và `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailOutbox.cs:45-54`. Thêm hợp đồng `CancelPendingAsync` để hủy email `queued`/`deferred` cùng loại trong transaction hiện tại mà không phá ranh giới module ADR-0001.
-- `apps/api/src/LearnOps.Api/Program.cs:9`, `52`. Gắn route `app.MapPasswordResetEndpoints()` vào ứng dụng (ngoài mục 5 ban đầu của phiếu, đã ghi nhận ở mục 9 của phiếu).
+- `apps/api/src/LearnOps.Api/Program.cs:10`, `54`. Gắn route `app.MapPasswordResetEndpoints()` vào ứng dụng (ngoài mục 5 ban đầu của phiếu, đã ghi nhận ở mục 9 của phiếu).
 
 ## 4. Các kỹ thuật dùng
 

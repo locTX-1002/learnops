@@ -140,17 +140,17 @@ Bảng từng bước:
 - `apps/api/src/LearnOps.Api/Common/Errors/ApiError.cs:15`, `13`, `16`: thêm 3 mã `invalid_credentials`, `turnstile_required`, `locked`.
 - `apps/api/src/LearnOps.Api/Common/Errors/ApiProblemWriter.cs:14`, `41-92`: thêm trường mở rộng `turnstileRequired` và `retryAfterSeconds` (4c2 thêm `attemptsLeft` cùng cách).
 - `apps/api/src/LearnOps.Api/Common/Errors/ErrorTexts.resx` và `ErrorTexts.en.resx`: thêm chuỗi tiêu đề/chi tiết cho 3 mã mới, thêm lỗi theo trường `login.*` song ngữ và đồng bộ lại 4 tiêu đề cũ cho khớp spec.
-- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:19-22`: đăng ký `IPasswordHasher<User>`, `DummyPasswordHash`, `LoginLockoutService`, `LoginService`.
+- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:21-24`: đăng ký `IPasswordHasher<User>`, `DummyPasswordHash`, `LoginLockoutService`, `LoginService`.
 - `apps/api/src/LearnOps.Api/Modules/Platform/PlatformSetup.cs:56-60`, `74-78`: đăng ký `TurnstileOptions` (validate lúc khởi động) và `HttpClient` cho `ITurnstileVerifier`.
 - `apps/api/src/LearnOps.Api/Modules/Accounts/Sessions/SessionService.cs:246-261`: bỏ ký tự `\0` trong `NormalizeUserAgent` trước khi cắt 400 ký tự.
-- `apps/api/src/LearnOps.Api/Program.cs:50`: gọi `app.MapLoginEndpoints()`.
+- `apps/api/src/LearnOps.Api/Program.cs:52`: gọi `app.MapLoginEndpoints()`.
 - `.env.example`: thêm biến `Turnstile__SecretKey` kèm khóa test của Cloudflare.
 
 ## 4. Các kỹ thuật dùng
 
 ### 4.1 `PasswordHasher<User>` (PBKDF2) và rehash có điều kiện CAS
 - **Là gì:** Thay vì băm nhanh 1 lần như SHA-256, `PasswordHasher<User>` (định dạng `IdentityV3` trên .NET 10) dùng PBKDF2-HMAC-SHA512 kèm salt ngẫu nhiên 128 bit và lặp 100.000 vòng. Hai người đặt cùng mật khẩu vẫn ra hash khác nhau, còn việc lặp làm mỗi lần kiểm chậm vài chục ms để cản dò brute-force khi lộ DB. Khi gặp hash cũ (như `IdentityV2`), nó trả `SuccessRehashNeeded` để băm lại ngay lúc người dùng đăng nhập đúng. Lệnh ghi lại luôn kèm điều kiện hash trong DB vẫn là hash lúc đọc (CAS).
-- **Dùng ở đâu:** đăng ký tại `AccountsSetup.cs:19`; kiểm mật khẩu và rehash CAS tại `LoginService.cs:74-88` (điều kiện `u.PasswordHash == user.PasswordHash` ở dòng `86`).
+- **Dùng ở đâu:** đăng ký tại `AccountsSetup.cs:21`; kiểm mật khẩu và rehash CAS tại `LoginService.cs:74-88` (điều kiện `u.PasswordHash == user.PasswordHash` ở dòng `86`).
 - **Vì sao cần:** Đáp ứng BR-01 và ADR-0003. Nếu bỏ điều kiện CAS, một người đăng nhập bằng mật khẩu cũ đúng lúc mật khẩu vừa bị đổi ở nơi khác có thể ghi đè hash cũ lên hash mới.
 - **Cách khác và vì sao không chọn:**
 
@@ -163,7 +163,7 @@ Bảng từng bước:
 
 ### 4.2 Băm mật khẩu giả (dummy hash) chống lộ email qua thời gian
 - **Là gì:** Khi khởi động API, hệ thống băm sẵn 1 chuỗi ngẫu nhiên bằng đúng `IPasswordHasher<User>` thật. Khi email không có tài khoản hoặc tài khoản chưa đặt mật khẩu (tài khoản chỉ dùng OAuth đợt sau), API vẫn chạy `VerifyHashedPassword` với hash giả này rồi luôn coi là sai.
-- **Dùng ở đâu:** `DummyPasswordHash` tại `LoginService.cs:13-28`, đăng ký singleton tại `AccountsSetup.cs:20`, gọi tại `LoginService.cs:66-72`.
+- **Dùng ở đâu:** `DummyPasswordHash` tại `LoginService.cs:13-28`, đăng ký singleton tại `AccountsSetup.cs:22`, gọi tại `LoginService.cs:66-72`.
 - **Vì sao cần:** Đáp ứng STRIDE I2, NFR-02, TC-132 và TC-160. Nếu bỏ bước băm giả, email chưa đăng ký trả `401` sau vài ms còn email có thật mất vài chục ms, kẻ xấu bấm giờ là biết email nào tồn tại.
 - **Cách khác và vì sao không chọn:**
 

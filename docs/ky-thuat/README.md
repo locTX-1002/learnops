@@ -76,6 +76,7 @@ Module chỉ gọi nhau qua `Contracts/` (ví dụ Accounts gọi `Platform/Cont
 | 4 | Đăng ký: yêu cầu và email | [04c1-yeu-cau-dang-ky.md](04c1-yeu-cau-dang-ky.md) | (chờ mở) |
 | 5 | Đăng ký: kiểm link, nhập mã, hoàn tất | [04c2-hoan-tat-dang-ky.md](04c2-hoan-tat-dang-ky.md) | (chờ mở) |
 | 6 | Đặt lại mật khẩu: quên mật khẩu, kiểm link, đặt mật khẩu mới | [04d-dat-lai-mat-khau.md](04d-dat-lai-mat-khau.md) | (chờ mở) |
+| 7 | Đổi mật khẩu và xác thực lại | [04e-doi-mat-khau-va-xac-thuc-lai.md](04e-doi-mat-khau-va-xac-thuc-lai.md) | (chờ mở) |
 
 Cách đọc một chức năng: (1) mục 1–2 của tài liệu (nghiệp vụ, luồng) → (2) mở file test của chức năng, đọc tên test như danh sách yêu cầu → (3) đọc code theo bảng ở mục 3 → (4) mục 4 kỹ thuật và mục 6 lỗi đã sửa → (5) tự trả lời câu hỏi mục 8 trước khi mở đáp án.
 
