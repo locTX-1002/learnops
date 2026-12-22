@@ -329,6 +329,55 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     }
 
     [Fact]
+    public async Task Bien_do_dai_mat_khau_xac_thuc_lai_128_ky_tu_di_tiep_401_va_129_ky_tu_tra_400_khong_tang_bo_dem()
+    {
+        var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
+        var tooLong = new string('a', SignupPolicy.MaxPasswordLength + 1);
+        var atLimit = new string('a', SignupPolicy.MaxPasswordLength);
+
+        using (var over = await PostReauthAsync(ip, session.AccessToken, tooLong))
+        {
+            var body = await ProblemAssert.IsAsync(over, HttpStatusCode.BadRequest, "validation_failed");
+            var messages = body.GetProperty("errors").GetProperty("password").EnumerateArray().Select(e => e.GetString()).ToArray();
+            Assert.Contains("Mật khẩu tối đa 128 ký tự.", messages);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            Assert.Equal(0, await db.LoginLockouts.AsNoTracking().CountAsync(x => x.Email == user.Email && x.Ip == ip, Ct));
+        }
+
+        using (var exact = await PostReauthAsync(ip, session.AccessToken, atLimit))
+        {
+            await ProblemAssert.IsAsync(exact, HttpStatusCode.Unauthorized, "invalid_credentials");
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var row = await db.LoginLockouts.AsNoTracking().SingleAsync(x => x.Email == user.Email && x.Ip == ip, Ct);
+            Assert.Equal(1, row.FailedCount);
+            Assert.Null(row.LockedUntil);
+        }
+
+        // Gửi lại 129 ký tự sau khi đã có dòng lockout: vẫn 400 và bộ đếm giữ nguyên 1.
+        using (var overAgain = await PostReauthAsync(ip, session.AccessToken, tooLong))
+        {
+            var body = await ProblemAssert.IsAsync(overAgain, HttpStatusCode.BadRequest, "validation_failed");
+            var messages = body.GetProperty("errors").GetProperty("password").EnumerateArray().Select(e => e.GetString()).ToArray();
+            Assert.Contains("Mật khẩu tối đa 128 ký tự.", messages);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var row = await db.LoginLockouts.AsNoTracking().SingleAsync(x => x.Email == user.Email && x.Ip == ip, Ct);
+            Assert.Equal(1, row.FailedCount);
+            Assert.Null(row.LockedUntil);
+        }
+    }
+
+    [Fact]
     public async Task Phien_da_thu_hoi_hoac_thieu_token_tra_401_unauthenticated()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
