@@ -11,11 +11,13 @@ namespace LearnOps.Api.Modules.Accounts.PasswordChange;
 
 /// <summary>
 /// Đổi mật khẩu khi đang đăng nhập theo đúng thứ tự spec:
-/// cửa sổ 10 phút -> độ dài mật khẩu -> khóa email + IP -> mật khẩu hiện tại -> HIBP -> đổi và thu hồi phiên khác trong một transaction.
+/// cửa sổ 10 phút -> độ dài mật khẩu -> khóa email + IP -> mật khẩu hiện tại -> HIBP
+/// -> vô hiệu link đặt lại, đổi mật khẩu, thu hồi phiên khác và hủy email đặt lại chờ gửi trong một transaction.
 /// </summary>
 public sealed class PasswordChangeService(
     LearnOpsDbContext db,
     LoginLockoutService lockouts,
+    IEmailOutbox emailOutbox,
     IPwnedPasswordChecker pwnedPasswordChecker,
     IPasswordHasher<User> passwordHasher,
     DummyPasswordHash dummyPasswordHash,
@@ -96,6 +98,15 @@ public sealed class PasswordChangeService(
         var txNow = time.GetUtcNow();
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        // Vô hiệu link đặt lại còn hạn trước UPDATE users để giữ cùng thứ tự khóa
+        // one_time_tokens -> users với PasswordResetService.CompleteAsync, tránh deadlock khi chạy song song.
+        await db.OneTimeTokens
+            .Where(t => t.UserId == userId
+                && t.Purpose == OneTimeTokenPurpose.ResetPassword
+                && t.UsedAt == null
+                && t.ExpiresAt > txNow)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.ExpiresAt, txNow), cancellationToken);
+
         // Điều kiện hash cũ chưa đổi (CAS) ngăn ghi đè mật khẩu nếu request khác vừa đổi song song.
         var updated = await db.Users
             .Where(u => u.Id == userId && u.PasswordHash == user.PasswordHash)
@@ -111,7 +122,8 @@ public sealed class PasswordChangeService(
         }
 
         // Khóa và kiểm lại phiên hiện tại trong transaction sau khi UPDATE users để giữ thứ tự khóa
-        // users -> sessions -> refresh_tokens -> login_lockouts và chặn đổi mật khẩu nếu phiên vừa bị thu hồi.
+        // one_time_tokens -> users -> sessions -> refresh_tokens -> login_lockouts -> email_outbox
+        // và chặn đổi mật khẩu nếu phiên vừa bị thu hồi.
         var lockedSession = await db.Database
             .SqlQuery<DateTimeOffset?>(
                 $"SELECT revoked_at AS \"Value\" FROM sessions WHERE id = {sessionId} AND user_id = {userId} FOR NO KEY UPDATE")
@@ -136,6 +148,10 @@ public sealed class PasswordChangeService(
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, txNow), cancellationToken);
 
         await lockouts.ResetAsync(user.Email, normalizedIp, cancellationToken);
+
+        // Hủy email đặt lại còn chờ gửi để không phát hành link mới sau khi mật khẩu đã đổi.
+        await emailOutbox.CancelPendingAsync(userId, EmailKind.ResetPassword, cancellationToken);
+
         await tx.CommitAsync(cancellationToken);
         return PasswordChangeResult.Ok();
     }

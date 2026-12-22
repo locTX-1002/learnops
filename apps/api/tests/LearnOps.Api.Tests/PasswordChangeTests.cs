@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using LearnOps.Api.Common;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
@@ -11,6 +13,7 @@ using LearnOps.Api.Modules.Accounts.Login;
 using LearnOps.Api.Modules.Accounts.PasswordChange;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
+using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using LearnOps.Api.Modules.Platform.Passwords;
@@ -30,7 +33,7 @@ using Npgsql;
 namespace LearnOps.Api.Tests;
 
 // FR-10, FR-12, UC-03, BR-01, BR-03, TC-50, TC-60, TC-127, TC-149, TC-152, NFR-07.
-public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.PasswordChangeHost>
+public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTests.PasswordChangeHost>
 {
     private static readonly DateTimeOffset BaseTime = new(2026, 12, 22, 10, 0, 0, TimeSpan.Zero);
     private const string OldPassword = "Old@2026-Strong-Password";
@@ -47,6 +50,8 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         host.Clock.SetUtcNow(BaseTime);
         host.Turnstile.Reset();
         host.Hibp.Reset();
+        host.Sender.Sent.Clear();
+        host.Sender.OnSend = null;
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -882,6 +887,470 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         await ProblemAssert.IsAsync(res, HttpStatusCode.InternalServerError, "internal_error");
     }
 
+    [Fact]
+    public async Task Doi_mat_khau_thanh_cong_vo_hieu_link_dat_lai_con_han_tra_410()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var otherUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
+
+        var userToken = await RequestAndDispatchResetAsync(user.Email, ip);
+        var otherToken = await RequestAndDispatchResetAsync(otherUser.Email, NewIpv4());
+
+        using (var beforeCheck = await GetResetLinkAsync(ip, userToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, beforeCheck.StatusCode);
+        }
+
+        var changeTime = BaseTime.AddMinutes(2);
+        host.Clock.SetUtcNow(changeTime);
+
+        using (var changed = await PostChangeAsync(ip, session.AccessToken, OldPassword, NewPassword))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var userTokenRow = await db.OneTimeTokens.AsNoTracking()
+                .SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(userToken), Ct);
+            Assert.Equal(changeTime, userTokenRow.ExpiresAt);
+            Assert.Null(userTokenRow.UsedAt);
+
+            var otherTokenRow = await db.OneTimeTokens.AsNoTracking()
+                .SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(otherToken), Ct);
+            Assert.Equal(BaseTime.AddMinutes(30), otherTokenRow.ExpiresAt);
+            Assert.Null(otherTokenRow.UsedAt);
+        }
+
+        using (var checkGone = await GetResetLinkAsync(ip, userToken))
+        {
+            await ProblemAssert.IsAsync(checkGone, HttpStatusCode.Gone, "link_expired");
+        }
+
+        const string anotherPassword = "Another@2026-Strong";
+        using (var completeGone = await PostResetCompleteAsync(ip, userToken, anotherPassword))
+        {
+            await ProblemAssert.IsAsync(completeGone, HttpStatusCode.Gone, "link_expired");
+        }
+
+        using (var otherCheck = await GetResetLinkAsync(NewIpv4(), otherToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, otherCheck.StatusCode);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var updated = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+            var hasher = new PasswordHasher<User>();
+            Assert.NotEqual(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(updated, updated.PasswordHash!, NewPassword));
+            Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(updated, updated.PasswordHash!, anotherPassword));
+        }
+    }
+
+    [Fact]
+    public async Task Doi_mat_khau_thanh_cong_huy_email_dat_lai_cho_gui_khong_dung_email_loai_khac()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var otherUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
+
+        using (var reqRes = await PostResetRequestAsync(ip, user.Email))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, reqRes.StatusCode);
+        }
+
+        Guid queuedResetId;
+        var deferredResetId = Guid.CreateVersion7();
+        var signupLinkId = Guid.CreateVersion7();
+        var alertId = Guid.CreateVersion7();
+        var otherResetId = Guid.CreateVersion7();
+        var sendingResetId = Guid.CreateVersion7();
+        var claimedUntil = BaseTime.AddMinutes(2);
+        byte[] alertSealed = [4, 5, 6];
+
+        await using (var db = database.CreateContext())
+        {
+            queuedResetId = await db.EmailOutbox.AsNoTracking()
+                .Where(x => x.UserId == user.Id && x.Kind == EmailKind.ResetPassword && x.Status == EmailStatus.Queued)
+                .Select(x => x.Id)
+                .SingleAsync(Ct);
+
+            await db.EmailOutbox
+                .Where(x => x.Id == queuedResetId)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.ContentSealed, new byte[] { 1, 2, 3 }), Ct);
+
+            db.EmailOutbox.AddRange(
+                new OutboxEmail
+                {
+                    Id = deferredResetId,
+                    UserId = user.Id,
+                    ToEmail = user.Email,
+                    Kind = EmailKind.ResetPassword,
+                    Language = user.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.ResetPassword),
+                    Status = EmailStatus.Deferred,
+                    ContentSealed = [7, 8, 9],
+                    ScheduledFor = BaseTime.AddHours(1),
+                    ExpiresAt = BaseTime.AddHours(2),
+                    CreatedAt = BaseTime,
+                },
+                new OutboxEmail
+                {
+                    Id = signupLinkId,
+                    UserId = user.Id,
+                    ToEmail = user.Email,
+                    Kind = EmailKind.SignupLink,
+                    Language = user.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.SignupLink),
+                    Status = EmailStatus.Queued,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                },
+                new OutboxEmail
+                {
+                    Id = alertId,
+                    UserId = user.Id,
+                    ToEmail = user.Email,
+                    Kind = EmailKind.TokenReuseAlert,
+                    Language = user.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.TokenReuseAlert),
+                    Status = EmailStatus.Queued,
+                    ContentSealed = alertSealed,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                },
+                new OutboxEmail
+                {
+                    Id = otherResetId,
+                    UserId = otherUser.Id,
+                    ToEmail = otherUser.Email,
+                    Kind = EmailKind.ResetPassword,
+                    Language = otherUser.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.ResetPassword),
+                    Status = EmailStatus.Queued,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                },
+                new OutboxEmail
+                {
+                    Id = sendingResetId,
+                    UserId = user.Id,
+                    ToEmail = user.Email,
+                    Kind = EmailKind.ResetPassword,
+                    Language = user.UiLanguage,
+                    Priority = EmailPolicy.Priority(EmailKind.ResetPassword),
+                    Status = EmailStatus.Sending,
+                    ClaimedUntil = claimedUntil,
+                    ScheduledFor = BaseTime,
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        Guid[] seededIds = [queuedResetId, deferredResetId, signupLinkId, alertId, otherResetId, sendingResetId];
+        try
+        {
+            using (var changed = await PostChangeAsync(ip, session.AccessToken, OldPassword, NewPassword))
+            {
+                Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+            }
+
+            await using var db = database.CreateContext();
+            var queuedReset = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == queuedResetId, Ct);
+            Assert.Equal(EmailStatus.Expired, queuedReset.Status);
+            Assert.Null(queuedReset.ContentSealed);
+
+            var deferredReset = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == deferredResetId, Ct);
+            Assert.Equal(EmailStatus.Expired, deferredReset.Status);
+            Assert.Null(deferredReset.ContentSealed);
+
+            var signupLink = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == signupLinkId, Ct);
+            Assert.Equal(EmailStatus.Queued, signupLink.Status);
+
+            var alert = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == alertId, Ct);
+            Assert.Equal(EmailStatus.Queued, alert.Status);
+            Assert.Equal(alertSealed, alert.ContentSealed);
+
+            var otherReset = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == otherResetId, Ct);
+            Assert.Equal(EmailStatus.Queued, otherReset.Status);
+
+            var sendingReset = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == sendingResetId, Ct);
+            Assert.Equal(EmailStatus.Sending, sendingReset.Status);
+            Assert.Equal(claimedUntil, sendingReset.ClaimedUntil);
+        }
+        finally
+        {
+            await using var db = database.CreateContext();
+            await db.EmailOutbox
+                .Where(x => seededIds.Contains(x.Id))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.Status, EmailStatus.Expired)
+                    .SetProperty(x => x.ClaimedUntil, (DateTimeOffset?)null)
+                    .SetProperty(x => x.ContentSealed, (byte[]?)null), Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Doi_mat_khau_that_bai_do_sai_mat_khau_cu_giu_nguyen_link_va_email_dat_lai()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
+
+        var token = await RequestAndDispatchResetAsync(user.Email, ip);
+        using (var secondReq = await PostResetRequestAsync(ip, user.Email))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, secondReq.StatusCode);
+        }
+
+        Guid queuedId;
+        await using (var db = database.CreateContext())
+        {
+            queuedId = await db.EmailOutbox.AsNoTracking()
+                .Where(x => x.UserId == user.Id && x.Kind == EmailKind.ResetPassword && x.Status == EmailStatus.Queued)
+                .Select(x => x.Id)
+                .SingleAsync(Ct);
+        }
+
+        try
+        {
+            using (var failed = await PostChangeAsync(ip, session.AccessToken, WrongPassword, NewPassword))
+            {
+                var body = await ProblemAssert.IsAsync(failed, HttpStatusCode.BadRequest, "validation_failed");
+                Assert.True(body.GetProperty("errors").TryGetProperty("currentPassword", out _));
+            }
+
+            await using (var db = database.CreateContext())
+            {
+                var tokenRow = await db.OneTimeTokens.AsNoTracking()
+                    .SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(token), Ct);
+                Assert.Equal(BaseTime.AddMinutes(30), tokenRow.ExpiresAt);
+                Assert.Null(tokenRow.UsedAt);
+
+                var outboxRow = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == queuedId, Ct);
+                Assert.Equal(EmailStatus.Queued, outboxRow.Status);
+            }
+
+            using (var checkOk = await GetResetLinkAsync(ip, token))
+            {
+                Assert.Equal(HttpStatusCode.OK, checkOk.StatusCode);
+            }
+
+            using (var completeOk = await PostResetCompleteAsync(ip, token, NewPassword))
+            {
+                Assert.Equal(HttpStatusCode.OK, completeOk.StatusCode);
+            }
+        }
+        finally
+        {
+            await using var db = database.CreateContext();
+            await db.EmailOutbox
+                .Where(x => x.Id == queuedId && x.Status == EmailStatus.Queued)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, EmailStatus.Expired), Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Doi_mat_khau_that_bai_do_phien_bi_thu_hoi_giua_chung_rollback_giu_nguyen_link_va_email_dat_lai()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var browser1 = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
+
+        var token = await RequestAndDispatchResetAsync(user.Email, ip);
+        using (var secondReq = await PostResetRequestAsync(ip, user.Email))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, secondReq.StatusCode);
+        }
+
+        Guid queuedId;
+        await using (var db = database.CreateContext())
+        {
+            queuedId = await db.EmailOutbox.AsNoTracking()
+                .Where(x => x.UserId == user.Id && x.Kind == EmailKind.ResetPassword && x.Status == EmailStatus.Queued)
+                .Select(x => x.Id)
+                .SingleAsync(Ct);
+        }
+
+        using var blockingHibp = new BlockingHibpHandler();
+        await using var customApi = CreateCustomHost(database.ApiConnectionString, hibpHandler: blockingHibp);
+        try
+        {
+            using var changeClient = customApi.CreateBffClient(clientIp: ip);
+            changeClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", browser1.AccessToken);
+            var changeTask = changeClient.PostAsJsonAsync(
+                "/api/auth/password/change",
+                new { currentPassword = OldPassword, newPassword = NewPassword },
+                Ct);
+
+            try
+            {
+                await blockingHibp.Entered.WaitAsync(TimeSpan.FromSeconds(5), Ct);
+
+                using var logoutClient = customApi.CreateBffClient(clientIp: ip);
+                logoutClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", browser1.AccessToken);
+                using var logoutRes = await logoutClient.PostAsync("/api/auth/logout", null, Ct);
+                Assert.Equal(HttpStatusCode.NoContent, logoutRes.StatusCode);
+
+                blockingHibp.Release();
+            }
+            finally
+            {
+                blockingHibp.Release();
+            }
+
+            using (var changeRes = await changeTask)
+            {
+                await ProblemAssert.IsAsync(changeRes, HttpStatusCode.Unauthorized, "unauthenticated");
+            }
+
+            await using (var db = database.CreateContext())
+            {
+                var tokenRow = await db.OneTimeTokens.AsNoTracking()
+                    .SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(token), Ct);
+                Assert.Equal(BaseTime.AddMinutes(30), tokenRow.ExpiresAt);
+                Assert.Null(tokenRow.UsedAt);
+
+                var outboxRow = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == queuedId, Ct);
+                Assert.Equal(EmailStatus.Queued, outboxRow.Status);
+            }
+
+            using (var checkOk = await GetResetLinkAsync(ip, token))
+            {
+                Assert.Equal(HttpStatusCode.OK, checkOk.StatusCode);
+            }
+
+            using (var completeOk = await PostResetCompleteAsync(ip, token, NewPassword))
+            {
+                Assert.Equal(HttpStatusCode.OK, completeOk.StatusCode);
+            }
+        }
+        finally
+        {
+            blockingHibp.Release();
+            await using var db = database.CreateContext();
+            await db.EmailOutbox
+                .Where(x => x.Id == queuedId && x.Status == EmailStatus.Queued)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, EmailStatus.Expired), Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Doi_mat_khau_va_hoan_tat_dat_lai_cung_luc_khong_deadlock_va_DB_nhat_quan()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip1 = NewIpv4();
+        var ip2 = NewIpv4();
+        var browser1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
+
+        var token = await RequestAndDispatchResetAsync(user.Email, ip2);
+        using (var secondReq = await PostResetRequestAsync(ip2, user.Email))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, secondReq.StatusCode);
+        }
+
+        Guid queuedId;
+        await using (var db = database.CreateContext())
+        {
+            queuedId = await db.EmailOutbox.AsNoTracking()
+                .Where(x => x.UserId == user.Id && x.Kind == EmailKind.ResetPassword && x.Status == EmailStatus.Queued)
+                .Select(x => x.Id)
+                .SingleAsync(Ct);
+        }
+
+        const string changePwd = "ChangeRace@2026-Strong";
+        const string resetPwd = "ResetRace@2026-Strong";
+        var state = new RaceRendezvousState();
+        var txInterceptor = new RaceTransactionInterceptor(state);
+        var cmdInterceptor = new RaceCommandInterceptor(database.ApiConnectionString, state);
+        await using var raceApi = CreateCustomHost(
+            database.ApiConnectionString,
+            extraInterceptors: [txInterceptor, cmdInterceptor]);
+
+        using var changeClient = raceApi.CreateBffClient(clientIp: ip1);
+        changeClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", browser1.AccessToken);
+        using var resetClient = raceApi.CreateBffClient(clientIp: ip2);
+
+        HttpResponseMessage? changeRes = null;
+        HttpResponseMessage? resetRes = null;
+        try
+        {
+            state.Armed = true;
+            var changeTask = changeClient.PostAsJsonAsync(
+                "/api/auth/password/change",
+                new { currentPassword = OldPassword, newPassword = changePwd },
+                Ct);
+            var resetTask = resetClient.PostAsJsonAsync(
+                "/api/auth/password-reset/complete",
+                new { token, password = resetPwd },
+                Ct);
+            var responses = await Task.WhenAll(changeTask, resetTask);
+            changeRes = responses[0];
+            resetRes = responses[1];
+
+            Assert.True(state.ObservedLockWait, "Interceptor phải quan sát được hai transaction tranh chấp khóa thật trên DB.");
+            Assert.NotEqual(HttpStatusCode.InternalServerError, changeRes.StatusCode);
+            Assert.NotEqual(HttpStatusCode.InternalServerError, resetRes.StatusCode);
+
+            await using var db = database.CreateContext();
+            var updated = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+            var hasher = new PasswordHasher<User>();
+            var tokenRow = await db.OneTimeTokens.AsNoTracking()
+                .SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(token), Ct);
+            var queuedRow = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.Id == queuedId, Ct);
+            var activeSessions = await db.Sessions.AsNoTracking()
+                .Where(s => s.UserId == user.Id && s.RevokedAt == null)
+                .ToListAsync(Ct);
+
+            Assert.Equal(EmailStatus.Expired, queuedRow.Status);
+            Assert.Null(queuedRow.ContentSealed);
+            Assert.Single(activeSessions);
+            Assert.Equal(0, await db.LoginLockouts.AsNoTracking().CountAsync(x => x.Email == user.Email, Ct));
+
+            if (changeRes.StatusCode == HttpStatusCode.NoContent)
+            {
+                await ProblemAssert.IsAsync(resetRes, HttpStatusCode.Gone, "link_expired");
+                Assert.NotEqual(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(updated, updated.PasswordHash!, changePwd));
+                Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(updated, updated.PasswordHash!, resetPwd));
+                Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(updated, updated.PasswordHash!, OldPassword));
+                Assert.Null(tokenRow.UsedAt);
+                Assert.True(tokenRow.ExpiresAt <= BaseTime);
+                Assert.Equal(browser1.SessionId, activeSessions[0].Id);
+            }
+            else
+            {
+                Assert.Equal(HttpStatusCode.OK, resetRes.StatusCode);
+                var body = await ProblemAssert.IsAsync(changeRes, HttpStatusCode.BadRequest, "validation_failed");
+                Assert.True(body.GetProperty("errors").TryGetProperty("currentPassword", out _));
+                Assert.NotEqual(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(updated, updated.PasswordHash!, resetPwd));
+                Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(updated, updated.PasswordHash!, changePwd));
+                Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(updated, updated.PasswordHash!, OldPassword));
+                Assert.NotNull(tokenRow.UsedAt);
+                var oldSession = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == browser1.SessionId, Ct);
+                Assert.NotNull(oldSession.RevokedAt);
+                Assert.Equal(SessionRevokeReason.PasswordChanged, oldSession.RevokeReason);
+                Assert.NotEqual(browser1.SessionId, activeSessions[0].Id);
+            }
+        }
+        finally
+        {
+            state.Release();
+            changeRes?.Dispose();
+            resetRes?.Dispose();
+            await using var db = database.CreateContext();
+            await db.EmailOutbox
+                .Where(x => x.Id == queuedId && x.Status == EmailStatus.Queued)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, EmailStatus.Expired), Ct);
+        }
+    }
+
     private async Task LockByWrongChangeAsync(string ip, string accessToken)
     {
         for (var i = 1; i <= LoginLockoutService.MaxFailedAttempts; i++)
@@ -915,6 +1384,44 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
     {
         using var client = host.Api.CreateBffClient(clientIp: ip);
         return await client.PostAsJsonAsync("/api/auth/login", new { email, password, turnstileToken = "turnstile-ok" }, Ct);
+    }
+
+    private async Task<HttpResponseMessage> PostResetRequestAsync(string ip, string email)
+    {
+        using var client = host.Api.CreateBffClient(clientIp: ip);
+        return await client.PostAsJsonAsync("/api/auth/password-reset", new { email, turnstileToken = "turnstile-ok" }, Ct);
+    }
+
+    private async Task<HttpResponseMessage> GetResetLinkAsync(string ip, string token)
+    {
+        using var client = host.Api.CreateBffClient(clientIp: ip);
+        return await client.GetAsync($"/api/auth/password-reset/links/{token}", Ct);
+    }
+
+    private async Task<HttpResponseMessage> PostResetCompleteAsync(string ip, string token, string password)
+    {
+        using var client = host.Api.CreateBffClient(clientIp: ip);
+        return await client.PostAsJsonAsync("/api/auth/password-reset/complete", new { token, password }, Ct);
+    }
+
+    private async Task<string> RequestAndDispatchResetAsync(string email, string ip)
+    {
+        using var res = await PostResetRequestAsync(ip, email);
+        Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
+        Assert.Empty(await res.Content.ReadAsByteArrayAsync(Ct));
+
+        var countBefore = host.Sender.Sent.Count;
+        var dispatcher = host.Api.Services.GetRequiredService<EmailDispatcher>();
+        await dispatcher.DispatchDueAsync(Ct);
+        Assert.Equal(countBefore + 1, host.Sender.Sent.Count);
+
+        var message = host.Sender.Sent[^1].Message;
+        var textMatch = ResetLinkRegex().Match(message.Text);
+        Assert.True(textMatch.Success, $"Không tìm thấy link đặt lại trong bản text: {message.Text}");
+        var htmlMatch = ResetLinkRegex().Match(message.Html);
+        Assert.True(htmlMatch.Success, $"Không tìm thấy link đặt lại trong bản HTML: {message.Html}");
+        Assert.Equal(textMatch.Groups[1].Value, htmlMatch.Groups[1].Value);
+        return textMatch.Groups[1].Value;
     }
 
     private async Task<HttpResponseMessage> PostRefreshAsync(string ip, string refreshToken)
@@ -1017,7 +1524,10 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
     }
 
     private WebApplicationFactory<Program> CreateCustomHost(
-        string connectionString, IInterceptor? interceptor = null, HttpMessageHandler? hibpHandler = null) =>
+        string connectionString,
+        IInterceptor? interceptor = null,
+        HttpMessageHandler? hibpHandler = null,
+        IInterceptor[]? extraInterceptors = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
@@ -1043,10 +1553,17 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
                 services.AddHttpClient<IPwnedPasswordChecker, HibpPasswordChecker>(
                         c => c.Timeout = HibpPasswordChecker.RequestTimeout)
                     .ConfigurePrimaryHttpMessageHandler(() => new NonDisposingHandler(hibpHandler ?? host.Hibp));
+                services.RemoveAll<IEmailSender>();
+                services.AddSingleton<IEmailSender>(host.Sender);
                 services.Remove(services.Single(s => s.ImplementationType == typeof(EmailWorker)));
                 if (interceptor is not null)
                 {
                     services.ConfigureDbContext<LearnOpsDbContext>(o => o.AddInterceptors(interceptor));
+                }
+
+                if (extraInterceptors is { Length: > 0 })
+                {
+                    services.ConfigureDbContext<LearnOpsDbContext>(o => o.AddInterceptors(extraInterceptors));
                 }
             });
         });
@@ -1082,6 +1599,8 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
         public PasswordResetTests.ConfigurableTurnstile Turnstile { get; } = new();
 
         public PasswordResetTests.CountingHibpHandler Hibp { get; } = new();
+
+        public SignupTests.RecordingEmailSender Sender { get; } = new();
 
         public LogCollector Logs { get; } = new();
 
@@ -1122,6 +1641,8 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
                     services.AddHttpClient<IPwnedPasswordChecker, HibpPasswordChecker>(
                             c => c.Timeout = HibpPasswordChecker.RequestTimeout)
                         .ConfigurePrimaryHttpMessageHandler(() => new NonDisposingHandler(Hibp));
+                    services.RemoveAll<IEmailSender>();
+                    services.AddSingleton<IEmailSender>(Sender);
                     services.Remove(services.Single(s => s.ImplementationType == typeof(EmailWorker)));
                     services.AddSingleton<IStartupFilter, WhoAmIFilter>();
                 });
@@ -1234,4 +1755,124 @@ public sealed class PasswordChangeTests : IClassFixture<PasswordChangeTests.Pass
             return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
         }
     }
+
+    private sealed class RaceRendezvousState
+    {
+        private int _startedCount;
+        private int _waitStarted;
+
+        public bool Armed { get; set; }
+
+        public bool ObservedLockWait { get; set; }
+
+        public ConcurrentDictionary<Guid, int> CompletedUpdates { get; } = new();
+
+        public TaskCompletionSource BothTransactionsStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int IncrementStarted() => Interlocked.Increment(ref _startedCount);
+
+        public bool TryClaimWaiter() => Interlocked.CompareExchange(ref _waitStarted, 1, 0) == 0;
+
+        public void Release()
+        {
+            Armed = false;
+            BothTransactionsStarted.TrySetResult();
+        }
+    }
+
+    private sealed class RaceTransactionInterceptor(RaceRendezvousState state) : DbTransactionInterceptor
+    {
+        public override async ValueTask<DbTransaction> TransactionStartedAsync(
+            DbConnection connection,
+            TransactionEndEventData eventData,
+            DbTransaction result,
+            CancellationToken cancellationToken = default)
+        {
+            if (state.Armed)
+            {
+                if (state.IncrementStarted() >= 2)
+                {
+                    state.BothTransactionsStarted.TrySetResult();
+                }
+                else
+                {
+                    await state.BothTransactionsStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+                }
+            }
+
+            return result;
+        }
+    }
+
+    private sealed class RaceCommandInterceptor(string connectionString, RaceRendezvousState state) : DbCommandInterceptor
+    {
+        public override ValueTask<int> NonQueryExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            int result,
+            CancellationToken cancellationToken = default)
+        {
+            if (state.Armed
+                && (command.CommandText.Contains("UPDATE one_time_tokens", StringComparison.OrdinalIgnoreCase)
+                    || command.CommandText.Contains("UPDATE users", StringComparison.OrdinalIgnoreCase)))
+            {
+                state.CompletedUpdates.AddOrUpdate(eventData.ConnectionId, 1, (_, c) => c + 1);
+            }
+
+            return base.NonQueryExecutedAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            await WaitForContentionIfFirstAsync(eventData.ConnectionId, cancellationToken);
+            return await base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            await WaitForContentionIfFirstAsync(eventData.ConnectionId, cancellationToken);
+            return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        private async Task WaitForContentionIfFirstAsync(Guid connectionId, CancellationToken cancellationToken)
+        {
+            if (!state.Armed
+                || !state.CompletedUpdates.TryGetValue(connectionId, out var done)
+                || done < 1
+                || state.ObservedLockWait
+                || !state.TryClaimWaiter())
+            {
+                return;
+            }
+
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(5));
+            await using var conn = new NpgsqlConnection(connectionString);
+            await conn.OpenAsync(deadline.Token);
+            while (!deadline.IsCancellationRequested)
+            {
+                await using var cmd = new NpgsqlCommand(
+                    "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND (query ILIKE '%one_time_tokens%' OR query ILIKE '%UPDATE users%'))",
+                    conn);
+                if (await cmd.ExecuteScalarAsync(deadline.Token) is true)
+                {
+                    state.ObservedLockWait = true;
+                    break;
+                }
+
+                await Task.Delay(10, deadline.Token);
+            }
+        }
+    }
+
+    [GeneratedRegex(@"https://learnops\.test/reset-password\?token=(pr_[A-Za-z0-9_-]+)")]
+    private static partial Regex ResetLinkRegex();
 }
