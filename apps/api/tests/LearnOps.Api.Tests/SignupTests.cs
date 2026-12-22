@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -978,6 +979,41 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     }
 
     [Fact]
+    public async Task CreateCustomHost_mac_dinh_khong_chan_403_khi_DB_co_50_user()
+    {
+        var sepConn = await database.CreateSeparateDatabaseAsync();
+        try
+        {
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                for (var i = 0; i < 50; i++)
+                {
+                    db.Users.Add(NewUser(NewEmail()));
+                }
+
+                await db.SaveChangesAsync(Ct);
+            }
+
+            await using var customHost = CreateCustomHost(sepConn);
+            var email = NewEmail();
+            using var client = CreateBffClient(customHost, NewIpv4());
+            using var response = await client.PostAsJsonAsync(
+                "/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken }, Ct);
+
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == email, Ct));
+            }
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    [Fact]
     public async Task BR29_69_email_dang_ky_van_202_va_AlreadyRegistered_tinh_chung_tran_70()
     {
         var sepConn = await database.CreateSeparateDatabaseAsync();
@@ -1442,7 +1478,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
     private CustomHostFactory CreateCustomHost(
         string connectionString,
-        int maxAccounts = 50,
+        int? maxAccounts = null,
         Action<DbContextOptionsBuilder>? configureDb = null)
     {
         var turnstile = new LoginTests.SwitchableTurnstileHandler();
@@ -1452,13 +1488,14 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         var sender = new RecordingEmailSender();
         var hmacKey = ApiFactory.GenerateTestCodeHmacKey();
         var emailContentKey = ApiFactory.GenerateTestEmailContentKey();
+        var maxAccountsValue = maxAccounts?.ToString(CultureInfo.InvariantCulture) ?? ApiFactory.SharedDbMaxAccounts;
 
-        return new CustomHostFactory(connectionString, maxAccounts, hmacKey, emailContentKey, turnstile, clock, logs, sender, configureDb);
+        return new CustomHostFactory(connectionString, maxAccountsValue, hmacKey, emailContentKey, turnstile, clock, logs, sender, configureDb);
     }
 
     private sealed class CustomHostFactory(
         string connectionString,
-        int maxAccounts,
+        string maxAccounts,
         string hmacKey,
         string emailContentKey,
         LoginTests.SwitchableTurnstileHandler turnstile,
@@ -1486,7 +1523,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             builder.UseSetting("Auth:JwtSigningKey", ApiFactory.GenerateTestSigningKeyPem());
             builder.UseSetting(SignupOptions.CodeHmacKeyName, hmacKey);
             builder.UseSetting(SignupOptions.PublicUrlName, PublicUrl);
-            builder.UseSetting(SignupOptions.MaxAccountsName, maxAccounts.ToString());
+            builder.UseSetting(SignupOptions.MaxAccountsName, maxAccounts);
             builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
             builder.UseSetting("ConnectionStrings:Api", connectionString);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");

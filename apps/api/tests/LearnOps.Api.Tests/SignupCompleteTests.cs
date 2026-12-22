@@ -1147,10 +1147,9 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             builder.UseSetting("App:PublicUrl", PublicUrl);
             builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
             builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
-            if (maxAccounts is not null)
-            {
-                builder.UseSetting("Signup:MaxAccounts", maxAccounts.Value.ToString(CultureInfo.InvariantCulture));
-            }
+            builder.UseSetting(
+                SignupOptions.MaxAccountsName,
+                maxAccounts?.ToString(CultureInfo.InvariantCulture) ?? ApiFactory.SharedDbMaxAccounts);
 
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");

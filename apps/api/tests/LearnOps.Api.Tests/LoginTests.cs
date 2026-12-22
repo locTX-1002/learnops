@@ -8,6 +8,7 @@ using LearnOps.Api.Common;
 using LearnOps.Api.Common.Http;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
+using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using Microsoft.AspNetCore.Authentication;
@@ -1036,6 +1037,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
                 builder.UseSetting("App:PublicUrl", ApiFactory.TestPublicUrl);
                 builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
                 builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
+                builder.UseSetting(SignupOptions.MaxAccountsName, ApiFactory.SharedDbMaxAccounts);
                 builder.UseSetting("EMAIL_PROVIDER", "smtp");
                 builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
                 builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
