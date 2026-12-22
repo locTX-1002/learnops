@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.14 · Ngày: 22/12/2026 · Người viết: Lộc · Trạng thái: **v1.14 Đã duyệt** (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
+Phiên bản: 1.14 · Ngày: 22/12/2026 · Người viết: Lộc · Trạng thái: **v1.14 Đã duyệt** (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
 
 > Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Lộc đã soát qua 6 vòng grilling và duyệt bản 1.0. Thay đổi sau này tăng phiên bản và ghi vào nhật ký cuối file.
 
@@ -333,7 +333,7 @@ App chỉ public sau khi xong đợt 2.
   - Given link đặt lại còn hạn (30 phút) và chưa dùng, When đặt mật khẩu mới, Then đổi mật khẩu, link hết hiệu lực, mọi phiên cũ bị thu hồi, mở khóa đăng nhập và **tự đăng nhập** trên thiết bị vừa đặt lại.
   - Given đang đăng nhập, When đổi mật khẩu mà gõ sai mật khẩu cũ, Then tính chung bộ đếm sai với đăng nhập; đủ 5 lần liên tiếp thì khóa kiểm mật khẩu 15 phút cho cặp email + IP, phiên hiện tại vẫn dùng được.
   - Given link đã dùng hoặc quá 30 phút, When mở link, Then báo hết hạn và cho yêu cầu link mới.
-  - Given đang đăng nhập, When đổi mật khẩu bằng mật khẩu cũ, Then đổi, thu hồi mọi phiên khác, giữ phiên hiện tại.
+  - Given đang đăng nhập, When đổi mật khẩu bằng mật khẩu cũ, Then đổi, thu hồi mọi phiên khác, giữ phiên hiện tại, vô hiệu link đặt lại mật khẩu còn hạn và hủy email đặt lại đang chờ gửi.
 - **Ưu tiên:** Must · **Đợt 1**
 
 
@@ -347,7 +347,7 @@ App chỉ public sau khi xong đợt 2.
   5. Hệ thống đổi mật khẩu, vô hiệu link, thu hồi mọi phiên, mở khóa đăng nhập. → TC-48, TC-03d
   6. Tự đăng nhập trên thiết bị này, chuyển tới Tổng quan. → TC-48
 - **Luồng phụ:**
-  - A1. Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ (lần xác thực gần nhất quá 10 phút thì phải xác thực lại): thu hồi mọi phiên khác, giữ phiên hiện tại. → TC-50, TC-60, TC-149
+  - A1. Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ (lần xác thực gần nhất quá 10 phút thì phải xác thực lại): thu hồi mọi phiên khác, giữ phiên hiện tại, vô hiệu link đặt lại còn hạn. → TC-50, TC-60, TC-149
 - **Luồng lỗi:**
   - E1. Link quá 30 phút hoặc đã dùng: báo hết hạn, cho yêu cầu link mới. → TC-49
   - E2. Yêu cầu vượt giới hạn BR-24: không gửi nhưng vẫn báo trung tính. → TC-05
@@ -544,4 +544,4 @@ Những điểm dưới đây không có trong quyết định ban đầu, AI t�
 
 **Vòng 21 (21/12/2026), Lộc duyệt các câu chờ quyết:** chọn A cho cả năm câu. Trần email tháng: BR-29 thêm 3.000/tháng, 100 email cuối tháng chỉ dành cho đặt lại mật khẩu và cảnh báo bảo mật (TC-167, code ở PR #14). Repo còn private nên không bật được branch protection: giữ quy ước CI xanh mới merge, Claude kiểm CI trước khi báo PR sẵn sàng. BR-23 khóa dòng tuần và Hoàn tác gắn lại liên kết (ERD 0.11) giữ như bản nháp. BR-30 mô tả mục học ≤ 10.000 ký tự. Duyệt ADR-0007 và hình C4 0.4. Review độc lập thêm: BR-23 ghi rõ xóa tuần khóa lộ trình trước (không kẹt chéo khi xóa tuần ngược chiều), TC-162 tách kết quả theo từng thao tác.
 
-**Vòng 22 (22/12/2026), đối chiếu tài liệu với code, Lộc duyệt sửa cho đúng:** BR-29 ghi "còn dưới 100 email của tháng" trong khi `EmailQuota` chặn email đăng ký và thông báo khi `đã gửi + đang gửi ≥ 2.900`, tức còn 100 email trở xuống; ADR-0007 và `EmailPolicy` cũng tính như code. Sửa chữ BR-29 thành "còn 100 email trở xuống", không đổi hành vi.
+**Vòng 22 (22/12/2026), đối chiếu tài liệu với code, Lộc duyệt sửa cho đúng:** BR-29 ghi "còn dưới 100 email của tháng" trong khi `EmailQuota` chặn email đăng ký và thông báo khi `đã gửi + đang gửi ≥ 2.900`, tức còn 100 email trở xuống; ADR-0007 và `EmailPolicy` cũng tính như code. Sửa chữ BR-29 thành "còn 100 email trở xuống", không đổi hành vi. Đổi mật khẩu khi đang đăng nhập nay vô hiệu link đặt lại mật khẩu còn hạn và hủy email đặt lại đang chờ gửi, như hoàn tất đặt lại mật khẩu (FR-10): ASP.NET Core Identity và Django cũng làm token đặt lại mất hiệu lực khi mật khẩu đổi. Email báo "mật khẩu đã đổi" để đợt 2 cùng email báo thiết bị mới.
