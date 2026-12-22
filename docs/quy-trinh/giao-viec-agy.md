@@ -17,7 +17,8 @@ Bản 0.1 · 21/12/2026 · Lộc duyệt khung 21/12/2026
 3. **agy code**: `agy -p "<đọc phiếu X và làm>" --mode accept-edits` chạy trong worktree đó. agy không commit, không push.
 4. **Claude review**, đủ các lớp dưới đây mới mở PR:
    - Chạy lại toàn bộ lệnh kiểm trong phiếu, đọc output thật.
-   - Thử ngược cho mỗi quy tắc quan trọng: cài lỗi vào code, test phải đỏ; trả lại code, test xanh (skill `testing-discipline` mục 5).
+   - Thử ngược cho mỗi quy tắc quan trọng: cài lỗi vào code, test phải đỏ; trả lại code, test xanh. Stryker trên file nghiệp vụ chính (`dotnet stryker --mutate`), thử tay cho logic trong SQL. Độ bao phủ: xem từng dòng chưa chạy, không đuổi theo % (skill `test-tu-dong`).
+   - Đối chiếu bảng mốc biên 6.1 của phiếu với test thật; `python scripts/kiem-tc.py` 0 lỗi.
    - `code-review-expert` và `security-review`.
    - agy soát lần hai ở chế độ chỉ đọc (`--mode plan`), dùng phiên mới.
    - Tài liệu kỹ thuật đủ mục 0–9 theo [mẫu](../ky-thuat/_mau.md) (nghiệp vụ có ví dụ, luồng từng bước, cách khác và có tối ưu hơn không, lỗi đã sửa), dòng code trích đúng.
