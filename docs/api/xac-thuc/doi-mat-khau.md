@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. Lần xác thực gần nhất quá 10 phút thì phải xác thực lại trước (hộp thoại tại chỗ, không mất dữ liệu đã nhập). Đổi xong thì **thu hồi mọi phiên khác, giữ phiên hiện tại**. Sai mật khẩu hiện tại tính chung bộ đếm khóa với đăng nhập (cặp email + IP), để người chiếm được phiên không thử mật khẩu vô hạn; đổi được thì bộ đếm về 0. Liên quan: FR-10, UC-03 A1, FR-12, TC-50, TC-60, TC-127, TC-149, TC-152.
+Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. Lần xác thực gần nhất quá 10 phút thì phải xác thực lại trước (hộp thoại tại chỗ, không mất dữ liệu đã nhập). Đổi xong thì **thu hồi mọi phiên khác, giữ phiên hiện tại**, đồng thời vô hiệu link đặt lại mật khẩu còn hạn và hủy email đặt lại đang chờ gửi (người đã chủ động đổi mật khẩu không cần link cũ nữa). Sai mật khẩu hiện tại tính chung bộ đếm khóa với đăng nhập (cặp email + IP), để người chiếm được phiên không thử mật khẩu vô hạn; đổi được thì bộ đếm về 0. Liên quan: FR-10, UC-03 A1, FR-12, TC-50, TC-60, TC-127, TC-149, TC-152.
 
 ## API Specification
 
@@ -151,7 +151,7 @@ flowchart TD
   c3{"Mật khẩu mới chưa bị lộ?"}
   c3 -- Không --> f3["Trả 400 password_pwned"] --> k([Kết thúc])
   c3 -- Có --> ok0
-  ok0["Đổi mật khẩu, xóa bộ đếm,<br/>thu hồi mọi phiên khác"] --> ok1
+  ok0["Vô hiệu link đặt lại, đổi mật khẩu,<br/>xóa bộ đếm, thu hồi mọi phiên khác,<br/>hủy email đặt lại đang chờ"] --> ok1
   ok1["Trả 204"] --> k
 ```
 
@@ -182,7 +182,7 @@ sequenceDiagram
     A-->>F: 400
     F-->>B: Báo lỗi tại ô
   else Hợp lệ
-    A->>D: Đổi mật khẩu, thu hồi phiên khác
+    A->>D: Vô hiệu link đặt lại, đổi mật khẩu, thu hồi phiên khác, hủy email đặt lại đang chờ
     A-->>F: 204
     F-->>B: Báo đã đổi
   end
