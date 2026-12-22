@@ -122,7 +122,7 @@ Bảng từng bước:
 | 5 | `TurnstileVerifier` | Gọi Cloudflare bắt buộc trước khi chạm DB | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:41-45` | `Failed` trả `403 turnstile_required`; `Unavailable` cho qua có ghi log |
 | 6 | `SignupService` | Đếm `users`, so với `SignupOptions.MaxAccounts` (BR-37) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:47-52` | Đủ chỗ trả `403 signup_closed` cùng JSON cho mọi email |
 | 7 | `EmailQuota` | Kiểm hạn mức ngày/tháng UTC qua `IEmailQuota` (chỉ đọc, BR-29) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:54-61`, `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailQuota.cs:13-56` | Hết hạn mức trả `429 email_quota_exhausted` + `Retry-After` + `retryAfterSeconds` |
-| 8 | `SignupService` | Mở transaction, `pg_advisory_xact_lock("signup-outbox", email)`, đếm email (< 3) và `request_ip <<= cidr` (< 10), xếp `email_outbox` (`payload = null`) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:78-127`, `130-135` | Vượt BR-24 vẫn trả `202` nhưng không xếp email |
+| 8 | `SignupService` | Mở transaction, `pg_advisory_xact_lock("signup-outbox", email)`, đếm email (< 3) và `request_ip <<= cidr` (< 10), xếp `email_outbox` (`payload = null`) | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupService.cs:78-127`, `140-145` | Vượt BR-24 vẫn trả `202` nhưng không xếp email |
 | 9 | `EmailDispatcher` | Mỗi email tạo 1 DI scope và `DbContext` riêng; nhận việc dưới `QuotaLockKey` + `SKIP LOCKED` và commit trước khi compose | `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs:18-40`, `74-100` | Lỗi `SaveChanges` của email 1 bị cô lập hoàn toàn, không rò sang email 2 |
 | 10 | `SignupLinkEmail` / `AlreadyRegisteredEmail` + `SignupRequestFactory` | Đọc `email.Language` từ `QueuedEmail`; khóa `pg_advisory_xact_lock("signup-request", email)`, chép bộ đếm sai, vô hiệu `code_expires_at` cũ (giữ `expires_at`), sinh token `sg_` + mã 6 số (hoặc hash ngẫu nhiên), ghi `signup_requests` | `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupEmails.cs:9-62`, `apps/api/src/LearnOps.Api/Modules/Accounts/Signup/SignupRequestFactory.cs:21-98` | Lỗi thì transaction rollback, `EmailDispatcher` ghi `queued` để thử lại sau |
 | 11 | `EmailContentSealer` + `EmailDispatcher` + `EmailRenderer` | Nếu đã có `content_sealed` thì `Unseal` (lỗi → `failed`, `last_error = "content_unreadable"`, xóa `content_sealed`, không gửi). Chưa có thì compose → `Seal` → `UPDATE ... StillClaimed` (0 dòng → bỏ qua không gửi). Chỉ đặt `handedToProvider = true` sau khi ghi xong, gửi SMTP/Resend với khóa `outbox/{id}`; xóa `content_sealed` khi `sent`, lỗi lượt cuối (`failed`), hoặc quá hạn (`expired`) | `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailContentSealer.cs`, `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailDispatcher.cs` | Gửi lại sau lỗi mơ hồ luôn gửi đúng nội dung cũ cùng khóa `outbox/{id}` (ADR-0008, sửa lỗi P1-1) |
@@ -157,14 +157,14 @@ Bảng từng bước:
 - `apps/api/src/LearnOps.Api/Modules/Platform/Email/EmailRenderer.cs`: hỗ trợ nút bấm (`ActionUrl`, `ActionLabel`) và đoạn chân trang (`FooterParagraphs`) có mã hóa HTML.
 - `apps/api/src/LearnOps.Api/Common/Http/WriteRateLimit.cs:15`, `54-99`: thêm policy `signup-ip` (5 lần/giờ/IP, gộp IPv6 `/64`).
 - `apps/api/src/LearnOps.Api/Common/Errors/ApiError.cs`, `ErrorTexts.resx`, `ErrorTexts.en.resx`: thêm mã `signup_closed`, `email_quota_exhausted` và thông báo song ngữ.
-- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:29`: đăng ký module đăng ký và parse `Signup__MaxAccounts` bằng `NumberStyles.Integer` + `CultureInfo.InvariantCulture`.
+- `apps/api/src/LearnOps.Api/Modules/Accounts/AccountsSetup.cs:30`: đăng ký module đăng ký và parse `Signup__MaxAccounts` bằng `NumberStyles.Integer` + `CultureInfo.InvariantCulture`.
 - `docs/quy-trinh/phieu-4c1-cau-hoi.md:24-26`: đính chính mục 4 (`InternalKeyMiddleware` đã `MapToIPv4()`, `SignupService` nay cũng tự chuẩn hóa).
 
 ## 4. Các kỹ thuật dùng
 
 ### 4.1 Xác minh email trước (chưa tạo dòng `users`)
 - **Là gì:** Thay vì tạo sẵn tài khoản "chưa xác minh" rồi chờ người dùng bấm link, hệ thống chỉ ghi một yêu cầu tạm vào `signup_requests`. Dòng `users` chỉ xuất hiện ở phiếu 4c2 sau khi người dùng mở link hoặc nhập đúng mã 6 số rồi đặt mật khẩu.
-- **Dùng ở đâu:** `SignupService.cs:47-52` (đếm toàn bộ `users` cho trần 50) và `SignupService.cs:119-125` (chỉ chèn `email_outbox`).
+- **Dùng ở đâu:** `SignupService.cs:47-52` (đếm toàn bộ `users` cho trần 50) và `SignupService.cs:97-103` (chỉ chèn `email_outbox`).
 - **Vì sao cần:** Đáp ứng FR-01, BR-37, BR-39. Nếu tạo `users` trước, kẻ xấu gõ email người khác là chiếm chỗ trong trần 50 tài khoản và phát sinh thêm việc dọn tài khoản chưa xác minh.
 - **Cách khác và vì sao không chọn:**
 
@@ -176,7 +176,7 @@ Bảng từng bước:
 
 ### 4.2 Outbox pattern và sinh link/mã ngay lúc gửi
 - **Là gì:** Thay vì viết sẵn mật thư rồi để trong hàng đợi, API chỉ ghi một phiếu yêu cầu ("gửi email xác minh cho địa chỉ này") với `payload = null`. Khi worker thực sự cầm phiếu đi gửi, *lúc đó* composer mới sinh link `sg_...` và mã 6 số, chỉ lưu bản băm xuống DB rồi đưa thẳng nội dung cho SMTP/Resend.
-- **Dùng ở đâu:** `SignupService.cs:119-125` (`payload = null`), `EmailDispatcher.cs:167-172`, `SignupEmails.cs:16-32`, `SignupRequestFactory.cs:85-86` (hạn 24 giờ / 15 phút tính từ lúc gửi).
+- **Dùng ở đâu:** `SignupService.cs:97-103` (`payload = null`), `EmailDispatcher.cs:167-172`, `SignupEmails.cs:16-32`, `SignupRequestFactory.cs:85-86` (hạn 24 giờ / 15 phút tính từ lúc gửi).
 - **Vì sao cần:** Đáp ứng BR-29 và TC-106. Nếu bảng `email_outbox` bị lộ hoặc worker gửi chậm vài phút, không lộ token gốc và người dùng vẫn đủ 24 giờ / 15 phút kể từ lúc email rời máy chủ.
 - **Cách khác và vì sao không chọn:**
 
@@ -201,7 +201,7 @@ Bảng từng bước:
 
 ### 4.4 Khóa giao dịch `pg_advisory_xact_lock` theo email
 - **Là gì:** Mỗi email có một ổ khóa 64-bit tính từ băm của `"{scope}:{email chữ thường}"`. Khi 2 request (hoặc 2 worker) xử lý cùng một email cùng lúc, Postgres buộc bên thứ hai chờ cho tới khi transaction của bên thứ nhất commit/rollback (tự nhả khóa, không bao giờ treo khóa nếu API sập).
-- **Dùng ở đâu:** hàm tạo khóa `SignupCrypto.cs:56-61`; khóa xếp hàng `SignupService.cs:25`, `78`, `84` (`signup-outbox`); khóa tạo `signup_requests` `SignupRequestFactory.cs:21`, `30`, `32` (`signup-request`).
+- **Dùng ở đâu:** hàm tạo khóa `SignupCrypto.cs:56-61`; khóa xếp hàng `SignupService.cs:25`, `77`, `84` (`signup-outbox`); khóa tạo `signup_requests` `SignupRequestFactory.cs:21`, `30`, `32` (`signup-request`).
 - **Vì sao cần:** Chặn race condition ở cả 2 nơi: (1) hai request đăng ký cùng thấy 2 dòng/giờ rồi cùng xếp thành 4 dòng (vượt BR-24 = 3), và (2) hai composer chạy song song cùng tạo 2 mã 6 số còn hiệu lực cùng lúc.
 - **Cách khác và vì sao không chọn:**
 
@@ -239,7 +239,7 @@ Bảng từng bước:
 
 ### 4.7 Hợp đồng chỉ đọc `IEmailQuota` và chuẩn hóa IPv4-mapped + gộp IPv6 `/64`
 - **Là gì:** API hỏi hạn mức email qua `IEmailQuota` (chỉ đọc, không giữ `QuotaLockKey`), dùng chung đúng hàm tính `EmailQuota.EvaluateAsync` với worker để không lặp code và giữ ranh giới module (ADR-0001). Địa chỉ IPv4-mapped (`::ffff:203.0.113.10`) được đổi về IPv4 ở cả biên `InternalKeyMiddleware` lẫn đầu `SignupService`, còn IPv6 được gộp theo `/64` khi kiểm rate limit RAM và khi truy vấn `request_ip <<= cidr` trong Postgres.
-- **Dùng ở đâu:** `IEmailQuota.cs:12`, `EmailQuota.cs:13-56`, `EmailDispatcher.cs:105-108`, `InternalKeyMiddleware.cs:54-61`, `SignupService.cs:40`, `130-135`, `WriteRateLimit.cs:54-99`.
+- **Dùng ở đâu:** `IEmailQuota.cs:12`, `EmailQuota.cs:13-56`, `EmailDispatcher.cs:105-108`, `InternalKeyMiddleware.cs:54-61`, `SignupService.cs:40`, `140-145`, `WriteRateLimit.cs:54-99`.
 - **Vì sao cần:** Đáp ứng BR-29, BR-40, BR-44, ADR-0004 và TC-110. Nếu không chuẩn hóa `MapToIPv4()`, phép `<<= 203.0.113.10/32` của Postgres sẽ trả `false` cho `::ffff:203.0.113.10` và làm lọt BR-24.
 - **Cách khác và vì sao không chọn:**
 

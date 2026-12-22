@@ -21,7 +21,7 @@ Ba API đặt lại mật khẩu: yêu cầu link (luôn 202), kiểm link (khô
 
 ## 4. Quyết định kỹ thuật đã chốt
 - **Yêu cầu link (`POST /password-reset`):**
-  - Thứ tự như 4c1: giới hạn tần suất theo IP → validate email (400) → Turnstile **bắt buộc** (403, Turnstile lỗi thì cho qua kèm log, như 4c1) → hạn mức email (BR-29) → BR-24 → xếp outbox → 202.
+  - Thứ tự: validate email (400) → Turnstile **bắt buộc** (403, Turnstile lỗi thì cho qua kèm log, như 4c1) → hạn mức email (BR-29) → BR-24 → xếp outbox → 202.
   - BR-29: `IEmailQuota.GetStateAsync(now).IsBlocked(EmailKind.ResetPassword)` → 429 `email_quota_exhausted` kèm `retryAfterSeconds`. Đặt lại dùng phần 30 email/ngày còn lại sau 70 email đăng ký (đã có trong `EmailQuota`, TC-134).
   - BR-24 (3 lần/giờ mỗi email, 10 lần/giờ mỗi IP /64, **tính chung với đăng ký**): dùng lại cách đếm của `SignupService` (danh sách loại đã có `EmailKind.ResetPassword`), cùng `pg_advisory_xact_lock` theo email. Vượt thì vẫn 202, không xếp outbox.
   - Email không có tài khoản: 202 giống hệt, không xếp outbox, thời gian xử lý không khác biệt đáng kể (không gọi thêm dịch vụ ngoài). Tài khoản `PendingDeletion` (chờ xóa): **vẫn gửi link** (Lộc duyệt 22/12/2026), vì SRS FR-12 cho người chờ xóa đăng nhập lại để hủy; chặn thì người quên mật khẩu không hủy được.
@@ -72,15 +72,15 @@ Ba API đặt lại mật khẩu: yêu cầu link (luôn 202), kiểm link (khô
 ### 6.1 Bảng mốc biên (bắt buộc, điền cột Tên test)
 | Quy tắc | Dưới ngưỡng | Đúng ngưỡng | Vượt ngưỡng | Biên thời gian (t−1s, t, t+1s) | Tên test |
 |---|---|---|---|---|---|
-| Link đặt lại 30 phút | – | – | – | 29:59 200; 30:00 410; 30:01 410 | |
-| BR-24 mỗi email 3/giờ (chung đăng ký) | 2 | 3 | 4 không gửi | lần đầu lúc now−59 phút còn tính, now−61 phút không tính | |
-| BR-24 mỗi IP /64 10/giờ | 9 | 10 | 11 không gửi | – | |
-| BR-29 phần đặt lại | 99 đã gửi: gửi được | 100: 429 | – | qua 00:00 UTC mở lại | |
-| Mật khẩu 8–128 | 7 | 8, 128 | 129 | – | |
-| `link-ip` 30/phút | 29 | 30 | 31 → 429 | – | |
-| HIBP 3 giây | dùng lại test của 4c2 | | | | |
+| Link đặt lại 30 phút | – | – | – | 29:59 200; 30:00 410; 30:01 410 | `TC49_Link_dat_lai_bien_thoi_gian_29_59_200_30_00_410_30_01_410` |
+| BR-24 mỗi email 3/giờ (chung đăng ký) | 2 | 3 | 4 không gửi | lần đầu lúc now−59 phút còn tính, now−61 phút không tính | `BR24_Tron_dang_ky_va_dat_lai_3_lan_moi_email_lan_4_khong_gui_va_bien_59_61_phut` |
+| BR-24 mỗi IP /64 10/giờ | 9 | 10 | 11 không gửi | – | `BR24_IP_v6_64_9_va_10_lan_gui_duoc_lan_11_tra_202_khong_xep_outbox` |
+| BR-29 phần đặt lại | 99 đã gửi: gửi được | 100: 429 | – | qua 00:00 UTC mở lại | `BR29_Bien_99_email_gui_duoc_100_tra_429_qua_00_00_UTC_mo_lai` |
+| Mật khẩu 8–128 | 7 | 8, 128 | 129 | – | `TC152_Mat_khau_7_129_tra_400_khong_dung_link_8_128_tra_200` |
+| `link-ip` 30/phút | 29 | 30 | 31 → 429 | – | `TC151_Tron_5_API_link_30_lan_phut_lan_31_tra_429_IP_khac_binh_thuong` |
+| HIBP 3 giây | dùng lại test của 4c2 | | | | `HibpPasswordCheckerTests` (phiếu 4c2) |
 
-Nhóm biên không áp dụng ghi lý do dưới bảng.
+Nhóm biên không áp dụng: ngưỡng vượt "100: 429" của BR-29 không có mốc trên 100 vì đã bị chặn từ đúng 100; `link-ip` 30/phút và mật khẩu 8–128 là đếm/độ dài nên không có biên thời gian t−1s/t/t+1s.
 
 ## 7. Lệnh kiểm
 ```bash
@@ -89,7 +89,7 @@ dotnet build -warnaserror && dotnet format --verify-no-changes && dotnet test   
 dotnet ef migrations has-pending-model-changes --project src/LearnOps.Api
 cd ../.. && export PYTHONIOENCODING=utf-8
 python scripts/kiem-tai-lieu.py && python scripts/doi-chieu-kien-truc.py && python scripts/kiem-api.py
-python ../test-tooling/scripts/kiem-tc.py && python ../test-tooling/scripts/kiem-trich-dan.py docs/ky-thuat/04d-dat-lai-mat-khau.md
+python ../test-tooling/scripts/kiem-tc.py && python ../test-tooling/scripts/kiem-trich-dan.py   # quét MỌI tài liệu: code mới làm lệch trích dẫn của tài liệu cũ
 ```
 Thử ngược bắt buộc (cài lỗi → đỏ → trả lại), ghi vào báo cáo: (1) bỏ thu hồi phiên cũ; (2) bỏ điều kiện `used_at IS NULL`; (3) tạo phiên sau commit; (4) bỏ `HoldClaimAsync` trong composer; (5) không xóa `login_lockouts`.
 
@@ -102,5 +102,41 @@ Thử ngược bắt buộc (cài lỗi → đỏ → trả lại), ghi vào bá
 ## 9. Câu hỏi
 1. (Lộc duyệt 22/12/2026: **có**) Có link đặt lại mới thì link cũ còn hạn có chết không? Phiếu đang chọn **có** (đặt lại là thao tác nhạy cảm, chỉ link mới nhất dùng được), khác đăng ký (link cũ vẫn dùng được).
 2. (Lộc duyệt 22/12/2026: **vẫn gửi**) Tài khoản đang chờ xóa yêu cầu đặt lại mật khẩu: phiếu đang chọn **vẫn gửi link** (đặt xong đăng nhập sẽ thấy màn hình "Hủy yêu cầu xóa" theo FR-12). Lộc đồng ý không?
+3. **Đã xử lý (Claude, 22/12/2026): phiếu viết sai, làm theo spec (không có 429 theo IP).** Giới hạn IP 429 trên `POST /api/auth/password-reset`:** Mục 4 ghi "giới hạn tần suất theo IP → validate email (400) → ...", nhưng SRS (BR-24, BR-40), spec `docs/api/xac-thuc/quen-mat-khau.md`, mục 5 và mục 6/6.1 (lần 11 vẫn trả `202` theo BR-24) không khai policy 429 riêng cho `/password-reset`. Code hiện làm theo SRS/spec (chỉ áp BR-24 trả `202`), dễ thêm `.RequireRateLimiting(...)` nếu Lộc muốn chặn 429.
+4. **Ghi nhận file ngoài mục 5:** Sửa thêm 2 dòng trong `apps/api/src/LearnOps.Api/Program.cs` (`using` và `app.MapPasswordResetEndpoints()`) để đăng ký 3 route mới.
 
 ## 10. Kết quả review
+- **TDD (đỏ trước xanh sau):** chạy `dotnet test -- --filter-class LearnOps.Api.Tests.PasswordResetTests` trước khi cài đặt → `Failed! total: 22, failed: 22, succeeded: 0` (đều `NotFound`).
+- **Build & format:** `dotnet build -warnaserror` → `Build succeeded. 0 Warning(s) 0 Error(s)`; `dotnet format --verify-no-changes` → exit 0.
+- **EF migrations:** `dotnet ef migrations has-pending-model-changes --project src/LearnOps.Api` → `No changes have been made to the model since the last migration.`
+- **Chạy cả bộ test 2 lần liền (22/12/2026):**
+  - Lần 1: `Test run summary: Passed! total: 336, failed: 0, succeeded: 336, skipped: 0, duration: 26s 665ms`.
+  - Lần 2: `Test run summary: Passed! total: 336, failed: 0, succeeded: 336, skipped: 0, duration: 26s 956ms`.
+- **5 lần thử ngược (cài lỗi → đỏ → trả lại code gốc):**
+  1. Bỏ thu hồi phiên cũ (`db.Sessions...ExecuteUpdateAsync` trong `CompleteAsync`) → đỏ `TC48_Dat_mat_khau_moi_thu_hoi_moi_phien_cu_mo_khoa_tu_dang_nhap_va_link_dung_lai_410` (`Expected: Tuple (2026-12-22T10:00:00.0000000+00:00, PasswordChanged), Actual: Tuple (null, null)`).
+  2. Bỏ điều kiện `used_at IS NULL` (trong `CompleteAsync`) → đỏ `Hai_request_dat_mat_khau_cung_link_cung_luc_dung_1_lan_200_1_lan_410` (`Expected: [OK, Gone], Actual: [OK, OK]`).
+  3. Tạo phiên sau commit (đẩy `sessions.CreateAsync` sau `CommitAsync`) → đỏ `Loi_khi_tao_phien_moi_thi_khong_doi_mat_khau_giu_phien_cu_va_link_dung_lai_duoc` (`PasswordHash` đã bị đổi).
+  4. Bỏ `HoldClaimAsync` trong `ResetPasswordEmail.ComposeAsync` (giữ `_ = outbox;` để không kẹt CS9113) → đỏ `Mat_quyen_giu_viec_truoc_khi_composer_vao_transaction_khong_tao_token_khong_vo_hieu_token_cu_va_khong_gui` (`Assert.Single() Failure: The collection contained 2 items`, token cũ bị đổi hạn thành `10:00:00`).
+  5. Không xóa `login_lockouts` (`db.LoginLockouts...ExecuteDeleteAsync`) → đỏ `TC03d_Sau_khi_dat_lai_dang_nhap_tu_IP_bi_khoa_bang_mat_khau_moi_200_mat_khau_cu_401` (`Expected: Unauthorized, Actual: Locked`).
+- **Lỗi thật tìm thấy & đã sửa:** `PasswordResetTests` lần chạy đầu đỏ `TC48`/`Yeu_cau_2_link_lien_tiep` (`Expected: 1, Actual: 2`) do 3 test trước để sót dòng `Queued` trên DB chung của class; `TC152` từng dính timeout tạm khi máy ngủ (chạy lại 22/22 và 2 lần cả bộ 336/336 đều xanh). Đã ghi vào `AGENTS.md` và mục 6 `docs/ky-thuat/04d-dat-lai-mat-khau.md`.
+- **Script kiểm (chạy với `$env:PYTHONIOENCODING='utf-8'`):**
+  - `python scripts/kiem-tai-lieu.py` → `Kết quả kiểm tài liệu: 0 lỗi`.
+  - `python scripts/doi-chieu-kien-truc.py` → `Kết quả đối chiếu: 0 lỗi`.
+  - `python scripts/kiem-api.py` → `Kết quả kiểm spec API: 0 lỗi`.
+  - `python ../test-tooling/scripts/kiem-tc.py` → `Kết quả đối chiếu test case: 0 lỗi` *(lưu ý: script lấy `root = Path(__file__).resolve().parents[1]` trỏ vào `../test-tooling`, nên chỉ thống kê 146 TC trong `../test-tooling`)*.
+  - `python ../test-tooling/scripts/kiem-trich-dan.py docs/ky-thuat/04d-dat-lai-mat-khau.md` → `Kết quả kiểm trích dẫn: 22 trích dẫn, 0 lỗi`.
+- **Lưu ý phụ:** tách `IsWithinBr24Async` trong `SignupService.cs` làm dời dòng sau dòng 84 (tài liệu `04c1-yeu-cau-dang-ky.md` nằm ngoài mục 5 nên chưa sửa).
+
+### Claude review độc lập (22/12/2026)
+- **Chạy lại:** build `-warnaserror` 0 cảnh báo; `dotnet format` sạch; cả bộ 336/336 test, 2 lần.
+- **Thử ngược thêm 2 lần, đều đỏ đúng chỗ:**
+  - Composer không vô hiệu link cũ → `Yeu_cau_2_link_lien_tiep_L1_bi_vo_hieu_410_L2_con_han_200_va_email_vi_en`.
+  - Hoàn tất vẫn nhận link đúng mốc 30:00 → `TC49_Link_dat_lai_bien_thoi_gian_29_59_200_30_00_410_30_01_410`.
+- **Soát code:**
+  - Đánh dấu mọi refresh token cũ là đã dùng không kích hoạt nhầm báo động dùng lại, vì `SessionService.RefreshAsync` kiểm phiên đã thu hồi trước (trả `Expired`).
+  - Composer giữ quyền xử lý email (`HoldClaimAsync`) trước khi vô hiệu token cũ, đúng ADR-0008.
+  - Token sinh bằng `RandomNumberGenerator`, DB chỉ lưu SHA-256; đường dẫn có token bị che thành `/***` trong log (TC-161).
+- **Phiếu sai 2 chỗ (lỗi của Claude, đã sửa):**
+  - Mục 4 ghi thêm bước giới hạn IP mà spec không có (agy hỏi đúng ở câu 3).
+  - Mục 7 chỉ kiểm trích dẫn của 04d, nên 14 trích dẫn ở 04a, 04b, 04c1 bị code 4d làm lệch mà không ai thấy. Claude sửa bằng `kiem-trich-dan.py --sua` và đọc lại tay dòng 125 của 04c1 (hàm đếm BR-24 tách thành `IsWithinBr24Async`, khoảng trích vẫn đúng).
+

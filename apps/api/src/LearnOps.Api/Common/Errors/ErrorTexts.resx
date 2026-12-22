@@ -135,4 +135,7 @@
   <data name="signup.password_length" xml:space="preserve">
     <value>Mật khẩu từ 8 đến 128 ký tự.</value>
   </data>
+  <data name="password_reset.token_required" xml:space="preserve">
+    <value>Token không được để trống.</value>
+  </data>
 </root>

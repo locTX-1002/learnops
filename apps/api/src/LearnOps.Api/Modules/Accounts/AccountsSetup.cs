@@ -1,6 +1,7 @@
 using System.Globalization;
 using LearnOps.Api.Modules.Accounts.Emails;
 using LearnOps.Api.Modules.Accounts.Login;
+using LearnOps.Api.Modules.Accounts.PasswordReset;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.Platform.Contracts;
@@ -38,6 +39,8 @@ public static class AccountsSetup
         services.AddScoped<SignupRequestFactory>();
         services.AddScoped<IEmailComposer, SignupLinkEmail>();
         services.AddScoped<IEmailComposer, AlreadyRegisteredEmail>();
+        services.AddScoped<PasswordResetService>();
+        services.AddScoped<IEmailComposer, ResetPasswordEmail>();
     }
 
     private sealed class SignupOptionsValidator(IHostEnvironment environment) : IValidateOptions<SignupOptions>
