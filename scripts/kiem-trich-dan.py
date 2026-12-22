@@ -7,6 +7,8 @@ dòng bị sửa hay xóa thì báo cần đọc lại. Dòng tài liệu chưa 
 Dùng: python scripts/kiem-trich-dan.py docs/ky-thuat/04c1-yeu-cau-dang-ky.md [tài liệu khác ...]
 Không đưa tên tài liệu thì kiểm mọi file docs/ky-thuat/*.md.
 Thêm --sua: tự ghi số dòng mới cho các trích dẫn chỉ bị dời (code không đổi); chỗ code đã sửa vẫn phải đọc lại.
+--sua bỏ qua cả dòng tài liệu còn lỗi khác (đọc lại, không tìm thấy, ngoài phạm vi): ghi lại dòng đó làm nó
+thành "chưa commit", lần chạy sau mất mốc blame và cảnh báo đọc lại biến mất.
 """
 import difflib
 import pathlib
@@ -60,6 +62,7 @@ def check(doc):
     lines = doc.read_text(encoding='utf-8').splitlines()
     commits = blame_commits(rel)
     issues, total, fixes = [], 0, {}
+    blocked = set()  # dòng còn lỗi khác ngoài 'đã dời': không tự sửa, để người đọc lại
     for no, text in enumerate(lines, 1):
         for m in cite_re.finditer(text):
             name = m.group(1)
@@ -71,6 +74,7 @@ def check(doc):
             if path is None or path == 'NHIỀU':
                 total += len(ranges)
                 issues.append(f'{rel}:{no}: {name} ' + ('không tìm thấy' if path is None else 'trùng tên, ghi đủ đường dẫn'))
+                blocked.add(no)
                 continue
             now = path.read_text(encoding='utf-8').splitlines()
             frel = path.relative_to(root).as_posix()
@@ -81,6 +85,7 @@ def check(doc):
                 total += 1
                 if not 1 <= a <= b <= len(now):
                     issues.append(f'{rel}:{no}: {name}:{a}-{b} ngoài phạm vi (file có {len(now)} dòng)')
+                    blocked.add(no)
                     continue
                 if mapping is None:
                     continue
@@ -89,9 +94,14 @@ def check(doc):
                     continue
                 if None in moved:
                     issues.append(f'{rel}:{no}: {name}:{a}-{b} code trong khoảng này đã bị sửa từ {commit[:7]}, đọc lại')
+                    blocked.add(no)
                 else:
                     issues.append(f'{rel}:{no}: {name}:{a}-{b} đã dời thành {moved[0]}-{moved[-1]}')
                     fixes.setdefault(no, []).append((a, b, moved[0], moved[-1]))
+    if FIX:
+        for no in blocked & fixes.keys():
+            issues.append(f'{rel}:{no}: chưa tự sửa số dòng vì dòng này còn lỗi khác; đọc lại rồi sửa tay cả dòng')
+            del fixes[no]
     if FIX and fixes:
         for no, items in fixes.items():
             text = lines[no - 1]
@@ -102,7 +112,7 @@ def check(doc):
             lines[no - 1] = text
         doc.write_text('\n'.join(lines) + '\n', encoding='utf-8')
         fixed = sum(len(v) for v in fixes.values())
-        issues = [i for i in issues if 'đã dời' not in i]
+        issues = [i for i in issues if 'đã dời' not in i or int(i.split(':')[1]) in blocked]
         print(f'Đã sửa {fixed} trích dẫn bị dời trong {rel}')
     return total, issues
 
