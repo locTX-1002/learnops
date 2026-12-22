@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.ErrorLogs;
@@ -13,7 +15,7 @@ using Npgsql;
 namespace LearnOps.Api.Tests;
 
 // Những điều DB phải tự giữ dù code có lỗi (docs/erd.dbml, docs/erd-kiem-them.sql).
-public sealed class DatabaseSchemaTests(DatabaseFixture database)
+public sealed partial class DatabaseSchemaTests(DatabaseFixture database)
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
@@ -226,6 +228,229 @@ public sealed class DatabaseSchemaTests(DatabaseFixture database)
 
         Assert.Equal(1, await db.LoginLockouts.CountAsync(x => x.Email == email && x.Ip == "2001:db8::", Ct));
     }
+
+    [Fact]
+    public async Task Moi_cot_cua_bang_dot_1_trong_ERD_deu_co_trong_DB()
+    {
+        var erdPath = Path.GetFullPath(Path.Combine(ProjectDirectory(), "..", "..", "..", "..", "docs", "erd.dbml"));
+        Assert.True(File.Exists(erdPath), $"Không tìm thấy file ERD: {erdPath}");
+
+        var expected = ReadPhase1ErdColumns(erdPath);
+        Assert.NotEmpty(expected);
+        Assert.Contains(("bff", "sessions", "cookie_hash"), expected);
+        Assert.Contains(("public", "notes", "unlinked_at"), expected);
+        Assert.Contains(("public", "error_logs", "unlinked_at"), expected);
+
+        var actual = new HashSet<(string Schema, string Table, string Column)>();
+        // Dùng user chủ vì learnops_api không có quyền trên schema bff nên information_schema sẽ ẩn bff.sessions.
+        await using (var connection = new NpgsqlConnection(database.OwnerConnectionString))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = new NpgsqlCommand("""
+                SELECT table_schema, table_name, column_name
+                FROM information_schema.columns
+                WHERE table_schema IN ('public', 'bff')
+                """, connection);
+            await using var reader = await command.ExecuteReaderAsync(Ct);
+            while (await reader.ReadAsync(Ct))
+            {
+                actual.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+            }
+        }
+
+        var missing = expected
+            .Where(col => !actual.Contains(col))
+            .Select(col => col.Schema == "public" ? $"{col.Table}.{col.Column}" : $"{col.Schema}.{col.Table}.{col.Column}")
+            .ToList();
+
+        Assert.True(missing.Count == 0, $"DB thiếu cột của bảng đợt 1 trong docs/erd.dbml: {string.Join(", ", missing)}");
+    }
+
+    [Fact]
+    public async Task Hai_partial_index_hoan_tac_go_lien_ket_co_trong_DB()
+    {
+        var definitions = new List<string>();
+        await using (var connection = new NpgsqlConnection(database.OwnerConnectionString))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = new NpgsqlCommand("""
+                SELECT indexdef
+                FROM pg_indexes
+                WHERE schemaname = 'public'
+                  AND tablename IN ('notes', 'error_logs')
+                  AND indexdef LIKE '%(unlinked_at)%'
+                  AND indexdef LIKE '%WHERE (unlinked_batch_id IS NOT NULL)%'
+                """, connection);
+            await using var reader = await command.ExecuteReaderAsync(Ct);
+            while (await reader.ReadAsync(Ct))
+            {
+                definitions.Add(reader.GetString(0));
+            }
+        }
+
+        Assert.Equal(2, definitions.Count);
+        Assert.Contains(definitions, def => def.Contains("ON public.notes", StringComparison.Ordinal));
+        Assert.Contains(definitions, def => def.Contains("ON public.error_logs", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Xoa_cung_muc_hoc_chi_xoa_trang_prev_item_id_va_giu_ghi_chu_va_loi()
+    {
+        var (_, week) = await AddRoadmapAsync();
+        var userId = week.UserId;
+        var batchId = Guid.CreateVersion7();
+        var unlinkedAt = new DateTimeOffset(2026, 12, 22, 8, 0, 0, TimeSpan.Zero);
+        await using var db = database.CreateContext();
+        var item = NewItem(week, userId);
+        var note = NewNote(userId, "Ghi chú", "nội dung");
+        note.PrevItemId = item.Id;
+        note.UnlinkedBatchId = batchId;
+        note.UnlinkedAt = unlinkedAt;
+        var log = new ErrorLog
+        {
+            UserId = userId,
+            Symptom = "lỗi",
+            PrevItemId = item.Id,
+            UnlinkedBatchId = batchId,
+            UnlinkedAt = unlinkedAt,
+            CreatedAt = Now,
+            UpdatedAt = Now,
+        };
+        db.AddRange(item, note, log);
+        await db.SaveChangesAsync(Ct);
+
+        await db.Items.Where(x => x.Id == item.Id).ExecuteDeleteAsync(Ct);
+
+        var savedNote = await db.Notes.AsNoTracking().SingleAsync(x => x.Id == note.Id, Ct);
+        Assert.Null(savedNote.PrevItemId);
+        Assert.Equal(batchId, savedNote.UnlinkedBatchId);
+        Assert.Equal(unlinkedAt, savedNote.UnlinkedAt);
+
+        var savedLog = await db.ErrorLogs.AsNoTracking().SingleAsync(x => x.Id == log.Id, Ct);
+        Assert.Null(savedLog.PrevItemId);
+        Assert.Equal(batchId, savedLog.UnlinkedBatchId);
+        Assert.Equal(unlinkedAt, savedLog.UnlinkedAt);
+    }
+
+    [Fact]
+    public async Task Prev_item_id_tro_toi_muc_khong_ton_tai_bi_tu_choi()
+    {
+        var user = await database.AddUserAsync(Ct);
+        var missingItemId = Guid.CreateVersion7();
+
+        await using (var db = database.CreateContext())
+        {
+            var note = NewNote(user.Id, "Ghi chú", "nội dung");
+            note.PrevItemId = missingItemId;
+            db.Notes.Add(note);
+            await AssertRejectedAsync(db, PostgresErrorCodes.ForeignKeyViolation);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            db.ErrorLogs.Add(new ErrorLog
+            {
+                UserId = user.Id,
+                Symptom = "lỗi",
+                PrevItemId = missingItemId,
+                CreatedAt = Now,
+                UpdatedAt = Now,
+            });
+            await AssertRejectedAsync(db, PostgresErrorCodes.ForeignKeyViolation);
+        }
+    }
+
+    private static List<(string Schema, string Table, string Column)> ReadPhase1ErdColumns(string erdPath)
+    {
+        var result = new List<(string Schema, string Table, string Column)>();
+        string? currentSchema = null;
+        string? currentTable = null;
+        string? tableNote = null;
+        var currentColumns = new List<string>();
+        var depth = 0;
+
+        foreach (var rawLine in File.ReadLines(erdPath))
+        {
+            var line = rawLine.Trim();
+            if (currentTable is null)
+            {
+                var tableMatch = ErdTableHeader().Match(line);
+                if (tableMatch.Success)
+                {
+                    var fullName = tableMatch.Groups["table"].Value;
+                    var dot = fullName.IndexOf('.');
+                    currentSchema = dot >= 0 ? fullName[..dot] : "public";
+                    currentTable = dot >= 0 ? fullName[(dot + 1)..] : fullName;
+                    tableNote = null;
+                    currentColumns.Clear();
+                    depth = 1;
+                }
+
+                continue;
+            }
+
+            if (depth == 1 && !line.StartsWith("//", StringComparison.Ordinal))
+            {
+                var noteMatch = ErdTableNote().Match(line);
+                if (noteMatch.Success)
+                {
+                    tableNote = noteMatch.Groups["note"].Value;
+                }
+                else if (line.Length > 0 && line != "}" && !line.StartsWith("indexes", StringComparison.Ordinal))
+                {
+                    var colMatch = ErdColumnLine().Match(line);
+                    if (colMatch.Success && !ErdLaterPhaseNote().IsMatch(line))
+                    {
+                        currentColumns.Add(colMatch.Groups["col"].Value);
+                    }
+                }
+            }
+
+            foreach (var ch in line)
+            {
+                if (ch == '{')
+                {
+                    depth++;
+                }
+                else if (ch == '}')
+                {
+                    depth--;
+                }
+            }
+
+            if (depth == 0)
+            {
+                if (tableNote is not null && tableNote.StartsWith("Đợt 1", StringComparison.Ordinal))
+                {
+                    foreach (var column in currentColumns)
+                    {
+                        result.Add((currentSchema!, currentTable, column));
+                    }
+                }
+
+                currentSchema = null;
+                currentTable = null;
+                tableNote = null;
+                currentColumns.Clear();
+            }
+        }
+
+        return result;
+    }
+
+    private static string ProjectDirectory([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
+
+    [GeneratedRegex(@"^Table\s+(?<table>[a-z_]+(?:\.[a-z_]+)?)\s*\{$")]
+    private static partial Regex ErdTableHeader();
+
+    [GeneratedRegex(@"^Note:\s*['""](?<note>.*)['""]$")]
+    private static partial Regex ErdTableNote();
+
+    [GeneratedRegex(@"^(?<col>[a-z][a-z0-9_]*)\s+\S+")]
+    private static partial Regex ErdColumnLine();
+
+    [GeneratedRegex(@"note:\s*['""][^'""]*Đợt\s*[23]")]
+    private static partial Regex ErdLaterPhaseNote();
 
     private static async Task AssertRejectedAsync(LearnOpsDbContext db, string sqlState)
     {

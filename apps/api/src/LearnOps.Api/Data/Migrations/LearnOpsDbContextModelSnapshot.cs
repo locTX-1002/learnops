@@ -408,6 +408,10 @@ namespace LearnOps.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
+                    b.Property<Guid?>("DeletedBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_batch_id");
+
                     b.Property<string>("FixMd")
                         .HasColumnType("text")
                         .HasColumnName("fix_md");
@@ -415,6 +419,10 @@ namespace LearnOps.Api.Data.Migrations
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
+
+                    b.Property<Guid?>("PrevItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prev_item_id");
 
                     b.Property<string>("RootCauseMd")
                         .HasColumnType("text")
@@ -438,6 +446,14 @@ namespace LearnOps.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("symptom");
 
+                    b.Property<DateTimeOffset?>("UnlinkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("unlinked_at");
+
+                    b.Property<Guid?>("UnlinkedBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unlinked_batch_id");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -452,6 +468,9 @@ namespace LearnOps.Api.Data.Migrations
                     b.HasIndex("ItemId")
                         .HasDatabaseName("ix_error_logs_item_id");
 
+                    b.HasIndex("PrevItemId")
+                        .HasDatabaseName("ix_error_logs_prev_item_id");
+
                     b.HasIndex("SearchVector")
                         .HasDatabaseName("ix_error_logs_search_vector");
 
@@ -463,6 +482,10 @@ namespace LearnOps.Api.Data.Migrations
                     b.HasIndex(new[] { "DeletedAt" }, "error_logs_trash_ix")
                         .HasDatabaseName("ix_error_logs_deleted_at")
                         .HasFilter("deleted_at IS NOT NULL");
+
+                    b.HasIndex(new[] { "UnlinkedAt" }, "error_logs_unlinked_ix")
+                        .HasDatabaseName("ix_error_logs_unlinked_at")
+                        .HasFilter("unlinked_batch_id IS NOT NULL");
 
                     b.ToTable("error_logs", (string)null);
                 });
@@ -539,9 +562,17 @@ namespace LearnOps.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
+                    b.Property<Guid?>("DeletedBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_batch_id");
+
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
+
+                    b.Property<Guid?>("PrevItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prev_item_id");
 
                     b.Property<int>("RowVersion")
                         .IsConcurrencyToken()
@@ -561,6 +592,14 @@ namespace LearnOps.Api.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("title");
 
+                    b.Property<DateTimeOffset?>("UnlinkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("unlinked_at");
+
+                    b.Property<Guid?>("UnlinkedBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unlinked_batch_id");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -578,6 +617,9 @@ namespace LearnOps.Api.Data.Migrations
                     b.HasIndex("ItemId")
                         .HasDatabaseName("ix_notes_item_id");
 
+                    b.HasIndex("PrevItemId")
+                        .HasDatabaseName("ix_notes_prev_item_id");
+
                     b.HasIndex("SearchVector")
                         .HasDatabaseName("ix_notes_search_vector");
 
@@ -589,6 +631,10 @@ namespace LearnOps.Api.Data.Migrations
                     b.HasIndex(new[] { "DeletedAt" }, "notes_trash_ix")
                         .HasDatabaseName("ix_notes_deleted_at")
                         .HasFilter("deleted_at IS NOT NULL");
+
+                    b.HasIndex(new[] { "UnlinkedAt" }, "notes_unlinked_ix")
+                        .HasDatabaseName("ix_notes_unlinked_at")
+                        .HasFilter("unlinked_batch_id IS NOT NULL");
 
                     b.ToTable("notes", (string)null);
                 });
@@ -1032,6 +1078,12 @@ namespace LearnOps.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_error_logs_items_item_id");
 
+                    b.HasOne("LearnOps.Api.Modules.Roadmaps.Item", null)
+                        .WithMany()
+                        .HasForeignKey("PrevItemId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_error_logs_items_prev_item_id");
+
                     b.HasOne("LearnOps.Api.Modules.Accounts.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -1074,6 +1126,12 @@ namespace LearnOps.Api.Data.Migrations
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_notes_items_item_id");
+
+                    b.HasOne("LearnOps.Api.Modules.Roadmaps.Item", null)
+                        .WithMany()
+                        .HasForeignKey("PrevItemId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_notes_items_prev_item_id");
 
                     b.HasOne("LearnOps.Api.Modules.Accounts.User", null)
                         .WithMany()

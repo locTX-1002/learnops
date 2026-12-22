@@ -21,11 +21,14 @@ public sealed class ContentConfiguration :
             stored: true);
         builder.HasIndex(x => new { x.UserId, x.DeletedAt, x.CreatedAt });
         builder.HasIndex(x => x.ItemId);
+        builder.HasIndex(x => x.PrevItemId);
         builder.HasIndex(x => x.SearchVector).HasMethod("gin");
+        builder.HasIndex(x => x.UnlinkedAt, "error_logs_unlinked_ix").HasFilter("unlinked_batch_id IS NOT NULL");
         builder.HasIndex(x => x.DeletedAt, "error_logs_trash_ix").HasFilter("deleted_at IS NOT NULL");
         builder.HasQueryFilter(x => x.DeletedAt == null);
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Item>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Item>().WithMany().HasForeignKey(x => x.PrevItemId).OnDelete(DeleteBehavior.SetNull);
     }
 
     public void Configure(EntityTypeBuilder<Tag> builder)
@@ -53,10 +56,13 @@ public sealed class ContentConfiguration :
         builder.HasAlternateKey(x => new { x.Id, x.UserId });
         builder.HasIndex(x => new { x.UserId, x.DeletedAt, x.UpdatedAt });
         builder.HasIndex(x => x.ItemId);
+        builder.HasIndex(x => x.PrevItemId);
         builder.HasIndex(x => x.SearchVector).HasMethod("gin");
+        builder.HasIndex(x => x.UnlinkedAt, "notes_unlinked_ix").HasFilter("unlinked_batch_id IS NOT NULL");
         builder.HasIndex(x => x.DeletedAt, "notes_trash_ix").HasFilter("deleted_at IS NOT NULL");
         builder.HasQueryFilter(x => x.DeletedAt == null);
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Item>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Item>().WithMany().HasForeignKey(x => x.PrevItemId).OnDelete(DeleteBehavior.SetNull);
     }
 }
