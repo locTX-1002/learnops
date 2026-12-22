@@ -252,7 +252,7 @@ Bảng từng bước:
 
 ### 4.8 Giữ nội dung email đã mã hóa AES-256-GCM trong lúc gửi lại (ADR-0008)
 - **Là gì:** Khi composer dựng xong nội dung email lần đầu (`EmailContent`: tiêu đề, các đoạn chữ, nút bấm, chân trang), `EmailContentSealer` tuần tự hóa sang JSON UTF-8 rồi mã hóa bằng **AES-256-GCM** (khóa `EMAIL_CONTENT_KEY` đúng 32 byte nằm ngoài DB) trước khi giao cho nhà cung cấp mail. Định dạng lưu trong `email_outbox.content_sealed` gồm: 1 byte phiên bản (`0x01`) + nonce ngẫu nhiên 12 byte + bản mã + tag xác thực 16 byte (tối thiểu 29 byte), kèm dữ liệu liên kết **AAD = `[phiên bản 1 byte] + outboxId.ToByteArray()` (17 byte)**.
-- **Dùng ở đâu:** `EmailContentSealer.cs:12-103`, `EmailOptions.cs` (`FindError` kiểm thiếu/base64/đúng 32 byte), `EmailDispatcher.cs` (`SendAsync`, `RecordFailureAsync`, `CloseDeadEmailsAsync`), `OutboxEmail.cs`, migration `EmailOutboxContentSealed`.
+- **Dùng ở đâu:** `EmailContentSealer.cs:12-105`, `EmailOptions.cs` (`FindError` kiểm thiếu/base64/đúng 32 byte), `EmailDispatcher.cs` (`SendAsync`, `RecordFailureAsync`, `CloseDeadEmailsAsync`), `OutboxEmail.cs`, migration `EmailOutboxContentSealed`.
 - **Vì sao cần:** Trước đây nếu lần gửi đầu bị mơ hồ (API dừng hoặc đứt mạng sau khi Resend đã nhận), lần gửi lại gọi composer sinh mã 6 số mới và vô hiệu mã cũ nhưng vẫn dùng cùng `Idempotency-Key: outbox/{id}` (lỗi P1-1). Lưu bản mã hóa giúp lần gửi lại luôn gửi **đúng nội dung cũ**, không dựng lại mã mới, và xóa về `null` ngay khi sang `sent`/`failed`/`expired`. Gắn AAD theo `id` dòng ngăn tráo bản mã sang dòng khác; giải mã lỗi thì đánh dấu `failed` (`content_unreadable`), không dựng lại.
 - **Cách khác và vì sao không chọn:**
 
