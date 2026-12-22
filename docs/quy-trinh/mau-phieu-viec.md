@@ -1,6 +1,6 @@
 # Phiếu NN – <tên chức năng>
 
-Nhánh: `feat/<tên>` · Worktree: `F:/learnops-wt/<tên>` · Người làm: agy · Người review: Claude · Trạng thái: Chờ làm / Đang làm / Đang review / Xong
+Nhánh: `feat/<tên>` · Worktree: `F:/learnops/.worktrees/<tên-nhánh>` · Người làm: agy · Người review: Claude · Trạng thái: Chờ làm / Đang làm / Đang review / Xong
 
 ## 1. Mục tiêu
 Một hai câu: xong phiếu này thì hệ thống làm được gì.
@@ -52,7 +52,7 @@ cd ../.. && python scripts/kiem-tc.py
 - Đủ test ở mục 6, bảng mốc biên 6.1 điền đủ tên test, lệnh mục 7 qua.
 - Báo cáo có: dòng/nhánh chưa chạy của file phiếu và lý do, mutant Stryker còn sống và cách xử lý.
 - Tài liệu kỹ thuật `docs/ky-thuat/NN-<tên>.md` theo mẫu, đủ mục 0–9.
-- Lỗi tìm thấy và đã sửa trong lúc làm: ghi vào mục 6 của tài liệu và bảng Nhật ký sửa lỗi trong `AGENTS.md`.
+- Lỗi tìm thấy và đã sửa trong lúc làm: ghi vào mục 6 của tài liệu và tạo một file trong `docs/quy-trinh/nhat-ky-sua-loi/` (xem README của thư mục).
 - Không sửa file ngoài mục 5 (hoặc đã ghi lý do).
 - Câu hỏi chưa rõ ghi ở mục 9, không tự quyết.
 

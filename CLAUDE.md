@@ -91,7 +91,7 @@ P1 Khảo sát & bằng chứng (READ) → P2 Phân tích/Thiết kế (READ) �
 | Cài package ảo (slopsquatting) hoặc dính license nặng (AGPL) | Kiểm nguồn, tên gói chính xác và giấy phép trước khi cài |
 | Sửa một tài liệu làm lệch tài liệu khác | Chạy script đối chiếu ngay sau mỗi lần sửa docs |
 
-Lỗi gặp trong lúc code từng phiếu (từ 21/12/2026) ghi ở mục **Nhật ký sửa lỗi** của [`AGENTS.md`](AGENTS.md): đọc trước khi code, thêm dòng sau mỗi lần sửa lỗi.
+Lỗi gặp trong lúc code từng phiếu (từ 21/12/2026) ghi ở [`docs/quy-trinh/nhat-ky-sua-loi/`](docs/quy-trinh/nhat-ky-sua-loi/README.md), mỗi lỗi một file: đọc bằng `python scripts/nhat-ky-sua-loi.py --phong` trước khi code, thêm file sau mỗi lần sửa lỗi.
 
 ---
 

@@ -52,7 +52,7 @@ Ghi **mọi** lỗi thật tìm thấy khi review, thử ngược, chạy CI (k�
 | Lỗi | Vì sao xảy ra | Ai/cách nào phát hiện | Sửa thế nào | Test giữ cho không tái phát |
 |---|---|---|---|---|
 
-Mỗi lỗi ở đây cũng thêm một dòng vào mục "Nhật ký sửa lỗi" trong [`AGENTS.md`](../../AGENTS.md).
+Mỗi lỗi ở đây cũng có một file trong [nhật ký sửa lỗi](../quy-trinh/nhat-ky-sua-loi/README.md).
 
 ## 7. Lỗi hay gặp khi tự viết lại
 | Lỗi | Hậu quả | Test bắt |

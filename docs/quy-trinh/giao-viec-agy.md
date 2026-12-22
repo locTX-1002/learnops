@@ -13,7 +13,7 @@ Bản 0.1 · 21/12/2026 · Lộc duyệt khung 21/12/2026
 ## Vòng một phiếu việc
 
 1. **Claude viết phiếu** theo [mẫu](mau-phieu-viec.md) vào `docs/quy-trinh/phieu/`. Mỗi phiếu là một PR, vừa sức review (khoảng ≤ 800 dòng code, không tính test).
-2. **Tạo worktree riêng** `F:/learnops-wt/<tên-nhánh>` từ `origin/main`. Một worktree chỉ một agent sửa.
+2. **Tạo worktree riêng** `F:/learnops/.worktrees/<tên-nhánh>` từ `origin/main` (tên thư mục là tên nhánh, `/` đổi thành `-`; `.worktrees/` nằm trong `.git/info/exclude`). Một worktree chỉ một agent sửa.
 3. **agy code**: `agy -p "<đọc phiếu X và làm>" --mode accept-edits` chạy trong worktree đó. agy không commit, không push.
 4. **Claude review**, đủ các lớp dưới đây mới mở PR:
    - Chạy lại toàn bộ lệnh kiểm trong phiếu, đọc output thật.
@@ -22,7 +22,7 @@ Bản 0.1 · 21/12/2026 · Lộc duyệt khung 21/12/2026
    - `code-review-expert` và `security-review`.
    - agy soát lần hai ở chế độ chỉ đọc (`--mode plan`), dùng phiên mới.
    - Tài liệu kỹ thuật đủ mục 0–9 theo [mẫu](../ky-thuat/_mau.md) (nghiệp vụ có ví dụ, luồng từng bước, cách khác và có tối ưu hơn không, lỗi đã sửa), dòng code trích đúng.
-5. **Sửa theo review**: Claude ghi phát hiện vào cuối phiếu, giao agy sửa, rồi soát lại đúng chỗ vừa sửa. Mỗi lỗi thật đã sửa ghi một dòng vào bảng **Nhật ký sửa lỗi** trong [`AGENTS.md`](../../AGENTS.md) và mục 6 của tài liệu kỹ thuật.
+5. **Sửa theo review**: Claude ghi phát hiện vào cuối phiếu, giao agy sửa, rồi soát lại đúng chỗ vừa sửa. Mỗi lỗi thật đã sửa tạo một file trong [nhật ký sửa lỗi](nhat-ky-sua-loi/README.md) và mục 6 của tài liệu kỹ thuật.
 6. **Mở PR** (Claude commit, không ghi công AI), CI xanh, chạy `kiem-pr-san-sang.sh`, báo Lộc kèm tóm tắt luồng nghiệp vụ bằng lời thường. Cập nhật bảng chức năng trong [bản đồ học](../ky-thuat/README.md).
 7. **Lộc merge**. Claude xóa nhánh và worktree.
 
@@ -33,4 +33,4 @@ Bản 0.1 · 21/12/2026 · Lộc duyệt khung 21/12/2026
 - Thêm package: phải ghi trong phiếu, bản chính chủ, ghim phiên bản trong `Directory.Packages.props`.
 - Không đổi migration đã merge; cần đổi schema thì thêm migration mới và báo Claude.
 - Thiếu tài liệu kỹ thuật hoặc thiếu dòng nhật ký sửa lỗi là phiếu chưa xong.
-- Trước khi code, agy đọc bảng Nhật ký sửa lỗi trong `AGENTS.md` và áp dụng cột "Cách phòng".
+- Trước khi code, agy chạy `python scripts/nhat-ky-sua-loi.py --phong` và áp dụng mọi dòng "Cách phòng" liên quan.
