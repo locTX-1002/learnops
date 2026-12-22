@@ -1,6 +1,6 @@
 # Phiếu 4c1 – Yêu cầu đăng ký và email đăng ký
 
-Nhánh: `feat/api-signup` (xếp trên `feat/api-login`, PR #21) · Worktree: `F:/learnops-wt/api-signup` · Người làm: agy · Người review: Claude · Trạng thái: Xong code, chờ Lộc merge (PR #22)
+Nhánh: `feat/api-signup` (xếp trên `feat/api-login`, PR #21 của repo cũ; repo hiện tại: PR #2) · Worktree: `F:/learnops-wt/api-signup` · Người làm: agy · Người review: Claude · Trạng thái: Xong code, chờ Lộc merge (PR #22)
 
 Mục 4 (xác thực): 4a phiên và token → 4b đăng nhập → **4c đăng ký** (4c1 yêu cầu đăng ký và email → 4c2 kiểm link, nhập mã, hoàn tất) → 4d quên/đặt lại mật khẩu → 4e đổi mật khẩu, xác thực lại, thông tin tài khoản.
 

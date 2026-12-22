@@ -1,6 +1,6 @@
 # Phiếu 4c1b – Giữ nội dung email đã mã hóa khi gửi lại (sửa P1-1, ADR-0008)
 
-Nhánh: `feat/api-signup` (commit tiếp theo của PR #22) · Worktree: `F:/learnops-wt/api-signup` · Người làm: agy · Người review: Claude · Trạng thái: Xong (review vòng 2 đã sửa, 21/12/2026)
+Nhánh: `feat/api-signup` (commit tiếp theo của PR #22 của repo cũ; repo hiện tại: PR #2) · Worktree: `F:/learnops-wt/api-signup` · Người làm: agy · Người review: Claude · Trạng thái: Xong (review vòng 2 đã sửa, 21/12/2026)
 
 ## 1. Mục tiêu
 Lần gửi lại sau khi gửi lần đầu không rõ kết quả phải gửi **đúng nội dung cũ** (cùng link, cùng mã) với cùng `Idempotency-Key`, không dựng mã mới.

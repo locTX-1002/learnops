@@ -1,6 +1,6 @@
 # Phiếu 4b – Đăng nhập bằng email và mật khẩu
 
-Nhánh: `feat/api-login` (xếp trên `feat/api-session`, PR #20) · Worktree: `F:/learnops-wt/api-login` · Người làm: agy · Người review: Claude (+ review độc lập agy) · Trạng thái: Đang review (đã sửa sau review độc lập)
+Nhánh: `feat/api-login` (xếp trên `feat/api-session`, PR #20 của repo cũ; repo hiện tại: PR #1) · Worktree: `F:/learnops-wt/api-login` · Người làm: agy · Người review: Claude (+ review độc lập agy) · Trạng thái: Đang review (đã sửa sau review độc lập)
 
 Mục 4 (xác thực): 4a phiên và token → **4b đăng nhập** → 4c đăng ký → 4d quên/đặt lại mật khẩu → 4e đổi mật khẩu, xác thực lại, thông tin tài khoản.
 
