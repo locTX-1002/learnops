@@ -167,27 +167,37 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
     }
 
     [Fact]
-    public async Task Het_100_email_thi_doi_thong_bao_sang_ngay_sau_con_email_co_link_cho_toi_khi_qua_han()
+    public async Task TC80b_TC105_Het_100_email_thi_doi_thong_bao_sang_ngay_sau_con_email_co_link_cho_toi_khi_qua_han()
     {
+        // Đổi logic dời email thông báo hoặc bỏ email đặt lại quá 30 phút khi hết 100 email/ngày thì đỏ.
         await AddSentTodayAsync(EmailKind.NewDevice, 100);
+        var newDevice = await EnqueueAsync(EmailKind.NewDevice);
         var alert = await EnqueueAsync(EmailKind.TokenReuseAlert);
         var reset = await EnqueueAsync(EmailKind.ResetPassword);
 
         var next = await Dispatcher.DispatchDueAsync(Ct);
 
         Assert.Empty(_sender.Sent);
+        Assert.Equal(Tomorrow, (await FindAsync(newDevice)).ScheduledFor);
+        Assert.Equal((EmailStatus.Deferred, 0), await StateAsync(newDevice));
         Assert.Equal(Tomorrow, (await FindAsync(alert)).ScheduledFor);
         Assert.Equal((EmailStatus.Deferred, 0), await StateAsync(alert));
         Assert.Equal((EmailStatus.Queued, 0), await StateAsync(reset));
         Assert.Equal(Start.AddMinutes(30), next);
+        Assert.Contains(_logs.Lines, line => line.Contains("Hết hạn mức", StringComparison.Ordinal)
+            && line.Contains("\"level\":\"Warning\"", StringComparison.Ordinal));
 
         _time.Now = Start.AddMinutes(31);
         Assert.Equal(Tomorrow, await Dispatcher.DispatchDueAsync(Ct));
         Assert.Equal((EmailStatus.Expired, 0), await StateAsync(reset));
+        Assert.Empty(_sender.Sent);
 
         _time.Now = Tomorrow;
         await Dispatcher.DispatchDueAsync(Ct);
-        Assert.Equal($"outbox/{alert}", Assert.Single(_sender.Sent).Key);
+        Assert.Equal(
+            new[] { $"outbox/{alert}", $"outbox/{newDevice}" }.Order(),
+            _sender.Sent.Select(x => x.Key).Order());
+        Assert.Equal((EmailStatus.Expired, 0), await StateAsync(reset));
     }
 
     [Fact]
