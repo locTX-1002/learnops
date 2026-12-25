@@ -43,6 +43,8 @@ Không có body.
 | Field     | Description                                | Data Type | Examples            |
 | --------- | ------------------------------------------ | --------- | ------------------- |
 | version   | Phiên bản hiện tại                         | int       | `3`                 |
+| rootCauseMd, fixMd | Markdown gốc; `null` nếu trống | string? | `Thiếu HasForeignKey...` |
+| tags | Xếp theo tên tăng dần; `[]` nếu không có | string[] | `["ef-core"]` |
 | itemTitle | Tên mục học đang gắn; `null` nếu không gắn | string?   | `Quan hệ một-nhiều` |
 
 ## Validation

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Tạo bản ghi lỗi khi đã có hiện tượng (trước đó trình duyệt chỉ giữ nháp). Bấm "Ghi lỗi" từ một mục học thì `itemId` có sẵn (TC-121). Tag mới tạo trong cùng transaction; tag đã có (kể cả đang được lỗi trong thùng rác dùng) thì dùng lại (BR-20). Markdown lưu nguyên, lọc script lúc hiển thị (TC-91). Chuẩn hóa tag theo thứ tự: bỏ khoảng trắng hai đầu, chuyển chữ thường, bỏ tag rỗng, gộp trùng; sau đó mới kiểm tối đa 10 tag và mỗi tag ≤ 30 ký tự (BR-31). Tag mới ghi bằng `INSERT ... ON CONFLICT (user_id, name) DO NOTHING` rồi đọc lại id kèm `FOR KEY SHARE`, nên hai lần lưu cùng tag mới không lỗi trùng và job dọn tag mồ côi (BR-36) không xóa được tag đang được gắn. Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165). Kiểm kích thước trước khi đọc DB. Liên quan: FR-04, BR-06, BR-31, BR-35, TC-21, TC-21b, TC-165, TC-166. Tag xử lý theo tên tăng dần (tránh kẹt chéo khi hai lần lưu có cùng tag khác thứ tự); `SELECT ... FOR KEY SHARE` thiếu tag nào (job dọn vừa xóa) thì chạy lại `INSERT ... ON CONFLICT DO NOTHING` cho tag đó rồi đọc lại.
+Tạo bản ghi lỗi khi đã có hiện tượng (trước đó trình duyệt chỉ giữ nháp). Bấm "Ghi lỗi" từ một mục học thì `itemId` có sẵn (TC-121). Tag mới tạo trong cùng transaction; tag đã có (kể cả đang được lỗi trong thùng rác dùng) thì dùng lại (BR-20). Markdown lưu nguyên, lọc script lúc hiển thị (TC-91). Chuẩn hóa tag theo thứ tự: bỏ ký tự NUL, bỏ khoảng trắng hai đầu, chuyển chữ thường, bỏ tag rỗng, gộp trùng; sau đó mới kiểm tối đa 10 tag và mỗi tag ≤ 30 ký tự (BR-31). Tag xử lý **từng tên một, theo tên tăng dần**: `INSERT ... ON CONFLICT (user_id, name) DO NOTHING` rồi `SELECT id ... FOR KEY SHARE`; chưa lấy được id (job dọn vừa xóa) thì lặp lại cho đúng tag đó, tối đa 3 lượt, xong mới sang tag sau. Không khóa cả nhóm rồi quay lại tag thiếu vì sẽ đảo thứ tự khóa và kẹt chéo. Nhờ vậy hai lần lưu cùng tag mới không lỗi trùng và job dọn tag mồ côi (BR-36) không xóa được tag đang được gắn. Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165). Kiểm kích thước trước khi đọc DB. Liên quan: FR-04, BR-06, BR-31, BR-35, TC-21, TC-21b, TC-165, TC-166. `symptom` bỏ ký tự NUL và khoảng trắng hai đầu trước khi kiểm bắt buộc. `rootCauseMd`, `fixMd` giữ nguyên từng byte, có NUL thì trả 400, chuỗi rỗng lưu `null`.
 
 ## API Specification
 
@@ -62,7 +62,7 @@ Tạo bản ghi lỗi khi đã có hiện tượng (trước đó trình duyệt
     <tbody>
         <tr>
             <td>400</td>
-            <td>Thiếu hiện tượng (bản mới chưa có hiện tượng được giữ nháp ở trình duyệt, không gọi API)</td>
+            <td>Thiếu hiện tượng (bản mới chưa có hiện tượng được giữ nháp ở trình duyệt, không gọi API); <code>rootCauseMd</code> hoặc <code>fixMd</code> có ký tự NUL; <code>itemId</code> không phải UUID</td>
 <td>
 
 ```json
@@ -122,7 +122,7 @@ Tạo bản ghi lỗi khi đã có hiện tượng (trước đó trình duyệt
         </tr>
         <tr>
             <td>413</td>
-            <td>Tổng nội dung vượt 200 KB (UTF-8)</td>
+            <td><code>symptom</code> (sau chuẩn hóa) + <code>rootCauseMd</code> + <code>fixMd</code> vượt 204.800 byte UTF-8, hoặc body JSON vượt trần bảo vệ</td>
 <td>
 
 ```json
@@ -146,13 +146,13 @@ Tạo bản ghi lỗi khi đã có hiện tượng (trước đó trình duyệt
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0{"Có hiện tượng, tag hợp lệ<br/>sau chuẩn hóa (BR-31)?"}
+  s([Bắt đầu]) --> c0{"Hiện tượng, markdown, tag, itemId<br/>hợp lệ sau chuẩn hóa (BR-31)?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> c1{"Tổng nội dung ≤ 200 KB?"}
   c1 -- Không --> f1["Trả 413"] --> k
   c1 -- Có --> c2{"Có itemId thì khóa được mục<br/>(FOR SHARE, của mình, chưa xóa)?"}
   c2 -- Không --> f2["Hủy transaction, trả 400"] --> k
-  c2 -- Có --> ok0["Tạo lỗi; tag: INSERT ON CONFLICT DO NOTHING,<br/>đọc lại id FOR KEY SHARE; gắn tag"] --> ok1["Trả 201"] --> k
+  c2 -- Có --> ok0["Tạo lỗi; từng tag theo tên tăng dần:<br/>INSERT ON CONFLICT DO NOTHING, lấy id FOR KEY SHARE; gắn tag"] --> ok1["Trả 201"] --> k
 ```
 
 ## Sequence Diagram
@@ -168,7 +168,7 @@ sequenceDiagram
   N->>B: Nhập hiện tượng, ngừng gõ 2 giây
   B->>F: POST /error-logs
   F->>A: POST /api/error-logs
-  alt Thiếu hiện tượng hoặc tag sai
+  alt Hiện tượng, markdown, tag hoặc itemId sai dạng
     A-->>F: 400
     F-->>B: Chỉ đúng ô sai, giữ nháp
   else Quá 200 KB
@@ -181,7 +181,7 @@ sequenceDiagram
       A-->>F: 400
       F-->>B: Báo mục học không hợp lệ, giữ nháp
     else Hợp lệ
-      A->>D: Tạo error_logs, tags theo tên tăng dần ON CONFLICT DO NOTHING, đọc lại id FOR KEY SHARE, error_log_tags, COMMIT
+      A->>D: Tạo error_logs, từng tag theo tên tăng dần (ON CONFLICT DO NOTHING, lấy id FOR KEY SHARE), error_log_tags, COMMIT
       A-->>F: 201 + Location, version 0
       F-->>B: Đổi địa chỉ sang bản ghi mới, xóa nháp
     end
