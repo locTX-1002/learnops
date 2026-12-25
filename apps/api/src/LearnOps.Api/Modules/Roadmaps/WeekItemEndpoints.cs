@@ -307,11 +307,5 @@ public static class WeekItemEndpoints
             extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
 
     private static IResult VersionConflictResult(int currentVersion) =>
-        Results.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            extensions: new Dictionary<string, object?>
-            {
-                ["code"] = "version_conflict",
-                ["currentVersion"] = currentVersion,
-            });
+        ApiProblemWriter.ToResult(ApiError.VersionConflict, currentVersion: currentVersion);
 }
