@@ -24,7 +24,7 @@ Tạo lộ trình ngay khi người dùng đặt tên (không có nút "Lưu" cu
 
 | Field | Description                                             | Data Type | Examples                   |
 | ----- | ------------------------------------------------------- | --------- | -------------------------- |
-| title | Tên lộ trình, bắt buộc, ≤ 200 ký tự, được trùng (BR-20) | string    | `Fullstack .NET + Next.js` |
+| title | Tên lộ trình, bắt buộc, ≤ 200 ký tự sau khi cắt khoảng trắng hai đầu, được trùng (BR-20) | string    | `Fullstack .NET + Next.js` |
 
 ## Response sample
 

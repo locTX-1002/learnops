@@ -690,6 +690,30 @@ public sealed class RoadmapTests : IClassFixture<RoadmapTests.RoadmapHost>
         static StringContent JsonBody(string raw) => new(raw, System.Text.Encoding.UTF8, "application/json");
     }
 
+    [Theory]
+    [InlineData("Tên cũ")]
+    [InlineData("  Tên cũ  ")]
+    public async Task Doi_sang_dung_ten_cu_tra_200_khong_ghi_gi(string title)
+    {
+        // Vẫn ghi updated_at hoặc nhật ký khi tên không đổi thì đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var roadmapId = await SeedRoadmapAsync(user.Id, "Tên cũ", BaseTime);
+
+        host.Clock.SetUtcNow(BaseTime.AddMinutes(1));
+        using (var res = await PatchRoadmapAsync(token, roadmapId, title))
+        {
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            var body = await res.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal("Tên cũ", body.GetProperty("title").GetString());
+            Assert.Equal(BaseTime, body.GetProperty("updatedAt").GetDateTimeOffset());
+        }
+
+        await using var db = database.CreateContext();
+        Assert.Equal(BaseTime, (await db.Roadmaps.AsNoTracking().SingleAsync(r => r.Id == roadmapId, Ct)).UpdatedAt);
+        Assert.False(await db.ActivityLogs.AsNoTracking().AnyAsync(l => l.RoadmapId == roadmapId, Ct));
+    }
+
     [Fact]
     public async Task Lo_trinh_bi_xoa_trong_luc_doi_ten_cho_khoa_tra_404()
     {

@@ -188,6 +188,15 @@ public sealed class RoadmapService(
         }
 
         var previousTitle = locked[0];
+        if (previousTitle == normalized)
+        {
+            // Rời ô mà không sửa gì: không ghi nhật ký, không đẩy lộ trình lên đầu danh sách.
+            var updatedAt = await db.Roadmaps
+                .Where(r => r.Id == roadmapId && r.UserId == userId)
+                .Select(r => r.UpdatedAt)
+                .SingleAsync(cancellationToken);
+            return new RenameRoadmapResponse(roadmapId, previousTitle, updatedAt);
+        }
 
         // Lấy giờ sau khi có khóa: lấy trước thì lần lưu sau có thể mang giờ sớm hơn lần lưu trước.
         var now = time.GetUtcNow();

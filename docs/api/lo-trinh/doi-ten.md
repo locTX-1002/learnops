@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Đổi tên lộ trình. Đổi tên không phải thay đổi cấu trúc nên không kiểm `structureVersion`; hai nơi cùng đổi tên thì bản lưu sau thắng. Ghi nhật ký hoạt động (trước/sau). Liên quan: FR-14.
+Đổi tên lộ trình. Đổi tên không phải thay đổi cấu trúc nên không kiểm `structureVersion`; hai nơi cùng đổi tên thì bản lưu sau thắng. Ghi nhật ký hoạt động với tên trước và sau. Tên mới trùng tên đang lưu thì trả 200 với `updatedAt` cũ, không ghi nhật ký và không đẩy lộ trình lên đầu danh sách. Liên quan: FR-14.
 
 ## API Specification
 
@@ -24,7 +24,7 @@
 
 | Field | Description          | Data Type | Examples                      |
 | ----- | -------------------- | --------- | ----------------------------- |
-| title | Tên mới, ≤ 200 ký tự | string    | `Fullstack .NET 10 + Next.js` |
+| title | Tên mới, ≤ 200 ký tự sau khi cắt khoảng trắng hai đầu | string    | `Fullstack .NET 10 + Next.js` |
 
 ## Response sample
 
@@ -96,7 +96,10 @@ flowchart TD
   c0 -- Có --> c1
   c1{"Lộ trình của mình?"}
   c1 -- Không --> f1["Trả 404"] --> k([Kết thúc])
-  c1 -- Có --> ok0
+  c1 -- Có --> c2
+  c2{"Tên khác tên đang lưu?"}
+  c2 -- Không --> ok1
+  c2 -- Có --> ok0
   ok0["Cập nhật tên, ghi nhật ký"] --> ok1
   ok1["Trả 200"] --> k
 ```
@@ -121,6 +124,9 @@ sequenceDiagram
     A->>D: UPDATE ... WHERE id AND user_id: 0 dòng
     A-->>F: 404
     F-->>B: Trang không tìm thấy
+  else Trùng tên đang lưu
+    A-->>F: 200, updatedAt cũ
+    F-->>B: Giữ nguyên
   else Hợp lệ
     A->>D: UPDATE tên, ghi nhật ký
     A-->>F: 200
