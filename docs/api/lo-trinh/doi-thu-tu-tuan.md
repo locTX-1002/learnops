@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím và điện thoại; kéo thả để đợt 3). Thay đổi cấu trúc nên kiểm `structureVersion` và đánh số lại. Liên quan: FR-14, TC-16, TC-17.
+Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím và điện thoại; kéo thả để đợt 3). Thay đổi cấu trúc nên kiểm `structureVersion`, đổi `updated_at` của lộ trình (BR-21) và đánh số lại. Đánh số lại chỉ đổi `position`, không tăng `version` của tuần nào, nên nơi khác đang đổi tên tuần không bị 409. Liên quan: FR-14, TC-16, TC-17.
 
 ## API Specification
 
@@ -50,7 +50,8 @@ Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím
 
 | Field | Description                            | Data Type | Examples |
 | ----- | -------------------------------------- | --------- | -------- |
-| weeks | Thứ tự mới của mọi tuần trong lộ trình | array     |          |
+| structureVersion | Phiên bản cấu trúc mới | int | `6` |
+| weeks | Mọi tuần chưa xóa của lộ trình, theo `position` tăng dần | array     |          |
 
 ## Validation
 
@@ -61,7 +62,7 @@ Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím
     <tbody>
         <tr>
             <td>400</td>
-            <td>Vị trí nhỏ hơn 1 hoặc lớn hơn số tuần</td>
+            <td>Thiếu <code>position</code>, nhỏ hơn 1 hoặc lớn hơn số tuần; thiếu <code>structureVersion</code> hoặc số âm</td>
 <td>
 
 ```json
@@ -120,10 +121,10 @@ Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0{"position ≥ 1?"}
+  s([Bắt đầu]) --> c0{"position ≥ 1,<br/>structureVersion ≥ 0?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> u["Transaction: UPDATE roadmaps của tuần, tăng structureVersion<br/>nếu của mình, chưa xóa, phiên bản khớp (giữ khóa dòng)"] --> c1{"Cập nhật 1 dòng?"}
-  c1 -- Không --> r["Đọc lại tuần, lộ trình"] --> c2{"Còn, chưa xóa?"}
+  c0 -- Có --> u["Transaction: UPDATE roadmaps của tuần, tăng structureVersion, đổi updated_at<br/>nếu của mình, chưa xóa, phiên bản khớp (giữ khóa dòng)"] --> c1{"Cập nhật 1 dòng?"}
+  c1 -- Không --> r["Hủy transaction, đọc lại tuần, lộ trình"] --> c2{"Còn, chưa xóa?"}
   c2 -- Không --> f404["Trả 404"] --> k
   c2 -- Có --> f409["Trả 409"] --> k
   c1 -- Có --> c3{"position ≤ số tuần?"}
@@ -144,11 +145,11 @@ sequenceDiagram
   N->>B: Bấm Lên ở menu tuần
   B->>F: POST /weeks/{id}/move
   F->>A: POST /api/weeks/{id}/move
-  alt Vị trí sai dạng
+  alt Vị trí hoặc phiên bản sai dạng
     A-->>F: 400
     F-->>B: Báo lỗi
   else Đúng dạng
-    A->>D: BEGIN, UPDATE roadmaps SET structure_version + 1 (lộ trình của tuần) WHERE user_id, chưa xóa, structure_version = 5
+    A->>D: BEGIN, UPDATE roadmaps SET structure_version + 1, updated_at (lộ trình của tuần) WHERE user_id, chưa xóa, structure_version = 5
     alt 0 dòng
       A->>D: ROLLBACK, đọc lại tuần và lộ trình (deleted_at, structure_version) theo id + user_id
       alt Không có, đã xóa hoặc của người khác

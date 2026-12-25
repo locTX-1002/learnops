@@ -83,8 +83,9 @@ Không có body.
 
 | Field                                    | Description                                                                                  | Data Type | Examples  |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------- | --------- | --------- |
-| roadmaps[].percent                       | Số mục xong / tổng mục chưa xóa; `null` nếu lộ trình chưa có mục                             | int?      | `71`      |
-| roadmaps[].currentWeek                   | Tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết                                      | object?   |           |
+| roadmaps[]                               | Lộ trình chưa xóa, mới sửa lên trước (`updated_at DESC, id DESC`, BR-21) | array | |
+| roadmaps[].percent                       | Số mục xong / tổng mục chưa xóa, làm tròn xuống; `null` nếu lộ trình chưa có mục                             | int?      | `71`      |
+| roadmaps[].currentWeek                   | Tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết hoặc chưa có mục nào. `items` gồm cả mục đã xong để bỏ tích được, theo `position` tăng dần | object?   |           |
 | roadmaps[].currentWeek.items[].noteCount | Số ghi chú gắn vào mục (hiện cạnh tên mục)                                                   | int       | `2`       |
 | roadmaps[].weeks[]                       | Mọi tuần chưa xóa của lộ trình, theo thứ tự, để vẽ các ga                                    | array     |           |
 | roadmaps[].weeks[].state                 | `done`: mọi mục đã xong · `current`: tuần hiện tại · `todo`: sau tuần hiện tại (kể cả khi đã có mục xong, vẫn là `todo`) · `empty`: chưa có mục | string    | `current` |

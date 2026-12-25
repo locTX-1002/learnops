@@ -7,6 +7,12 @@
 
 Nút Hoàn tác trên thông báo sau khi xóa. Khôi phục **cả lô** (lộ trình kèm tuần và mục; xóa tuần thì đưa mục đã chuyển về tuần cũ, vị trí cũ) và gắn lại liên kết ghi chú/lỗi đã gỡ (`UPDATE ... SET item_id = prev_item_id` rồi xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at`, chỉ với ghi chú, lỗi có `unlinked_batch_id` bằng lô này, chưa xóa và còn `prev_item_id`; ghi chú, lỗi đã đổi mục hoặc bị xóa riêng trong lúc chờ thì đã được xóa trắng các cột này nên không bị kéo về; ghi chú, lỗi bị xóa trong lô thì có `deleted_batch_id`). Khôi phục từ Thùng rác sau khi quá hạn hoàn tác thì không gắn lại (FR-13). Máy chủ tự kiểm hạn 10 giây, cộng 5 giây bù độ trễ mạng; thông báo dừng đếm khi rê chuột chỉ là ở trình duyệt. Gọi lại khi lô đã hoàn tác trả 204 (idempotent). Liên quan: FR-13, UC-04 A2, UC-06, TC-61, TC-117, TC-118, TC-163. Khóa theo thứ tự chung (BR-23): lộ trình → tuần (id tăng dần) `FOR UPDATE` → mục → ghi chú, lỗi; tuần hoặc lộ trình chứa mục đã bị xóa ở thao tác khác thì không hoàn tác được (409).
 
+- **Lộ trình:** bỏ `deleted_at`, `deleted_batch_id` đúng các tuần, mục cùng lô; con đã xóa ở lô trước vẫn ở thùng rác.
+- **Tuần:** tăng `structure_version`, đổi `updated_at` của lộ trình; các tuần đứng từ vị trí cũ trở đi lùi một số. Mục đã chuyển mà chưa xóa, còn `moved_batch_id` bằng lô này thì về tuần cũ theo `prev_position`, `version` + 1, xóa trắng ba cột chờ hoàn tác; đánh số lại tuần đã nhận tạm.
+- **Mục học:** các mục đứng từ vị trí cũ trở đi lùi một số, đổi `updated_at` của lộ trình.
+- **Ghi chú, bản ghi lỗi:** còn gắn mục học thì khóa dòng mục trước (`FOR SHARE`, chưa xóa); mục không còn thì bỏ liên kết, để không ghi chú nào đang dùng trỏ vào mục đã xóa (TC-165).
+- Đánh số lại không tăng `version` của tuần, mục khác. Gắn lại liên kết chỉ áp với dòng của mình đang có `item_id` trống và `prev_item_id` thuộc các mục vừa khôi phục; không đổi `updated_at`, `version` của ghi chú, lỗi.
+
 ## API Specification
 
 | API        | URL                               |
@@ -93,7 +99,7 @@ flowchart TD
   c2 -- Không --> f2["Trả 410"] --> k
   c2 -- Có --> lk["Transaction: khóa lộ trình → tuần (id tăng dần)<br/>FOR UPDATE → mục"] --> c3{"Tuần, lộ trình cha còn;<br/>cấu trúc chưa đổi?"}
   c3 -- Không --> f3["Hủy transaction, trả 409"] --> k
-  c3 -- Có --> ok0["Bỏ deleted_at cả lô, trả mục về tuần cũ,<br/>gắn lại liên kết (chưa xóa, còn prev_item_id)"] --> ok1["Ghi nhật ký, trả 204"] --> k
+  c3 -- Có --> ok0["Bỏ deleted_at đúng lô, trả mục về tuần cũ, đánh số lại,<br/>gắn lại liên kết (chưa xóa, còn prev_item_id)"] --> ok1["Ghi nhật ký, trả 204"] --> k
 ```
 
 ## Sequence Diagram
@@ -122,7 +128,7 @@ sequenceDiagram
       A-->>F: 409
       F-->>B: Báo vào Thùng rác để khôi phục
     else Hợp lệ
-      A->>D: Khôi phục cả lô, gắn lại liên kết còn hợp lệ, ghi nhật ký, COMMIT
+      A->>D: Khôi phục cả lô, đánh số lại, gắn lại liên kết còn hợp lệ, ghi nhật ký, COMMIT
       A-->>F: 204
       F-->>B: Tải lại phần vừa xóa
     end

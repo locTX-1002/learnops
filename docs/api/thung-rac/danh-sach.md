@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Những gì người dùng đã xóa trong 30 ngày, mới xóa lên trước, gom theo lô: xóa lộ trình hiện một dòng (kèm số tuần, mục), không hiện từng mục con. Mỗi dòng có ngày sẽ bị xóa hẳn. Liên quan: FR-13, TC-62, TC-65.
+Những gì người dùng đã xóa trong 30 ngày, mới xóa lên trước, gom theo lô: xóa lộ trình hiện một dòng (kèm số mục cùng lô), không hiện từng tuần, mục con xóa cùng lô. Tuần hoặc mục đã bị xóa riêng trước đó là lô khác nên vẫn có dòng riêng. Mỗi dòng có ngày sẽ bị xóa hẳn. Liên quan: FR-13, TC-62, TC-65.
 
 ## API Specification
 
@@ -47,9 +47,10 @@ Không có body; `GET /api/trash?type=note&limit=20&cursor=...`.
 | Field              | Description                             | Data Type | Examples                                       |
 | ------------------ | --------------------------------------- | --------- | ---------------------------------------------- |
 | items[].type       | Loại dữ liệu                            | string    | `roadmap`, `week`, `item`, `note`, `error-log` |
-| items[].childCount | Số mục con xóa cùng lô (lộ trình, tuần) | int?      | `24`                                           |
+| items[].title | Tên lộ trình, tuần, mục; tuần không có tên riêng thì `null`. Ghi chú: tiêu đề, không có thì dòng đầu có chữ như [Tìm ghi chú](../ghi-chu/danh-sach.md). Lỗi: hiện tượng, tối đa 200 ký tự | string? | `Docker` |
+| items[].childCount | Số mục học xóa cùng lô (lộ trình, tuần); loại khác là `null` | int?      | `24`                                           |
 | items[].purgeAt    | Ngày job xóa hẳn (30 ngày sau khi xóa)  | datetime  | `2027-01-17T10:00:00Z`                         |
-| nextCursor         | Có thì còn trang sau; `null` là hết     | string?   | `eyJ1IjoiMjAyNi0x...`                          |
+| nextCursor         | Có thì còn trang sau; `null` là hết. Sắp theo `(deleted_at DESC, id DESC)`, con trỏ là Base64url của cả hai, giữ thời điểm tới micro giây | string?   | `eyJ1IjoiMjAyNi0x...`                          |
 
 ## Validation
 
@@ -60,7 +61,7 @@ Không có body; `GET /api/trash?type=note&limit=20&cursor=...`.
     <tbody>
         <tr>
             <td>400</td>
-            <td>type ngoài danh sách, limit ngoài khoảng</td>
+            <td>type ngoài danh sách, limit ngoài khoảng, cursor hỏng</td>
 <td>
 
 ```json

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Xóa không hỏi lại: mục vào thùng rác (một lô riêng), ghi chú và lỗi gắn vào được giữ, chỉ gỡ liên kết; thông báo Hoàn tác ghi số liên kết đã gỡ. Gỡ liên kết ghi chú/lỗi thì lưu mục cũ và lô vào `prev_item_id`, `unlinked_batch_id` để Hoàn tác gắn lại (FR-13, TC-163); job xóa trắng hai cột này khi quá hạn hoàn tác. Liên quan: FR-03, FR-13, TC-14, TC-61. Thứ tự trong transaction (BR-23): khóa và xóa mềm mục (`FOR UPDATE`) trước, rồi mới gỡ liên kết bằng `UPDATE notes, error_logs SET prev_item_id = item_id, item_id = NULL, unlinked_batch_id = lô, unlinked_at = now() WHERE item_id IN (...) AND deleted_at IS NULL` (không đổi `updated_at`, `row_version`).
+Xóa không hỏi lại: mục vào thùng rác (một lô riêng), ghi chú và lỗi gắn vào được giữ, chỉ gỡ liên kết; thông báo Hoàn tác ghi số liên kết đã gỡ. Gỡ liên kết ghi chú/lỗi thì lưu mục cũ và lô vào `prev_item_id`, `unlinked_batch_id` để Hoàn tác gắn lại (FR-13, TC-163); job xóa trắng hai cột này khi quá hạn hoàn tác. Liên quan: FR-03, FR-13, TC-14, TC-61. Thứ tự trong transaction (BR-23): khóa lộ trình (`FOR NO KEY UPDATE`), đọc lại tuần của mục, khóa tuần rồi mục (`FOR UPDATE`); cái nào không còn thì 404. Xóa mềm mục, xóa trắng `moved_batch_id`, `prev_week_id`, `prev_position`; đánh số lại các mục đứng sau (không tăng `version` của chúng); đổi `updated_at` của lộ trình (BR-21). Sau đó mới gỡ liên kết bằng `UPDATE notes, error_logs SET prev_item_id = item_id, item_id = NULL, unlinked_batch_id = lô, unlinked_at = now() WHERE user_id = ... AND item_id IN (...) AND deleted_at IS NULL` (không đổi `updated_at`, `row_version`).
 
 ## API Specification
 
@@ -78,7 +78,7 @@ flowchart TD
   c0{"Mục của mình,<br/>chưa ở thùng rác?"}
   c0 -- Không --> f0["Trả 404"] --> k([Kết thúc])
   c0 -- Có --> ok0
-  ok0["Xóa mềm mục, gỡ liên kết, ghi nhật ký"] --> ok1
+  ok0["Transaction: khóa lộ trình → tuần → mục, xóa mềm mục,<br/>đánh số lại, gỡ liên kết, đổi updated_at lộ trình, ghi nhật ký"] --> ok1
   ok1["Tính lại %"] --> ok2
   ok2["Trả 200 + lô"] --> k
 ```
@@ -100,7 +100,7 @@ sequenceDiagram
     A-->>F: 404
     F-->>B: Báo không tìm thấy
   else Có
-    A->>D: Khóa và xóa mềm mục, rồi gỡ liên kết ghi chú/lỗi (lưu prev_item_id, unlinked_batch_id, unlinked_at), ghi nhật ký
+    A->>D: BEGIN, khóa lộ trình → tuần → mục, xóa mềm mục, đánh số lại, đổi roadmaps.updated_at, rồi gỡ liên kết ghi chú/lỗi (lưu prev_item_id, unlinked_batch_id, unlinked_at), ghi nhật ký, COMMIT
     A-->>F: 200 + batchId
     F-->>B: Cập nhật %, thông báo Hoàn tác 10 giây
   end

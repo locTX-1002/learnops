@@ -5,7 +5,14 @@
 ---
 ## Overview
 
-Menu "Chuyển sang tuần…" và nút lên/xuống trong menu "⋯" của mục (dùng được bằng bàn phím, trình đọc màn hình, điện thoại; kéo thả đợt 3). Tuần đích phải cùng lộ trình. Kiểm phiên bản của mục, khóa dòng tuần đích để không chuyển vào tuần đang bị xóa (BR-23, TC-162). Liên quan: FR-14, UC-07 A1, TC-17.
+Menu "Chuyển sang tuần…" và nút lên/xuống trong menu "⋯" của mục (dùng được bằng bàn phím, trình đọc màn hình, điện thoại; kéo thả đợt 3). Tuần đích phải cùng lộ trình. Kiểm phiên bản của mục, khóa dòng tuần đích để không chuyển vào tuần đang bị xóa (BR-23, TC-162).
+
+- Thứ tự khóa: lộ trình `FOR NO KEY UPDATE`, đọc lại tuần hiện tại của mục, rồi tuần nguồn và tuần đích `FOR UPDATE` theo id tăng dần, rồi mục `FOR UPDATE`. Không khóa lộ trình `FOR SHARE` vì sau đó phải đổi `updated_at` của nó (BR-21), hai request cùng lúc sẽ kẹt chéo.
+- Lộ trình, tuần nguồn hoặc mục không còn thì 404; phiên bản mục lệch thì 409; tuần đích hoặc vị trí sai thì 400.
+- Vị trí hợp lệ: 1 đến số mục của tuần khi giữ nguyên tuần, 1 đến số mục của tuần đích + 1 khi sang tuần khác.
+- Đánh số lại hai tuần không tăng `version` và không đổi `updated_at` của các mục khác.
+
+ Liên quan: FR-14, UC-07 A1, TC-17.
 
 ## API Specification
 
@@ -59,7 +66,7 @@ Menu "Chuyển sang tuần…" và nút lên/xuống trong menu "⋯" của mụ
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tuần đích khác lộ trình, ở thùng rác, hoặc vị trí ngoài khoảng</td>
+            <td>Thiếu <code>position</code> hoặc vị trí ngoài khoảng; thiếu <code>version</code> hoặc số âm; <code>targetWeekId</code> không phải UUID, không có, khác lộ trình, ở thùng rác hoặc của người khác (cùng một câu báo, không lộ tồn tại)</td>
 <td>
 
 ```json
@@ -118,17 +125,17 @@ Menu "Chuyển sang tuần…" và nút lên/xuống trong menu "⋯" của mụ
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0{"position ≥ 1?"}
+  s([Bắt đầu]) --> c0{"position ≥ 1, version ≥ 0,<br/>targetWeekId đúng dạng?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> rd["Đọc mục: của mình, chưa xóa"] --> c1{"Có?"}
   c1 -- Không --> f1["Trả 404"] --> k
-  c1 -- Có --> lk["Transaction: khóa lộ trình FOR SHARE (chưa xóa),<br/>rồi tuần nguồn và đích FOR UPDATE theo id tăng dần"] --> c2{"Tuần đích cùng lộ trình, chưa xóa,<br/>position trong khoảng?"}
+  c1 -- Có --> lk["Transaction: khóa lộ trình FOR NO KEY UPDATE, đọc lại tuần của mục,<br/>khóa tuần nguồn và đích theo id tăng dần, rồi mục"] --> c4{"Lộ trình, tuần nguồn,<br/>mục còn?"}
+  c4 -- Không --> f404["Hủy transaction, trả 404"] --> k
+  c4 -- Có --> c3{"version khớp?"}
+  c3 -- Không --> f409["Hủy transaction, trả 409"] --> k
+  c3 -- Có --> c2{"Tuần đích cùng lộ trình, chưa xóa,<br/>position trong khoảng?"}
   c2 -- Không --> f2["Hủy transaction, trả 400"] --> k
-  c2 -- Có --> u["UPDATE mục có điều kiện: version khớp,<br/>vẫn ở tuần nguồn, chưa xóa"] --> c3{"Cập nhật 1 dòng?"}
-  c3 -- Không --> c4{"Mục còn, chưa xóa?"}
-  c4 -- Không --> f404["Trả 404"] --> k
-  c4 -- Có --> f409["Trả 409"] --> k
-  c3 -- Có --> ok0["Đánh số lại hai tuần, xóa trắng moved_batch_id,<br/>prev_week_id, prev_position; ghi nhật ký"] --> ok1["Trả 200 + % hai tuần"] --> k
+  c2 -- Có --> ok0["Chuyển mục (version + 1), đánh số lại hai tuần,<br/>xóa trắng moved_batch_id, prev_week_id, prev_position;<br/>đổi updated_at lộ trình, ghi nhật ký"] --> ok1["Trả 200 + % hai tuần"] --> k
 ```
 
 ## Sequence Diagram
@@ -144,34 +151,31 @@ sequenceDiagram
   N->>B: Chọn Chuyển sang tuần 3
   B->>F: POST /items/{id}/move
   F->>A: POST /api/items/{id}/move
-  alt Vị trí sai dạng
+  alt Vị trí, phiên bản hoặc targetWeekId sai dạng
     A-->>F: 400
     F-->>B: Báo lỗi
   else Không có mục (hoặc của người khác, đã xóa)
     A-->>F: 404
     F-->>B: Báo không tìm thấy
   else Có mục
-    A->>D: BEGIN, SELECT roadmaps WHERE id, user_id, deleted_at IS NULL FOR SHARE, rồi SELECT weeks WHERE id IN (nguồn, đích) AND user_id AND deleted_at IS NULL ORDER BY id FOR UPDATE
-    alt Lộ trình hoặc tuần đích không hợp lệ (khác lộ trình, đã xóa) hoặc vị trí ngoài khoảng
+    A->>D: BEGIN, khóa roadmaps FOR NO KEY UPDATE, đọc lại tuần của mục
+    A->>D: Khóa weeks (nguồn, đích) theo id tăng dần FOR UPDATE, rồi khóa mục
+    alt Lộ trình, tuần nguồn hoặc mục không còn
+      A->>D: ROLLBACK
+      A-->>F: 404
+      F-->>B: Báo không tìm thấy
+    else Phiên bản mục đã đổi
+      A->>D: ROLLBACK
+      A-->>F: 409
+      F-->>B: Báo vừa thay đổi, nút Tải lại
+    else Tuần đích không hợp lệ hoặc vị trí ngoài khoảng
       A->>D: ROLLBACK
       A-->>F: 400
       F-->>B: Báo lỗi
-    else Tuần hợp lệ
-      A->>D: UPDATE items SET week_id, position, row_version + 1 WHERE id, row_version = 3, week_id = nguồn, deleted_at IS NULL
-      alt 1 dòng
-        A->>D: Đánh số lại hai tuần, xóa trắng dữ liệu chờ hoàn tác, ghi nhật ký, COMMIT
-        A-->>F: 200 + % hai tuần
-        F-->>B: Hiện mục ở tuần mới
-      else 0 dòng
-        A->>D: ROLLBACK, đọc lại mục
-        alt Mục không còn
-          A-->>F: 404
-          F-->>B: Báo không tìm thấy
-        else Mục đã đổi
-          A-->>F: 409
-          F-->>B: Báo vừa thay đổi, nút Tải lại
-        end
-      end
+    else Hợp lệ
+      A->>D: Chuyển mục (row_version + 1), đánh số lại hai tuần, xóa trắng dữ liệu chờ hoàn tác, đổi roadmaps.updated_at, ghi nhật ký, COMMIT
+      A-->>F: 200 + % hai tuần
+      F-->>B: Hiện mục ở tuần mới
     end
   end
 ```
