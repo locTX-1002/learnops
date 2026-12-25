@@ -62,6 +62,8 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
         var secretUrl = $"https://learn.microsoft.com/path/{Guid.NewGuid():N}";
 
         // Biên hợp lệ ở POST: title 1, title 200, descriptionMd 10.000, resourceUrl 2.000.
+        var createdAt = BaseTime.AddMinutes(1);
+        host.Clock.SetUtcNow(createdAt);
         using (var res1 = await PostItemAsync(tokenPost, wPost, new { title = "A", descriptionMd = secretDesc, resourceUrl = secretUrl }))
         {
             Assert.Equal(HttpStatusCode.Created, res1.StatusCode);
@@ -72,6 +74,25 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
             Assert.Equal("A", stored.Title);
             Assert.Equal(secretDesc, stored.DescriptionMd);
             Assert.Equal(secretUrl, stored.ResourceUrl);
+
+            // Kiểm nhật ký POST mục: không chứa nội dung mô tả gốc, chỉ ghi cờ hasDescription.
+            var log = await db.ActivityLogs.AsNoTracking().SingleAsync(l => l.EntityId == createdId, Ct);
+            Assert.Equal(userPost.Id, log.UserId);
+            Assert.Equal(rPost, log.RoadmapId);
+            Assert.Equal(ActivityEntityType.Item, log.EntityType);
+            Assert.Equal(ActivityAction.Created, log.Action);
+            Assert.Equal(createdAt, log.OccurredAt);
+            Assert.Null(log.Before);
+            Assert.NotNull(log.After);
+            Assert.DoesNotContain(secretDesc, log.After, StringComparison.Ordinal);
+            Assert.DoesNotContain(secretDesc.Trim(), log.After, StringComparison.Ordinal);
+            using var afterDoc = JsonDocument.Parse(log.After);
+            Assert.Equal(wPost, afterDoc.RootElement.GetProperty("weekId").GetGuid());
+            Assert.Equal(1, afterDoc.RootElement.GetProperty("position").GetInt32());
+            Assert.Equal("A", afterDoc.RootElement.GetProperty("title").GetString());
+            Assert.Equal("todo", afterDoc.RootElement.GetProperty("status").GetString());
+            Assert.Equal(secretUrl, afterDoc.RootElement.GetProperty("resourceUrl").GetString());
+            Assert.True(afterDoc.RootElement.GetProperty("hasDescription").GetBoolean());
         }
 
         var title200 = new string('t', 200);
@@ -87,6 +108,11 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
         using (var resHttp = await PostItemAsync(tokenPost, wPost, new { title = secretTitle, resourceUrl = "http://example.com/docs" }))
         {
             Assert.Equal(HttpStatusCode.Created, resHttp.StatusCode);
+            var httpItemId = (await resHttp.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+            await using var db = database.CreateContext();
+            var log = await db.ActivityLogs.AsNoTracking().SingleAsync(l => l.EntityId == httpItemId, Ct);
+            using var afterDoc = JsonDocument.Parse(log.After!);
+            Assert.False(afterDoc.RootElement.GetProperty("hasDescription").GetBoolean());
         }
 
         // NFR-07: không ghi tên mục, mô tả, link vào log ứng dụng.
@@ -445,6 +471,24 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
             Assert.Null(item.ResourceUrl);
         }
 
+        // Kiểm riêng xóa resourceUrl đang có giá trị bằng chuỗi rỗng "" (tránh xanh giả khi DB đã là null).
+        var itemWithUrl = await SeedItemAsync(
+            user.Id, roadmapId, weekId, position: 2, "Có link", ItemStatus.Todo,
+            resourceUrl: "https://example.com/clear-me", rowVersion: 3);
+        using (var clearUrlRes = await PatchItemJsonAsync(token, itemWithUrl, "{\"resourceUrl\":\"\",\"version\":3}"))
+        {
+            Assert.Equal(HttpStatusCode.OK, clearUrlRes.StatusCode);
+            var body = await clearUrlRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(4, body.GetProperty("version").GetInt32());
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var item = await db.Items.AsNoTracking().SingleAsync(i => i.Id == itemWithUrl, Ct);
+            Assert.Null(item.ResourceUrl);
+            Assert.Equal(4, item.RowVersion);
+        }
+
         // (c) Không đổi gì (kể cả gửi version cũ = 1) -> 200 kèm version hiện tại = 6, không ghi DB.
         var t6 = BaseTime.AddSeconds(60);
         host.Clock.SetUtcNow(t6);
@@ -672,6 +716,83 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
         await using var db = database.CreateContext();
         Assert.Equal(0, await db.Items.IgnoreQueryFilters().AsNoTracking().CountAsync(i => i.RoadmapId == r2, Ct));
         Assert.Equal(0, await db.ActivityLogs.AsNoTracking().CountAsync(l => l.RoadmapId == r2, Ct));
+
+        // Phần 3: giữ khóa UPDATE trên weeks (không khóa roadmaps) để chứng minh POST thêm mục thật sự khóa weeks FOR UPDATE.
+        var r3 = await SeedRoadmapAsync(user.Id, "Xóa tuần lúc thêm mục", BaseTime);
+        var w3 = await SeedWeekAsync(user.Id, r3, position: 1, name: "Tuần 1");
+
+        await using var weekConn = new NpgsqlConnection(database.ApiConnectionString);
+        await weekConn.OpenAsync(Ct);
+        await using var weekTx = await weekConn.BeginTransactionAsync(Ct);
+        await using (var trashWeek = new NpgsqlCommand("UPDATE weeks SET deleted_at = now() WHERE id = @id", weekConn, weekTx))
+        {
+            trashWeek.Parameters.AddWithValue("id", w3);
+            Assert.Equal(1, await trashWeek.ExecuteNonQueryAsync(Ct));
+        }
+
+        var addInDeletingWeekTask = PostItemAsync(token, w3, new { title = "Không được thêm" });
+        var waitedOnWeek = await WaitForBlockedByPidAsync(database.ApiConnectionString, weekConn.ProcessID, "weeks", addInDeletingWeekTask, Ct);
+        await weekTx.CommitAsync(Ct);
+        Assert.True(waitedOnWeek, "POST thêm mục phải chờ khóa FOR UPDATE trên dòng weeks.");
+
+        using (var res3 = await addInDeletingWeekTask)
+        {
+            await ProblemAssert.IsAsync(res3, HttpStatusCode.NotFound, "not_found");
+        }
+
+        await using var db3 = database.CreateContext();
+        Assert.Equal(0, await db3.Items.IgnoreQueryFilters().AsNoTracking().CountAsync(i => i.RoadmapId == r3, Ct));
+        Assert.Equal(0, await db3.ActivityLogs.AsNoTracking().CountAsync(l => l.RoadmapId == r3, Ct));
+    }
+
+    [Fact]
+    public async Task TC176_Sua_muc_khoa_lo_trinh_truoc_tuan_va_muc_tra_404_khi_xoa()
+    {
+        // Đổi khóa weeks/items trước roadmaps hoặc bỏ khóa roadmaps ở PATCH mục thì NOWAIT lỗi 55P03 hoặc sửa được mục đã xóa và đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var r = await SeedRoadmapAsync(user.Id, "Xóa lộ trình lúc sửa mục", BaseTime);
+        var w = await SeedWeekAsync(user.Id, r, position: 1, name: "Tuần 1");
+        var item = await SeedItemAsync(user.Id, r, w, position: 1, "Mục cũ", ItemStatus.Todo, rowVersion: 2);
+
+        await using var otherConn = new NpgsqlConnection(database.ApiConnectionString);
+        await otherConn.OpenAsync(Ct);
+        await using var tx = await otherConn.BeginTransactionAsync(Ct);
+        await using (var trash = new NpgsqlCommand("UPDATE roadmaps SET deleted_at = now() WHERE id = @id", otherConn, tx))
+        {
+            trash.Parameters.AddWithValue("id", r);
+            Assert.Equal(1, await trash.ExecuteNonQueryAsync(Ct));
+        }
+
+        var patchTask = PatchItemAsync(token, item, new { title = "Đổi lúc xóa", status = "done", version = 2 });
+        var waitedOnRoadmap = await WaitForBlockedByPidAsync(database.ApiConnectionString, otherConn.ProcessID, "roadmaps", patchTask, Ct);
+        if (waitedOnRoadmap)
+        {
+            // Trong lúc chờ khóa roadmaps, PATCH mục chưa được giữ khóa weeks hay items.
+            await using var checkWeekNotLocked = new NpgsqlCommand("SELECT id FROM weeks WHERE id = @id FOR UPDATE NOWAIT", otherConn, tx);
+            checkWeekNotLocked.Parameters.AddWithValue("id", w);
+            Assert.Equal(w, await checkWeekNotLocked.ExecuteScalarAsync(Ct));
+
+            await using var checkItemNotLocked = new NpgsqlCommand("SELECT id FROM items WHERE id = @id FOR UPDATE NOWAIT", otherConn, tx);
+            checkItemNotLocked.Parameters.AddWithValue("id", item);
+            Assert.Equal(item, await checkItemNotLocked.ExecuteScalarAsync(Ct));
+        }
+
+        await tx.CommitAsync(Ct);
+        Assert.True(waitedOnRoadmap, "PATCH sửa mục phải chờ khóa dòng roadmaps trước khi khóa tuần và mục.");
+
+        using (var res = await patchTask)
+        {
+            await ProblemAssert.IsAsync(res, HttpStatusCode.NotFound, "not_found");
+        }
+
+        await using var db = database.CreateContext();
+        var storedItem = await db.Items.IgnoreQueryFilters().AsNoTracking().SingleAsync(i => i.Id == item, Ct);
+        Assert.Equal("Mục cũ", storedItem.Title);
+        Assert.Equal(ItemStatus.Todo, storedItem.Status);
+        Assert.Equal(2, storedItem.RowVersion);
+        Assert.Equal(BaseTime, (await db.Roadmaps.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == r, Ct)).UpdatedAt);
+        Assert.Equal(0, await db.ActivityLogs.AsNoTracking().CountAsync(l => l.RoadmapId == r, Ct));
     }
 
     [Fact]
@@ -896,6 +1017,43 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
             if (await cmd.ExecuteScalarAsync(cancellationToken) is true)
             {
                 return true;
+            }
+
+            await Task.Delay(10, cancellationToken);
+        }
+
+        return false;
+    }
+
+    // Lọc theo pg_blocking_pids để chỉ bắt đúng request đang chờ khóa của kết nối thử, tránh nhiễu khi chạy song song.
+    private static async Task<bool> WaitForBlockedByPidAsync(
+        string connectionString, int blockerPid, string table, Task requestTask, CancellationToken cancellationToken)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync(cancellationToken);
+        for (var waited = Stopwatch.StartNew(); waited.Elapsed < TimeSpan.FromSeconds(5);)
+        {
+            await using var cmd = new NpgsqlCommand(
+                """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM pg_stat_activity
+                    WHERE datname = current_database()
+                      AND wait_event_type = 'Lock'
+                      AND @blockerPid = ANY(pg_blocking_pids(pid))
+                      AND query ILIKE @table)
+                """,
+                conn);
+            cmd.Parameters.AddWithValue("blockerPid", blockerPid);
+            cmd.Parameters.AddWithValue("table", $"%{table}%");
+            if (await cmd.ExecuteScalarAsync(cancellationToken) is true)
+            {
+                return true;
+            }
+
+            if (requestTask.IsCompleted)
+            {
+                return false;
             }
 
             await Task.Delay(10, cancellationToken);
