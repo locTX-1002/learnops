@@ -14,6 +14,9 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
     private const string TurnstileRequiredKey = "turnstileRequired";
     private const string RetryAfterSecondsKey = "retryAfterSeconds";
     private const string AttemptsLeftKey = "attemptsLeft";
+    private const string LimitBytesKey = "limitBytes";
+    private const string CurrentVersionKey = "currentVersion";
+    private const string ServerKey = "server";
 
     public bool CanWrite(ProblemDetailsContext context) => true;
 
@@ -45,7 +48,10 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         string? reason = null,
         bool? turnstileRequired = null,
         int? retryAfterSeconds = null,
-        int? attemptsLeft = null)
+        int? attemptsLeft = null,
+        int? limitBytes = null,
+        int? currentVersion = null,
+        object? server = null)
     {
         http.Response.StatusCode = error.Status;
         var context = new ProblemDetailsContext
@@ -53,7 +59,15 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
             HttpContext = http,
             ProblemDetails = { Status = error.Status, Extensions = { [CodeKey] = error.Code } },
         };
-        AddExtensions(context.ProblemDetails.Extensions, reason, turnstileRequired, retryAfterSeconds, attemptsLeft);
+        AddExtensions(
+            context.ProblemDetails.Extensions,
+            reason,
+            turnstileRequired,
+            retryAfterSeconds,
+            attemptsLeft,
+            limitBytes,
+            currentVersion,
+            server);
 
         return http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(context);
     }
@@ -64,10 +78,13 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         string? reason = null,
         bool? turnstileRequired = null,
         int? retryAfterSeconds = null,
-        int? attemptsLeft = null)
+        int? attemptsLeft = null,
+        int? limitBytes = null,
+        int? currentVersion = null,
+        object? server = null)
     {
         var extensions = new Dictionary<string, object?> { [CodeKey] = error.Code };
-        AddExtensions(extensions, reason, turnstileRequired, retryAfterSeconds, attemptsLeft);
+        AddExtensions(extensions, reason, turnstileRequired, retryAfterSeconds, attemptsLeft, limitBytes, currentVersion, server);
 
         return Results.Problem(statusCode: error.Status, extensions: extensions);
     }
@@ -77,7 +94,10 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         string? reason,
         bool? turnstileRequired,
         int? retryAfterSeconds,
-        int? attemptsLeft)
+        int? attemptsLeft,
+        int? limitBytes,
+        int? currentVersion,
+        object? server)
     {
         if (reason is not null)
         {
@@ -97,6 +117,21 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         if (attemptsLeft is not null)
         {
             extensions[AttemptsLeftKey] = attemptsLeft.Value;
+        }
+
+        if (limitBytes is not null)
+        {
+            extensions[LimitBytesKey] = limitBytes.Value;
+        }
+
+        if (currentVersion is not null)
+        {
+            extensions[CurrentVersionKey] = currentVersion.Value;
+        }
+
+        if (server is not null)
+        {
+            extensions[ServerKey] = server;
         }
     }
 }

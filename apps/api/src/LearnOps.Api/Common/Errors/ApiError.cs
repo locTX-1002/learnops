@@ -16,6 +16,7 @@ public sealed record ApiError(int Status, string Code)
     public static readonly ApiError ReauthRequired = new(StatusCodes.Status403Forbidden, "reauth_required");
     public static readonly ApiError SignupClosed = new(StatusCodes.Status403Forbidden, "signup_closed");
     public static readonly ApiError NotFound = new(StatusCodes.Status404NotFound, "not_found");
+    public static readonly ApiError VersionConflict = new(StatusCodes.Status409Conflict, "version_conflict");
     public static readonly ApiError AlreadyRegistered = new(StatusCodes.Status409Conflict, "already_registered");
     public static readonly ApiError LinkExpired = new(StatusCodes.Status410Gone, "link_expired");
     public static readonly ApiError PayloadTooLarge = new(StatusCodes.Status413PayloadTooLarge, "payload_too_large");
@@ -36,6 +37,7 @@ public sealed record ApiError(int Status, string Code)
         ReauthRequired,
         SignupClosed,
         NotFound,
+        VersionConflict,
         AlreadyRegistered,
         LinkExpired,
         PayloadTooLarge,

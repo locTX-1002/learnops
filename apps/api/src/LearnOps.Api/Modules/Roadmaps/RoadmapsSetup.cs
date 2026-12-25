@@ -1,7 +1,13 @@
+using LearnOps.Api.Modules.Roadmaps.Contracts;
+
 namespace LearnOps.Api.Modules.Roadmaps;
 
 public static class RoadmapsSetup
 {
-    public static void AddRoadmapsModule(this IServiceCollection services) =>
+    public static void AddRoadmapsModule(this IServiceCollection services)
+    {
         services.AddScoped<RoadmapService>();
+        services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
+        services.AddScoped<ItemDetailService>();
+    }
 }

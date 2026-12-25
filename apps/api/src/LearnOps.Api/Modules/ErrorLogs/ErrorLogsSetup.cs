@@ -4,6 +4,9 @@ namespace LearnOps.Api.Modules.ErrorLogs;
 
 public static class ErrorLogsSetup
 {
-    public static void AddErrorLogsModule(this IServiceCollection services) =>
+    public static void AddErrorLogsModule(this IServiceCollection services)
+    {
         services.AddScoped<IErrorLogItemCounter, ErrorLogItemCounter>();
+        services.AddScoped<IItemErrorLogsReader, ItemErrorLogsReader>();
+    }
 }

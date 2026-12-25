@@ -165,4 +165,37 @@
   <data name="me.preferences_required" xml:space="preserve">
     <value>Cần gửi ít nhất một trong uiLanguage hoặc uiTheme.</value>
   </data>
+  <data name="version_conflict.title" xml:space="preserve">
+    <value>Dữ liệu vừa thay đổi ở nơi khác</value>
+  </data>
+  <data name="version_conflict.detail" xml:space="preserve">
+    <value>Bản ghi đã thay đổi ở nơi khác. Kiểm tra bản mới nhất rồi thử lại.</value>
+  </data>
+  <data name="note.title_max_length" xml:space="preserve">
+    <value>Tiêu đề tối đa {0} ký tự.</value>
+  </data>
+  <data name="note.content_required" xml:space="preserve">
+    <value>Thiếu nội dung ghi chú.</value>
+  </data>
+  <data name="note.content_nul_not_allowed" xml:space="preserve">
+    <value>Nội dung không được chứa ký tự NUL.</value>
+  </data>
+  <data name="note.item_not_found" xml:space="preserve">
+    <value>Mục học không tồn tại.</value>
+  </data>
+  <data name="note.version_invalid" xml:space="preserve">
+    <value>Phiên bản không hợp lệ.</value>
+  </data>
+  <data name="note.limit_range" xml:space="preserve">
+    <value>limit trong khoảng 1–50.</value>
+  </data>
+  <data name="note.cursor_invalid" xml:space="preserve">
+    <value>Con trỏ phân trang không hợp lệ.</value>
+  </data>
+  <data name="note.item_id_invalid" xml:space="preserve">
+    <value>itemId không hợp lệ.</value>
+  </data>
+  <data name="note.query_max_length" xml:space="preserve">
+    <value>Từ khóa tối đa {0} ký tự.</value>
+  </data>
 </root>
