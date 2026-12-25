@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.5 · 21/12/2026 · Dựa trên SRS v1.13, ERD 0.11, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 34 API còn lại là **nháp**, đã soát vòng 20 (Claude + review độc lập agy: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết), chờ Lộc review nội dung.
+Bản 0.6 · 25/12/2026 · Dựa trên SRS v1.15, ERD 0.13, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 28 API còn lại là **nháp**, đã soát vòng 20 (Claude + review độc lập agy: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết), chờ Lộc review nội dung.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -91,7 +91,7 @@ sequenceDiagram
 
 ## Danh sách API đợt 1
 
-Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **Đã duyệt** = Lộc duyệt nội dung 20/12; **Đã viết** = viết theo đúng định dạng mẫu, chờ Lộc review nội dung.
+Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **Đã duyệt** = Lộc duyệt nội dung (#1–12 ngày 20/12, #13, 14, 16–19 ngày 25/12); **Đã viết** = viết theo đúng định dạng mẫu, chờ Lộc review nội dung.
 
 | # | API | Mô tả | Trạng thái |
 |---|---|---|---|
@@ -107,13 +107,13 @@ Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **�
 | 10 | `POST /api/auth/password-reset/complete` | [Đặt mật khẩu mới, thu hồi mọi phiên](xac-thuc/dat-lai-mat-khau.md) | Đã duyệt |
 | 11 | `POST /api/auth/password/change` | [Đổi mật khẩu khi đang đăng nhập](xac-thuc/doi-mat-khau.md) | Đã duyệt |
 | 12 | `POST /api/auth/reauthenticate` | [Xác thực lại trước thao tác nhạy cảm](xac-thuc/xac-thuc-lai.md) | Đã duyệt |
-| 13 | `GET /api/me` | [Thông tin tài khoản, ngôn ngữ, giao diện](tai-khoan/thong-tin.md) | Đã viết |
-| 14 | `PATCH /api/me/preferences` | [Đổi ngôn ngữ, sáng/tối](tai-khoan/doi-cai-dat.md) | Đã viết |
+| 13 | `GET /api/me` | [Thông tin tài khoản, ngôn ngữ, giao diện](tai-khoan/thong-tin.md) | Đã duyệt |
+| 14 | `PATCH /api/me/preferences` | [Đổi ngôn ngữ, sáng/tối](tai-khoan/doi-cai-dat.md) | Đã duyệt |
 | 15 | `GET /api/dashboard` | [Mục tuần hiện tại, % từng lộ trình, số lỗi 7 ngày](tong-quan/tong-quan.md) | Đã viết |
-| 16 | `GET /api/roadmaps` | [Danh sách lộ trình kèm %](lo-trinh/danh-sach.md) | Đã viết |
-| 17 | `POST /api/roadmaps` | [Tạo lộ trình](lo-trinh/tao.md) | Đã viết |
-| 18 | `GET /api/roadmaps/{id}` | [Lộ trình kèm tuần, mục học, %](lo-trinh/chi-tiet.md) | Đã viết |
-| 19 | `PATCH /api/roadmaps/{id}` | [Đổi tên lộ trình](lo-trinh/doi-ten.md) | Đã viết |
+| 16 | `GET /api/roadmaps` | [Danh sách lộ trình kèm %](lo-trinh/danh-sach.md) | Đã duyệt |
+| 17 | `POST /api/roadmaps` | [Tạo lộ trình](lo-trinh/tao.md) | Đã duyệt |
+| 18 | `GET /api/roadmaps/{id}` | [Lộ trình kèm tuần, mục học, %](lo-trinh/chi-tiet.md) | Đã duyệt |
+| 19 | `PATCH /api/roadmaps/{id}` | [Đổi tên lộ trình](lo-trinh/doi-ten.md) | Đã duyệt |
 | 20 | `DELETE /api/roadmaps/{id}` | [Cho lộ trình vào thùng rác](lo-trinh/xoa.md) | Đã viết |
 | 21 | `POST /api/roadmaps/{id}/weeks` | [Thêm/chèn tuần](lo-trinh/them-tuan.md) | Đã viết |
 | 22 | `PATCH /api/weeks/{id}` | [Đổi tên tuần](lo-trinh/doi-ten-tuan.md) | Đã viết |

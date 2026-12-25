@@ -1,25 +1,9 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using LearnOps.Api.Data;
+using LearnOps.Api.Modules.Platform.Contracts;
+
 namespace LearnOps.Api.Modules.Platform;
-
-public enum ActivityEntityType
-{
-    Roadmap,
-    Week,
-    Item,
-    Note,
-    ErrorLog,
-}
-
-public enum ActivityAction
-{
-    Created,
-    Updated,
-    Moved,
-    StatusChanged,
-    Deleted,
-    Restored,
-    Purged,
-    Overwritten,
-}
 
 /// <summary>Nhật ký hoạt động (FR-13). Before/After là JSON, không chứa nội dung ghi chú.</summary>
 public sealed class ActivityLog
@@ -42,4 +26,26 @@ public sealed class ActivityLog
     public string? After { get; init; }
 
     public required DateTimeOffset OccurredAt { get; init; }
+}
+
+public sealed class ActivityLogWriter(LearnOpsDbContext db, TimeProvider time) : IActivityLog
+{
+    // Giữ tiếng Việt nguyên văn thay vì mã \uXXXX để dễ đọc và khớp cách EmailOutbox lưu JSON.
+    private static readonly JsonSerializerOptions Json =
+        new(JsonSerializerDefaults.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    public void Record(ActivityEntry entry)
+    {
+        db.ActivityLogs.Add(new ActivityLog
+        {
+            UserId = entry.UserId,
+            RoadmapId = entry.RoadmapId,
+            EntityType = entry.EntityType,
+            EntityId = entry.EntityId,
+            Action = entry.Action,
+            Before = entry.Before is null ? null : JsonSerializer.Serialize(entry.Before, Json),
+            After = entry.After is null ? null : JsonSerializer.Serialize(entry.After, Json),
+            OccurredAt = entry.OccurredAt ?? time.GetUtcNow(),
+        });
+    }
 }

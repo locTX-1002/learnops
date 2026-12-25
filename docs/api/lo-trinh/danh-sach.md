@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Danh sách lộ trình của người dùng (không gồm thùng rác), mới sửa lên trước, kèm phần trăm. Một người có nhiều lộ trình; số lượng nhỏ nên chưa phân trang. Liên quan: FR-03.
+Danh sách lộ trình của người dùng (không gồm thùng rác), mới sửa lên trước (sửa tuần hoặc mục bên trong cũng tính), kèm phần trăm. Một người có nhiều lộ trình; số lượng nhỏ nên chưa phân trang. Liên quan: FR-03.
 
 ## API Specification
 
@@ -28,7 +28,7 @@ Không có body.
     {
       "id": "5e2d1c0b-3a4f-4e6d-9c8b-7a6f5e4d3c2b",
       "title": "Fullstack .NET + Next.js",
-      "percent": 42,
+      "percent": 41,
       "doneCount": 10,
       "totalCount": 24,
       "updatedAt": "2026-12-18T10:00:00Z"
@@ -39,7 +39,7 @@ Không có body.
 
 | Field           | Description                   | Data Type | Examples |
 | --------------- | ----------------------------- | --------- | -------- |
-| items[].percent | BR-21; `null` nếu chưa có mục | int?      | `42`     |
+| items[].percent | BR-21, làm tròn xuống; `null` nếu chưa có mục | int?      | `41`     |
 
 ## Validation
 

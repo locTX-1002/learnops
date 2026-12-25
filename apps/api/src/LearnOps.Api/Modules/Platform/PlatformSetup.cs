@@ -51,6 +51,7 @@ public static class PlatformSetup
         services.AddSingleton<EmailDispatcher>();
         services.AddScoped<IEmailQuota, EmailQuota>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
+        services.AddScoped<IActivityLog, ActivityLogWriter>();
         services.AddHostedService<EmailWorker>();
 
         services.AddOptions<TurnstileOptions>()

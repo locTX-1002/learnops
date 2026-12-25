@@ -27,7 +27,7 @@ Không có body. `id` trên URL.
   "id": "5e2d1c0b-3a4f-4e6d-9c8b-7a6f5e4d3c2b",
   "title": "Fullstack .NET + Next.js",
   "structureVersion": 5,
-  "percent": 42,
+  "percent": 41,
   "doneCount": 10,
   "totalCount": 24,
   "weeks": [
