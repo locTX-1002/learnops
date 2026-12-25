@@ -342,6 +342,28 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
             Assert.True(body.GetProperty("errors").TryGetProperty("version", out _));
         }
 
+        // Thiếu hẳn name khác name null: phải 400 để lỗi ở giao diện không xóa mất tên tuần (TC-171d).
+        using (var missingName = await PatchWeekJsonAsync(token, wNamed, "{\"version\":4}"))
+        {
+            var body = await ProblemAssert.IsAsync(missingName, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.True(body.GetProperty("errors").TryGetProperty("name", out _));
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var kept = await db.Weeks.AsNoTracking().SingleAsync(w => w.Id == wNamed, Ct);
+            Assert.Equal("EF Core", kept.Name);
+            Assert.Equal(4, kept.RowVersion);
+        }
+
+        using (var explicitNull = await PatchWeekJsonAsync(token, wNamed, "{\"name\":null,\"version\":4}"))
+        {
+            Assert.Equal(HttpStatusCode.OK, explicitNull.StatusCode);
+            var body = await explicitNull.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(JsonValueKind.Null, body.GetProperty("name").ValueKind);
+            Assert.Equal(5, body.GetProperty("version").GetInt32());
+        }
+
         using (var negVer = await PatchWeekAsync(token, wNull, new { name = "A", version = -1 }))
         {
             var body = await ProblemAssert.IsAsync(negVer, HttpStatusCode.BadRequest, "validation_failed");

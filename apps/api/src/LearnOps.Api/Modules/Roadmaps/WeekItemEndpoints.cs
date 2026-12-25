@@ -78,8 +78,12 @@ public static class WeekItemEndpoints
             }
 
             var errors = new Dictionary<string, string[]>();
-            var normalizedName = RoadmapPolicy.NormalizeOptionalText(request.Name);
-            if (normalizedName is not null && normalizedName.Length > RoadmapPolicy.MaxWeekNameLength)
+            var normalizedName = RoadmapPolicy.NormalizeOptionalText(request.Name.Value);
+            if (!request.Name.HasValue)
+            {
+                errors["name"] = [texts["week.name_missing"]];
+            }
+            else if (normalizedName is not null && normalizedName.Length > RoadmapPolicy.MaxWeekNameLength)
             {
                 errors["name"] = [texts["week.name_max_length", RoadmapPolicy.MaxWeekNameLength]];
             }

@@ -193,3 +193,4 @@ Soát 10 spec tuần, mục học và ghi chú trước khi code, Lộc duyệt 
 - Tìm ghi chú khớp cả phần đầu của từ, vì gõ dở "dock" mà không ra "Docker" thì khó dùng.
 - Tự lưu ghi chú khi mục học đã bị xóa: vẫn lưu nội dung và bỏ liên kết. Trước đó mọi lần tự lưu sau khi xóa mục đều bị từ chối.
 - Lưu mà không đổi gì (tuần, mục, ghi chú): báo thành công, không tăng phiên bản, không ghi nhật ký, giống đổi tên lộ trình.
+- Đổi tên tuần mà thiếu hẳn trường tên: báo lỗi, để một lỗi ở giao diện không xóa mất tên tuần. Muốn xóa tên thì gửi rỗng. Chốt khi soát code, SRS không đổi.

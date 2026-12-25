@@ -62,7 +62,12 @@ public sealed record CreateWeekResponse(
     int Version,
     int StructureVersion);
 
-public sealed record RenameWeekRequest(string? Name, int? Version);
+public sealed class RenameWeekRequest
+{
+    public PatchValue<string?> Name { get; init; }
+
+    public int? Version { get; init; }
+}
 
 public sealed record RenameWeekResponse(
     Guid Id,
