@@ -165,4 +165,43 @@
   <data name="me.preferences_required" xml:space="preserve">
     <value>Cần gửi ít nhất một trong uiLanguage hoặc uiTheme.</value>
   </data>
+  <data name="version_conflict.title" xml:space="preserve">
+    <value>Dữ liệu vừa thay đổi ở nơi khác</value>
+  </data>
+  <data name="version_conflict.detail" xml:space="preserve">
+    <value>Tải lại để xem phiên bản mới nhất rồi thử lại.</value>
+  </data>
+  <data name="week.name_max_length" xml:space="preserve">
+    <value>Tên tuần tối đa {0} ký tự.</value>
+  </data>
+  <data name="week.position_invalid" xml:space="preserve">
+    <value>Vị trí tuần không hợp lệ.</value>
+  </data>
+  <data name="version.invalid" xml:space="preserve">
+    <value>Phiên bản phải là số nguyên không âm.</value>
+  </data>
+  <data name="item.title_required" xml:space="preserve">
+    <value>Tên mục học không được để trống.</value>
+  </data>
+  <data name="item.title_max_length" xml:space="preserve">
+    <value>Tên mục học tối đa {0} ký tự.</value>
+  </data>
+  <data name="item.description_max_length" xml:space="preserve">
+    <value>Mô tả tối đa {0} ký tự.</value>
+  </data>
+  <data name="item.description_invalid" xml:space="preserve">
+    <value>Mô tả chứa ký tự không hợp lệ.</value>
+  </data>
+  <data name="item.resource_url_max_length" xml:space="preserve">
+    <value>Link tối đa {0} ký tự.</value>
+  </data>
+  <data name="item.resource_url_invalid" xml:space="preserve">
+    <value>Link chỉ nhận http hoặc https.</value>
+  </data>
+  <data name="item.status_invalid" xml:space="preserve">
+    <value>Trạng thái không hợp lệ.</value>
+  </data>
+  <data name="item.fields_required" xml:space="preserve">
+    <value>Cần gửi ít nhất một trường cần sửa.</value>
+  </data>
 </root>
