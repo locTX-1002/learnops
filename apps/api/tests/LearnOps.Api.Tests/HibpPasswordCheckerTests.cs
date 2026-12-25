@@ -73,6 +73,38 @@ public sealed class HibpPasswordCheckerTests
         Assert.Equal(PwnedPasswordResult.NotPwned, result);
     }
 
+    [Fact]
+    public async Task Dong_hong_khong_co_dau_hai_cham_hoac_sai_dinh_dang_bi_bo_qua_khong_nem_loi()
+    {
+        // Đổi kiểm tra colonIndex <= 0 trong HibpPasswordChecker.IsMatchingPwnedLine thì đỏ.
+        const string password = "Password-With-Malformed-Lines!1";
+#pragma warning disable CA5350
+        var fullHex = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(password)));
+#pragma warning restore CA5350
+        var suffix = fullHex[5..];
+
+        var logs = new LogCollector();
+        using var loggerFactory = LoggerFactory.Create(b => b.AddProvider(logs));
+
+        var mixedHandler = new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($"DONG_HONG_KHONG_CO_HAI_CHAM\r\n\r\n:42\r\n{suffix}:abc\r\n{suffix}:7\r\n", Encoding.UTF8, "text/plain"),
+        }));
+        using var mixedClient = new HttpClient(mixedHandler) { Timeout = Timeout.InfiniteTimeSpan };
+        var mixedChecker = new HibpPasswordChecker(mixedClient, TimeProvider.System, loggerFactory.CreateLogger<HibpPasswordChecker>());
+        Assert.Equal(PwnedPasswordResult.Pwned, await mixedChecker.CheckAsync(password, Ct));
+        Assert.Empty(logs.Lines);
+
+        var onlyBadHandler = new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("KHONG_CO_HAI_CHAM\n:99\n\n", Encoding.UTF8, "text/plain"),
+        }));
+        using var onlyBadClient = new HttpClient(onlyBadHandler) { Timeout = Timeout.InfiniteTimeSpan };
+        var onlyBadChecker = new HibpPasswordChecker(onlyBadClient, TimeProvider.System, loggerFactory.CreateLogger<HibpPasswordChecker>());
+        Assert.Equal(PwnedPasswordResult.NotPwned, await onlyBadChecker.CheckAsync(password, Ct));
+        Assert.Empty(logs.Lines);
+    }
+
     [Theory]
     [InlineData("http500")]
     [InlineData("network")]

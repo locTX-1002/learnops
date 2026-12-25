@@ -49,6 +49,90 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task TC103_Ke_xau_dang_ky_bang_email_nguoi_khac_khong_tao_user_va_khong_dat_duoc_mat_khau()
+    {
+        // Đổi luồng xác minh email trước khi tạo user (BR-39) trong SignupService/SignupCompleteService thì đỏ.
+        var sepConn = await database.CreateSeparateDatabaseAsync();
+        try
+        {
+            await using var sepHost = CreateCustomHost(sepConn);
+            var victimEmail = NewEmail();
+            var attackerIp = NewIpv4();
+
+            using var attackerClient = CreateBffClient(sepHost, attackerIp);
+            using var signupRes = await attackerClient.PostAsJsonAsync(
+                "/api/auth/signup",
+                new { email = victimEmail, turnstileToken = ValidTurnstileToken, language = "vi" },
+                Ct);
+            Assert.Equal(HttpStatusCode.Accepted, signupRes.StatusCode);
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                Assert.False(await db.Users.AsNoTracking().AnyAsync(u => u.Email == victimEmail, Ct));
+            }
+
+            // Chủ email nhận email đăng ký có link, mã 6 số và lời nhắc bỏ qua.
+            var dispatcher = sepHost.Services.GetRequiredService<EmailDispatcher>();
+            await dispatcher.DispatchDueAsync(Ct);
+
+            var sent = sepHost.Sender.Sent.Single(x => x.Message.To == victimEmail).Message;
+            var rawToken = SignupLinkRegex().Match(sent.Text).Groups[1].Value;
+            var rawCode = SixDigitCodeRegex().Match(sent.Text).Groups[1].Value;
+            Assert.StartsWith("sg_", rawToken, StringComparison.Ordinal);
+            Assert.Equal(6, rawCode.Length);
+            Assert.Contains("bỏ qua email này", sent.Text, StringComparison.Ordinal);
+
+            // Kẻ xấu đoán sai mã và token giả đều thất bại, không tạo tài khoản.
+            var wrongCode = rawCode == "000000" ? "111111" : "000000";
+            using (var badCodeRes = await attackerClient.PostAsJsonAsync(
+                       "/api/auth/signup/verify-code",
+                       new { email = victimEmail, code = wrongCode },
+                       Ct))
+            {
+                var body = await ProblemAssert.IsAsync(badCodeRes, HttpStatusCode.BadRequest, "invalid_code");
+                Assert.Equal(4, body.GetProperty("attemptsLeft").GetInt32());
+            }
+
+            using (var badLinkRes = await attackerClient.PostAsJsonAsync(
+                       "/api/auth/signup/complete",
+                       new { linkToken = "sg_ke_xau_doan_sai", password = "Attacker@2026-Password" },
+                       Ct))
+            {
+                await ProblemAssert.IsAsync(badLinkRes, HttpStatusCode.Gone, "link_expired");
+            }
+
+            using (var badTicketRes = await attackerClient.PostAsJsonAsync(
+                       "/api/auth/signup/complete",
+                       new { completionToken = "sc_ke_xau_doan_sai", password = "Attacker@2026-Password" },
+                       Ct))
+            {
+                await ProblemAssert.IsAsync(badTicketRes, HttpStatusCode.Gone, "link_expired");
+            }
+
+            // Chủ email bỏ qua; quá 24 giờ link thật cũng hết hạn, không có dòng users nào được tạo.
+            sepHost.Clock.SetUtcNow(BaseTime.AddHours(24).AddMinutes(1));
+            using (var expiredLinkRes = await attackerClient.PostAsJsonAsync(
+                       "/api/auth/signup/complete",
+                       new { linkToken = rawToken, password = "Attacker@2026-Password" },
+                       Ct))
+            {
+                await ProblemAssert.IsAsync(expiredLinkRes, HttpStatusCode.Gone, "link_expired");
+            }
+
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                Assert.False(await db.Users.AsNoTracking().AnyAsync(u => u.Email == victimEmail, Ct));
+                var reqRow = await db.SignupRequests.AsNoTracking().SingleAsync(x => x.Email == victimEmail, Ct);
+                Assert.Null(reqRow.UsedAt);
+            }
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(sepConn);
+        }
+    }
+
+    [Fact]
     public async Task TC01_Email_moi_tra_202_dung_2_truong_xep_signup_link_va_chua_tao_user()
     {
         var email = NewEmail();

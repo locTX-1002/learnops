@@ -23,6 +23,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace LearnOps.Api.Tests;
 
@@ -505,6 +506,68 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     }
 
     [Fact]
+    public async Task Phien_hop_le_nhung_user_khong_con_tra_401_unauthenticated()
+    {
+        // Đổi nhánh user is null trong ReauthenticationService.ReauthenticateAsync thì đỏ.
+        var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
+
+        host.Clock.SetUtcNow(BaseTime.AddMinutes(3));
+        var interceptor = new DeleteUserBeforeLookupInterceptor(database.ApiConnectionString, user.Id);
+        await using (var customApi = CreateCustomHost(database.ApiConnectionString, interceptor))
+        {
+            using var client = customApi.CreateBffClient(clientIp: ip);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+            using var res = await client.PostAsJsonAsync("/api/auth/reauthenticate", new { password = CurrentPassword }, Ct);
+            await ProblemAssert.IsAsync(res, HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        Assert.True(interceptor.WasTriggered, "Interceptor phải xóa user trước khi ReauthenticationService đọc users.");
+
+        await using var db = database.CreateContext();
+        Assert.Equal(0, await db.Users.AsNoTracking().CountAsync(u => u.Id == user.Id, Ct));
+        Assert.Equal(0, await db.Sessions.AsNoTracking().CountAsync(s => s.Id == session.SessionId, Ct));
+        Assert.Equal(0, await db.LoginLockouts.AsNoTracking().CountAsync(x => x.Email == user.Email, Ct));
+    }
+
+    [Fact]
+    public async Task Phien_bi_thu_hoi_giua_luc_xac_thuc_lai_tra_401_auth_time_va_bo_dem_khong_doi()
+    {
+        // Đổi nhánh updated == 0 trong ReauthenticationService.ReauthenticateAsync thì đỏ.
+        var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
+
+        // Ghi trước 2 lần sai để khẳng định transaction rollback không làm mất bộ đếm khóa.
+        for (var i = 1; i <= 2; i++)
+        {
+            using var fail = await PostReauthAsync(ip, session.AccessToken, WrongPassword);
+            await ProblemAssert.IsAsync(fail, HttpStatusCode.Unauthorized, "invalid_credentials");
+        }
+
+        var revokedAt = BaseTime.AddMinutes(3);
+        host.Clock.SetUtcNow(revokedAt);
+        var interceptor = new RevokeSessionBeforeAuthTimeUpdateInterceptor(database.ApiConnectionString, session.SessionId, revokedAt);
+        await using (var customApi = CreateCustomHost(database.ApiConnectionString, interceptor))
+        {
+            using var client = customApi.CreateBffClient(clientIp: ip);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+            using var res = await client.PostAsJsonAsync("/api/auth/reauthenticate", new { password = CurrentPassword }, Ct);
+            await ProblemAssert.IsAsync(res, HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        Assert.True(interceptor.WasTriggered, "Interceptor phải thu hồi phiên trước khi cập nhật auth_time.");
+
+        await using var db = database.CreateContext();
+        var row = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == session.SessionId, Ct);
+        Assert.Equal(BaseTime, row.AuthTime);
+        Assert.Equal(revokedAt, row.RevokedAt);
+        var lockout = await db.LoginLockouts.AsNoTracking().SingleAsync(x => x.Email == user.Email && x.Ip == ip, Ct);
+        Assert.Equal(2, lockout.FailedCount);
+    }
+
+    [Fact]
     public async Task Thieu_IP_tra_500_internal_error_khi_xac_thuc_lai()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
@@ -733,6 +796,65 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
                 await context.Response.WriteAsJsonAsync(new { userId = context.User.FindFirst("sub")?.Value });
             }));
         };
+    }
+
+    private sealed class DeleteUserBeforeLookupInterceptor(string connectionString, Guid userId) : DbCommandInterceptor
+    {
+        private int _triggered;
+
+        public bool WasTriggered => Volatile.Read(ref _triggered) == 1;
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            var normalized = command.CommandText.Replace("\"", string.Empty, StringComparison.Ordinal);
+            if (normalized.Contains("FROM users", StringComparison.OrdinalIgnoreCase)
+                && Interlocked.CompareExchange(ref _triggered, 1, 0) == 0)
+            {
+                await using var conn = new NpgsqlConnection(connectionString);
+                await conn.OpenAsync(cancellationToken);
+                await using var cmd = new NpgsqlCommand("DELETE FROM users WHERE id = @id", conn);
+                cmd.Parameters.AddWithValue("id", userId);
+                await cmd.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+    }
+
+    private sealed class RevokeSessionBeforeAuthTimeUpdateInterceptor(
+        string connectionString, Guid sessionId, DateTimeOffset revokedAt) : DbCommandInterceptor
+    {
+        private int _triggered;
+
+        public bool WasTriggered => Volatile.Read(ref _triggered) == 1;
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var normalized = command.CommandText.Replace("\"", string.Empty, StringComparison.Ordinal);
+            if (normalized.Contains("UPDATE sessions", StringComparison.OrdinalIgnoreCase)
+                && normalized.Contains("auth_time", StringComparison.OrdinalIgnoreCase)
+                && Interlocked.CompareExchange(ref _triggered, 1, 0) == 0)
+            {
+                await using var conn = new NpgsqlConnection(connectionString);
+                await conn.OpenAsync(cancellationToken);
+                await using var cmd = new NpgsqlCommand(
+                    "UPDATE sessions SET revoked_at = @at, revoke_reason = 'logout' WHERE id = @id",
+                    conn);
+                cmd.Parameters.AddWithValue("at", revokedAt);
+                cmd.Parameters.AddWithValue("id", sessionId);
+                await cmd.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            return await base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 
     private sealed class FailLockoutDeleteInterceptor : DbCommandInterceptor
