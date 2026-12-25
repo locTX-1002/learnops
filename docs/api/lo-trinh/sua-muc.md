@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ trình hay ngay trên Tổng quan đều gọi API này). Kiểm phiên bản của **mục** (BR-23): hai nơi sửa hai mục khác nhau không xung đột. Trả phần trăm tuần và lộ trình mới để giao diện cập nhật ngay. Liên quan: FR-03, FR-14, UC-07, BR-21, TC-12, TC-15, TC-81, TC-123.
+Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ trình hay ngay trên Tổng quan đều gọi API này). Kiểm phiên bản của **mục** (BR-23): hai nơi sửa hai mục khác nhau không xung đột. Sửa mục cũng tính là sửa lộ trình (BR-21). Gửi đúng giá trị đang lưu thì trả 200 với `version` hiện tại, không ghi gì và không đẩy lộ trình lên đầu (TC-171). Đổi trạng thái thì nhật ký ghi loại "đổi trạng thái", đổi trường khác ghi loại "sửa", đổi cả hai thì ghi hai dòng; mô tả chỉ ghi là có đổi, không chép nội dung. Trả phần trăm tuần và lộ trình mới để giao diện cập nhật ngay. Liên quan: FR-03, FR-14, UC-07, BR-21, TC-12, TC-15, TC-81, TC-123, TC-169, TC-171.
 
 ## API Specification
 
@@ -27,8 +27,8 @@ Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ tr�
 | ------------- | ---------------------- | --------- | ----------------------------- |
 | title         | Tùy chọn, không rỗng, ≤ 200 ký tự (BR-30); không nhận `null` | string?   | `Quan hệ một-nhiều`           |
 | descriptionMd | Tùy chọn, ≤ 10.000 ký tự; `null` là xóa trắng, bỏ trường là giữ nguyên | string?   |                               |
-| resourceUrl   | Tùy chọn, http/https, ≤ 2.000 ký tự (BR-30); `null` là xóa link | string?   |                               |
-| status        | Tùy chọn; sang `done` thì ghi `completed_at`, rời `done` thì xóa trắng | string?   | `todo`, `in_progress`, `done` |
+| resourceUrl   | Tùy chọn, http/https, ≤ 2.000 ký tự (BR-30); `null` hoặc rỗng là xóa link | string?   |                               |
+| status        | Tùy chọn, không nhận `null`; từ trạng thái khác sang `done` thì ghi `completed_at`, đang `done` mà gửi lại `done` thì giữ ngày cũ, rời `done` thì xóa trắng | string?   | `todo`, `in_progress`, `done` |
 | version       | Phiên bản mục đang giữ | int       | `3`                           |
 
 ## Response sample
@@ -47,8 +47,8 @@ Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ tr�
 
 | Field          | Description                                                | Data Type | Examples |
 | -------------- | ---------------------------------------------------------- | --------- | -------- |
-| weekPercent    | Phần trăm tuần sau thay đổi; `null` nếu tuần không còn mục | int?      | `50`     |
-| roadmapPercent | Phần trăm lộ trình (BR-21); `null` nếu lộ trình không còn mục | int?      | `42`     |
+| weekPercent    | Phần trăm tuần sau thay đổi                                | int       | `50`     |
+| roadmapPercent | Phần trăm lộ trình (BR-21)                                 | int       | `42`     |
 
 ## Validation
 
@@ -59,7 +59,7 @@ Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ tr�
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tên rỗng, chỉ khoảng trắng hoặc quá 200 ký tự; mô tả quá 10.000 ký tự; link sai dạng, không phải http/https hoặc quá 2.000 ký tự; trạng thái lạ; hoặc không gửi trường nào</td>
+            <td>Tên rỗng, chỉ khoảng trắng hoặc quá 200 ký tự; mô tả quá 10.000 ký tự; link sai dạng, không phải http/https hoặc quá 2.000 ký tự; trạng thái lạ hoặc <code>null</code>; thiếu <code>version</code> hoặc số âm; hoặc không gửi trường nào</td>
 <td>
 
 ```json
@@ -120,9 +120,13 @@ Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ tr�
 flowchart TD
   s([Bắt đầu]) --> c0{"Dữ liệu hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> u["UPDATE có điều kiện: của mình,<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
-  c1 -- Có --> ok0["Ghi nhật ký (trước/sau), tính lại %"] --> ok1["Trả 200"] --> k
-  c1 -- Không --> r["Đọc lại theo id + user_id"] --> c2{"Còn, chưa xóa?"}
+  c0 -- Có --> lk["Transaction: khóa lộ trình của mục<br/>(của mình, chưa xóa)"] --> cl{"Khóa được?"}
+  cl -- Không --> f404
+  cl -- Có --> eq{"Mục còn và giống hệt<br/>bản đang lưu?"}
+  eq -- Có --> same["Trả 200, version hiện tại,<br/>không ghi gì"] --> k
+  eq -- Không --> u["UPDATE mục có điều kiện:<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
+  c1 -- Có --> ok0["Đổi updated_at của lộ trình,<br/>ghi nhật ký (trước/sau), tính lại %"] --> ok1["Trả 200"] --> k
+  c1 -- Không --> r["Hủy transaction,<br/>đọc lại theo id + user_id"] --> c2{"Còn, chưa xóa?"}
   c2 -- Không --> f404["Trả 404"] --> k
   c2 -- Có --> f409["Trả 409"] --> k
 ```
@@ -144,13 +148,15 @@ sequenceDiagram
     A-->>F: 400
     F-->>B: Bỏ tích, báo lỗi
   else Dữ liệu hợp lệ
+    A->>D: BEGIN, đọc roadmap_id của mục, khóa lộ trình FOR NO KEY UPDATE (của mình, chưa xóa)
+    Note over A,D: Không khóa được thì ROLLBACK, trả 404 như nhánh dưới. Giống hệt bản đang lưu thì trả 200, không ghi gì
     A->>D: UPDATE items SET status, completed_at, row_version + 1 WHERE id, user_id, deleted_at IS NULL, row_version = 3
     alt 1 dòng
-      A->>D: Ghi nhật ký, tính lại %
+      A->>D: Đổi roadmaps.updated_at, ghi nhật ký, tính lại %, COMMIT
       A-->>F: 200 + % mới
       F-->>B: Cập nhật % tuần và lộ trình
     else 0 dòng
-      A->>D: Đọc lại mục theo id + user_id
+      A->>D: ROLLBACK, đọc lại mục theo id + user_id
       alt Không có, đã xóa hoặc của người khác
         A-->>F: 404
         F-->>B: Báo không tìm thấy

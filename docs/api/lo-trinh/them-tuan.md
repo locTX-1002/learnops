@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Thêm tuần vào cuối hoặc chèn vào giữa; các tuần sau tự đánh số lại, tên riêng của tuần không đổi. Là thay đổi cấu trúc nên kiểm `structureVersion` của lộ trình (BR-23) và tăng nó lên 1. Liên quan: FR-14, TC-16, TC-20.
+Thêm tuần vào cuối hoặc chèn vào giữa; các tuần sau tự đánh số lại, tên riêng của tuần không đổi. Là thay đổi cấu trúc nên kiểm `structureVersion` của lộ trình (BR-23) và tăng nó lên 1. Liên quan: FR-14, TC-16, TC-81b, TC-168, TC-169. Đánh số lại chỉ đổi `position`, không tăng `version` của tuần, nên nơi khác đang đổi tên tuần đó không bị 409.
 
 ## API Specification
 
@@ -26,7 +26,7 @@ Thêm tuần vào cuối hoặc chèn vào giữa; các tuần sau tự đánh s
 
 | Field            | Description                                  | Data Type | Examples |
 | ---------------- | -------------------------------------------- | --------- | -------- |
-| name             | Tên riêng của tuần, tùy chọn, ≤ 100 ký tự    | string?   | `Docker` |
+| name             | Tên riêng của tuần, tùy chọn, ≤ 100 ký tự sau khi cắt khoảng trắng hai đầu; rỗng thì lưu `null`| string?   | `Docker` |
 | position         | Vị trí chèn (1 = đầu); bỏ trống là thêm cuối | int?      | `3`      |
 | structureVersion | Phiên bản cấu trúc lộ trình đang giữ (BR-23) | int       | `5`      |
 
@@ -53,7 +53,7 @@ Thêm tuần vào cuối hoặc chèn vào giữa; các tuần sau tự đánh s
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tên quá 100 ký tự hoặc vị trí ngoài khoảng</td>
+            <td>Tên quá 100 ký tự, vị trí ngoài khoảng, thiếu <code>structureVersion</code> hoặc số âm</td>
 <td>
 
 ```json
@@ -112,10 +112,10 @@ Thêm tuần vào cuối hoặc chèn vào giữa; các tuần sau tự đánh s
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0{"Đúng dạng? (tên ≤ 100,<br/>position ≥ 1 nếu có)"}
+  s([Bắt đầu]) --> c0{"Đúng dạng? (tên ≤ 100,<br/>position ≥ 1 nếu có,<br/>có structureVersion)"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> u["Transaction: UPDATE roadmaps tăng structureVersion<br/>nếu của mình, chưa xóa, phiên bản khớp (giữ khóa dòng)"] --> c1{"Cập nhật 1 dòng?"}
-  c1 -- Không --> r["Đọc lại lộ trình"] --> c2{"Còn, chưa xóa?"}
+  c0 -- Có --> u["Transaction: UPDATE roadmaps tăng structureVersion,<br/>đổi updated_at nếu của mình, chưa xóa, phiên bản khớp (giữ khóa dòng)"] --> c1{"Cập nhật 1 dòng?"}
+  c1 -- Không --> r["Hủy transaction, đọc lại lộ trình"] --> c2{"Còn, chưa xóa?"}
   c2 -- Không --> f404["Trả 404"] --> k
   c2 -- Có --> f409["Trả 409"] --> k
   c1 -- Có --> c3{"position ≤ số tuần + 1?"}
@@ -140,7 +140,7 @@ sequenceDiagram
     A-->>F: 400
     F-->>B: Báo lỗi
   else Đúng dạng
-    A->>D: BEGIN, UPDATE roadmaps SET structure_version + 1 WHERE id, user_id, deleted_at IS NULL, structure_version = 5
+    A->>D: BEGIN, UPDATE roadmaps SET structure_version + 1, updated_at WHERE id, user_id, deleted_at IS NULL, structure_version = 5
     alt 0 dòng
       A->>D: ROLLBACK, đọc lại lộ trình theo id + user_id
       alt Không có, đã xóa hoặc của người khác
@@ -155,7 +155,7 @@ sequenceDiagram
       A-->>F: 400
       F-->>B: Báo lỗi
     else 1 dòng, hợp lệ
-      A->>D: Chèn tuần, đánh số lại, ghi nhật ký, COMMIT
+      A->>D: Đánh số lại tuần sau (không tăng row_version), chèn tuần, ghi nhật ký, COMMIT
       A-->>F: 201 + Location
       F-->>B: Hiện tuần mới
     end

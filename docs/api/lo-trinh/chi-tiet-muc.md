@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Mục học kèm danh sách ghi chú và bản ghi lỗi gắn vào (không gồm thùng rác). Từ đây người dùng bấm "Ghi lỗi" / "Thêm ghi chú" để tạo bản ghi tự gắn mục. Liên quan: FR-03, FR-04, TC-121.
+Mục học kèm danh sách ghi chú và bản ghi lỗi gắn vào (không gồm thùng rác), không phân trang. Ghi chú xếp theo lần sửa mới nhất, lỗi xếp theo ngày tạo mới nhất, trùng thì theo id giảm dần. Từ đây người dùng bấm "Ghi lỗi" / "Thêm ghi chú" để tạo bản ghi tự gắn mục. Liên quan: FR-03, FR-04, TC-121, TC-170.
 
 ## API Specification
 
@@ -28,7 +28,7 @@ Không có body.
   "weekId": "8c7b6a5f-4e3d-4c2b-9a1f-0e9d8c7b6a5f",
   "roadmapId": "5e2d1c0b-3a4f-4e6d-9c8b-7a6f5e4d3c2b",
   "title": "Quan hệ một-nhiều",
-  "descriptionMd": "",
+  "descriptionMd": null,
   "resourceUrl": null,
   "status": "in_progress",
   "version": 3,
@@ -49,7 +49,9 @@ Không có body.
 
 | Field                 | Description                                                         | Data Type | Examples         |
 | --------------------- | ------------------------------------------------------------------- | --------- | ---------------- |
-| notes[].displayTitle  | Tiêu đề, hoặc dòng đầu nội dung nếu trống, như danh sách ghi chú (BR-34) | string    | `Ghi chú Docker` |
+| notes[].displayTitle  | Tiêu đề, hoặc dòng đầu nội dung nếu trống, như danh sách ghi chú (BR-34); ≤ 200 ký tự | string    | `Ghi chú Docker` |
+| errorLogs[].symptom   | Hiện tượng, cắt còn tối đa 200 ký tự                                | string    | `FK lỗi khi migrate` |
+| descriptionMd         | Mô tả markdown gốc; `null` nếu chưa có                              | string?   | `Đọc docs EF Core` |
 
 ## Validation
 

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Xóa không hỏi lại: ghi chú vào thùng rác (xóa mềm, một lô) và hiện thông báo Hoàn tác 10 giây. Nhật ký hoạt động không ghi nội dung ghi chú. Liên quan: FR-13, TC-61. Xóa cũng xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at` (nếu có), để Hoàn tác xóa mục không đụng tới bản ghi đã ở thùng rác.
+Xóa không hỏi lại: ghi chú vào thùng rác (xóa mềm, một lô) và hiện thông báo Hoàn tác 10 giây. Nhật ký hoạt động không ghi nội dung ghi chú. Xóa không đổi `updated_at` và `version`, nên hoàn tác xong ghi chú về đúng chỗ cũ trong danh sách. Liên quan: FR-13, TC-61. Xóa cũng xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at` (nếu có), để Hoàn tác xóa mục không đụng tới bản ghi đã ở thùng rác.
 
 ## API Specification
 
@@ -70,7 +70,7 @@ flowchart TD
   c0{"Của mình, chưa ở thùng rác?"}
   c0 -- Không --> f0["Trả 404"] --> k([Kết thúc])
   c0 -- Có --> ok0
-  ok0["Xóa mềm, ghi nhật ký (không nội dung)"] --> ok1
+  ok0["Transaction: xóa mềm, xóa trắng dấu vết<br/>gỡ liên kết, ghi nhật ký (không nội dung)"] --> ok1
   ok1["Trả 200 + lô"] --> k
 ```
 
@@ -91,7 +91,7 @@ sequenceDiagram
     A-->>F: 404
     F-->>B: Báo không tìm thấy
   else Có
-    A->>D: deleted_at, deleted_batch_id, ghi nhật ký
+    A->>D: BEGIN, đặt deleted_at, deleted_batch_id, xóa trắng 3 cột gỡ liên kết, ghi nhật ký, COMMIT
     A-->>F: 200 + batchId
     F-->>B: Về danh sách, thông báo Hoàn tác 10 giây
   end

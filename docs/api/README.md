@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.6 · 25/12/2026 · Dựa trên SRS v1.15, ERD 0.13, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 28 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết), chờ Lộc review nội dung.
+Bản 0.7 · 25/12/2026 · Dựa trên SRS v1.16, ERD 0.13, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết), chờ Lộc review nội dung.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -23,6 +23,11 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 
 - **Danh sách dài** (ghi chú, bản ghi lỗi, thùng rác): phân trang theo con trỏ, `?limit=20&cursor=...`, trả `nextCursor` (`null` là hết). Không dùng số trang vì thêm/xóa trong lúc cuộn sẽ làm trùng hoặc sót dòng.
 - **Chống ghi đè:** bản ghi sửa được trả `version`; request sửa gửi lại `version` đang giữ, lệch thì 409 (BR-23, BR-42). Thao tác đổi cấu trúc lộ trình gửi `structureVersion`.
+
+- **Thiếu `version` hoặc `structureVersion`, hay gửi số âm:** 400 `validation_failed`, không ngầm hiểu là 0.
+- **Chữ gửi lên:** tên, tiêu đề, link và từ khóa được cắt khoảng trắng hai đầu và bỏ ký tự NUL (`\u0000`) trước khi kiểm độ dài; trường tùy chọn còn rỗng thì lưu `null`. Nội dung markdown giữ nguyên, có ký tự NUL thì trả 400 vì PostgreSQL không lưu được.
+- **Lưu mà không đổi gì** (tuần, mục, ghi chú): giá trị gửi lên sau chuẩn hóa giống hệt bản đang lưu thì trả 200 với `version` hiện tại, kể cả khi `version` gửi lên đã cũ. Không ghi DB, không ghi nhật ký, không đổi `updated_at` (BR-23).
+- **Sửa bên trong lộ trình** (thêm tuần, đổi tên tuần, thêm mục, sửa mục): mỗi lần sửa là một transaction gồm dữ liệu, `roadmaps.updated_at` (BR-21) và nhật ký. Khóa dòng lộ trình trước (`FOR NO KEY UPDATE`, hoặc bằng chính câu UPDATE lộ trình), rồi mới tới tuần và mục (BR-23). Không khóa `FOR SHARE` rồi nâng khóa vì hai request cùng lúc sẽ kẹt chéo. Chỉ thêm tuần mới tăng `structureVersion`.
 
 `code` là mã cố định cho BFF xử lý; `title`/`detail` theo ngôn ngữ của người dùng. Lỗi theo trường thêm `errors: { "email": ["..."] }`.
 
@@ -91,7 +96,7 @@ sequenceDiagram
 
 ## Danh sách API đợt 1
 
-Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **Đã duyệt** = Lộc duyệt nội dung (#1–12 ngày 20/12, #13, 14, 16–19 ngày 25/12); **Đã viết** = viết theo đúng định dạng mẫu, chờ Lộc review nội dung.
+Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **Đã duyệt** = Lộc duyệt nội dung (#1–12 ngày 20/12, #13, 14, 16–19, 21, 22, 25–27, 36–40 ngày 25/12); **Đã viết** = viết theo đúng định dạng mẫu, chờ Lộc review nội dung.
 
 | # | API | Mô tả | Trạng thái |
 |---|---|---|---|
@@ -115,13 +120,13 @@ Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **�
 | 18 | `GET /api/roadmaps/{id}` | [Lộ trình kèm tuần, mục học, %](lo-trinh/chi-tiet.md) | Đã duyệt |
 | 19 | `PATCH /api/roadmaps/{id}` | [Đổi tên lộ trình](lo-trinh/doi-ten.md) | Đã duyệt |
 | 20 | `DELETE /api/roadmaps/{id}` | [Cho lộ trình vào thùng rác](lo-trinh/xoa.md) | Đã viết |
-| 21 | `POST /api/roadmaps/{id}/weeks` | [Thêm/chèn tuần](lo-trinh/them-tuan.md) | Đã viết |
-| 22 | `PATCH /api/weeks/{id}` | [Đổi tên tuần](lo-trinh/doi-ten-tuan.md) | Đã viết |
+| 21 | `POST /api/roadmaps/{id}/weeks` | [Thêm/chèn tuần](lo-trinh/them-tuan.md) | Đã duyệt |
+| 22 | `PATCH /api/weeks/{id}` | [Đổi tên tuần](lo-trinh/doi-ten-tuan.md) | Đã duyệt |
 | 23 | `POST /api/weeks/{id}/move` | [Đổi thứ tự tuần](lo-trinh/doi-thu-tu-tuan.md) | Đã viết |
 | 24 | `DELETE /api/weeks/{id}` | [Xóa tuần, chuyển mục hoặc cho vào thùng rác](lo-trinh/xoa-tuan.md) | Đã viết |
-| 25 | `POST /api/weeks/{id}/items` | [Thêm mục học](lo-trinh/them-muc.md) | Đã viết |
-| 26 | `GET /api/items/{id}` | [Mục học kèm ghi chú, lỗi gắn vào](lo-trinh/chi-tiet-muc.md) | Đã viết |
-| 27 | `PATCH /api/items/{id}` | [Sửa tên, mô tả, link, trạng thái](lo-trinh/sua-muc.md) | Đã viết |
+| 25 | `POST /api/weeks/{id}/items` | [Thêm mục học](lo-trinh/them-muc.md) | Đã duyệt |
+| 26 | `GET /api/items/{id}` | [Mục học kèm ghi chú, lỗi gắn vào](lo-trinh/chi-tiet-muc.md) | Đã duyệt |
+| 27 | `PATCH /api/items/{id}` | [Sửa tên, mô tả, link, trạng thái](lo-trinh/sua-muc.md) | Đã duyệt |
 | 28 | `POST /api/items/{id}/move` | [Chuyển tuần, đổi thứ tự](lo-trinh/chuyen-muc.md) | Đã viết |
 | 29 | `DELETE /api/items/{id}` | [Cho mục học vào thùng rác](lo-trinh/xoa-muc.md) | Đã viết |
 | 30 | `GET /api/error-logs` | [Tìm, lọc bản ghi lỗi](nhat-ky-loi/danh-sach.md) | Đã viết |
@@ -130,11 +135,11 @@ Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **�
 | 33 | `PUT /api/error-logs/{id}` | [Sửa/tự lưu bản ghi lỗi](nhat-ky-loi/tu-luu.md) | Đã viết |
 | 34 | `DELETE /api/error-logs/{id}` | [Cho bản ghi lỗi vào thùng rác](nhat-ky-loi/xoa.md) | Đã viết |
 | 35 | `GET /api/tags` | [Gợi ý tag đã dùng](nhat-ky-loi/goi-y-tag.md) | Đã viết |
-| 36 | `GET /api/notes` | [Tìm, lọc ghi chú](ghi-chu/danh-sach.md) | Đã viết |
-| 37 | `POST /api/notes` | [Tạo ghi chú](ghi-chu/tao.md) | Đã viết |
-| 38 | `GET /api/notes/{id}` | [Xem ghi chú](ghi-chu/chi-tiet.md) | Đã viết |
+| 36 | `GET /api/notes` | [Tìm, lọc ghi chú](ghi-chu/danh-sach.md) | Đã duyệt |
+| 37 | `POST /api/notes` | [Tạo ghi chú](ghi-chu/tao.md) | Đã duyệt |
+| 38 | `GET /api/notes/{id}` | [Xem ghi chú](ghi-chu/chi-tiet.md) | Đã duyệt |
 | 39 | `PUT /api/notes/{id}` | [Tự lưu ghi chú](ghi-chu/tu-luu.md) | Mẫu, đã duyệt |
-| 40 | `DELETE /api/notes/{id}` | [Cho ghi chú vào thùng rác](ghi-chu/xoa.md) | Đã viết |
+| 40 | `DELETE /api/notes/{id}` | [Cho ghi chú vào thùng rác](ghi-chu/xoa.md) | Đã duyệt |
 | 41 | `POST /api/trash/batches/{batchId}/undo` | [Hoàn tác trong 10 giây](thung-rac/hoan-tac.md) | Đã viết |
 | 42 | `GET /api/trash` | [Danh sách thùng rác](thung-rac/danh-sach.md) | Đã viết |
 | 43 | `POST /api/trash/{type}/{id}/restore` | [Khôi phục](thung-rac/khoi-phuc.md) | Đã viết |
