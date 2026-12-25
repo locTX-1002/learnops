@@ -150,6 +150,12 @@
   <data name="password_change.current_password_incorrect" xml:space="preserve">
     <value>Mật khẩu hiện tại không đúng.</value>
   </data>
+  <data name="roadmap.title_required" xml:space="preserve">
+    <value>Tên lộ trình không được để trống.</value>
+  </data>
+  <data name="roadmap.title_max_length" xml:space="preserve">
+    <value>Tên tối đa {0} ký tự.</value>
+  </data>
   <data name="me.ui_language_invalid" xml:space="preserve">
     <value>Chỉ nhận vi hoặc en.</value>
   </data>

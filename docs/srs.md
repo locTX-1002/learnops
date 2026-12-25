@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.14 · Ngày: 22/12/2026 · Người viết: Lộc · Trạng thái: **v1.14 Đã duyệt** (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
+Phiên bản: 1.15 · Ngày: 25/12/2026 · Người viết: Lộc · Trạng thái: **v1.15 Đã duyệt** (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
 
 > Bản nháp do AI viết từ các quyết định đã chốt ngày 16/12/2026 (`hoc-them-congnghe/2_du-an-learnops/00_tong-quan.md`) và các vòng grilling (cuối file). Lộc đã soát qua 6 vòng grilling và duyệt bản 1.0. Thay đổi sau này tăng phiên bản và ghi vào nhật ký cuối file.
 
@@ -145,7 +145,7 @@ App chỉ public sau khi xong đợt 2.
   - Given mở dashboard, When có dữ liệu, Then thấy phần trăm hoàn thành từng lộ trình, từng tuần, và số lỗi ghi trong 7 ngày gần nhất, tính theo ngày tạo bản ghi lỗi, không tính bản ghi trong thùng rác (chưa có biểu đồ).
   - Given xóa mục học hoặc lộ trình có ghi chú/lỗi gắn vào, When bấm xóa, Then không hỏi lại; thông báo Hoàn tác ghi số ghi chú/lỗi đã gỡ liên kết; ghi chú và lỗi được giữ, chỉ gỡ liên kết; mục học đi cùng lộ trình vào thùng rác.
   - Given người dùng chưa có lộ trình nào, When mở Tổng quan, Then thấy lời dẫn ngắn và nút "Tạo lộ trình đầu tiên" thay vì bảng trống.
-- **Business rule:** BR-30 mục học gồm: tên (bắt buộc, ≤ 200 ký tự), mô tả markdown ngắn (tùy chọn, ≤ 10.000 ký tự), link tài liệu (tùy chọn, chỉ nhận scheme `http` hoặc `https`, ≤ 2.000 ký tự; `javascript:`, `data:`... bị từ chối). BR-21 phần trăm = số mục "xong" / tổng số mục chưa xóa; mọi mục trọng số bằng nhau; mục "đang làm" tính 0.
+- **Business rule:** BR-30 mục học gồm: tên (bắt buộc, ≤ 200 ký tự), mô tả markdown ngắn (tùy chọn, ≤ 10.000 ký tự), link tài liệu (tùy chọn, chỉ nhận scheme `http` hoặc `https`, ≤ 2.000 ký tự; `javascript:`, `data:`... bị từ chối). BR-21 phần trăm = số mục "xong" / tổng số mục chưa xóa; mọi mục trọng số bằng nhau; mục "đang làm" tính 0; kết quả làm tròn xuống số nguyên, nên chỉ xong hết mới ra 100%. Danh sách lộ trình xếp theo lần sửa gần nhất; sửa tuần hoặc mục bên trong cũng tính là sửa lộ trình.
 - **Ưu tiên:** Must · **Đợt 1**, gồm danh sách tuần hiện tại trên Tổng quan (biểu đồ dashboard: Đợt 3)
 
 
@@ -545,3 +545,5 @@ Những điểm dưới đây không có trong quyết định ban đầu, AI t�
 **Vòng 21 (21/12/2026), Lộc duyệt các câu chờ quyết:** chọn A cho cả năm câu. Trần email tháng: BR-29 thêm 3.000/tháng, 100 email cuối tháng chỉ dành cho đặt lại mật khẩu và cảnh báo bảo mật (TC-167, code ở PR #14). Repo còn private nên không bật được branch protection: giữ quy ước CI xanh mới merge, Claude kiểm CI trước khi báo PR sẵn sàng. BR-23 khóa dòng tuần và Hoàn tác gắn lại liên kết (ERD 0.11) giữ như bản nháp. BR-30 mô tả mục học ≤ 10.000 ký tự. Duyệt ADR-0007 và hình C4 0.4. Review độc lập thêm: BR-23 ghi rõ xóa tuần khóa lộ trình trước (không kẹt chéo khi xóa tuần ngược chiều), TC-162 tách kết quả theo từng thao tác.
 
 **Vòng 22 (22/12/2026), đối chiếu tài liệu với code, Lộc duyệt sửa cho đúng:** BR-29 ghi "còn dưới 100 email của tháng" trong khi `EmailQuota` chặn email đăng ký và thông báo khi `đã gửi + đang gửi ≥ 2.900`, tức còn 100 email trở xuống; ADR-0007 và `EmailPolicy` cũng tính như code. Sửa chữ BR-29 thành "còn 100 email trở xuống", không đổi hành vi. Đổi mật khẩu khi đang đăng nhập nay vô hiệu link đặt lại mật khẩu còn hạn và hủy email đặt lại đang chờ gửi, như hoàn tất đặt lại mật khẩu (FR-10): ASP.NET Core Identity và Django cũng làm token đặt lại mất hiệu lực khi mật khẩu đổi. Email báo "mật khẩu đã đổi" để đợt 2 cùng email báo thiết bị mới.
+
+**Vòng 23 (25/12/2026), chuẩn bị code phần lộ trình, Lộc duyệt 2 câu:** BR-21 làm tròn phần trăm xuống số nguyên (199/200 ra 99%); danh sách lộ trình xếp theo lần sửa gần nhất, tính cả sửa tuần và mục → **v1.15**.

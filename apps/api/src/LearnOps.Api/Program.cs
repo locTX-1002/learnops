@@ -12,7 +12,10 @@ using LearnOps.Api.Modules.Accounts.PasswordReset;
 using LearnOps.Api.Modules.Accounts.Reauthentication;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
+using LearnOps.Api.Modules.ErrorLogs;
+using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
+using LearnOps.Api.Modules.Roadmaps;
 
 // Windows mặc định không in được tiếng Việt ra console; Linux đã là UTF-8.
 Console.OutputEncoding = Encoding.UTF8;
@@ -33,6 +36,9 @@ builder.Services.AddWriteRateLimit();
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddPlatformModule(builder.Configuration);
+builder.Services.AddNotesModule();
+builder.Services.AddErrorLogsModule();
+builder.Services.AddRoadmapsModule();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -55,6 +61,7 @@ app.MapSignupEndpoints();
 app.MapPasswordResetEndpoints();
 app.MapReauthenticationEndpoints();
 app.MapPasswordChangeEndpoints();
+app.MapRoadmapEndpoints();
 app.MapMeEndpoints();
 
 app.Run();

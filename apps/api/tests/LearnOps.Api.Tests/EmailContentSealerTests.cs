@@ -1,8 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
+using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
+using LearnOps.Api.Modules.Platform.Turnstile;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace LearnOps.Api.Tests;
@@ -126,25 +130,18 @@ public sealed class EmailContentSealerTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public async Task WebApplicationFactory_thieu_EMAIL_CONTENT_KEY_khong_khoi_dong(string? key)
+    public void Thieu_EMAIL_CONTENT_KEY_khong_khoi_dong(string? key)
     {
-        await using var baseFactory = new ApiFactory();
-        await using var factory = baseFactory.WithWebHostBuilder(builder =>
-            builder.UseSetting(EmailOptions.ContentKeyName, key));
-
-        var ex = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+        var ex = Assert.Throws<OptionsValidationException>(() => ValidateOnStart(key));
         Assert.Contains(EmailOptions.ContentKeyName, ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task WebApplicationFactory_EMAIL_CONTENT_KEY_31_byte_khong_khoi_dong_va_khong_lo_gia_tri()
+    public void EMAIL_CONTENT_KEY_31_byte_khong_khoi_dong_va_khong_lo_gia_tri()
     {
         var shortKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(31));
-        await using var baseFactory = new ApiFactory();
-        await using var factory = baseFactory.WithWebHostBuilder(builder =>
-            builder.UseSetting(EmailOptions.ContentKeyName, shortKey));
 
-        var ex = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+        var ex = Assert.Throws<OptionsValidationException>(() => ValidateOnStart(shortKey));
         Assert.Contains(EmailOptions.ContentKeyName, ex.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(shortKey, ex.Message, StringComparison.Ordinal);
     }
@@ -161,6 +158,28 @@ public sealed class EmailContentSealerTests
         client.DefaultRequestHeaders.Add(LearnOps.Api.Common.Http.InternalKeyMiddleware.KeyHeader, ApiFactory.CurrentKey);
         using var response = await client.GetAsync("/test/ok", TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
+    }
+
+    // Gọi thẳng bộ kiểm lúc khởi động. Dựng cả host rồi chờ nó hỏng thì tùy luồng nào nhanh hơn
+    // mà nhận OptionsValidationException hoặc ObjectDisposedException, nên test đỏ ngẫu nhiên.
+    private static void ValidateOnStart(string? contentKey)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["EMAIL_PROVIDER"] = "smtp",
+                ["EMAIL_FROM"] = "LearnOps <no-reply@learnops.test>",
+                ["SMTP_HOST"] = "127.0.0.1",
+                ["SMTP_PORT"] = "1",
+                ["SMTP_SECURITY"] = "none",
+                [TurnstileOptions.SecretKeyName] = ApiFactory.TestTurnstileSecret,
+                [EmailOptions.ContentKeyName] = contentKey,
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddPlatformModule(config);
+        using var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IStartupValidator>().Validate();
     }
 
     private static byte[] SealRaw(byte[] key, byte[] plaintext, byte[] aad)
