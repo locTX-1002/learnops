@@ -16,8 +16,9 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Signup completion (Have I Been Pwned check, account cap) | Merged |
 | Password reset (single-use 30-minute link, revoke all sessions) | Merged |
 | Password change and re-authentication | Merged |
-| Account settings (language, theme) | In review |
-| Roadmaps (create, list with progress, open, rename) | In review |
+| Account settings (language, theme) | Merged |
+| Roadmaps (create, list with progress, open, rename) | Merged |
+| Weeks and learning items (add, rename, edit, progress) | In review |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture
