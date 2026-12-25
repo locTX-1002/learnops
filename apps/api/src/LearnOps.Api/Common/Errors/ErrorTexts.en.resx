@@ -156,4 +156,13 @@
   <data name="roadmap.title_max_length" xml:space="preserve">
     <value>Title must be at most {0} characters.</value>
   </data>
+  <data name="me.ui_language_invalid" xml:space="preserve">
+    <value>Only vi or en is accepted.</value>
+  </data>
+  <data name="me.ui_theme_invalid" xml:space="preserve">
+    <value>Only light, dark, or system is accepted.</value>
+  </data>
+  <data name="me.preferences_required" xml:space="preserve">
+    <value>Provide at least one of uiLanguage or uiTheme.</value>
+  </data>
 </root>

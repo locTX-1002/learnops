@@ -11,6 +11,7 @@ using LearnOps.Api.Common.Http;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.Accounts.Login;
+using LearnOps.Api.Modules.Accounts.PasswordReset;
 using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Contracts;
@@ -153,14 +154,16 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     }
 
     [Fact]
-    public async Task BR29_Bien_99_email_gui_duoc_100_tra_429_qua_00_00_UTC_mo_lai()
+    public async Task TC80a_BR29_Bien_99_email_gui_duoc_100_tra_429_qua_00_00_UTC_mo_lai()
     {
+        // Đổi kiểm tra hạn mức ngày 100 email hoặc log cảnh báo trong PasswordResetService.RequestResetAsync thì đỏ.
         var sepConn = await database.CreateSeparateDatabaseAsync();
         try
         {
             var clock = new FakeTimeProvider(BaseTime);
             var sender = new SignupTests.RecordingEmailSender();
-            await using var sepHost = CreateCustomHost(sepConn, clock: clock, sender: sender);
+            var logs = new LogCollector();
+            await using var sepHost = CreateCustomHost(sepConn, clock: clock, sender: sender, logs: logs);
             await SeedSentEmailsAsync(sepConn, EmailKind.SignupLink, EmailPolicy.DailySignupLimit, BaseTime);
             await SeedSentEmailsAsync(sepConn, EmailKind.ResetPassword, EmailPolicy.DailyLimit - EmailPolicy.DailySignupLimit - 1, BaseTime);
 
@@ -170,7 +173,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             var first = await RequestAndDispatchResetAsync(sepHost, clock, sender, user.Email, NewIpv4());
             Assert.StartsWith("pr_", first.Token, StringComparison.Ordinal);
 
-            // Đủ 100/100: trả 429 email_quota_exhausted kèm retryAfterSeconds chính xác đến 00:00 UTC hôm sau.
+            // Đủ 100/100: trả 429 email_quota_exhausted kèm retryAfterSeconds chính xác đến 00:00 UTC hôm sau và ghi log cảnh báo.
             var expectedRetry = (int)Math.Ceiling((new DateTimeOffset(BaseTime.UtcDateTime.Date.AddDays(1), TimeSpan.Zero) - BaseTime).TotalSeconds);
             using (var client = sepHost.CreateBffClient(clientIp: NewIpv4()))
             {
@@ -182,6 +185,15 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
                 var body = await blocked.Content.ReadFromJsonAsync<JsonElement>(Ct);
                 Assert.Equal(expectedRetry, body.GetProperty("retryAfterSeconds").GetInt32());
                 Assert.Equal(expectedRetry.ToString(CultureInfo.InvariantCulture), blocked.Headers.GetValues("Retry-After").Single());
+            }
+
+            Assert.Contains(logs.Lines, line => line.Contains("Hết hạn mức email đặt lại mật khẩu", StringComparison.Ordinal)
+                && line.Contains("\"level\":\"Warning\"", StringComparison.Ordinal));
+
+            // Lần bị chặn không được xếp thêm email: chỉ có email của lần đầu.
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                Assert.Equal(1, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.ToEmail == user.Email, Ct));
             }
 
             // Qua 00:00 UTC: mở lại hạn mức.
@@ -490,19 +502,101 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     [Fact]
     public async Task TC48_Dat_mat_khau_moi_thu_hoi_moi_phien_cu_mo_khoa_tu_dang_nhap_va_link_dung_lai_410()
     {
+        // Bỏ lọc theo user, theo phiên còn sống, theo loại hoặc hạn của link khi thu hồi trong
+        // PasswordResetService.CompleteAsync thì đỏ. Tranh chấp giữa hai request do test khác kiểm.
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.En);
+        var userB = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var oldStamp = user.SecurityStamp;
         var ip1 = NewIpv4();
         var ip2 = NewIpv4();
         var ip3 = NewIpv4();
+        var ipB = NewIpv4();
 
         var session1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         var session2 = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
+        var sessionB = await LoginAndGetTokensAsync(ipB, userB.Email, OldPassword);
+
+        // Phiên A đã đăng xuất từ trước: đặt lại mật khẩu không được ghi đè lúc và lý do thu hồi.
+        var loggedOutAt = BaseTime.AddSeconds(30);
+        var loggedOutA = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
+        await using (var db = database.CreateContext())
+        {
+            Assert.Equal(1, await db.Sessions.Where(s => s.Id == loggedOutA.SessionId).ExecuteUpdateAsync(
+                s => s.SetProperty(x => x.RevokedAt, loggedOutAt).SetProperty(x => x.RevokeReason, SessionRevokeReason.Logout), Ct));
+        }
 
         // Khóa đăng nhập ở IP 1 sau 5 lần sai.
         await TriggerLockoutAsync(ip1, user.Email);
 
         var issued = await RequestAndDispatchResetAsync(user.Email, ip3);
+        var issuedB = await RequestAndDispatchResetAsync(userB.Email, ipB);
+
+        // Làm mới session1 ở +1 phút để session1 có 1 token cũ đã dùng (used_at = +1m) và 1 token hiện tại chưa dùng.
+        var rotatedAt = BaseTime.AddMinutes(1);
+        host.Clock.SetUtcNow(rotatedAt);
+        (Guid SessionId, string AccessToken, string RefreshToken) session1Refreshed;
+        using (var refreshRes = await PostRefreshAsync(ip1, session1.RefreshToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, refreshRes.StatusCode);
+            var refreshBody = await refreshRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            session1Refreshed = (
+                refreshBody.GetProperty("sessionId").GetGuid(),
+                refreshBody.GetProperty("accessToken").GetString()!,
+                refreshBody.GetProperty("refreshToken").GetString()!);
+        }
+
+        var session1OldRefreshHash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(session1.RefreshToken));
+        var session1CurrentRefreshHash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(session1Refreshed.RefreshToken));
+
+        var otherLiveResetAId = Guid.CreateVersion7();
+        var usedResetAId = Guid.CreateVersion7();
+        var otherPurposeAId = Guid.CreateVersion7();
+        var expiredResetAId = Guid.CreateVersion7();
+        await using (var db = database.CreateContext())
+        {
+            db.OneTimeTokens.AddRange(
+                new OneTimeToken
+                {
+                    Id = otherLiveResetAId,
+                    UserId = user.Id,
+                    Purpose = OneTimeTokenPurpose.ResetPassword,
+                    TokenHash = SignupCrypto.HashRandomToken(),
+                    ExpiresAt = BaseTime.AddMinutes(25),
+                    CreatedAt = BaseTime,
+                },
+                new OneTimeToken
+                {
+                    Id = usedResetAId,
+                    UserId = user.Id,
+                    Purpose = OneTimeTokenPurpose.ResetPassword,
+                    TokenHash = SignupCrypto.HashRandomToken(),
+                    ExpiresAt = BaseTime.AddMinutes(25),
+                    UsedAt = BaseTime.AddMinutes(-5),
+                    CreatedAt = BaseTime.AddMinutes(-10),
+                },
+                new OneTimeToken
+                {
+                    Id = otherPurposeAId,
+                    UserId = user.Id,
+                    Purpose = OneTimeTokenPurpose.SetPassword,
+                    TokenHash = SignupCrypto.HashRandomToken(),
+                    ExpiresAt = BaseTime.AddMinutes(25),
+                    CreatedAt = BaseTime,
+                },
+                new OneTimeToken
+                {
+                    Id = expiredResetAId,
+                    UserId = user.Id,
+                    Purpose = OneTimeTokenPurpose.ResetPassword,
+                    TokenHash = SignupCrypto.HashRandomToken(),
+                    ExpiresAt = BaseTime.AddMinutes(-1),
+                    CreatedAt = BaseTime.AddMinutes(-31),
+                });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var resetAt = BaseTime.AddMinutes(2);
+        host.Clock.SetUtcNow(resetAt);
         using var complete = await PostResetCompleteAsync(ip3, issued.Token, NewPassword, userAgent: "ResetBrowser/2.0");
         Assert.Equal(HttpStatusCode.OK, complete.StatusCode);
 
@@ -529,28 +623,54 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
 
             var old1 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == session1.SessionId, Ct);
             var old2 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == session2.SessionId, Ct);
-            Assert.Equal((BaseTime, SessionRevokeReason.PasswordChanged), (old1.RevokedAt, old1.RevokeReason));
-            Assert.Equal((BaseTime, SessionRevokeReason.PasswordChanged), (old2.RevokedAt, old2.RevokeReason));
+            var intactB = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == sessionB.SessionId, Ct);
+            Assert.Equal((resetAt, SessionRevokeReason.PasswordChanged), (old1.RevokedAt, old1.RevokeReason));
+            Assert.Equal((resetAt, SessionRevokeReason.PasswordChanged), (old2.RevokedAt, old2.RevokeReason));
+            Assert.Null(intactB.RevokedAt);
+            Assert.Null(intactB.RevokeReason);
+            var oldLoggedOut = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == loggedOutA.SessionId, Ct);
+            Assert.Equal((loggedOutAt, SessionRevokeReason.Logout), (oldLoggedOut.RevokedAt, oldLoggedOut.RevokeReason));
 
             var newSession = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == newSessionId, Ct);
             Assert.Null(newSession.RevokedAt);
             Assert.Equal(IPAddress.Parse(ip3), newSession.Ip);
             Assert.Equal("ResetBrowser/2.0", newSession.UserAgent);
 
-            var oldRefreshTokens = await db.RefreshTokens.AsNoTracking()
-                .Where(t => t.SessionId == session1.SessionId || t.SessionId == session2.SessionId)
-                .ToListAsync(Ct);
-            Assert.NotEmpty(oldRefreshTokens);
-            Assert.All(oldRefreshTokens, t => Assert.NotNull(t.UsedAt));
+            var old1UsedBefore = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == session1OldRefreshHash, Ct);
+            var old1Current = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == session1CurrentRefreshHash, Ct);
+            var old2Current = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == session2.SessionId, Ct);
+            var refreshB = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == sessionB.SessionId, Ct);
+            Assert.Equal(rotatedAt, old1UsedBefore.UsedAt);
+            Assert.Equal(resetAt, old1Current.UsedAt);
+            Assert.Equal(resetAt, old2Current.UsedAt);
+            Assert.Null(refreshB.UsedAt);
 
             Assert.Equal(0, await db.LoginLockouts.AsNoTracking().CountAsync(x => x.Email == user.Email, Ct));
 
             var tokenRow = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(issued.Token), Ct);
-            Assert.Equal(BaseTime, tokenRow.UsedAt);
+            Assert.Equal(resetAt, tokenRow.UsedAt);
+            Assert.Equal(BaseTime.AddMinutes(30), tokenRow.ExpiresAt);
+
+            var tokenBRow = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(issuedB.Token), Ct);
+            Assert.Null(tokenBRow.UsedAt);
+            Assert.Equal(BaseTime.AddMinutes(30), tokenBRow.ExpiresAt);
+
+            var otherLiveResetA = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.Id == otherLiveResetAId, Ct);
+            var usedResetA = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.Id == usedResetAId, Ct);
+            var otherPurposeA = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.Id == otherPurposeAId, Ct);
+            var expiredResetA = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.Id == expiredResetAId, Ct);
+            Assert.Equal(resetAt, otherLiveResetA.ExpiresAt);
+            Assert.Null(otherLiveResetA.UsedAt);
+            Assert.Equal(BaseTime.AddMinutes(25), usedResetA.ExpiresAt);
+            Assert.Equal(BaseTime.AddMinutes(-5), usedResetA.UsedAt);
+            Assert.Equal(BaseTime.AddMinutes(25), otherPurposeA.ExpiresAt);
+            Assert.Null(otherPurposeA.UsedAt);
+            Assert.Equal(BaseTime.AddMinutes(-1), expiredResetA.ExpiresAt);
+            Assert.Null(expiredResetA.UsedAt);
         }
 
-        // Hai phiên cũ bị từ chối cả refresh lẫn access token.
-        using (var r1 = await PostRefreshAsync(ip1, session1.RefreshToken))
+        // Hai phiên cũ của A bị từ chối cả refresh lẫn access token.
+        using (var r1 = await PostRefreshAsync(ip1, session1Refreshed.RefreshToken))
         {
             await ProblemAssert.IsAsync(r1, HttpStatusCode.Unauthorized, "unauthenticated");
         }
@@ -560,7 +680,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             await ProblemAssert.IsAsync(r2, HttpStatusCode.Unauthorized, "unauthenticated");
         }
 
-        using (var w1 = await GetWhoAmIAsync(ip1, session1.AccessToken))
+        using (var w1 = await GetWhoAmIAsync(ip1, session1Refreshed.AccessToken))
         {
             Assert.Equal(HttpStatusCode.Unauthorized, w1.StatusCode);
         }
@@ -570,10 +690,26 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             Assert.Equal(HttpStatusCode.Unauthorized, w2.StatusCode);
         }
 
-        // Phiên mới dùng được bình thường.
+        // Phiên mới của A dùng được bình thường.
         using (var w3 = await GetWhoAmIAsync(ip3, newAccessToken))
         {
             Assert.Equal(HttpStatusCode.OK, w3.StatusCode);
+        }
+
+        // Phiên, link đặt lại và refresh token của B giữ nguyên.
+        using (var wB = await GetWhoAmIAsync(ipB, sessionB.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, wB.StatusCode);
+        }
+
+        using (var linkB = await GetResetLinkAsync(ipB, issuedB.Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, linkB.StatusCode);
+        }
+
+        using (var refreshBRes = await PostRefreshAsync(ipB, sessionB.RefreshToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, refreshBRes.StatusCode);
         }
 
         // Dùng lại link trả 410.
@@ -589,18 +725,25 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
 
         AssertLogsDoNotContain(
             user.Email,
+            userB.Email,
             OldPassword,
             NewPassword,
             issued.Token,
+            issuedB.Token,
             session1.AccessToken,
             session1.RefreshToken,
+            session1Refreshed.AccessToken,
+            session1Refreshed.RefreshToken,
             session2.AccessToken,
             session2.RefreshToken,
+            sessionB.AccessToken,
+            sessionB.RefreshToken,
             newAccessToken,
             newRefreshToken,
             ip1,
             ip2,
-            ip3);
+            ip3,
+            ipB);
     }
 
     [Fact]
@@ -1231,6 +1374,175 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     }
 
     [Fact]
+    public async Task Token_rong_va_dai_hon_200_ky_tu_tra_410_dung_200_ky_tu_duoc_xu_ly()
+    {
+        // Đổi kiểm tra token rỗng hoặc MaxTokenInputLength trong PasswordResetService.CheckLinkAsync/CompleteAsync thì đỏ.
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var token200 = $"pr_{Guid.NewGuid():N}".PadRight(PasswordResetPolicy.MaxTokenInputLength, 'x');
+        var token201 = $"pr_{Guid.NewGuid():N}".PadRight(PasswordResetPolicy.MaxTokenInputLength + 1, 'y');
+        Assert.Equal(PasswordResetPolicy.MaxTokenInputLength, token200.Length);
+        Assert.Equal(PasswordResetPolicy.MaxTokenInputLength + 1, token201.Length);
+
+        var emptyHash = SignupCrypto.HashToken("");
+        var emptyId = Guid.CreateVersion7();
+        await using (var db = database.CreateContext())
+        {
+            db.OneTimeTokens.AddRange(
+                new OneTimeToken
+                {
+                    Id = emptyId,
+                    UserId = user.Id,
+                    Purpose = OneTimeTokenPurpose.ResetPassword,
+                    TokenHash = emptyHash,
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                },
+                new OneTimeToken
+                {
+                    UserId = user.Id,
+                    Purpose = OneTimeTokenPurpose.ResetPassword,
+                    TokenHash = SignupCrypto.HashToken(token200),
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                },
+                new OneTimeToken
+                {
+                    UserId = user.Id,
+                    Purpose = OneTimeTokenPurpose.ResetPassword,
+                    TokenHash = SignupCrypto.HashToken(token201),
+                    ExpiresAt = BaseTime.AddMinutes(30),
+                    CreatedAt = BaseTime,
+                });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        try
+        {
+            // CheckLinkAsync qua HTTP (Trim -> "") và gọi service trực tiếp với "" -> 410 / LinkExpired.
+            using (var blankGet = await GetResetLinkAsync(ip, "%20%20"))
+            {
+                await ProblemAssert.IsAsync(blankGet, HttpStatusCode.Gone, "link_expired");
+            }
+
+            await using (var scope = host.Api.Services.CreateAsyncScope())
+            {
+                var service = scope.ServiceProvider.GetRequiredService<PasswordResetService>();
+                var emptyCheck = await service.CheckLinkAsync("", Ct);
+                Assert.Equal(PasswordResetLinkCheckFailureKind.LinkExpired, emptyCheck.Failure);
+
+                var emptyComplete = await service.CompleteAsync("", NewPassword, null, IPAddress.Parse(ip), Ct);
+                Assert.Equal(CompletePasswordResetFailureKind.LinkExpired, emptyComplete.Failure);
+            }
+
+            // Vượt biên 201 ký tự -> 410, không gọi HIBP, không đánh dấu dùng.
+            using (var overGet = await GetResetLinkAsync(ip, token201))
+            {
+                await ProblemAssert.IsAsync(overGet, HttpStatusCode.Gone, "link_expired");
+            }
+
+            var hibpBefore = host.Hibp.CallCount;
+            using (var overComplete = await PostResetCompleteAsync(ip, token201, NewPassword))
+            {
+                await ProblemAssert.IsAsync(overComplete, HttpStatusCode.Gone, "link_expired");
+            }
+
+            Assert.Equal(hibpBefore, host.Hibp.CallCount);
+
+            // Đúng biên 200 ký tự -> vẫn xử lý được ở cả kiểm link lẫn hoàn tất.
+            using (var exactGet = await GetResetLinkAsync(ip, token200))
+            {
+                Assert.Equal(HttpStatusCode.OK, exactGet.StatusCode);
+            }
+
+            using (var exactComplete = await PostResetCompleteAsync(ip, token200, NewPassword))
+            {
+                Assert.Equal(HttpStatusCode.OK, exactComplete.StatusCode);
+            }
+
+            await using var db = database.CreateContext();
+            var row200 = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(token200), Ct);
+            var row201 = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(token201), Ct);
+            var updatedUser = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+            Assert.Equal(BaseTime, row200.UsedAt);
+            Assert.Null(row201.UsedAt);
+            Assert.NotEqual(user.PasswordHash, updatedUser.PasswordHash);
+        }
+        finally
+        {
+            await using var db = database.CreateContext();
+            await db.OneTimeTokens.Where(t => t.Id == emptyId).ExecuteDeleteAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Cap_nhat_user_tra_0_dong_thi_rollback_tra_410_va_link_chua_bi_danh_dau_dung()
+    {
+        // Đổi nhánh updatedUser == 0 trong PasswordResetService.CompleteAsync thì đỏ.
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip1 = NewIpv4();
+        var ip2 = NewIpv4();
+        var oldSession = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
+        var issued = await RequestAndDispatchResetAsync(user.Email, ip2);
+
+        var interceptor = new SuppressUserUpdateInterceptor();
+        await using (var customApi = CreateCustomHost(database.ApiConnectionString, interceptor: interceptor))
+        {
+            using var client = customApi.CreateBffClient(clientIp: ip2);
+            using var res = await client.PostAsJsonAsync(
+                "/api/auth/password-reset/complete",
+                new { token = issued.Token, password = NewPassword },
+                Ct);
+            await ProblemAssert.IsAsync(res, HttpStatusCode.Gone, "link_expired");
+        }
+
+        Assert.True(interceptor.WasTriggered, "Interceptor phải chặn UPDATE users và trả 0 dòng.");
+
+        await using (var db = database.CreateContext())
+        {
+            var tokenRow = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(issued.Token), Ct);
+            Assert.Null(tokenRow.UsedAt);
+
+            var unchangedUser = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+            Assert.Equal(user.PasswordHash, unchangedUser.PasswordHash);
+            Assert.Equal(user.SecurityStamp, unchangedUser.SecurityStamp);
+
+            var sessions = await db.Sessions.AsNoTracking().Where(s => s.UserId == user.Id).ToListAsync(Ct);
+            var onlySession = Assert.Single(sessions);
+            Assert.Equal(oldSession.SessionId, onlySession.Id);
+            Assert.Null(onlySession.RevokedAt);
+        }
+
+        using var stillValid = await GetResetLinkAsync(ip2, issued.Token);
+        Assert.Equal(HttpStatusCode.OK, stillValid.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(UiLanguage.En, UiTheme.Light, "en", "light")]
+    [InlineData(UiLanguage.En, UiTheme.Dark, "en", "dark")]
+    [InlineData(UiLanguage.Vi, UiTheme.Light, "vi", "light")]
+    public async Task Hoan_tat_dat_lai_tra_dung_uiLanguage_va_uiTheme(
+        UiLanguage language, UiTheme theme, string expectedLanguage, string expectedTheme)
+    {
+        // Đổi ánh xạ UiLanguage hoặc UiTheme trong PasswordResetService.CompleteAsync thì đỏ.
+        var user = await SeedUserAsync(NewEmail(), OldPassword, language, theme: theme);
+        var ip = NewIpv4();
+        var issued = await RequestAndDispatchResetAsync(user.Email, ip);
+
+        using var complete = await PostResetCompleteAsync(ip, issued.Token, NewPassword);
+        Assert.Equal(HttpStatusCode.OK, complete.StatusCode);
+
+        var body = await complete.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var userJson = body.GetProperty("user");
+        Assert.Equal(expectedLanguage, userJson.GetProperty("uiLanguage").GetString());
+        Assert.Equal(expectedTheme, userJson.GetProperty("uiTheme").GetString());
+
+        await using var db = database.CreateContext();
+        var tokenRow = await db.OneTimeTokens.AsNoTracking().SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(issued.Token), Ct);
+        Assert.Equal(BaseTime, tokenRow.UsedAt);
+    }
+
+    [Fact]
     public async Task Thieu_IP_tra_500_internal_error_tren_ca_3_API_dat_lai_mat_khau()
     {
         using var client = host.Api.CreateBffClient(clientIp: null);
@@ -1352,11 +1664,21 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         await dispatcher.DispatchDueAsync(Ct);
     }
 
-    private Task<User> SeedUserAsync(string email, string password, UiLanguage language, AccountStatus status = AccountStatus.Active) =>
-        SeedUserInAsync(database.ApiConnectionString, email, password, language, status);
+    private Task<User> SeedUserAsync(
+        string email,
+        string password,
+        UiLanguage language,
+        AccountStatus status = AccountStatus.Active,
+        UiTheme theme = UiTheme.System) =>
+        SeedUserInAsync(database.ApiConnectionString, email, password, language, status, theme);
 
     private static async Task<User> SeedUserInAsync(
-        string connectionString, string email, string password, UiLanguage language, AccountStatus status = AccountStatus.Active)
+        string connectionString,
+        string email,
+        string password,
+        UiLanguage language,
+        AccountStatus status = AccountStatus.Active,
+        UiTheme theme = UiTheme.System)
     {
         var hasher = new PasswordHasher<User>();
         var user = new User
@@ -1365,7 +1687,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             EmailVerifiedAt = BaseTime.AddDays(-1),
             SecurityStamp = SignupCrypto.GenerateSecurityStamp(),
             UiLanguage = language,
-            UiTheme = UiTheme.System,
+            UiTheme = theme,
             AiEnabled = true,
             Status = status,
             DeletionDueAt = status == AccountStatus.PendingDeletion ? BaseTime.AddDays(7) : null,
@@ -1723,6 +2045,29 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             }
 
             return await base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
+    }
+
+    private sealed class SuppressUserUpdateInterceptor : DbCommandInterceptor
+    {
+        private int _triggered;
+
+        public bool WasTriggered => Volatile.Read(ref _triggered) == 1;
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var normalized = command.CommandText.Replace("\"", string.Empty, StringComparison.Ordinal);
+            if (normalized.Contains("UPDATE users", StringComparison.OrdinalIgnoreCase))
+            {
+                Volatile.Write(ref _triggered, 1);
+                return ValueTask.FromResult(InterceptionResult<int>.SuppressWithResult(0));
+            }
+
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
         }
     }
 
