@@ -1,6 +1,7 @@
 using System.Globalization;
 using LearnOps.Api.Modules.Accounts.Emails;
 using LearnOps.Api.Modules.Accounts.Login;
+using LearnOps.Api.Modules.Accounts.Me;
 using LearnOps.Api.Modules.Accounts.PasswordChange;
 using LearnOps.Api.Modules.Accounts.PasswordReset;
 using LearnOps.Api.Modules.Accounts.Reauthentication;
@@ -45,6 +46,7 @@ public static class AccountsSetup
         services.AddScoped<IEmailComposer, ResetPasswordEmail>();
         services.AddScoped<ReauthenticationService>();
         services.AddScoped<PasswordChangeService>();
+        services.AddScoped<MeService>();
     }
 
     private sealed class SignupOptionsValidator(IHostEnvironment environment) : IValidateOptions<SignupOptions>
