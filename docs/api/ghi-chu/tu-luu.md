@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Trình duyệt gọi (qua BFF) sau 2 giây ngừng gõ. API lưu nguyên byte markdown nếu phiên bản gửi lên khớp phiên bản trên máy chủ, tăng phiên bản lên 1. Phiên bản lệch (nơi khác vừa lưu) thì từ chối và trả kèm bản trên máy chủ để trình duyệt hiện hai bản; người dùng chọn "Giữ bản của tôi" thì gửi lại với phiên bản mới nhất và `overwrite: true`, API ghi đè và ghi nhật ký hoạt động. Liên quan: FR-05, UC-05, BR-23, BR-34, BR-43. Không khớp phiên bản mà nội dung trên máy chủ giống hệt bản gửi (lần lưu trước đã thành công nhưng mất phản hồi, trình duyệt gửi lại) thì trả 200 với phiên bản hiện tại, không hiện xung đột (TC-164). Nhật ký ghi đè chỉ ghi khi thật sự ghi đè bản của nơi khác, và chỉ chứa siêu dữ liệu (phiên bản, mục gắn), không chứa nội dung ghi chú. Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165). Kiểm kích thước trước khi đọc DB. Đổi `itemId` (hoặc bỏ gắn) thì xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at` để Hoàn tác xóa mục không kéo về mục cũ. Khóa mục không được (mục đã xóa) thì đọc lại bản ghi: bản ghi cũng không còn thì trả 404, còn thì 400.
+Trình duyệt gọi (qua BFF) sau 2 giây ngừng gõ. API lưu nguyên byte markdown nếu phiên bản gửi lên khớp phiên bản trên máy chủ, tăng phiên bản lên 1. Phiên bản lệch (nơi khác vừa lưu) thì từ chối và trả kèm bản trên máy chủ để trình duyệt hiện hai bản; người dùng chọn "Giữ bản của tôi" thì gửi lại với phiên bản mới nhất và `overwrite: true`, API ghi đè và ghi nhật ký hoạt động. Liên quan: FR-05, UC-05, BR-23, BR-34, BR-43. Không khớp phiên bản mà nội dung trên máy chủ giống hệt bản gửi (lần lưu trước đã thành công nhưng mất phản hồi, trình duyệt gửi lại) thì trả 200 với phiên bản hiện tại, không hiện xung đột (TC-164). Nhật ký ghi đè chỉ ghi khi thật sự ghi đè bản của nơi khác, và chỉ chứa siêu dữ liệu (phiên bản, mục gắn), không chứa nội dung ghi chú. Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165). Kiểm kích thước trước khi đọc DB. Khi `itemId` gửi lên khác mục đang gắn trong DB thì xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at` để Hoàn tác xóa mục không kéo về mục cũ; vẫn như cũ (kể cả cùng là `null`) thì giữ ba cột này. So bản gửi lại dùng tiêu đề đã chuẩn hóa, nội dung nguyên byte và `itemId`. Khóa mục không được (mục đã xóa) thì đọc lại bản ghi: bản ghi cũng không còn thì trả 404, còn thì 400.
 
 ## API Specification
 
@@ -30,7 +30,7 @@ Trình duyệt gọi (qua BFF) sau 2 giây ngừng gõ. API lưu nguyên byte ma
 | --------- | -------------------------------------------------------------------- | --------- | -------- |
 | id        | Id ghi chú (trên URL)                                                | uuid      | `9a2c...` |
 | title     | Tiêu đề, tùy chọn, ≤ 200 ký tự; trống thì danh sách hiện dòng đầu (BR-34) | string? | `Ghi chú Docker` |
-| contentMd | Nội dung markdown gốc, lưu nguyên byte; tiêu đề + nội dung ≤ 200 KB (UTF-8) | string    | `## Cài Docker...` |
+| contentMd | Nội dung markdown gốc, lưu nguyên byte; tiêu đề + nội dung ≤ 200 KB (UTF-8); bắt buộc, không nhận `null` | string    | `## Cài Docker...` |
 | itemId    | Mục học gắn vào, tùy chọn, tối đa 1 (BR-06)                          | uuid?     | `3b1f...` |
 | version   | Phiên bản trình duyệt đang giữ (`notes.row_version`)                 | int       | `7` |
 | overwrite | `true` khi người dùng chọn "Giữ bản của tôi" sau xung đột            | bool      | `false` |
@@ -65,7 +65,7 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tiêu đề quá 200 ký tự, thiếu <code>version</code>, hoặc <code>itemId</code> không phải mục học của mình (đang dùng được)</td>
+            <td>Tiêu đề quá 200 ký tự, thiếu <code>version</code> hoặc số âm, thiếu <code>contentMd</code> hoặc nội dung có ký tự NUL, hoặc <code>itemId</code> không phải mục học của mình (đang dùng được)</td>
 <td>
 
 ```json
@@ -104,10 +104,12 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
   "title": "Dữ liệu vừa thay đổi ở nơi khác",
   "status": 409,
   "code": "version_conflict",
+  "currentVersion": 8,
   "server": {
     "title": "Ghi chú Docker",
     "contentMd": "## Cài Docker trên Windows\n\n- Bật WSL 2\n- Cài Docker Desktop\n",
     "itemId": null,
+    "itemTitle": null,
     "version": 8,
     "updatedAt": "2026-12-18T10:01:40Z"
   },
@@ -142,7 +144,7 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0{"Tiêu đề, version đúng dạng?"}
+  s([Bắt đầu]) --> c0{"Tiêu đề, nội dung,<br/>version đúng dạng?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> c1{"Tổng nội dung ≤ 200 KB?"}
   c1 -- Không --> f1["Trả 413"] --> k
@@ -154,7 +156,7 @@ flowchart TD
   one -- Có --> ow{"overwrite = true?"}
   ow -- Có --> log["Ghi nhật ký ghi đè (chỉ siêu dữ liệu,<br/>không chứa nội dung)"] --> r200["Trả 200 + phiên bản mới"] --> k
   ow -- Không --> r200
-  one -- Không --> f{"Đọc lại: còn, chưa xóa?"}
+  one -- Không --> f{"Hủy transaction, đọc lại:<br/>còn, chưa xóa?"}
   f -- Không --> e404["Trả 404"] --> k
   f -- Có --> same{"Tiêu đề, nội dung, itemId<br/>giống hệt bản gửi?"}
   same -- Có --> r200b["Trả 200, phiên bản hiện tại<br/>(gửi lại sau khi mất phản hồi)"] --> k
@@ -174,7 +176,7 @@ sequenceDiagram
   N->>B: Ngừng gõ 2 giây
   B->>F: PUT ghi chú (version 7)
   F->>A: PUT /api/notes/{id} (version 7)
-  alt Tiêu đề hoặc version sai dạng
+  alt Tiêu đề, nội dung hoặc version sai dạng
     A-->>F: 400
     F-->>B: Báo lỗi, giữ nháp
   else Quá 200 KB
@@ -193,6 +195,9 @@ sequenceDiagram
     else Mục hợp lệ
       A->>D: UPDATE ... WHERE id = ? AND user_id = ? AND deleted_at IS NULL AND row_version = 7
       alt Cập nhật 1 dòng
+        opt overwrite = true
+          A->>D: Ghi nhật ký ghi đè (không chứa nội dung)
+        end
         A->>D: COMMIT
         A-->>F: 200, version 8
         F-->>B: Hiện "Đã lưu"

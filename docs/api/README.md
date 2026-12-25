@@ -24,6 +24,10 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 - **Danh sách dài** (ghi chú, bản ghi lỗi, thùng rác): phân trang theo con trỏ, `?limit=20&cursor=...`, trả `nextCursor` (`null` là hết). Không dùng số trang vì thêm/xóa trong lúc cuộn sẽ làm trùng hoặc sót dòng.
 - **Chống ghi đè:** bản ghi sửa được trả `version`; request sửa gửi lại `version` đang giữ, lệch thì 409 (BR-23, BR-42). Thao tác đổi cấu trúc lộ trình gửi `structureVersion`.
 
+- **Thiếu `version` hoặc `structureVersion`, hay gửi số âm:** 400 `validation_failed`, không ngầm hiểu là 0.
+- **Chữ gửi lên:** tên, tiêu đề, link và từ khóa được cắt khoảng trắng hai đầu và bỏ ký tự NUL (`\u0000`) trước khi kiểm độ dài; trường tùy chọn còn rỗng thì lưu `null`. Nội dung markdown giữ nguyên, có ký tự NUL thì trả 400 vì PostgreSQL không lưu được.
+- **Sửa bên trong lộ trình** (thêm tuần, đổi tên tuần, thêm mục, sửa mục): mỗi lần sửa là một transaction gồm dữ liệu, `roadmaps.updated_at` (BR-21) và nhật ký. Khóa dòng lộ trình trước (`FOR NO KEY UPDATE`, hoặc bằng chính câu UPDATE lộ trình), rồi mới tới tuần và mục (BR-23). Không khóa `FOR SHARE` rồi nâng khóa vì hai request cùng lúc sẽ kẹt chéo. Chỉ thêm tuần mới tăng `structureVersion`.
+
 `code` là mã cố định cho BFF xử lý; `title`/`detail` theo ngôn ngữ của người dùng. Lỗi theo trường thêm `errors: { "email": ["..."] }`.
 
 ## Bảng mã phản hồi

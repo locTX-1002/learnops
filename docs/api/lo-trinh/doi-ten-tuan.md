@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Đổi tên riêng của tuần, kiểm phiên bản của **tuần** (không phải cả lộ trình), nên hai nơi sửa hai tuần khác nhau không xung đột. Liên quan: FR-14, BR-23, TC-81.
+Đổi tên riêng của tuần, kiểm phiên bản của **tuần** (không phải cả lộ trình), nên hai nơi sửa hai tuần khác nhau không xung đột. Đổi tên tuần cũng tính là sửa lộ trình (BR-21). Liên quan: FR-14, BR-21, BR-23, TC-20, TC-81.
 
 ## API Specification
 
@@ -25,7 +25,7 @@
 
 | Field   | Description                       | Data Type | Examples           |
 | ------- | --------------------------------- | --------- | ------------------ |
-| name    | Tên mới, ≤ 100 ký tự, có thể rỗng | string?   | `EF Core nâng cao` |
+| name    | Tên mới, ≤ 100 ký tự sau khi cắt khoảng trắng hai đầu; rỗng thì lưu `null` | string?   | `EF Core nâng cao` |
 | version | Phiên bản tuần đang giữ           | int       | `4`                |
 
 ## Response sample
@@ -49,7 +49,7 @@
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tên quá 100 ký tự</td>
+            <td>Tên quá 100 ký tự, thiếu <code>version</code> hoặc số âm</td>
 <td>
 
 ```json
@@ -108,11 +108,13 @@
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0{"Tên hợp lệ?"}
+  s([Bắt đầu]) --> c0{"Tên, version hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> u["UPDATE có điều kiện: của mình,<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
-  c1 -- Có --> ok0["Ghi nhật ký, trả 200"] --> k
-  c1 -- Không --> r["Đọc lại theo id + user_id"] --> c2{"Còn, chưa xóa?"}
+  c0 -- Có --> lk["Transaction: khóa lộ trình của tuần<br/>(của mình, chưa xóa)"] --> cl{"Khóa được?"}
+  cl -- Không --> f404
+  cl -- Có --> u["UPDATE tuần có điều kiện:<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
+  c1 -- Có --> ok0["Đổi updated_at của lộ trình,<br/>ghi nhật ký, trả 200"] --> k
+  c1 -- Không --> r["Hủy transaction,<br/>đọc lại theo id + user_id"] --> c2{"Còn, chưa xóa?"}
   c2 -- Không --> f404["Trả 404"] --> k
   c2 -- Có --> f409["Trả 409"] --> k
 ```
@@ -130,17 +132,19 @@ sequenceDiagram
   N->>B: Sửa tên tuần
   B->>F: PATCH /weeks/{id}
   F->>A: PATCH /api/weeks/{id}
-  alt Tên quá dài
+  alt Tên hoặc version sai
     A-->>F: 400
     F-->>B: Báo lỗi tại ô
-  else Tên hợp lệ
+  else Hợp lệ
+    A->>D: BEGIN, đọc roadmap_id của tuần, khóa lộ trình FOR NO KEY UPDATE (của mình, chưa xóa)
+    Note over A,D: Không khóa được thì ROLLBACK, trả 404 như nhánh dưới
     A->>D: UPDATE weeks SET name, row_version + 1 WHERE id, user_id, deleted_at IS NULL, row_version = 4
     alt 1 dòng
-      A->>D: Ghi nhật ký
+      A->>D: Đổi roadmaps.updated_at, ghi nhật ký, COMMIT
       A-->>F: 200
       F-->>B: Hiện tên mới
     else 0 dòng
-      A->>D: Đọc lại tuần theo id + user_id
+      A->>D: ROLLBACK, đọc lại tuần theo id + user_id
       alt Không có, đã xóa hoặc của người khác
         A-->>F: 404
         F-->>B: Báo không tìm thấy

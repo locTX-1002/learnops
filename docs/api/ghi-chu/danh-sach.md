@@ -20,7 +20,7 @@ Không có body; `GET /api/notes?q=docker&itemId=...&limit=20`.
 
 | Field  | Description                                                               | Data Type | Examples              |
 | ------ | ------------------------------------------------------------------------- | --------- | --------------------- |
-| q      | Từ khóa, không phân biệt dấu và hoa thường (BR-25), ≤ 200 ký tự; bỏ trống là không lọc | string?   | `ghi chu`             |
+| q      | Từ khóa, không phân biệt dấu và hoa thường (BR-25), ≤ 200 ký tự; bỏ trống hoặc chỉ có khoảng trắng là không lọc; ký tự đặc biệt (`#`, `&`, `(`, `:`) không gây lỗi | string?   | `ghi chu`             |
 | limit  | Số dòng mỗi trang, 1–50, mặc định 20                                      | int?      | `20`                  |
 | cursor | Con trỏ trang sau, lấy từ `nextCursor` lần trước                          | string?   | `eyJ1IjoiMjAyNi0x...` |
 | itemId | Lọc theo mục học; mục không phải của mình hoặc đã xóa thì trả danh sách rỗng (không lộ tồn tại) | uuid?     | `3b1f8c2a...`         |
@@ -47,10 +47,11 @@ Không có body; `GET /api/notes?q=docker&itemId=...&limit=20`.
 
 | Field                | Description                                             | Data Type | Examples              |
 | -------------------- | ------------------------------------------------------- | --------- | --------------------- |
-| items[].displayTitle | Tiêu đề, hoặc dòng đầu nội dung nếu trống (BR-34)       | string    | `Docker`              |
+| items[].displayTitle | Tiêu đề; nếu trống thì dòng đầu có chữ của nội dung, bỏ dấu markdown, tối đa 200 ký tự (BR-34); ghi chú trống hẳn thì trả `""` | string    | `Docker`              |
 | items[].hasTitle     | `false` thì giao diện hiện chữ nhạt để biết là dòng đầu | bool      | `false`               |
-| items[].excerpt      | Tối đa 200 ký tự đầu nội dung, đã bỏ cú pháp markdown   | string    | `Lệnh hay dùng...`    |
-| nextCursor           | Có thì còn trang sau; `null` là hết. Sắp theo `(updated_at DESC, id DESC)`, con trỏ mã hóa cả hai để không lặp hay sót dòng trùng thời điểm                     | string?   | `eyJ1IjoiMjAyNi0x...` |
+| items[].excerpt      | Tối đa 200 ký tự đầu nội dung, đã bỏ cú pháp markdown và bỏ dòng đã dùng làm `displayTitle`| string    | `Lệnh hay dùng...`    |
+| items[].itemTitle    | Tên mục học đang gắn; `null` nếu không gắn              | string?   | `Quan hệ một-nhiều`   |
+| nextCursor           | Có thì còn trang sau; `null` là hết. Sắp theo `(updated_at DESC, id DESC)`, con trỏ là Base64url của cả hai, giữ thời điểm tới micro giây như trong DB, để không lặp hay sót dòng trùng thời điểm | string?   | `eyJ1IjoiMjAyNi0x...` |
 
 ## Validation
 

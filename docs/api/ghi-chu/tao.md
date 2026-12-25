@@ -27,7 +27,7 @@ Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, t�
 | Field     | Description                    | Data Type | Examples      |
 | --------- | ------------------------------ | --------- | ------------- |
 | title     | Tùy chọn, ≤ 200 ký tự          | string?   | `Docker`      |
-| contentMd | Nội dung markdown, có thể rỗng | string    | `# Docker`    |
+| contentMd | Nội dung markdown, có thể rỗng; thiếu hoặc `null` thì lưu rỗng | string?   | `# Docker`    |
 | itemId    | Gắn tùy chọn 1 mục học         | uuid?     | `3b1f8c2a...` |
 
 ## Response sample
@@ -51,7 +51,7 @@ Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, t�
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tiêu đề quá 200 ký tự</td>
+            <td>Tiêu đề quá 200 ký tự, hoặc nội dung có ký tự NUL</td>
 <td>
 
 ```json
@@ -91,7 +91,7 @@ Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, t�
         </tr>
         <tr>
             <td>413</td>
-            <td>Tổng nội dung vượt 200 KB (UTF-8)</td>
+            <td>Tổng tiêu đề + nội dung vượt 200 KB (UTF-8)</td>
 <td>
 
 ```json
@@ -115,9 +115,9 @@ Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, t�
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0{"Tiêu đề hợp lệ?"}
+  s([Bắt đầu]) --> c0{"Tiêu đề, nội dung hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> c1{"Tổng nội dung ≤ 200 KB?"}
+  c0 -- Có --> c1{"Tổng tiêu đề + nội dung ≤ 200 KB?"}
   c1 -- Không --> f1["Trả 413"] --> k
   c1 -- Có --> c2{"Có itemId thì khóa được mục<br/>(FOR SHARE, của mình, chưa xóa)?"}
   c2 -- Không --> f2["Hủy transaction, trả 400"] --> k
@@ -137,7 +137,7 @@ sequenceDiagram
   N->>B: Bấm Thêm ghi chú
   B->>F: POST /notes
   F->>A: POST /api/notes
-  alt Tiêu đề sai
+  alt Tiêu đề hoặc nội dung sai
     A-->>F: 400
     F-->>B: Báo lỗi
   else Quá 200 KB

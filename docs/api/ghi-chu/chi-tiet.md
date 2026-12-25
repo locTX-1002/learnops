@@ -38,6 +38,7 @@ Không có body.
 | Field     | Description                                        | Data Type | Examples   |
 | --------- | -------------------------------------------------- | --------- | ---------- |
 | contentMd | Markdown gốc, trình duyệt lọc script khi xem trước | string    | `# Docker` |
+| itemTitle | Tên mục học đang gắn; `null` nếu không gắn          | string?   | `Quan hệ một-nhiều` |
 | version   | Phiên bản hiện tại                                 | int       | `7`        |
 
 ## Validation
