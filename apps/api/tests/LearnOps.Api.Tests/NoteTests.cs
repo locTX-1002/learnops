@@ -12,7 +12,9 @@ using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using LearnOps.Api.Modules.Roadmaps;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -405,13 +407,39 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
             Assert.Equal(BaseTime, stored.UnlinkedAt);
         }
 
-        // (b) Ghi chú bị xóa, mục bị xóa, khôi phục ghi chú -> tự lưu kèm mục đã xóa -> 200, bỏ liên kết.
-        var noteB = await SeedNoteAsync(userA.Id, "NB", "Cũ", itemId: null, rowVersion: 0, updatedAt: BaseTime);
+        // (b) Ghi chú bị xóa, mục bị xóa, khôi phục ghi chú -> tự lưu kèm mục đã xóa -> 200, bỏ liên kết (cả đổi lẫn giữ nguyên nội dung).
+        var noteB = await SeedNoteAsync(userA.Id, "NB", "Cũ", itemId: itemA, rowVersion: 0, updatedAt: BaseTime);
         using (var resB = await PutNoteAsync(tokenA, noteB, "NB", "Mới (b)", itemA, version: 0))
         {
             Assert.Equal(HttpStatusCode.OK, resB.StatusCode);
             var body = await resB.Content.ReadFromJsonAsync<JsonElement>(Ct);
             Assert.Equal(JsonValueKind.Null, body.GetProperty("itemId").ValueKind);
+            Assert.Equal(1, body.GetProperty("version").GetInt32());
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var stored = await db.Notes.AsNoTracking().SingleAsync(n => n.Id == noteB, Ct);
+            Assert.Null(stored.ItemId);
+            Assert.Equal(1, stored.RowVersion);
+            Assert.Equal("Mới (b)", stored.ContentMd);
+        }
+
+        var noteBSame = await SeedNoteAsync(userA.Id, "NB giữ nguyên", "Giữ nguyên", itemId: itemA, rowVersion: 0, updatedAt: BaseTime);
+        using (var resBSame = await PutNoteAsync(tokenA, noteBSame, "NB giữ nguyên", "Giữ nguyên", itemA, version: 0))
+        {
+            Assert.Equal(HttpStatusCode.OK, resBSame.StatusCode);
+            var body = await resBSame.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(JsonValueKind.Null, body.GetProperty("itemId").ValueKind);
+            Assert.Equal(1, body.GetProperty("version").GetInt32());
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var stored = await db.Notes.AsNoTracking().SingleAsync(n => n.Id == noteBSame, Ct);
+            Assert.Null(stored.ItemId);
+            Assert.Equal(1, stored.RowVersion);
+            Assert.Equal("Giữ nguyên", stored.ContentMd);
         }
 
         // (c) Tự lưu với itemId của B trả về giống hệt itemId không tồn tại.
@@ -803,6 +831,226 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         await ProblemAssert.IsAsync(res, HttpStatusCode.BadRequest, "validation_failed");
     }
 
+    [Fact]
+    public async Task TC172_Body_chunked_khong_ContentLength_vuot_2MB_va_nhanh_catch_413_tra_limitBytes()
+    {
+        // Đổi bỏ kiểm totalRead > maxBodyBytes hoặc bỏ catch BadHttpRequestException(413) thì thiếu limitBytes và đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var noteId = await SeedNoteAsync(user.Id, "Gốc", "ND", null, 0, BaseTime);
+
+        // Đệm khoảng trắng để JSON hợp lệ và nội dung thật chỉ 1 byte (< 200 KB), chắc chắn chạm nhánh totalRead > maxBodyBytes.
+        var over2MbJson = new string(' ', (2 * 1024 * 1024) + 1) + "{\"title\":null,\"contentMd\":\"a\",\"version\":0}";
+        using (var postChunked = await SendChunkedJsonAsync(HttpMethod.Post, "/api/notes", token, over2MbJson))
+        {
+            var body = await ProblemAssert.IsAsync(postChunked, HttpStatusCode.RequestEntityTooLarge, "payload_too_large");
+            Assert.Equal(204_800, body.GetProperty("limitBytes").GetInt32());
+        }
+
+        using (var putChunked = await SendChunkedJsonAsync(HttpMethod.Put, $"/api/notes/{noteId}", token, over2MbJson))
+        {
+            var body = await ProblemAssert.IsAsync(putChunked, HttpStatusCode.RequestEntityTooLarge, "payload_too_large");
+            Assert.Equal(204_800, body.GetProperty("limitBytes").GetInt32());
+        }
+
+        // TestServer không tự ném 413 khi đọc luồng như Kestrel, nên giả lập luồng ném đúng ngoại lệ để phủ nhánh catch.
+        var streamThrowCount = 0;
+        await using var throwingHost = CreateThrowingBodyHost(() => Interlocked.Increment(ref streamThrowCount));
+        using (var client = throwingHost.CreateBffClient(clientIp: "10.11.8.6"))
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var postReq = new HttpRequestMessage(HttpMethod.Post, "/api/notes")
+            {
+                Content = new ChunkedUtf8JsonContent("{\"contentMd\":\"abc\"}"),
+            };
+            using var postRes = await client.SendAsync(postReq, Ct);
+            var postBody = await ProblemAssert.IsAsync(postRes, HttpStatusCode.RequestEntityTooLarge, "payload_too_large");
+            Assert.Equal(204_800, postBody.GetProperty("limitBytes").GetInt32());
+
+            using var putReq = new HttpRequestMessage(HttpMethod.Put, $"/api/notes/{noteId}")
+            {
+                Content = new ChunkedUtf8JsonContent("{\"contentMd\":\"abc\",\"version\":0}"),
+            };
+            using var putRes = await client.SendAsync(putReq, Ct);
+            var putBody = await ProblemAssert.IsAsync(putRes, HttpStatusCode.RequestEntityTooLarge, "payload_too_large");
+            Assert.Equal(204_800, putBody.GetProperty("limitBytes").GetInt32());
+        }
+
+        Assert.Equal(2, streamThrowCount);
+    }
+
+    [Fact]
+    public async Task Muc_thuoc_tuan_hoac_lo_trinh_da_xoa_tra_400_bo_lien_ket_va_an_itemTitle()
+    {
+        // Đổi bỏ kiểm deleted_at của tuần/lộ trình cha trong ItemReferenceLookup thì đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+
+        var inTrashedWeek = await SeedItemAsync(user.Id, "Mục tuần đã xóa", weekDeletedAt: BaseTime);
+        var inTrashedRoadmap = await SeedItemAsync(user.Id, "Mục lộ trình đã xóa", roadmapDeletedAt: BaseTime);
+
+        foreach (var itemId in new[] { inTrashedWeek, inTrashedRoadmap })
+        {
+            using (var postRes = await PostNoteAsync(token, "Tạo mới", "ND", itemId))
+            {
+                var body = await ProblemAssert.IsAsync(postRes, HttpStatusCode.BadRequest, "validation_failed");
+                Assert.True(body.GetProperty("errors").TryGetProperty("itemId", out _));
+            }
+
+            var noteId = await SeedNoteAsync(user.Id, "Gắn mục cha đã xóa", "ND cũ", itemId, rowVersion: 0, updatedAt: BaseTime);
+
+            using (var getRes = await GetNoteAsync(token, noteId))
+            {
+                Assert.Equal(HttpStatusCode.OK, getRes.StatusCode);
+                var body = await getRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+                Assert.Equal(JsonValueKind.Null, body.GetProperty("itemTitle").ValueKind);
+            }
+
+            using (var putRes = await PutNoteAsync(token, noteId, "Gắn mục cha đã xóa", "ND mới", itemId, version: 0))
+            {
+                Assert.Equal(HttpStatusCode.OK, putRes.StatusCode);
+                var body = await putRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+                Assert.Equal(JsonValueKind.Null, body.GetProperty("itemId").ValueKind);
+                Assert.Equal(1, body.GetProperty("version").GetInt32());
+            }
+
+            await using var db = database.CreateContext();
+            var stored = await db.Notes.AsNoTracking().SingleAsync(n => n.Id == noteId, Ct);
+            Assert.Null(stored.ItemId);
+            Assert.Equal(1, stored.RowVersion);
+        }
+    }
+
+    [Fact]
+    public void StripInlineMarkdown_tuyen_tinh_voi_nhieu_dau_ngoac_khong_dong_va_giu_ket_qua_cu()
+    {
+        // Đổi bỏ con trỏ đóng đơn điệu khiến quét lại từ đầu thì scanSteps vượt ngưỡng tuyến tính và đỏ.
+        Assert.Equal("tài liệu", NotePolicy.StripInlineMarkdown("[tài liệu](https://example.com)"));
+        Assert.Equal("ảnh", NotePolicy.StripInlineMarkdown("![ảnh](https://example.com/a.png)"));
+        Assert.Equal("đậm gạch chân code", NotePolicy.StripInlineMarkdown("**đậm** ~~gạch~~ __chân__ `code`"));
+        Assert.Equal("[[[a] link img [[", NotePolicy.StripInlineMarkdown("[[[a] [link](https://x.test) ![img](https://y.test) [["));
+
+        string[] worstCases =
+        [
+            new string('[', 10_000),
+            new string('[', 10_000) + "]",
+            new string('[', 10_000) + "](" + new string('a', 10_000),
+            string.Concat(Enumerable.Repeat("![", 5_000)),
+        ];
+
+        foreach (var input in worstCases)
+        {
+            var output = NotePolicy.StripInlineMarkdown(input, out var scanSteps);
+            Assert.Equal(input, output);
+            Assert.True(scanSteps <= input.Length * 4L, $"Kỳ vọng tuyến tính (<= {input.Length * 4L}), thực tế {scanSteps} bước với n={input.Length}.");
+        }
+
+        Assert.Equal(new string('[', 200), NotePolicy.BuildDisplayTitle(null, new string('[', 180 * 1024)));
+    }
+
+    [Fact]
+    public async Task TC164_Xung_dot_version_khong_chay_UPDATE_va_khong_SELECT_lai_notes()
+    {
+        // Đổi bỏ kiểm phiên bản lệch từ dòng vừa khóa FOR NO KEY UPDATE thì phát sinh UPDATE/SELECT thừa và đỏ.
+        var spy = new NotesSqlSpyInterceptor();
+        await using var customApi = CreateCustomHost(spy);
+
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var itemId = await SeedItemAsync(user.Id, "Mục liên kết");
+        var noteId = await SeedNoteAsync(user.Id, "Tiêu đề 7", "Nội dung 7", itemId, rowVersion: 7, updatedAt: BaseTime);
+
+        using var client = customApi.CreateBffClient(clientIp: "10.11.8.7");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        spy.Reset();
+
+        using var conflict = await client.PutAsJsonAsync($"/api/notes/{noteId}", new
+        {
+            title = "Tiêu đề khác",
+            contentMd = "Nội dung khác",
+            itemId,
+            version = 6,
+            overwrite = false,
+        }, Ct);
+
+        var body = await ProblemAssert.IsAsync(conflict, HttpStatusCode.Conflict, "version_conflict");
+        Assert.Equal(7, body.GetProperty("currentVersion").GetInt32());
+        var server = body.GetProperty("server");
+        Assert.Equal("Tiêu đề 7", server.GetProperty("title").GetString());
+        Assert.Equal("Nội dung 7", server.GetProperty("contentMd").GetString());
+        Assert.Equal(itemId, server.GetProperty("itemId").GetGuid());
+        Assert.Equal("Mục liên kết", server.GetProperty("itemTitle").GetString());
+        Assert.Equal(7, server.GetProperty("version").GetInt32());
+        Assert.Equal(BaseTime, server.GetProperty("updatedAt").GetDateTimeOffset());
+
+        Assert.Equal(0, spy.UpdateNotesCount);
+        Assert.Equal(1, spy.SelectNotesCount);
+    }
+
+    [Fact]
+    public async Task POST_rong_contentMd_null_tra_201_va_JSON_hong_itemId_sai_dang_tra_400()
+    {
+        // Đổi từ chối contentMd thiếu/null ở POST hoặc chấp nhận JSON hỏng/itemId sai dạng thì đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+
+        foreach (var validEmptyJson in new[] { "{}", "{\"contentMd\":null}" })
+        {
+            using var res = await SendRawJsonAsync(HttpMethod.Post, "/api/notes", token, validEmptyJson);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+            var id = (await res.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+
+            await using var db = database.CreateContext();
+            var stored = await db.Notes.AsNoTracking().SingleAsync(n => n.Id == id, Ct);
+            Assert.Null(stored.Title);
+            Assert.Equal("", stored.ContentMd);
+            Assert.Null(stored.ItemId);
+            Assert.Equal(0, stored.RowVersion);
+        }
+
+        foreach (var badJson in new[] { "{", "", "null", "{\"itemId\":\"khong-phai-uuid\"}" })
+        {
+            using var res = await SendRawJsonAsync(HttpMethod.Post, "/api/notes", token, badJson);
+            await ProblemAssert.IsAsync(res, HttpStatusCode.BadRequest, "validation_failed");
+        }
+    }
+
+    [Fact]
+    public async Task GET_ghi_chu_co_gan_muc_tra_du_8_truong()
+    {
+        // Đổi thiếu hoặc sai bất kỳ trường nào trong 8 trường chi tiết ghi chú có gắn mục thì đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var itemId = await SeedItemAsync(user.Id, "Quan hệ một-nhiều");
+
+        Guid noteId;
+        using (var createRes = await PostNoteAsync(token, "Ghi chú EF", "# Ban đầu", itemId))
+        {
+            Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
+            noteId = (await createRes.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        }
+
+        host.Clock.SetUtcNow(BaseTime.AddMinutes(3));
+        using (var putRes = await PutNoteAsync(token, noteId, "Ghi chú EF", "# Đã cập nhật", itemId, version: 0))
+        {
+            Assert.Equal(HttpStatusCode.OK, putRes.StatusCode);
+        }
+
+        using var getRes = await GetNoteAsync(token, noteId);
+        Assert.Equal(HttpStatusCode.OK, getRes.StatusCode);
+        var body = await getRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(8, body.EnumerateObject().Count());
+        Assert.Equal(noteId, body.GetProperty("id").GetGuid());
+        Assert.Equal("Ghi chú EF", body.GetProperty("title").GetString());
+        Assert.Equal("# Đã cập nhật", body.GetProperty("contentMd").GetString());
+        Assert.Equal(itemId, body.GetProperty("itemId").GetGuid());
+        Assert.Equal(1, body.GetProperty("version").GetInt32());
+        Assert.Equal(BaseTime, body.GetProperty("createdAt").GetDateTimeOffset());
+        Assert.Equal(BaseTime.AddMinutes(3), body.GetProperty("updatedAt").GetDateTimeOffset());
+        Assert.Equal("Quan hệ một-nhiều", body.GetProperty("itemTitle").GetString());
+    }
+
     private static void AssertSameProblemExceptTraceId(params JsonElement[] problems)
     {
         var first = problems[0];
@@ -914,11 +1162,27 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         return await client.SendAsync(request, Ct);
     }
 
-    private async Task<Guid> SeedItemAsync(Guid userId, string title, DateTimeOffset? deletedAt = null)
+    private async Task<HttpResponseMessage> SendChunkedJsonAsync(HttpMethod method, string path, string token, string json)
+    {
+        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.5");
+        var content = new ChunkedUtf8JsonContent(json);
+        Assert.Null(content.Headers.ContentLength);
+        using var request = new HttpRequestMessage(method, path) { Content = content };
+        request.Headers.TransferEncodingChunked = true;
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return await client.SendAsync(request, Ct);
+    }
+
+    private async Task<Guid> SeedItemAsync(
+        Guid userId,
+        string title,
+        DateTimeOffset? deletedAt = null,
+        DateTimeOffset? weekDeletedAt = null,
+        DateTimeOffset? roadmapDeletedAt = null)
     {
         await using var db = database.CreateContext();
-        var roadmap = new Roadmap { UserId = userId, Title = "R", CreatedAt = BaseTime, UpdatedAt = BaseTime };
-        var week = new Week { UserId = userId, RoadmapId = roadmap.Id, Position = 1, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+        var roadmap = new Roadmap { UserId = userId, Title = "R", DeletedAt = roadmapDeletedAt, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+        var week = new Week { UserId = userId, RoadmapId = roadmap.Id, Position = 1, DeletedAt = weekDeletedAt, CreatedAt = BaseTime, UpdatedAt = BaseTime };
         var item = new Item
         {
             UserId = userId,
@@ -1064,6 +1328,149 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         private static bool IsItemsForShare(string sql) =>
             sql.Contains("items", StringComparison.OrdinalIgnoreCase)
             && sql.Contains("FOR SHARE", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private WebApplicationFactory<Program> CreateThrowingBodyHost(Action onRead) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Testing");
+            builder.UseSetting("INTERNAL_API_KEY", ApiFactory.CurrentKey);
+            builder.UseSetting("Auth:JwtSigningKey", host.SigningKeyPem);
+            builder.UseSetting("Auth:CodeHmacKey", host.HmacKey);
+            builder.UseSetting("App:PublicUrl", ApiFactory.TestPublicUrl);
+            builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
+            builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
+            builder.UseSetting(SignupOptions.MaxAccountsName, ApiFactory.SharedDbMaxAccounts);
+            builder.UseSetting("EMAIL_PROVIDER", "smtp");
+            builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+            builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
+            builder.UseSetting("SMTP_HOST", "127.0.0.1");
+            builder.UseSetting("SMTP_PORT", "1");
+            builder.UseSetting("SMTP_SECURITY", "none");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(host.Clock);
+                services.Remove(services.Single(s => s.ImplementationType == typeof(EmailWorker)));
+                services.AddSingleton<IStartupFilter>(new Throwing413BodyStartupFilter(onRead));
+            });
+        });
+
+    private sealed class ChunkedUtf8JsonContent : HttpContent
+    {
+        private readonly byte[] _bytes;
+
+        public ChunkedUtf8JsonContent(string json)
+        {
+            _bytes = Encoding.UTF8.GetBytes(json);
+            Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            stream.WriteAsync(_bytes, 0, _bytes.Length);
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
+    private sealed class Throwing413BodyStartupFilter(Action onRead) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, rest) =>
+            {
+                if (context.Request.Path.StartsWithSegments("/api/notes")
+                    && (HttpMethods.IsPost(context.Request.Method) || HttpMethods.IsPut(context.Request.Method)))
+                {
+                    context.Request.ContentLength = null;
+                    context.Request.Body = new Throwing413Stream(onRead);
+                }
+
+                return rest(context);
+            });
+
+            next(app);
+        };
+    }
+
+    private sealed class Throwing413Stream(Action onRead) : Stream
+    {
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush() => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count) => ThrowTooLarge();
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.FromResult(ThrowTooLarge());
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(ThrowTooLarge());
+
+        private int ThrowTooLarge()
+        {
+            onRead();
+            throw new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge);
+        }
+    }
+
+    private sealed class NotesSqlSpyInterceptor : DbCommandInterceptor
+    {
+        private int _selectNotesCount;
+        private int _updateNotesCount;
+
+        public int SelectNotesCount => Volatile.Read(ref _selectNotesCount);
+
+        public int UpdateNotesCount => Volatile.Read(ref _updateNotesCount);
+
+        public void Reset()
+        {
+            Interlocked.Exchange(ref _selectNotesCount, 0);
+            Interlocked.Exchange(ref _updateNotesCount, 0);
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("FROM notes", StringComparison.OrdinalIgnoreCase))
+            {
+                Interlocked.Increment(ref _selectNotesCount);
+            }
+
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("UPDATE notes", StringComparison.OrdinalIgnoreCase))
+            {
+                Interlocked.Increment(ref _updateNotesCount);
+            }
+
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 
     private sealed class FailActivityLogInsertInterceptor : DbCommandInterceptor

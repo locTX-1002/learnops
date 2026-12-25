@@ -257,6 +257,14 @@ public sealed class NoteService(
                 current.UpdatedAt));
         }
 
+        // Đã giữ khóa dòng FOR NO KEY UPDATE nên phiên bản lệch trả 409 luôn, tránh gửi UPDATE và SELECT thừa.
+        if (current.RowVersion != expectedVersion)
+        {
+            var conflict = await BuildConflictFromLockedAsync(userId, current, cancellationToken);
+            await tx.RollbackAsync(cancellationToken);
+            return conflict;
+        }
+
         var now = time.GetUtcNow();
 
         // Chỉ xóa trắng 3 cột dấu vết gỡ liên kết khi item_id thật sự đổi so với DB (TC-175a).
@@ -313,51 +321,30 @@ public sealed class NoteService(
                 now));
         }
 
+        var fallbackConflict = await BuildConflictFromLockedAsync(userId, current, cancellationToken);
         await tx.RollbackAsync(cancellationToken);
+        return fallbackConflict;
+    }
 
-        var latest = await db.Notes.AsNoTracking()
-            .Where(n => n.Id == noteId && n.UserId == userId)
-            .Select(n => new
-            {
-                n.Title,
-                n.ContentMd,
-                n.ItemId,
-                n.RowVersion,
-                n.UpdatedAt,
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (latest is null)
+    private async Task<SaveNoteResult.Conflict> BuildConflictFromLockedAsync(
+        Guid userId, NoteLockedRow current, CancellationToken cancellationToken)
+    {
+        string? itemTitle = null;
+        if (current.ItemId.HasValue)
         {
-            return new SaveNoteResult.NotFound();
-        }
-
-        if (IsSameContent(latest.Title, latest.ContentMd, latest.ItemId, normalizedTitle, contentMd, effectiveItemId))
-        {
-            return new SaveNoteResult.Saved(new SaveNoteResponse(
-                noteId,
-                latest.Title,
-                latest.ItemId,
-                latest.RowVersion,
-                latest.UpdatedAt));
-        }
-
-        string? latestItemTitle = null;
-        if (latest.ItemId.HasValue)
-        {
-            var titles = await itemLookup.GetTitlesAsync(userId, [latest.ItemId.Value], cancellationToken);
-            latestItemTitle = titles.GetValueOrDefault(latest.ItemId.Value);
+            var titles = await itemLookup.GetTitlesAsync(userId, [current.ItemId.Value], cancellationToken);
+            itemTitle = titles.GetValueOrDefault(current.ItemId.Value);
         }
 
         return new SaveNoteResult.Conflict(
-            latest.RowVersion,
+            current.RowVersion,
             new NoteServerSnapshot(
-                latest.Title,
-                latest.ContentMd,
-                latest.ItemId,
-                latestItemTitle,
-                latest.RowVersion,
-                latest.UpdatedAt));
+                current.Title,
+                current.ContentMd,
+                current.ItemId,
+                itemTitle,
+                current.RowVersion,
+                current.UpdatedAt));
     }
 
     public async Task<DeleteNoteResponse?> DeleteAsync(

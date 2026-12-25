@@ -299,6 +299,45 @@ public sealed class NoteSearchTests : IClassFixture<NoteSearchTests.NoteSearchHo
             && !sql.Contains("left(ltrim(", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public async Task Tim_nhieu_tu_phai_khop_tat_ca()
+    {
+        // Đổi ' & ' thành ' | ' trong tsquery thì ghi chú chỉ có 1 từ vẫn lọt vào kết quả và đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+
+        await SeedNoteAsync(user.Id, "Docker cơ bản", "Container trên Linux", null, BaseTime);
+        await SeedNoteAsync(user.Id, "Windows Terminal", "Tối ưu shell", null, BaseTime.AddMinutes(1));
+        var bothTitle = await SeedNoteAsync(user.Id, "Docker trên Windows", "Thiết lập WSL 2", null, BaseTime.AddMinutes(2));
+        var bothSplit = await SeedNoteAsync(user.Id, "Hướng dẫn Docker", "Chạy trên Windows", null, BaseTime.AddMinutes(3));
+
+        Assert.Equal([bothSplit, bothTitle], GetIds(await GetListAsync(token, "/api/notes?q=dock%20win")));
+        Assert.Empty(GetIds(await GetListAsync(token, "/api/notes?q=docker%20linux%20windows")));
+    }
+
+    [Fact]
+    public async Task Loc_theo_muc_thuoc_tuan_hoac_lo_trinh_da_xoa_tra_rong_va_an_itemTitle()
+    {
+        // Đổi bỏ kiểm deleted_at của tuần/lộ trình cha trong ItemReferenceLookup thì đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+
+        var inTrashedWeek = await SeedItemAsync(user.Id, "Mục tuần đã xóa", weekDeletedAt: BaseTime);
+        var inTrashedRoadmap = await SeedItemAsync(user.Id, "Mục lộ trình đã xóa", roadmapDeletedAt: BaseTime);
+
+        var noteInWeek = await SeedNoteAsync(user.Id, "Ghi chú tuần xóa", "ND", inTrashedWeek, BaseTime);
+        var noteInRoadmap = await SeedNoteAsync(user.Id, "Ghi chú lộ trình xóa", "ND", inTrashedRoadmap, BaseTime.AddMinutes(1));
+
+        Assert.Empty(GetIds(await GetListAsync(token, $"/api/notes?itemId={inTrashedWeek}")));
+        Assert.Empty(GetIds(await GetListAsync(token, $"/api/notes?itemId={inTrashedRoadmap}")));
+
+        var allItems = (await GetListAsync(token, "/api/notes")).GetProperty("items");
+        Assert.Equal(2, allItems.GetArrayLength());
+        Assert.Equal([noteInRoadmap, noteInWeek], [allItems[0].GetProperty("id").GetGuid(), allItems[1].GetProperty("id").GetGuid()]);
+        Assert.Equal(JsonValueKind.Null, allItems[0].GetProperty("itemTitle").ValueKind);
+        Assert.Equal(JsonValueKind.Null, allItems[1].GetProperty("itemTitle").ValueKind);
+    }
+
     private static Guid[] GetIds(JsonElement listBody) =>
         [.. listBody.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("id").GetGuid())];
 
@@ -319,11 +358,16 @@ public sealed class NoteSearchTests : IClassFixture<NoteSearchTests.NoteSearchHo
         return tokens.AccessToken;
     }
 
-    private async Task<Guid> SeedItemAsync(Guid userId, string title, DateTimeOffset? deletedAt = null)
+    private async Task<Guid> SeedItemAsync(
+        Guid userId,
+        string title,
+        DateTimeOffset? deletedAt = null,
+        DateTimeOffset? weekDeletedAt = null,
+        DateTimeOffset? roadmapDeletedAt = null)
     {
         await using var db = database.CreateContext();
-        var roadmap = new Roadmap { UserId = userId, Title = "R", CreatedAt = BaseTime, UpdatedAt = BaseTime };
-        var week = new Week { UserId = userId, RoadmapId = roadmap.Id, Position = 1, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+        var roadmap = new Roadmap { UserId = userId, Title = "R", DeletedAt = roadmapDeletedAt, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+        var week = new Week { UserId = userId, RoadmapId = roadmap.Id, Position = 1, DeletedAt = weekDeletedAt, CreatedAt = BaseTime, UpdatedAt = BaseTime };
         var item = new Item
         {
             UserId = userId,

@@ -11,10 +11,27 @@ public sealed class ItemReferenceLookup(LearnOpsDbContext db) : IItemReferenceLo
     public async Task<bool> LockSharedIfActiveAsync(
         Guid userId, Guid itemId, CancellationToken cancellationToken = default)
     {
-        // Chạy trong transaction hiện tại để chặn thao tác xóa mục xen giữa trước khi ghi ghi chú (BR-23, TC-165).
+        // Chỉ khóa dòng items (FOR SHARE OF items) để giữ thứ tự khóa BR-23, đồng thời kiểm tuần và lộ trình cha chưa xóa.
         var locked = await db.Database
             .SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM items WHERE id = {itemId} AND user_id = {userId} AND deleted_at IS NULL FOR SHARE")
+                $"""
+                SELECT items.id AS "Value"
+                FROM items
+                WHERE items.id = {itemId}
+                  AND items.user_id = {userId}
+                  AND items.deleted_at IS NULL
+                  AND EXISTS (
+                      SELECT 1
+                      FROM weeks w
+                      JOIN roadmaps r ON r.id = w.roadmap_id AND r.user_id = w.user_id
+                      WHERE w.id = items.week_id
+                        AND w.roadmap_id = items.roadmap_id
+                        AND w.user_id = items.user_id
+                        AND w.deleted_at IS NULL
+                        AND r.deleted_at IS NULL
+                  )
+                FOR SHARE OF items
+                """)
             .ToListAsync(cancellationToken);
 
         return locked.Count > 0;
@@ -29,7 +46,10 @@ public sealed class ItemReferenceLookup(LearnOpsDbContext db) : IItemReferenceLo
         }
 
         return await db.Items.AsNoTracking()
-            .Where(i => i.UserId == userId && itemIds.Contains(i.Id))
+            .Where(i => i.UserId == userId
+                && itemIds.Contains(i.Id)
+                && db.Weeks.Any(w => w.Id == i.WeekId && w.RoadmapId == i.RoadmapId && w.UserId == userId)
+                && db.Roadmaps.Any(r => r.Id == i.RoadmapId && r.UserId == userId))
             .ToDictionaryAsync(i => i.Id, i => i.Title, cancellationToken);
     }
 }

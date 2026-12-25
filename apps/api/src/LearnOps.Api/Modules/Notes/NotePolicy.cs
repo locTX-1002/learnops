@@ -338,18 +338,26 @@ public static class NotePolicy
         return line;
     }
 
-    // Quét tuyến tính O(n) thay vì regex để dòng 180 KB không gây ReDoS.
-    private static string StripInlineMarkdown(ReadOnlySpan<char> input)
+    // Quét tuyến tính O(n) với con trỏ đóng đơn điệu để chuỗi nhiều dấu [ không đóng không thoái hóa O(n^2).
+    public static string StripInlineMarkdown(ReadOnlySpan<char> input) =>
+        StripInlineMarkdown(input, out _);
+
+    public static string StripInlineMarkdown(ReadOnlySpan<char> input, out long scanSteps)
     {
         var sb = new StringBuilder(Math.Min(input.Length, MaxExcerptLength * 2));
         var i = 0;
+        var cachedCloseBracket = -1;
+        var cachedCloseParen = -1;
+        scanSteps = 0;
+
         while (i < input.Length)
         {
+            scanSteps++;
             var ch = input[i];
 
             if (ch == '!' && i + 1 < input.Length && input[i + 1] == '[')
             {
-                if (TryConsumeLink(input, i + 1, out var alt, out var nextIndex))
+                if (TryConsumeLink(input, i + 1, ref cachedCloseBracket, ref cachedCloseParen, ref scanSteps, out var alt, out var nextIndex))
                 {
                     sb.Append(alt);
                     i = nextIndex;
@@ -359,7 +367,7 @@ public static class NotePolicy
 
             if (ch == '[')
             {
-                if (TryConsumeLink(input, i, out var label, out var nextIndex))
+                if (TryConsumeLink(input, i, ref cachedCloseBracket, ref cachedCloseParen, ref scanSteps, out var label, out var nextIndex))
                 {
                     sb.Append(label);
                     i = nextIndex;
@@ -392,31 +400,47 @@ public static class NotePolicy
         return sb.ToString();
     }
 
-    private static bool TryConsumeLink(ReadOnlySpan<char> input, int openBracket, out ReadOnlySpan<char> text, out int nextIndex)
+    private static bool TryConsumeLink(
+        ReadOnlySpan<char> input,
+        int openBracket,
+        ref int cachedCloseBracket,
+        ref int cachedCloseParen,
+        ref long scanSteps,
+        out ReadOnlySpan<char> text,
+        out int nextIndex)
     {
         text = default;
         nextIndex = openBracket;
 
-        var closeBracket = input[(openBracket + 1)..].IndexOf(']');
-        if (closeBracket < 0)
+        if (cachedCloseBracket <= openBracket)
+        {
+            var slice = input[(openBracket + 1)..];
+            var rel = slice.IndexOf(']');
+            scanSteps += rel < 0 ? slice.Length : rel + 1;
+            cachedCloseBracket = rel < 0 ? input.Length : openBracket + 1 + rel;
+        }
+
+        if (cachedCloseBracket >= input.Length || cachedCloseBracket + 1 >= input.Length || input[cachedCloseBracket + 1] != '(')
         {
             return false;
         }
 
-        closeBracket += openBracket + 1;
-        if (closeBracket + 1 >= input.Length || input[closeBracket + 1] != '(')
+        var parenSearchStart = cachedCloseBracket + 2;
+        if (cachedCloseParen < parenSearchStart)
+        {
+            var slice = input[parenSearchStart..];
+            var relParen = slice.IndexOf(')');
+            scanSteps += relParen < 0 ? slice.Length : relParen + 1;
+            cachedCloseParen = relParen < 0 ? input.Length : parenSearchStart + relParen;
+        }
+
+        if (cachedCloseParen >= input.Length)
         {
             return false;
         }
 
-        var closeParen = input[(closeBracket + 2)..].IndexOf(')');
-        if (closeParen < 0)
-        {
-            return false;
-        }
-
-        text = input.Slice(openBracket + 1, closeBracket - openBracket - 1);
-        nextIndex = closeBracket + 2 + closeParen + 1;
+        text = input.Slice(openBracket + 1, cachedCloseBracket - openBracket - 1);
+        nextIndex = cachedCloseParen + 1;
         return true;
     }
 

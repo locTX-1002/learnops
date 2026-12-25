@@ -277,21 +277,29 @@ public static class NoteEndpoints
         var chunk = new byte[16 * 1024];
         var totalRead = 0;
 
-        while (true)
+        try
         {
-            var read = await http.Request.Body.ReadAsync(chunk, cancellationToken);
-            if (read == 0)
+            while (true)
             {
-                break;
-            }
+                var read = await http.Request.Body.ReadAsync(chunk, cancellationToken);
+                if (read == 0)
+                {
+                    break;
+                }
 
-            totalRead += read;
-            if (totalRead > maxBodyBytes)
-            {
-                return new ReadJsonResult<T>(null, TooLarge: true);
-            }
+                totalRead += read;
+                if (totalRead > maxBodyBytes)
+                {
+                    return new ReadJsonResult<T>(null, TooLarge: true);
+                }
 
-            buffer.Write(chunk, 0, read);
+                buffer.Write(chunk, 0, read);
+            }
+        }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            // Kestrel ném 413 khi luồng chunked vượt MaxRequestBodySize trước khi vòng đọc cộng đủ byte.
+            return new ReadJsonResult<T>(null, TooLarge: true);
         }
 
         if (totalRead == 0)
