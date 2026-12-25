@@ -5,7 +5,7 @@ root = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__
 srs = (root/'docs/srs.md').read_text(encoding='utf-8')
 tc = (root/'docs/test-cases-dot-1.md').read_text(encoding='utf-8')
 erd = (root/'docs/erd.dbml').read_text(encoding='utf-8')
-br_lines = '\n'.join(re.findall(r'\*\*Business rule:\*\*([^\n]*)', srs))
+br_lines = '\n'.join(re.findall(r'\*\*Business rule:\*\*([^\n]*(?:\n[ \t]+- [^\n]*)*)', srs))
 defined = {
     'FR': set(re.findall(r'^#+\s*(FR-\d+)\b', srs, re.M)) | set(re.findall(r'^\|\s*(FR-\d+)\b', srs, re.M)),
     'BR': set(re.findall(r'\b(BR-\d+)\b', br_lines)),

@@ -1,10 +1,10 @@
 // ERD LearnOps – bản 0.13 (22/12/2026), dựa trên SRS v1.15
-// Người viết: AI · Người review: Lộc · Trạng thái: 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
+// Người duyệt: Lộc · Trạng thái: 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
-// Kiểm: node ~/.claude/skills/review-erd/kiem-erd.mjs docs/erd.dbml docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// Kiểm: script trong scripts/kiem-erd với docs/erd.dbml và docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
 // 0.12 → 0.13 (đối chiếu code): ghi chú content_sealed nói đúng AAD là 17 byte (0x01 + outbox id theo thứ tự byte Guid của .NET), như EmailContentSealer.
 // 0.11 → 0.12 (ADR-0008): email_outbox thêm content_sealed (nội dung email mã hóa AES-256-GCM giữ trong lúc gửi lại, xóa khi sent/failed/expired).
 // 0.10 → 0.11 (vòng 20, review API): notes, error_logs thêm deleted_batch_id (xóa ghi chú/lỗi trả lô để hoàn tác, UC-06 bước 2), unlinked_batch_id + prev_item_id + unlinked_at (Hoàn tác xóa mục/lộ trình/tuần gắn lại liên kết; job xóa trắng khi quá hạn hoàn tác hoặc khi mục cũ đã bị xóa cứng).

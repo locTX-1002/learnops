@@ -7,7 +7,7 @@ Ngày: 21/12/2026 · Trạng thái: **Đã chấp nhận hướng** (Lộc chọ
 - Nếu lần gửi đầu không rõ kết quả (API bị dừng, mạng đứt sau khi Resend đã nhận), lần gửi lại **dựng nội dung mới**: mã mới, mã cũ bị vô hiệu. Hai khả năng:
   - Resend nhận cùng khóa nhưng nội dung khác: bỏ qua hoặc báo lỗi, người dùng giữ email có mã đã chết.
   - SMTP (không có khóa chống trùng): người dùng nhận 2 email, mã trong email đầu không dùng được.
-- Đây là lỗi P1-1 tìm thấy khi agy soát phiếu 4c1.
+- Lỗi này được tìm thấy khi review phần yêu cầu đăng ký.
 
 ## Phương án
 1. **Khóa chống trùng theo lần gửi** (`outbox/{id}/{attempts}`): có thể gửi 2 email khác mã, mã trong email đầu chết.
@@ -23,7 +23,7 @@ Ngày: 21/12/2026 · Trạng thái: **Đã chấp nhận hướng** (Lộc chọ
 - Luồng gửi:
   1. Nhận việc như cũ (`attempts + 1`, `claimed_until`).
   2. `content_sealed` có giá trị: giải mã, dùng lại. Chưa có: gọi composer (tạo `signup_requests`, mã...), mã hóa, **ghi `content_sealed` có điều kiện còn giữ việc** (`StillClaimed`). Ghi không được (mất việc) thì không gửi.
-     - Composer có ghi DB (tạo `signup_requests`, vô hiệu mã cũ) phải khóa dòng outbox (`FOR UPDATE`) và kiểm còn giữ việc **trong transaction của chính nó**, trước khi vô hiệu mã cũ. Không kiểm thì bên nhận việc cũ bị treo quá 2 phút có thể vô hiệu mã bên mới vừa gửi (agy soát lần hai, 21/12/2026).
+     - Composer có ghi DB (tạo `signup_requests`, vô hiệu mã cũ) phải khóa dòng outbox (`FOR UPDATE`) và kiểm còn giữ việc **trong transaction của chính nó**, trước khi vô hiệu mã cũ. Không kiểm thì bên nhận việc cũ bị treo quá 2 phút có thể vô hiệu mã bên mới vừa gửi (review lần hai, 21/12/2026).
   3. Chỉ giao cho nhà cung cấp **sau khi** nội dung đã ghi xuống DB, cùng khóa `outbox/{id}`.
 - Xóa (`content_sealed = null`) khi dòng sang `sent`, `failed`, `expired`. Dòng `queued`/`deferred` chờ thử lại vẫn giữ.
 - Giải mã lỗi (khóa đã đổi, dữ liệu hỏng): đánh dấu `failed`, `last_error = content_unreadable`, không dựng lại (dựng lại là quay về lỗi P1-1). Người dùng bấm gửi lại để có email mới.

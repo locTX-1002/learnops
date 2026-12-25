@@ -1,6 +1,6 @@
 # CLAUDE.md — LearnOps
 
-> **Trạng thái:** `ĐÃ DUYỆT (17/12/2026)` · **Ngữ cảnh:** Ứng dụng tự học & portfolio cá nhân (1 người phát triển ~10 giờ/tuần, ngân sách 0 đồng, repo private trong giai đoạn đầu rồi public sau Đợt 2).
+> **Trạng thái:** `ĐÃ DUYỆT (17/12/2026)` · **Ngữ cảnh:** Ứng dụng tự học & portfolio cá nhân (1 người phát triển ~10 giờ/tuần, ngân sách 0 đồng, repo public từ 22/12/2026, app chỉ mở cho người dùng sau Đợt 2).
 > **Stack:** Next.js (TypeScript) Web + BFF · ASP.NET Core .NET 10 (C#) Modular Monolith API + Job nền (lệnh console chạy bằng GitHub Actions mỗi giờ) · FastAPI (Python) AI service không trạng thái (Đợt 2) · PostgreSQL (Neon / Docker) + Cloudflare R2 (sao lưu từ Đợt 1, file từ Đợt 2) · Web và API chạy trên Render gói free (ADR-0006).
 > **Lộ trình học:** `F:\hoc_them_congnghe\2_du-an-learnops\00_tong-quan.md` và `F:\hoc_them_congnghe\1_lo-trinh-theo-tuan\`.
 

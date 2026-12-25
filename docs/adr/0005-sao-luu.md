@@ -21,6 +21,7 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc duyệt 17/12/
 
 ## Hệ quả
 - Tốt: đủ 7 ngày như đã hứa mà vẫn 0 đồng (GitHub Actions free cho repo private có hạn phút/tháng, một lần dump DB < 1 GB tốn vài phút; R2 free 10 GB); bản sao lưu nằm ngoài Neon nên Neon gặp sự cố vẫn còn.
+  - Cập nhật 25/12/2026: repo đã public từ 22/12/2026 nên GitHub Actions không còn tính phút với máy chạy chuẩn.
 - Xấu: thêm một workflow và 3 secret phải quản lý; mất khóa bí mật `age` là mất khả năng khôi phục (phải cất khóa ở 2 nơi); RPO thực tế đến 24 giờ cho sự cố phát hiện sau 6 giờ.
 
 ## Khi nào xem lại
