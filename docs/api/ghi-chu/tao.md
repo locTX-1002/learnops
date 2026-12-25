@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, tự gắn mục). Tạo được ghi chú rỗng: sau đó tự lưu bằng PUT. Markdown lưu nguyên byte (TC-25). Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165). Kiểm kích thước trước khi đọc DB. Liên quan: FR-05, BR-06, TC-121, TC-165.
+Tạo ghi chú khi bấm "Thêm ghi chú" (có thể từ một mục học, tự gắn mục). Tạo được ghi chú rỗng: sau đó tự lưu bằng PUT. Markdown lưu nguyên byte (TC-25). Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165). Kiểm kích thước trước khi đọc DB. Liên quan: FR-05, BR-06, TC-121, TC-165, TC-172, TC-177.
 
 ## API Specification
 

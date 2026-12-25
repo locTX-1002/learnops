@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ trình hay ngay trên Tổng quan đều gọi API này). Kiểm phiên bản của **mục** (BR-23): hai nơi sửa hai mục khác nhau không xung đột. Sửa mục cũng tính là sửa lộ trình (BR-21). Đổi trạng thái thì nhật ký ghi loại "đổi trạng thái", đổi trường khác ghi loại "sửa", đổi cả hai thì ghi hai dòng; mô tả chỉ ghi là có đổi, không chép nội dung. Trả phần trăm tuần và lộ trình mới để giao diện cập nhật ngay. Liên quan: FR-03, FR-14, UC-07, BR-21, TC-12, TC-15, TC-81, TC-123.
+Sửa tên, mô tả, link hoặc trạng thái (tích "xong" ở trang lộ trình hay ngay trên Tổng quan đều gọi API này). Kiểm phiên bản của **mục** (BR-23): hai nơi sửa hai mục khác nhau không xung đột. Sửa mục cũng tính là sửa lộ trình (BR-21). Gửi đúng giá trị đang lưu thì trả 200 với `version` hiện tại, không ghi gì và không đẩy lộ trình lên đầu (TC-171). Đổi trạng thái thì nhật ký ghi loại "đổi trạng thái", đổi trường khác ghi loại "sửa", đổi cả hai thì ghi hai dòng; mô tả chỉ ghi là có đổi, không chép nội dung. Trả phần trăm tuần và lộ trình mới để giao diện cập nhật ngay. Liên quan: FR-03, FR-14, UC-07, BR-21, TC-12, TC-15, TC-81, TC-123, TC-169, TC-171.
 
 ## API Specification
 
@@ -122,7 +122,9 @@ flowchart TD
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> lk["Transaction: khóa lộ trình của mục<br/>(của mình, chưa xóa)"] --> cl{"Khóa được?"}
   cl -- Không --> f404
-  cl -- Có --> u["UPDATE mục có điều kiện:<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
+  cl -- Có --> eq{"Mục còn và giống hệt<br/>bản đang lưu?"}
+  eq -- Có --> same["Trả 200, version hiện tại,<br/>không ghi gì"] --> k
+  eq -- Không --> u["UPDATE mục có điều kiện:<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
   c1 -- Có --> ok0["Đổi updated_at của lộ trình,<br/>ghi nhật ký (trước/sau), tính lại %"] --> ok1["Trả 200"] --> k
   c1 -- Không --> r["Hủy transaction,<br/>đọc lại theo id + user_id"] --> c2{"Còn, chưa xóa?"}
   c2 -- Không --> f404["Trả 404"] --> k
@@ -147,7 +149,7 @@ sequenceDiagram
     F-->>B: Bỏ tích, báo lỗi
   else Dữ liệu hợp lệ
     A->>D: BEGIN, đọc roadmap_id của mục, khóa lộ trình FOR NO KEY UPDATE (của mình, chưa xóa)
-    Note over A,D: Không khóa được thì ROLLBACK, trả 404 như nhánh dưới
+    Note over A,D: Không khóa được thì ROLLBACK, trả 404 như nhánh dưới. Giống hệt bản đang lưu thì trả 200, không ghi gì
     A->>D: UPDATE items SET status, completed_at, row_version + 1 WHERE id, user_id, deleted_at IS NULL, row_version = 3
     alt 1 dòng
       A->>D: Đổi roadmaps.updated_at, ghi nhật ký, tính lại %, COMMIT

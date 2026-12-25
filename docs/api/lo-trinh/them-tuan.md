@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Thêm tuần vào cuối hoặc chèn vào giữa; các tuần sau tự đánh số lại, tên riêng của tuần không đổi. Là thay đổi cấu trúc nên kiểm `structureVersion` của lộ trình (BR-23) và tăng nó lên 1. Liên quan: FR-14, TC-16, TC-81b. Đánh số lại chỉ đổi `position`, không tăng `version` của tuần, nên nơi khác đang đổi tên tuần đó không bị 409.
+Thêm tuần vào cuối hoặc chèn vào giữa; các tuần sau tự đánh số lại, tên riêng của tuần không đổi. Là thay đổi cấu trúc nên kiểm `structureVersion` của lộ trình (BR-23) và tăng nó lên 1. Liên quan: FR-14, TC-16, TC-81b, TC-168, TC-169. Đánh số lại chỉ đổi `position`, không tăng `version` của tuần, nên nơi khác đang đổi tên tuần đó không bị 409.
 
 ## API Specification
 

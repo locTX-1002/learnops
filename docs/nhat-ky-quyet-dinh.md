@@ -185,3 +185,11 @@ Duyệt cụm 2 (STRIDE, SRS v1.9–v1.11, ERD 0.10, lộ trình mẫu), Lộc d
 ## Vòng 23 (25/12/2026)
 
 Chuẩn bị code phần lộ trình, Lộc duyệt 2 câu: BR-21 làm tròn phần trăm xuống số nguyên (199/200 ra 99%); danh sách lộ trình xếp theo lần sửa gần nhất, tính cả sửa tuần và mục → **v1.15**.
+
+## Vòng 24 (25/12/2026)
+
+Soát 10 spec tuần, mục học và ghi chú trước khi code, Lộc duyệt 10 spec và chốt 3 câu → **v1.16**:
+
+- Tìm ghi chú khớp cả phần đầu của từ, vì gõ dở "dock" mà không ra "Docker" thì khó dùng.
+- Tự lưu ghi chú khi mục học đã bị xóa: vẫn lưu nội dung và bỏ liên kết. Trước đó mọi lần tự lưu sau khi xóa mục đều bị từ chối.
+- Lưu mà không đổi gì (tuần, mục, ghi chú): báo thành công, không tăng phiên bản, không ghi nhật ký, giống đổi tên lộ trình.

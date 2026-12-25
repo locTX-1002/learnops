@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Mục học kèm danh sách ghi chú và bản ghi lỗi gắn vào (không gồm thùng rác), không phân trang. Ghi chú xếp theo lần sửa mới nhất, lỗi xếp theo ngày tạo mới nhất, trùng thì theo id giảm dần. Từ đây người dùng bấm "Ghi lỗi" / "Thêm ghi chú" để tạo bản ghi tự gắn mục. Liên quan: FR-03, FR-04, TC-121.
+Mục học kèm danh sách ghi chú và bản ghi lỗi gắn vào (không gồm thùng rác), không phân trang. Ghi chú xếp theo lần sửa mới nhất, lỗi xếp theo ngày tạo mới nhất, trùng thì theo id giảm dần. Từ đây người dùng bấm "Ghi lỗi" / "Thêm ghi chú" để tạo bản ghi tự gắn mục. Liên quan: FR-03, FR-04, TC-121, TC-170.
 
 ## API Specification
 

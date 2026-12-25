@@ -5,7 +5,9 @@
 ---
 ## Overview
 
-Danh sách ghi chú của người dùng, mới sửa lên trước, tìm theo tiêu đề và nội dung không phân biệt dấu, lọc theo mục học; không gồm thùng rác. Ghi chú không có tiêu đề thì trả dòng đầu của nội dung (BR-34). Không trả toàn bộ nội dung để danh sách nhẹ. Liên quan: FR-05, BR-25, BR-34, TC-28, TC-82, TC-90, TC-126.
+Danh sách ghi chú của người dùng, mới sửa lên trước, tìm theo tiêu đề và nội dung không phân biệt dấu, khớp cả phần đầu của từ (gõ "dock" ra "Docker"), lọc theo mục học; không gồm thùng rác. Ghi chú không có tiêu đề thì trả dòng đầu của nội dung (BR-34). Không trả toàn bộ nội dung để danh sách nhẹ. Liên quan: FR-05, BR-25, BR-34, TC-28, TC-82, TC-90, TC-126, TC-173, TC-174.
+
+Mọi từ trong `q` đều phải có trong ghi chú. Từ dài từ 2 ký tự khớp theo phần đầu của từ, từ 1 ký tự phải khớp nguyên (tìm `C#` không ra mọi từ bắt đầu bằng "c"). `q` chỉ có ký hiệu thì trả danh sách rỗng. Tách từ bằng `unnest(to_tsvector('simple', immutable_unaccent(q)))`, đặt mỗi từ trong nháy đơn (nhân đôi `'` và `\`), thêm `:*` nếu dài từ 2 ký tự, nối bằng `&` rồi ép sang `tsquery`. Không ghép thẳng `q` vào câu tìm vì ký tự đặc biệt sẽ gây lỗi cú pháp.
 
 ## API Specification
 
@@ -115,7 +117,7 @@ sequenceDiagram
     A-->>F: 400 validation_failed
     F-->>B: Bỏ bộ lọc sai, báo lỗi
   else Hợp lệ
-    A->>D: Tìm notes của user, bỏ thùng rác, search_vector @@ query
+    A->>D: Tìm notes của user, bỏ thùng rác, search_vector khớp đầu từ
     A-->>F: 200 + items + nextCursor
     F-->>B: Hiện kết quả, giữ từ khóa trên địa chỉ trang
   end

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Đổi tên riêng của tuần, kiểm phiên bản của **tuần** (không phải cả lộ trình), nên hai nơi sửa hai tuần khác nhau không xung đột. Đổi tên tuần cũng tính là sửa lộ trình (BR-21). Liên quan: FR-14, BR-21, BR-23, TC-20, TC-81.
+Đổi tên riêng của tuần, kiểm phiên bản của **tuần** (không phải cả lộ trình), nên hai nơi sửa hai tuần khác nhau không xung đột. Đổi tên tuần cũng tính là sửa lộ trình (BR-21). Gửi đúng giá trị đang lưu thì trả 200 với `version` hiện tại, không ghi gì và không đẩy lộ trình lên đầu (TC-171). Liên quan: FR-14, BR-21, BR-23, TC-20, TC-81, TC-169, TC-171.
 
 ## API Specification
 
@@ -112,7 +112,9 @@ flowchart TD
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> lk["Transaction: khóa lộ trình của tuần<br/>(của mình, chưa xóa)"] --> cl{"Khóa được?"}
   cl -- Không --> f404
-  cl -- Có --> u["UPDATE tuần có điều kiện:<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
+  cl -- Có --> eq{"Tuần còn và giống hệt<br/>bản đang lưu?"}
+  eq -- Có --> same["Trả 200, version hiện tại,<br/>không ghi gì"] --> k
+  eq -- Không --> u["UPDATE tuần có điều kiện:<br/>chưa xóa, version khớp"] --> c1{"Cập nhật 1 dòng?"}
   c1 -- Có --> ok0["Đổi updated_at của lộ trình,<br/>ghi nhật ký, trả 200"] --> k
   c1 -- Không --> r["Hủy transaction,<br/>đọc lại theo id + user_id"] --> c2{"Còn, chưa xóa?"}
   c2 -- Không --> f404["Trả 404"] --> k
@@ -137,7 +139,7 @@ sequenceDiagram
     F-->>B: Báo lỗi tại ô
   else Hợp lệ
     A->>D: BEGIN, đọc roadmap_id của tuần, khóa lộ trình FOR NO KEY UPDATE (của mình, chưa xóa)
-    Note over A,D: Không khóa được thì ROLLBACK, trả 404 như nhánh dưới
+    Note over A,D: Không khóa được thì ROLLBACK, trả 404 như nhánh dưới. Giống hệt bản đang lưu thì trả 200, không ghi gì
     A->>D: UPDATE weeks SET name, row_version + 1 WHERE id, user_id, deleted_at IS NULL, row_version = 4
     alt 1 dòng
       A->>D: Đổi roadmaps.updated_at, ghi nhật ký, COMMIT

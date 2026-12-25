@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Thêm mục học vào cuối tuần, lưu ngay khi Enter hoặc rời ô. Link tài liệu chỉ nhận `http`/`https` (`javascript:`, `data:` bị từ chối). Trả phần trăm mới vì thêm mục làm giảm phần trăm. Thêm mục cũng tính là sửa lộ trình (BR-21). Khóa dòng lộ trình rồi dòng tuần để không thêm vào tuần đang bị xóa (BR-23, TC-162). Liên quan: FR-03, BR-21, BR-30, TC-11b, TC-109.
+Thêm mục học vào cuối tuần, lưu ngay khi Enter hoặc rời ô. Link tài liệu chỉ nhận `http`/`https` (`javascript:`, `data:` bị từ chối). Trả phần trăm mới vì thêm mục làm giảm phần trăm. Thêm mục cũng tính là sửa lộ trình (BR-21). Khóa dòng lộ trình rồi dòng tuần để không thêm vào tuần đang bị xóa (BR-23, TC-162). Liên quan: FR-03, BR-21, BR-30, TC-11b, TC-109, TC-169, TC-176.
 
 ## API Specification
 
