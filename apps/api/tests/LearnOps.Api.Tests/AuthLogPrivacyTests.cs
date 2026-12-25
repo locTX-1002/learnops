@@ -32,7 +32,9 @@ public sealed partial class AuthLogPrivacyTests(DatabaseFixture database)
     [Fact]
     public async Task TC75b_Log_khong_chua_mat_khau_token_ma_6_so_hay_email_trong_cac_luong_xac_thuc()
     {
-        // Đổi cấu hình che bí mật trong SafeJsonFormatter/RequestLogMiddleware hoặc ghi lộ bí mật vào log thì đỏ.
+        // Ghi mật khẩu, token, mã hay email vào log thì đỏ. Đường dẫn có token được che ở hai lớp
+        // (RequestLogMiddleware và SafeJsonFormatter): bỏ cả hai mới đỏ.
+        // Phần còn lại của TC-75 chưa có ở đây: a) ghi chú và BFF, c) giữ log 7 ngày trên Render.
         var sepConn = await database.CreateSeparateDatabaseAsync();
         try
         {
@@ -265,7 +267,7 @@ public sealed partial class AuthLogPrivacyTests(DatabaseFixture database)
 
                 foreach (var secret in secrets)
                 {
-                    Assert.DoesNotContain(secret, line, StringComparison.Ordinal);
+                    Assert.DoesNotContain(secret, line, StringComparison.OrdinalIgnoreCase);
                 }
             }
         }
@@ -285,6 +287,7 @@ public sealed partial class AuthLogPrivacyTests(DatabaseFixture database)
     [GeneratedRegex(@"https://learnops\.test/signup/set-password\?token=(sg_[A-Za-z0-9_-]+)")]
     private static partial Regex SignupLinkRegex();
 
-    [GeneratedRegex(@"\b(\d{6})\b")]
+    // Token trong link có thể chứa "-123456-", nên không dùng \b (coi "-" là ranh giới từ).
+    [GeneratedRegex(@"(?<![\w-])(\d{6})(?![\w-])")]
     private static partial Regex SixDigitCodeRegex();
 }

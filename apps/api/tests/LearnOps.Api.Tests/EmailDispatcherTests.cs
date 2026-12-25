@@ -184,7 +184,8 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
         Assert.Equal((EmailStatus.Deferred, 0), await StateAsync(alert));
         Assert.Equal((EmailStatus.Queued, 0), await StateAsync(reset));
         Assert.Equal(Start.AddMinutes(30), next);
-        Assert.Contains(_logs.Lines, line => line.Contains("Hết hạn mức", StringComparison.Ordinal));
+        Assert.Contains(_logs.Lines, line => line.Contains("Hết hạn mức", StringComparison.Ordinal)
+            && line.Contains("\"level\":\"Warning\"", StringComparison.Ordinal));
 
         _time.Now = Start.AddMinutes(31);
         Assert.Equal(Tomorrow, await Dispatcher.DispatchDueAsync(Ct));

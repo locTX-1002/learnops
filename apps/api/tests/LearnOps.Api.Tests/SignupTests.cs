@@ -103,7 +103,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
             using (var badTicketRes = await attackerClient.PostAsJsonAsync(
                        "/api/auth/signup/complete",
-                       new { completionToken = "sc_ke_xau_doan_sai", password = "Attacker@2026-Password" },
+                       new { completionToken = "ct_ke_xau_doan_sai", password = "Attacker@2026-Password" },
                        Ct))
             {
                 await ProblemAssert.IsAsync(badTicketRes, HttpStatusCode.Gone, "link_expired");
@@ -1869,7 +1869,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     [GeneratedRegex(@"https://learnops\.test/signup/set-password\?token=(sg_[A-Za-z0-9_-]+)")]
     private static partial Regex SignupLinkRegex();
 
-    [GeneratedRegex(@"\b(\d{6})\b")]
+    // Token trong link có thể chứa "-123456-", nên không dùng \b (coi "-" là ranh giới từ).
+    [GeneratedRegex(@"(?<![\w-])(\d{6})(?![\w-])")]
     private static partial Regex SixDigitCodeRegex();
 
     [GeneratedRegex(@"<[^>]+>")]

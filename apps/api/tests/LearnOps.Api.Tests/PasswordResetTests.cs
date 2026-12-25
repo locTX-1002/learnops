@@ -187,7 +187,14 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
                 Assert.Equal(expectedRetry.ToString(CultureInfo.InvariantCulture), blocked.Headers.GetValues("Retry-After").Single());
             }
 
-            Assert.Contains(logs.Lines, line => line.Contains("Hết hạn mức email đặt lại mật khẩu", StringComparison.Ordinal));
+            Assert.Contains(logs.Lines, line => line.Contains("Hết hạn mức email đặt lại mật khẩu", StringComparison.Ordinal)
+                && line.Contains("\"level\":\"Warning\"", StringComparison.Ordinal));
+
+            // Lần bị chặn không được xếp thêm email: chỉ có email của lần đầu.
+            await using (var db = DatabaseFixture.CreateContext(sepConn))
+            {
+                Assert.Equal(1, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.ToEmail == user.Email, Ct));
+            }
 
             // Qua 00:00 UTC: mở lại hạn mức.
             var nextDay = new DateTimeOffset(BaseTime.UtcDateTime.Date.AddDays(1), TimeSpan.Zero);
@@ -495,7 +502,8 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     [Fact]
     public async Task TC48_Dat_mat_khau_moi_thu_hoi_moi_phien_cu_mo_khoa_tu_dang_nhap_va_link_dung_lai_410()
     {
-        // Đổi && thành || hoặc đảo điều kiện ở PasswordResetService.CompleteAsync thì đỏ.
+        // Bỏ lọc theo user, theo phiên còn sống, theo loại hoặc hạn của link khi thu hồi trong
+        // PasswordResetService.CompleteAsync thì đỏ. Tranh chấp giữa hai request do test khác kiểm.
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.En);
         var userB = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var oldStamp = user.SecurityStamp;
@@ -507,6 +515,15 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         var session1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         var session2 = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
         var sessionB = await LoginAndGetTokensAsync(ipB, userB.Email, OldPassword);
+
+        // Phiên A đã đăng xuất từ trước: đặt lại mật khẩu không được ghi đè lúc và lý do thu hồi.
+        var loggedOutAt = BaseTime.AddSeconds(30);
+        var loggedOutA = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
+        await using (var db = database.CreateContext())
+        {
+            Assert.Equal(1, await db.Sessions.Where(s => s.Id == loggedOutA.SessionId).ExecuteUpdateAsync(
+                s => s.SetProperty(x => x.RevokedAt, loggedOutAt).SetProperty(x => x.RevokeReason, SessionRevokeReason.Logout), Ct));
+        }
 
         // Khóa đăng nhập ở IP 1 sau 5 lần sai.
         await TriggerLockoutAsync(ip1, user.Email);
@@ -611,6 +628,8 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             Assert.Equal((resetAt, SessionRevokeReason.PasswordChanged), (old2.RevokedAt, old2.RevokeReason));
             Assert.Null(intactB.RevokedAt);
             Assert.Null(intactB.RevokeReason);
+            var oldLoggedOut = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == loggedOutA.SessionId, Ct);
+            Assert.Equal((loggedOutAt, SessionRevokeReason.Logout), (oldLoggedOut.RevokedAt, oldLoggedOut.RevokeReason));
 
             var newSession = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == newSessionId, Ct);
             Assert.Null(newSession.RevokedAt);

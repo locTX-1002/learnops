@@ -11,8 +11,9 @@ public sealed class WriteRateLimitTests(ApiFactory factory) : IClassFixture<ApiF
     public async Task TC99_Lan_ghi_thu_61_tra_429_con_doc_va_nguoi_khac_khong_bi_anh_huong()
     {
         // Đổi giới hạn 60 lần ghi/phút hoặc header Retry-After trong WriteRateLimit thì đỏ.
-        using var userA = ClientFor("user-a");
-        using var userB = ClientFor("user-b");
+        // Vế "sau thời gian chờ gọi lại được" của TC-99 chưa kiểm: bộ đếm chạy theo giờ thật 1 phút.
+        using var userA = ClientFor($"user-a-{Guid.NewGuid():N}");
+        using var userB = ClientFor($"user-b-{Guid.NewGuid():N}");
 
         for (var i = 1; i <= 60; i++)
         {

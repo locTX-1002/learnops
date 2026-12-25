@@ -76,7 +76,7 @@ public sealed class HibpPasswordCheckerTests
     [Fact]
     public async Task Dong_hong_khong_co_dau_hai_cham_hoac_sai_dinh_dang_bi_bo_qua_khong_nem_loi()
     {
-        // Đổi kiểm tra colonIndex <= 0 trong HibpPasswordChecker.IsMatchingPwnedLine thì đỏ.
+        // Bỏ kiểm tra dòng không có dấu ":" trong HibpPasswordChecker.IsMatchingPwnedLine thì đỏ.
         const string password = "Password-With-Malformed-Lines!1";
 #pragma warning disable CA5350
         var fullHex = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(password)));
