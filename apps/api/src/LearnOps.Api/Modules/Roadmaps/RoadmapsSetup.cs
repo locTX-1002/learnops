@@ -9,5 +9,7 @@ public static class RoadmapsSetup
         services.AddScoped<RoadmapService>();
         services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
         services.AddScoped<ItemDetailService>();
+        services.AddScoped<WeekService>();
+        services.AddScoped<ItemService>();
     }
 }

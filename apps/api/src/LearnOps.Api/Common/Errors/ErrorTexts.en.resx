@@ -198,4 +198,37 @@
   <data name="note.query_max_length" xml:space="preserve">
     <value>Search query must be at most {0} characters.</value>
   </data>
+  <data name="week.name_max_length" xml:space="preserve">
+    <value>Week name must be at most {0} characters.</value>
+  </data>
+  <data name="week.position_invalid" xml:space="preserve">
+    <value>Week position is invalid.</value>
+  </data>
+  <data name="version.invalid" xml:space="preserve">
+    <value>Version must be a non-negative integer.</value>
+  </data>
+  <data name="item.title_required" xml:space="preserve">
+    <value>Item title is required.</value>
+  </data>
+  <data name="item.title_max_length" xml:space="preserve">
+    <value>Item title must be at most {0} characters.</value>
+  </data>
+  <data name="item.description_max_length" xml:space="preserve">
+    <value>Description must be at most {0} characters.</value>
+  </data>
+  <data name="item.description_invalid" xml:space="preserve">
+    <value>Description contains invalid characters.</value>
+  </data>
+  <data name="item.resource_url_max_length" xml:space="preserve">
+    <value>Resource URL must be at most {0} characters.</value>
+  </data>
+  <data name="item.resource_url_invalid" xml:space="preserve">
+    <value>Resource URL must be a valid http or https link.</value>
+  </data>
+  <data name="item.status_invalid" xml:space="preserve">
+    <value>Status is invalid.</value>
+  </data>
+  <data name="item.fields_required" xml:space="preserve">
+    <value>Provide at least one field to update.</value>
+  </data>
 </root>
