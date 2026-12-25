@@ -13,8 +13,11 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Sessions and refresh tokens (rotation, reuse detection) | Merged |
 | Login (lockout per email and IP, Cloudflare Turnstile, rate limit) | Merged |
 | Signup request and email link (outbox email with sealed content) | Merged |
-| Signup completion (Have I Been Pwned check, account cap) | In review |
-| Password reset (single-use 30-minute link, revoke all sessions) | In review |
+| Signup completion (Have I Been Pwned check, account cap) | Merged |
+| Password reset (single-use 30-minute link, revoke all sessions) | Merged |
+| Password change and re-authentication | Merged |
+| Account settings (language, theme) | Merged |
+| Roadmaps (create, list with progress, open, rename) | Merged |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture
@@ -30,7 +33,7 @@ flowchart LR
 ```
 
 - **The browser never holds tokens.** The Next.js backend-for-frontend (BFF) keeps them server side, so injected JavaScript cannot steal them (ADR-0003 in [docs/adr](docs/adr/)).
-- **PostgreSQL does the queueing.** The email outbox, login lockouts and rate-limit counters live in the database, because Redis or a message broker adds cost without benefit at this load (ADR-0002).
+- **PostgreSQL does the queueing.** The email outbox, login lockouts and email quotas live in the database, because Redis or a message broker adds cost without benefit at this load (ADR-0002). Request rate limits are counted in memory, which is correct while the API runs as a single instance.
 - **Email is sent outside the request.** A worker in the API process claims rows from `email_outbox`, retries failures, and sends an idempotency key so a retry never delivers twice.
 
 ## Run locally

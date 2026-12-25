@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.14 · Ngày: 21/12/2026 · Dựa trên: SRS v1.13 · Người viết: AI · Người review: Lộc · Trạng thái: **Đã duyệt** (Lộc, 21/12/2026)
+Phiên bản: 0.14 · Ngày: 21/12/2026 · Dựa trên: SRS v1.13 · Người duyệt: Lộc · Trạng thái: **Đã duyệt** (Lộc, 21/12/2026)
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).

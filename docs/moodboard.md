@@ -1,6 +1,6 @@
 # Moodboard – LearnOps
 
-Bản 0.1 · 17/12/2026 · Người viết: AI · Người review: Lộc · Trạng thái: **Lộc chọn hướng A (17/12/2026)**
+Bản 0.1 · 17/12/2026 · Người duyệt: Lộc · Trạng thái: **Lộc chọn hướng A (17/12/2026)**
 
 Mục đích: chọn **cảm giác** cho giao diện (màu, chữ, mật độ, cách thể hiện trạng thái) trước khi tô màu cho wireframe. Wireframe đã chốt bố cục, moodboard không đổi bố cục.
 
