@@ -60,7 +60,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task TC60_TC127_Dang_nhap_11_phut_truoc_doi_mat_khau_403_xac_thuc_lai_204_gui_lai_doi_204()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         // Làm mới token lúc +7 phút để JWT sống tới +12 phút, claim auth_time vẫn ở BaseTime.
@@ -98,7 +98,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Access_token_cap_truoc_khi_xac_thuc_lai_van_doi_mat_khau_duoc_vi_doc_DB()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         // Cấp access token mới ở +7 phút: token sống tới +12 phút nhưng claim auth_time vẫn là BaseTime.
@@ -131,7 +131,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     {
         // Mốc 9:59 -> 204.
         var u1 = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip1 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
         var s1 = await LoginAndGetTokensAsync(ip1, u1.Email, OldPassword);
         host.Clock.SetUtcNow(BaseTime.AddMinutes(6));
         var r1 = await RefreshAndGetTokensAsync(ip1, s1.RefreshToken);
@@ -144,7 +144,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         // Mốc đúng 10:00 -> 204 (giết mutant <= thành <).
         host.Clock.SetUtcNow(BaseTime);
         var u2 = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip2 = NewIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         var s2 = await LoginAndGetTokensAsync(ip2, u2.Email, OldPassword);
         host.Clock.SetUtcNow(BaseTime.AddMinutes(6));
         var r2 = await RefreshAndGetTokensAsync(ip2, s2.RefreshToken);
@@ -157,7 +157,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         // Mốc 10:01 -> 403.
         host.Clock.SetUtcNow(BaseTime);
         var u3 = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip3 = NewIpv4();
+        var ip3 = TestIpGenerator.NextIpv4();
         var s3 = await LoginAndGetTokensAsync(ip3, u3.Email, OldPassword);
         host.Clock.SetUtcNow(BaseTime.AddMinutes(6));
         var r3 = await RefreshAndGetTokensAsync(ip3, s3.RefreshToken);
@@ -174,8 +174,8 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var oldStamp = user.SecurityStamp;
         var oldHash = user.PasswordHash;
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
 
         var browser1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         var browser2 = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
@@ -257,8 +257,8 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task TC149a_b_c_Sai_mat_khau_cu_5_lan_lan_6_dung_423_IP1_423_IP2_200_phien_hien_tai_van_dung_duoc()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         var logsBefore = host.Logs.Lines.Count;
 
@@ -339,7 +339,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task TC152_Mat_khau_moi_7_129_tra_400_khong_doi_8_128_tra_204()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         foreach (var badNew in new[] { new string('a', 7), new string('a', 129) })
@@ -373,7 +373,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task HIBP_bao_lo_tra_400_password_pwned_khong_doi_va_khong_tang_bo_dem()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
         var leaked = "Leaked@2026-Password";
         host.Hibp.SetPwned(leaked);
@@ -391,7 +391,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task HIBP_loi_cho_qua_204_va_ghi_log_canh_bao()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
         var logsBefore = host.Logs.Lines.Count;
 
@@ -411,7 +411,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Thu_tu_kiem_mat_khau_cu_sai_va_mat_khau_moi_da_lo_tra_400_currentPassword_khong_goi_HIBP()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
         var leaked = "Leaked@2026-Order-Check";
         host.Hibp.SetPwned(leaked);
@@ -438,9 +438,9 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         var oldHashB = userB.PasswordHash;
         var oldStampB = userB.SecurityStamp;
 
-        var ipA = NewIpv4();
-        var ipB1 = NewIpv4();
-        var ipB2 = NewIpv4();
+        var ipA = TestIpGenerator.NextIpv4();
+        var ipB1 = TestIpGenerator.NextIpv4();
+        var ipB2 = TestIpGenerator.NextIpv4();
         var sessionA = await LoginAndGetTokensAsync(ipA, userA.Email, OldPassword);
         var sessionB1 = await LoginAndGetTokensAsync(ipB1, userB.Email, OldPassword);
         var sessionB2 = await LoginAndGetTokensAsync(ipB2, userB.Email, OldPassword);
@@ -494,7 +494,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Phien_da_thu_hoi_hoac_thieu_token_tra_401_unauthenticated()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         using (var noAuth = host.Api.CreateBffClient(clientIp: ip))
@@ -527,7 +527,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Thu_tu_kiem_qua_10_phut_va_mat_khau_7_ky_tu_tra_403()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         host.Clock.SetUtcNow(BaseTime.AddMinutes(7));
@@ -542,7 +542,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Thu_tu_kiem_dang_khoa_va_mat_khau_7_ky_tu_tra_400()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
         await LockByWrongChangeAsync(ip, session.AccessToken);
 
@@ -555,7 +555,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Thu_tu_kiem_dang_khoa_va_mat_khau_cu_dung_tra_423_khong_doi_mat_khau()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
         await LockByWrongChangeAsync(ip, session.AccessToken);
 
@@ -572,7 +572,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Doi_thanh_cong_khi_bo_dem_dang_4_reset_bo_dem_ve_0()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         for (var i = 1; i <= 4; i++)
@@ -594,7 +594,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Bo_dem_chung_dang_nhap_xac_thuc_lai_va_doi_mat_khau_va_chuan_hoa_IPv4_mapped()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var mappedIp = $"::ffff:{ip}";
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
@@ -630,8 +630,8 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var oldHash = user.PasswordHash;
         var oldStamp = user.SecurityStamp;
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         var browser1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         var browser2 = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
 
@@ -699,7 +699,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Hai_request_doi_mat_khau_cung_luc_dung_1_lan_204_1_lan_400_khong_tang_bo_dem()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
         var pwd1 = "RaceOne@2026-Strong";
         var pwd2 = "RaceTwo@2026-Strong";
@@ -752,8 +752,8 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var oldStamp = user.SecurityStamp;
         var oldHash = user.PasswordHash;
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         var browser1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         var browser2 = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
 
@@ -784,7 +784,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Thieu_currentPassword_hoac_newPassword_tra_400_dung_truong()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         using (var missingCurrent = await PostChangeAsync(ip, session.AccessToken, "", NewPassword))
@@ -829,8 +829,8 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         // Mật khẩu hiện tại đúng 128 ký tự phải được chấp nhận (giết mutant > thành >=).
         var maxCurrent = new string('M', 128);
         var maxUser = await SeedUserAsync(NewEmail(), maxCurrent, UiLanguage.Vi);
-        var maxSession = await LoginAndGetTokensAsync(NewIpv4(), maxUser.Email, maxCurrent);
-        using (var okMaxCurrent = await PostChangeAsync(NewIpv4(), maxSession.AccessToken, maxCurrent, NewPassword))
+        var maxSession = await LoginAndGetTokensAsync(TestIpGenerator.NextIpv4(), maxUser.Email, maxCurrent);
+        using (var okMaxCurrent = await PostChangeAsync(TestIpGenerator.NextIpv4(), maxSession.AccessToken, maxCurrent, NewPassword))
         {
             Assert.Equal(HttpStatusCode.NoContent, okMaxCurrent.StatusCode);
         }
@@ -840,7 +840,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Tai_khoan_khong_co_password_hash_tra_400_va_tang_bo_dem()
     {
         var user = await SeedUserWithoutPasswordAsync(NewEmail(), UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var tokens = await CreateSessionForUserAsync(user.Id, ip);
 
         using var res = await PostChangeAsync(ip, tokens.AccessToken, OldPassword, NewPassword);
@@ -856,7 +856,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Mat_khau_moi_trung_mat_khau_cu_va_tai_khoan_PendingDeletion_van_doi_duoc_204()
     {
         var sameUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var sameIp = NewIpv4();
+        var sameIp = TestIpGenerator.NextIpv4();
         var sameSession = await LoginAndGetTokensAsync(sameIp, sameUser.Email, OldPassword);
         using (var sameRes = await PostChangeAsync(sameIp, sameSession.AccessToken, OldPassword, OldPassword))
         {
@@ -864,7 +864,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         }
 
         var pendingUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi, AccountStatus.PendingDeletion);
-        var pendingIp = NewIpv4();
+        var pendingIp = TestIpGenerator.NextIpv4();
         var pendingSession = await LoginAndGetTokensAsync(pendingIp, pendingUser.Email, OldPassword);
         using (var pendingRes = await PostChangeAsync(pendingIp, pendingSession.AccessToken, OldPassword, NewPassword))
         {
@@ -876,7 +876,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Thieu_IP_tra_500_internal_error_khi_doi_mat_khau()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var session = await LoginAndGetTokensAsync(NewIpv4(), user.Email, OldPassword);
+        var session = await LoginAndGetTokensAsync(TestIpGenerator.NextIpv4(), user.Email, OldPassword);
 
         using var client = host.Api.CreateBffClient(clientIp: null);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
@@ -892,11 +892,11 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var otherUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         var userToken = await RequestAndDispatchResetAsync(user.Email, ip);
-        var otherToken = await RequestAndDispatchResetAsync(otherUser.Email, NewIpv4());
+        var otherToken = await RequestAndDispatchResetAsync(otherUser.Email, TestIpGenerator.NextIpv4());
 
         using (var beforeCheck = await GetResetLinkAsync(ip, userToken))
         {
@@ -935,7 +935,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
             await ProblemAssert.IsAsync(completeGone, HttpStatusCode.Gone, "link_expired");
         }
 
-        using (var otherCheck = await GetResetLinkAsync(NewIpv4(), otherToken))
+        using (var otherCheck = await GetResetLinkAsync(TestIpGenerator.NextIpv4(), otherToken))
         {
             Assert.Equal(HttpStatusCode.OK, otherCheck.StatusCode);
         }
@@ -954,7 +954,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var otherUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         using (var reqRes = await PostResetRequestAsync(ip, user.Email))
@@ -1101,7 +1101,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Doi_mat_khau_that_bai_do_sai_mat_khau_cu_giu_nguyen_link_va_email_dat_lai()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         var token = await RequestAndDispatchResetAsync(user.Email, ip);
@@ -1161,7 +1161,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Doi_mat_khau_that_bai_do_phien_bi_thu_hoi_giua_chung_rollback_giu_nguyen_link_va_email_dat_lai()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var browser1 = await LoginAndGetTokensAsync(ip, user.Email, OldPassword);
 
         var token = await RequestAndDispatchResetAsync(user.Email, ip);
@@ -1246,8 +1246,8 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     public async Task Doi_mat_khau_va_hoan_tat_dat_lai_cung_luc_khong_deadlock_va_DB_nhat_quan()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         var browser1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
 
         var token = await RequestAndDispatchResetAsync(user.Email, ip2);
@@ -1580,17 +1580,6 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
     }
 
     private static string NewEmail() => $"pwchg-{Guid.NewGuid():N}@learnops.test";
-
-    private static int _ipCounter = 1;
-
-    private static string NewIpv4()
-    {
-        var n = Interlocked.Increment(ref _ipCounter);
-        var octet2 = ((n / 65025) % 250) + 1;
-        var octet3 = ((n / 255) % 250) + 1;
-        var octet4 = (n % 250) + 1;
-        return $"10.{octet2}.{octet3}.{octet4}";
-    }
 
     public sealed class PasswordChangeHost(DatabaseFixture database) : IAsyncLifetime
     {

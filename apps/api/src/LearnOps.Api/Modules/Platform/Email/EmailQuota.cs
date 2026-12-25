@@ -25,12 +25,14 @@ public sealed class EmailQuota(LearnOpsDbContext db) : IEmailQuota
         var sentMonth = await db.EmailOutbox.CountAsync(x => x.Status == EmailStatus.Sent && x.SentAt >= month, cancellationToken);
         if (sentMonth >= EmailPolicy.MonthlyLimit)
         {
-            return new EmailQuotaState(Enum.GetValues<EmailKind>(), ShouldDeferNotices: true, nextMonth);
+            return new EmailQuotaState(
+                Enum.GetValues<EmailKind>(), ShouldDeferNotices: true, nextMonth, EmailQuotaDeferReason.MonthlyLimit);
         }
 
         if (sent >= EmailPolicy.DailyLimit)
         {
-            return new EmailQuotaState(Enum.GetValues<EmailKind>(), ShouldDeferNotices: true, tomorrow);
+            return new EmailQuotaState(
+                Enum.GetValues<EmailKind>(), ShouldDeferNotices: true, tomorrow, EmailQuotaDeferReason.DailyLimit);
         }
 
         var sending = await inFlight.CountAsync(cancellationToken);

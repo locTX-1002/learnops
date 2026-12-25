@@ -73,7 +73,7 @@ public static class MeEndpoints
 
         if (request.UiLanguage is not null)
         {
-            if (MePreferenceValues.TryParseLanguage(request.UiLanguage, out var parsedLanguage))
+            if (UserPreferences.TryParseLanguage(request.UiLanguage, out var parsedLanguage))
             {
                 uiLanguage = parsedLanguage;
             }
@@ -85,7 +85,7 @@ public static class MeEndpoints
 
         if (request.UiTheme is not null)
         {
-            if (MePreferenceValues.TryParseTheme(request.UiTheme, out var parsedTheme))
+            if (UserPreferences.TryParseTheme(request.UiTheme, out var parsedTheme))
             {
                 uiTheme = parsedTheme;
             }

@@ -105,14 +105,15 @@ public sealed class EmailDispatcher(
         var state = await EmailQuota.EvaluateAsync(db, now, cancellationToken);
         if (state.ShouldDeferNotices)
         {
-            await DeferNoticesAsync(db, now, cancellationToken);
+            await DeferNoticesAsync(db, now, state.DeferReason, cancellationToken);
         }
 
         return state.BlockedKinds;
     }
 
     /// <summary>Chỉ dời email thông báo; email có link hay mã cứ chờ, quá hạn thì bỏ (BR-29).</summary>
-    private async Task DeferNoticesAsync(LearnOpsDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task DeferNoticesAsync(
+        LearnOpsDbContext db, DateTimeOffset now, EmailQuotaDeferReason deferReason, CancellationToken cancellationToken)
     {
         var tomorrow = StartOfDay(now).AddDays(1);
         var deferred = await db.EmailOutbox
@@ -123,7 +124,14 @@ public sealed class EmailDispatcher(
                 cancellationToken);
         if (deferred > 0)
         {
-            logger.LogWarning("Hết hạn mức {Limit} email hôm nay, dời {Deferred} email sang ngày sau", EmailPolicy.DailyLimit, deferred);
+            if (deferReason == EmailQuotaDeferReason.MonthlyLimit)
+            {
+                logger.LogWarning("Hết hạn mức {Limit} email tháng này, dời {Deferred} email sang ngày sau", EmailPolicy.MonthlyLimit, deferred);
+            }
+            else
+            {
+                logger.LogWarning("Hết hạn mức {Limit} email hôm nay, dời {Deferred} email sang ngày sau", EmailPolicy.DailyLimit, deferred);
+            }
         }
     }
 

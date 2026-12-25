@@ -56,7 +56,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var user = await AddUserWithPasswordAsync(email, ValidPassword, UiLanguage.En, UiTheme.Dark);
         const string ua = "LearnOpsTestBrowser/1.0";
 
@@ -139,7 +139,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     public async Task UserAgent_null_va_dai_hon_400_ky_tu_duoc_luu_dung()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
 
         using var rNull = await PostLoginAsync(ip, email, ValidPassword, userAgent: null);
@@ -163,7 +163,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     public async Task UserAgent_chua_ky_tu_null_duoc_loc_va_khong_loi_500()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
 
         using var rMixed = await PostLoginAsync(ip, email, ValidPassword, userAgent: "Mozilla/5.0\0Test");
@@ -186,7 +186,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var user = await AddUserWithPasswordAsync(email, ValidPassword);
 
         for (var i = 1; i <= 2; i++)
@@ -216,7 +216,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     [Fact]
     public async Task Email_254_ky_tu_hop_le_con_255_ky_tu_tra_400()
     {
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var domain193 = $"{new string('b', 60)}.{new string('c', 60)}.{new string('d', 60)}.learnops.t";
         var email254 = $"{new string('a', 60)}@{domain193}";
         var email255 = $"{new string('a', 61)}@{domain193}";
@@ -238,7 +238,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email.ToLowerInvariant(), ValidPassword);
 
         using var response = await PostLoginAsync(ip, $"  {email.ToUpperInvariant()}  ", ValidPassword);
@@ -255,7 +255,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     public async Task Du_lieu_sai_dang_tra_400_validation_failed_va_khong_tang_bo_dem(string email, string password, string expectedField)
     {
         host.Clock.SetUtcNow(BaseTime);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
 
         using var response = await PostLoginAsync(ip, email, password);
 
@@ -272,7 +272,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var password128 = new string('A', 128);
         var password129 = new string('A', 129);
         await AddUserWithPasswordAsync(email, password128);
@@ -291,7 +291,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
 
         for (var i = 1; i <= 2; i++)
@@ -308,7 +308,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         host.Turnstile.SetPassAll();
 
@@ -335,7 +335,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     public async Task TC133e_Sau_3_lan_sai_gui_token_sai_khong_rong_tra_403_khong_tang_dem()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         await FailThreeTimesAsync(email, ip);
         host.Turnstile.SetAcceptOnly(ValidTurnstileToken);
@@ -354,7 +354,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         await FailThreeTimesAsync(email, ip);
         host.Turnstile.SetAcceptOnly(ValidTurnstileToken);
@@ -371,7 +371,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         await FailThreeTimesAsync(email, ip);
         host.Turnstile.SetAcceptOnly(ValidTurnstileToken);
@@ -390,7 +390,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var traceId = NewTraceId();
         await AddUserWithPasswordAsync(email, ValidPassword);
         await FailThreeTimesAsync(email, ip);
@@ -416,8 +416,8 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         host.Turnstile.SetPassAll();
 
@@ -454,7 +454,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         host.Turnstile.SetPassAll();
 
@@ -474,7 +474,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         host.Turnstile.SetPassAll();
 
@@ -501,7 +501,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         host.Clock.SetUtcNow(BaseTime);
         var existingEmail = NewEmail();
         var missingEmail = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(existingEmail, ValidPassword);
         host.Turnstile.SetPassAll();
 
@@ -545,7 +545,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         host.Clock.SetUtcNow(BaseTime);
         var missingEmail = NewEmail();
         var oauthOnlyEmail = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
 
         var now = host.Clock.GetUtcNow();
         await using (var db = database.CreateContext())
@@ -605,7 +605,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         host.Turnstile.SetPassAll();
 
@@ -623,8 +623,8 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     public async Task TC107_Qua_20_lan_moi_phut_tu_mot_IP_tra_429_va_IPv6_cung_64_cung_bi_429()
     {
         host.Clock.SetUtcNow(BaseTime);
-        var ip = NewIpv4();
-        var otherIp = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
+        var otherIp = TestIpGenerator.NextIpv4();
         var otherEmail = NewEmail();
         await AddUserWithPasswordAsync(otherEmail, ValidPassword);
 
@@ -657,7 +657,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     [Fact]
     public async Task TC107_Request_400_cung_bi_dem_vao_gioi_han_20_lan_phut()
     {
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         for (var i = 1; i <= 20; i++)
         {
             using var bad = await PostLoginAsync(ip, "khong-phai-email", ValidPassword);
@@ -672,7 +672,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     public async Task IPv4_va_IPv4_mapped_IPv6_dung_chung_khoa_va_rate_limit()
     {
         var email = NewEmail();
-        var ipv4 = NewIpv4();
+        var ipv4 = TestIpGenerator.NextIpv4();
         var mapped = $"::ffff:{ipv4}";
         await AddUserWithPasswordAsync(email, ValidPassword);
         host.Turnstile.SetPassAll();
@@ -688,7 +688,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         await ProblemAssert.IsAsync(lockedMapped, HttpStatusCode.Locked, "locked");
 
         // Đếm rate limit chung bucket: 10 lần qua IPv4 + 10 lần qua ::ffff:IPv4 = đủ 20 lần/phút.
-        var rateIpv4 = NewIpv4();
+        var rateIpv4 = TestIpGenerator.NextIpv4();
         var rateMapped = $"::ffff:{rateIpv4}";
         for (var i = 1; i <= 10; i++)
         {
@@ -710,7 +710,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     public async Task Accept_Language_en_tra_tieng_Anh_cho_400_va_3_ma_loi_moi()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         host.Turnstile.SetAcceptOnly(ValidTurnstileToken);
 
@@ -768,7 +768,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         await AddUserWithPasswordAsync(email, ValidPassword);
         host.Turnstile.SetPassAll();
 
@@ -802,7 +802,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     {
         host.Clock.SetUtcNow(BaseTime);
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var v2Hasher = new PasswordHasher<User>(Options.Create(new PasswordHasherOptions
         {
             CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2,
@@ -844,7 +844,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     public async Task Rehash_khong_ghi_de_khi_hash_trong_DB_da_doi_giua_luc_doc_va_rehash()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var v2Hasher = new PasswordHasher<User>(Options.Create(new PasswordHasherOptions
         {
             CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2,
@@ -999,17 +999,6 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     private static string NewEmail() => $"u-{Guid.NewGuid():N}@learnops.test";
 
     private static string NewTraceId() => Guid.NewGuid().ToString("N");
-
-    private static int _ipCounter = 1;
-
-    private static string NewIpv4()
-    {
-        var n = Interlocked.Increment(ref _ipCounter);
-        var octet2 = ((n / 65025) % 250) + 1;
-        var octet3 = ((n / 255) % 250) + 1;
-        var octet4 = (n % 250) + 1;
-        return $"10.{octet2}.{octet3}.{octet4}";
-    }
 
     /// <summary>Dùng chung một host cho cả lớp test để tránh tạo quá nhiều pool kết nối tới Postgres.</summary>
     public sealed class LoginApiHost(DatabaseFixture database) : IAsyncLifetime

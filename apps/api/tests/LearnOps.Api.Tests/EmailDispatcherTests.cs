@@ -384,6 +384,59 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
     }
 
     [Fact]
+    public async Task Cham_tran_ngay_log_dung_tran_ngay_va_khong_ghi_tran_thang()
+    {
+        await AddSentTodayAsync(EmailKind.NewDevice, 100);
+        var alert = await EnqueueAsync(EmailKind.TokenReuseAlert);
+        var logsBefore = _logs.Lines.Count;
+
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        Assert.Equal((EmailStatus.Deferred, 0), await StateAsync(alert));
+        Assert.Equal(Tomorrow, (await FindAsync(alert)).ScheduledFor);
+        var newLogs = _logs.Lines.Skip(logsBefore).ToList();
+        Assert.Contains(newLogs, line =>
+            line.Contains("\"level\":\"Warning\"", StringComparison.Ordinal)
+            && line.Contains("Hết hạn mức 100 email hôm nay", StringComparison.Ordinal));
+        Assert.DoesNotContain(newLogs, line => line.Contains("tháng này", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Cham_tran_thang_log_dung_tran_thang_ke_ca_ngay_cuoi_thang()
+    {
+        // Đổi log trần tháng về DailyLimit/"hôm nay" trong EmailDispatcher.DeferNoticesAsync thì đỏ.
+        // a) Giữa tháng (20/12): dời sang ngày sau theo TC-167 nhưng log đúng trần tháng.
+        await AddSentAsync(EmailKind.NewDevice, 3_000, Start.AddDays(-5));
+        var midMonthAlert = await EnqueueAsync(EmailKind.TokenReuseAlert);
+        var logsBeforeMid = _logs.Lines.Count;
+
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        Assert.Equal((EmailStatus.Deferred, 0), await StateAsync(midMonthAlert));
+        Assert.Equal(Tomorrow, (await FindAsync(midMonthAlert)).ScheduledFor);
+        var midLogs = _logs.Lines.Skip(logsBeforeMid).ToList();
+        Assert.Contains(midLogs, line =>
+            line.Contains("\"level\":\"Warning\"", StringComparison.Ordinal)
+            && line.Contains("Hết hạn mức 3000 email tháng này", StringComparison.Ordinal));
+        Assert.DoesNotContain(midLogs, line => line.Contains("hôm nay", StringComparison.Ordinal));
+
+        // b) Ngày cuối tháng (31/12, tomorrow == nextMonth): vẫn phải log đúng trần tháng.
+        _time.Now = new DateTimeOffset(2026, 12, 31, 10, 0, 0, TimeSpan.Zero);
+        var endMonthAlert = await EnqueueAsync(EmailKind.TokenReuseAlert);
+        var logsBeforeEnd = _logs.Lines.Count;
+
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        Assert.Equal((EmailStatus.Deferred, 0), await StateAsync(endMonthAlert));
+        Assert.Equal(new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), (await FindAsync(endMonthAlert)).ScheduledFor);
+        var endLogs = _logs.Lines.Skip(logsBeforeEnd).ToList();
+        Assert.Contains(endLogs, line =>
+            line.Contains("\"level\":\"Warning\"", StringComparison.Ordinal)
+            && line.Contains("Hết hạn mức 3000 email tháng này", StringComparison.Ordinal));
+        Assert.DoesNotContain(endLogs, line => line.Contains("hôm nay", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Email_thang_truoc_khong_tinh_vao_han_muc_thang_nay()
     {
         await AddSentAsync(EmailKind.NewDevice, 3_000, Start.AddDays(-25));

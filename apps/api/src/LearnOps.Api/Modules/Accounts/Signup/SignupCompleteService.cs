@@ -205,23 +205,22 @@ public sealed class SignupCompleteService(
         }
 
         // Băm mật khẩu trước khi mở transaction để không giữ khóa chỗ toàn cục trong lúc chạy PBKDF2.
-        var user = new User
+        var placeholder = new User
         {
             Email = row.Email,
             EmailVerifiedAt = now,
-            SecurityStamp = SignupCrypto.GenerateSecurityStamp(),
-            UiLanguage = row.Language,
-            UiTheme = UiTheme.System,
-            AiEnabled = true,
-            Status = AccountStatus.Active,
+            SecurityStamp = "",
             CreatedAt = now,
             UpdatedAt = now,
         };
-        user.PasswordHash = passwordHasher.HashPassword(user, password);
+        var passwordHash = passwordHasher.HashPassword(placeholder, password);
+        var securityStamp = SignupCrypto.GenerateSecurityStamp();
 
         var slotLockKey = SignupCrypto.AdvisoryLockKey(SlotLockScope, SlotLockName);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({slotLockKey})", cancellationToken);
+        // Lấy lại giờ sau khi gọi HIBP, băm mật khẩu và lấy khóa chỗ để không dùng link vừa hết hạn.
+        var txNow = time.GetUtcNow();
 
         var userCount = await db.Users.AsNoTracking().CountAsync(cancellationToken);
         if (userCount >= options.Value.MaxAccounts)
@@ -232,11 +231,11 @@ public sealed class SignupCompleteService(
 
         var marked = isLink
             ? await db.SignupRequests
-                .Where(x => x.Id == row.Id && x.UsedAt == null && x.ExpiresAt > now)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now), cancellationToken)
+                .Where(x => x.Id == row.Id && x.UsedAt == null && x.ExpiresAt > txNow)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, txNow), cancellationToken)
             : await db.SignupRequests
-                .Where(x => x.Id == row.Id && x.UsedAt == null && x.CompletionExpiresAt > now)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now), cancellationToken);
+                .Where(x => x.Id == row.Id && x.UsedAt == null && x.CompletionExpiresAt > txNow)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, txNow), cancellationToken);
 
         if (marked == 0)
         {
@@ -252,6 +251,19 @@ public sealed class SignupCompleteService(
             return CompleteSignupResult.AlreadyRegistered();
         }
 
+        var user = new User
+        {
+            Email = row.Email,
+            EmailVerifiedAt = txNow,
+            PasswordHash = passwordHash,
+            SecurityStamp = securityStamp,
+            UiLanguage = row.Language,
+            UiTheme = UiTheme.System,
+            AiEnabled = true,
+            Status = AccountStatus.Active,
+            CreatedAt = txNow,
+            UpdatedAt = txNow,
+        };
         db.Users.Add(user);
         try
         {
@@ -265,8 +277,8 @@ public sealed class SignupCompleteService(
 
         // Vô hiệu mã 6 số của mọi dòng cùng email sau khi tài khoản đã được tạo.
         await db.SignupRequests
-            .Where(x => x.Email == row.Email && x.CodeExpiresAt > now)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.CodeExpiresAt, now), cancellationToken);
+            .Where(x => x.Email == row.Email && x.CodeExpiresAt > txNow)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.CodeExpiresAt, txNow), cancellationToken);
 
         // Tạo phiên trong cùng transaction (spec): lỗi ở đây thì không có tài khoản nửa vời, link còn dùng lại được.
         var tokens = await sessions.CreateAsync(user.Id, userAgent, normalizedIp, cancellationToken);
@@ -280,13 +292,8 @@ public sealed class SignupCompleteService(
             new LoginUserResponse(
                 user.Id,
                 user.Email,
-                user.UiLanguage == UiLanguage.En ? "en" : "vi",
-                user.UiTheme switch
-                {
-                    UiTheme.Light => "light",
-                    UiTheme.Dark => "dark",
-                    _ => "system",
-                })));
+                UserPreferences.FormatLanguage(user.UiLanguage),
+                UserPreferences.FormatTheme(user.UiTheme))));
     }
 
     private async Task<VerifyCodeResult> RecordCodeFailureAsync(
