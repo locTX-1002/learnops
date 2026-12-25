@@ -158,23 +158,92 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
     [Fact]
     public async Task TC56_Dang_xuat_thu_hoi_phien_va_tu_choi_access_token_cu()
     {
+        // Đổi && thành || trong điều kiện lọc sessionId/userId/UsedAt của SessionService.LogoutAsync thì đỏ.
         _clock.SetUtcNow(BaseTime);
-        var user = await database.AddUserAsync(Ct);
-        var tokens = await CreateSessionAsync(user.Id);
+        var userA = await database.AddUserAsync(Ct);
+        var userB = await database.AddUserAsync(Ct);
+        var a1 = await CreateSessionAsync(userA.Id);
+        var a2 = await CreateSessionAsync(userA.Id);
+        var b1 = await CreateSessionAsync(userB.Id);
 
-        using var client = CreateBffClient(tokens.AccessToken);
+        // Làm mới A1 ở +1 phút để A1 có 1 token cũ đã dùng (used_at = +1m) và 1 token hiện tại chưa dùng.
+        var rotatedAt = BaseTime.AddMinutes(1);
+        _clock.SetUtcNow(rotatedAt);
+        using var bff = CreateBffClient();
+        var a1Current = await RefreshOkAsync(bff, a1.RefreshToken);
+        var r1OldHash = SHA256.HashData(Encoding.UTF8.GetBytes(a1.RefreshToken));
+        var r1CurrentHash = SHA256.HashData(Encoding.UTF8.GetBytes(a1Current.RefreshToken));
+
+        // User B gửi JWT có sub = B, sid = A1 để đăng xuất: không được thu hồi A1, không được động tới B1 hay token của A1.
+        _clock.SetUtcNow(BaseTime.AddMinutes(2));
+        var crossUserJwt = SignJwt(_signingKey, userB.Id, a1.SessionId, BaseTime, BaseTime.AddMinutes(7));
+        using (var crossClient = CreateBffClient(crossUserJwt))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await crossClient.PostAsync("/api/auth/logout", null, Ct)).StatusCode);
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            var a1AfterCross = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == a1.SessionId, Ct);
+            var b1AfterCross = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == b1.SessionId, Ct);
+            Assert.Null(a1AfterCross.RevokedAt);
+            Assert.Null(b1AfterCross.RevokedAt);
+
+            var a1OldAfterCross = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == r1OldHash, Ct);
+            var a1CurrAfterCross = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == r1CurrentHash, Ct);
+            var b1TokenAfterCross = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == b1.SessionId, Ct);
+            Assert.Equal(rotatedAt, a1OldAfterCross.UsedAt);
+            Assert.Null(a1CurrAfterCross.UsedAt);
+            Assert.Null(b1TokenAfterCross.UsedAt);
+        }
+
+        var logoutAt = BaseTime.AddMinutes(3);
+        _clock.SetUtcNow(logoutAt);
+        using var client = CreateBffClient(a1Current.AccessToken);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/auth/logout", null, Ct)).StatusCode);
 
         await ProblemAssert.IsAsync(await client.GetAsync("/test/whoami", Ct), HttpStatusCode.Unauthorized, "unauthenticated");
+        using (var a2Client = CreateBffClient(a2.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await a2Client.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
 
-        await using var db = database.CreateContext();
-        var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == tokens.SessionId, Ct);
-        Assert.NotNull(session.RevokedAt);
-        Assert.Equal(SessionRevokeReason.Logout, session.RevokeReason);
+        using (var b1Client = CreateBffClient(b1.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await b1Client.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
 
-        var refresh = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == tokens.SessionId, Ct);
-        Assert.NotNull(refresh.UsedAt);
-        AssertLogsDoNotContain(tokens.AccessToken, tokens.RefreshToken);
+        await using var verifyDb = database.CreateContext();
+        var sessionA1 = await verifyDb.Sessions.AsNoTracking().SingleAsync(s => s.Id == a1.SessionId, Ct);
+        Assert.Equal(logoutAt, sessionA1.RevokedAt);
+        Assert.Equal(SessionRevokeReason.Logout, sessionA1.RevokeReason);
+
+        var sessionA2 = await verifyDb.Sessions.AsNoTracking().SingleAsync(s => s.Id == a2.SessionId, Ct);
+        Assert.Null(sessionA2.RevokedAt);
+        Assert.Null(sessionA2.RevokeReason);
+
+        var sessionB1 = await verifyDb.Sessions.AsNoTracking().SingleAsync(s => s.Id == b1.SessionId, Ct);
+        Assert.Null(sessionB1.RevokedAt);
+        Assert.Null(sessionB1.RevokeReason);
+
+        var a1OldToken = await verifyDb.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == r1OldHash, Ct);
+        var a1CurrentToken = await verifyDb.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == r1CurrentHash, Ct);
+        var a2Token = await verifyDb.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == a2.SessionId, Ct);
+        var b1Token = await verifyDb.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == b1.SessionId, Ct);
+        Assert.Equal(rotatedAt, a1OldToken.UsedAt);
+        Assert.Equal(logoutAt, a1CurrentToken.UsedAt);
+        Assert.Null(a2Token.UsedAt);
+        Assert.Null(b1Token.UsedAt);
+        AssertLogsDoNotContain(
+            a1.AccessToken,
+            a1.RefreshToken,
+            a1Current.AccessToken,
+            a1Current.RefreshToken,
+            a2.AccessToken,
+            a2.RefreshToken,
+            b1.AccessToken,
+            b1.RefreshToken,
+            crossUserJwt);
     }
 
     [Fact]
@@ -252,17 +321,24 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
     [Fact]
     public async Task TC58_va_TC153b_Lam_moi_xoay_vong_va_phat_hien_dung_lai_R1_chi_gui_1_email()
     {
+        // Đổi điều kiện cập nhật refresh_tokens trong SessionService.RevokeForReuseInTransactionAsync thì đỏ.
         _clock.SetUtcNow(BaseTime);
         var user = await database.AddUserAsync(Ct);
+        var userB = await database.AddUserAsync(Ct);
         var r1Pair = await CreateSessionAsync(user.Id, "Firefox/134.0");
+        var a2Pair = await CreateSessionAsync(user.Id, "Chrome/A2");
+        var bPair = await CreateSessionAsync(userB.Id, "Safari/B1");
         var r1 = r1Pair.RefreshToken;
+        var r1Hash = SHA256.HashData(Encoding.UTF8.GetBytes(r1));
 
         // Advance 2 phút để chắc auth_time giữ nguyên mốc đăng nhập ban đầu, không bị đẩy thành hiện tại.
-        _clock.SetUtcNow(BaseTime.AddMinutes(2));
+        var rotatedAt = BaseTime.AddMinutes(2);
+        _clock.SetUtcNow(rotatedAt);
         using var bff = CreateBffClient();
         using var firstRefresh = await PostRefreshAsync(bff, r1);
         Assert.Equal(HttpStatusCode.OK, firstRefresh.StatusCode);
         var r2Pair = (await firstRefresh.Content.ReadFromJsonAsync<SessionTokens>(Ct))!;
+        var r2Hash = SHA256.HashData(Encoding.UTF8.GetBytes(r2Pair.RefreshToken));
         Assert.Equal(r1Pair.SessionId, r2Pair.SessionId);
         Assert.NotEqual(r1, r2Pair.RefreshToken);
 
@@ -270,7 +346,8 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         Assert.Equal(BaseTime.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), r2Jwt.GetClaim("auth_time").Value);
 
         // TC-58: Gửi lại R1 -> 401 reused, R2 cũng hết hiệu lực, đúng 1 email TokenReuseAlert.
-        _clock.SetUtcNow(BaseTime.AddMinutes(3));
+        var reusedAt = BaseTime.AddMinutes(3);
+        _clock.SetUtcNow(reusedAt);
         var reused = await ProblemAssert.IsAsync(await PostRefreshAsync(bff, r1), HttpStatusCode.Unauthorized, "unauthenticated");
         Assert.Equal("reused", reused.GetProperty("reason").GetString());
 
@@ -281,18 +358,54 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         var r1Again = await ProblemAssert.IsAsync(await PostRefreshAsync(bff, r1), HttpStatusCode.Unauthorized, "unauthenticated");
         Assert.Equal("expired", r1Again.GetProperty("reason").GetString());
 
+        using (var a2Client = CreateBffClient(a2Pair.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await a2Client.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
+
+        using (var bClient = CreateBffClient(bPair.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await bClient.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
+
         await using var db = database.CreateContext();
         var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == r1Pair.SessionId, Ct);
         Assert.Equal(SessionRevokeReason.TokenReuse, session.RevokeReason);
-        Assert.NotNull(session.RevokedAt);
+        Assert.Equal(reusedAt, session.RevokedAt);
+
+        var r1Row = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == r1Hash, Ct);
+        var r2Row = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == r2Hash, Ct);
+        Assert.Equal(rotatedAt, r1Row.UsedAt);
+        Assert.Equal(reusedAt, r2Row.UsedAt);
+
+        var a2Session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == a2Pair.SessionId, Ct);
+        var bSession = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == bPair.SessionId, Ct);
+        Assert.Null(a2Session.RevokedAt);
+        Assert.Null(a2Session.RevokeReason);
+        Assert.Null(bSession.RevokedAt);
+        Assert.Null(bSession.RevokeReason);
+
+        var a2Token = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == a2Pair.SessionId, Ct);
+        var bToken = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == bPair.SessionId, Ct);
+        Assert.Null(a2Token.UsedAt);
+        Assert.Null(bToken.UsedAt);
 
         var emails = await db.EmailOutbox.AsNoTracking().Where(x => x.UserId == user.Id).ToListAsync(Ct);
         var alert = Assert.Single(emails);
         Assert.Equal(EmailKind.TokenReuseAlert, alert.Kind);
         var payload = JsonSerializer.Deserialize<TokenReuseAlertPayload>(alert.Payload!, JsonSerializerOptions.Web)!;
         Assert.Equal("Firefox/134.0", payload.Device);
-        Assert.Equal(BaseTime.AddMinutes(3), payload.At);
-        AssertLogsDoNotContain(r1, r2Pair.RefreshToken, r1Pair.AccessToken, r2Pair.AccessToken);
+        Assert.Equal(reusedAt, payload.At);
+        Assert.Equal(0, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.UserId == userB.Id, Ct));
+        AssertLogsDoNotContain(
+            r1,
+            r2Pair.RefreshToken,
+            r1Pair.AccessToken,
+            r2Pair.AccessToken,
+            a2Pair.AccessToken,
+            a2Pair.RefreshToken,
+            bPair.AccessToken,
+            bPair.RefreshToken);
     }
 
     [Fact]
@@ -571,36 +684,317 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
     [Fact]
     public async Task TC112_Last_seen_at_chi_cap_nhat_khi_cach_lan_truoc_it_nhat_5_phut()
     {
+        // Đổi && thành || hoặc < / <= hoặc + / - trong cập nhật last_seen_at ở SessionService.cs và SessionAuthentication.cs thì đỏ.
         _clock.SetUtcNow(BaseTime);
-        var user = await database.AddUserAsync(Ct);
-        var tokens = await CreateSessionAsync(user.Id);
+        var userA = await database.AddUserAsync(Ct);
+        var userB = await database.AddUserAsync(Ct);
+        var a1 = await CreateSessionAsync(userA.Id);
+        var a2 = await CreateSessionAsync(userA.Id);
+        var revokedA = await CreateSessionAsync(userA.Id);
+        var b1 = await CreateSessionAsync(userB.Id);
+
+        using (var revokeClient = CreateBffClient(revokedA.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await revokeClient.PostAsync("/api/auth/logout", null, Ct)).StatusCode);
+        }
 
         // 10:02: chưa đủ 5 phút -> vẫn 10:00.
         _clock.SetUtcNow(BaseTime.AddMinutes(2));
-        using (var client = CreateBffClient(tokens.AccessToken))
+        using (var client = CreateBffClient(a1.AccessToken))
         {
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/test/whoami", Ct)).StatusCode);
         }
 
-        await using (var db = database.CreateContext())
+        await AssertLastSeenAsync(a1.SessionId, a2.SessionId, b1.SessionId, revokedA.SessionId, BaseTime);
+
+        // 10:04:59 (t - 1s trước mốc 5 phút): vẫn giữ 10:00.
+        _clock.SetUtcNow(BaseTime.AddMinutes(4).AddSeconds(59));
+        using (var client = CreateBffClient(a1.AccessToken))
         {
-            var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == tokens.SessionId, Ct);
-            Assert.Equal(BaseTime, session.LastSeenAt);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/test/whoami", Ct)).StatusCode);
         }
 
-        // 10:06: đã quá 5 phút -> cập nhật thành 10:06.
+        await AssertLastSeenAsync(a1.SessionId, a2.SessionId, b1.SessionId, revokedA.SessionId, BaseTime);
+
+        // 10:05:00 (đúng mốc 5 phút): chỉ A1 cập nhật thành 10:05:00; A2, B1 và phiên đã thu hồi giữ nguyên 10:00.
+        var at1005 = BaseTime.AddMinutes(5);
+        _clock.SetUtcNow(at1005);
+        var jwtAt1005 = SignJwt(_signingKey, userA.Id, a1.SessionId, BaseTime, at1005.AddMinutes(5));
+        using (var client = CreateBffClient(jwtAt1005))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
+
+        await AssertLastSeenAsync(a1.SessionId, a2.SessionId, b1.SessionId, revokedA.SessionId, at1005);
+
+        // 10:06: mới cách lần trước 1 phút -> giữ nguyên 10:05.
         var at1006 = BaseTime.AddMinutes(6);
         _clock.SetUtcNow(at1006);
-        var freshJwt = SignJwt(_signingKey, user.Id, tokens.SessionId, BaseTime, at1006.AddMinutes(5));
+        var freshJwt = SignJwt(_signingKey, userA.Id, a1.SessionId, BaseTime, at1006.AddMinutes(5));
         using (var client = CreateBffClient(freshJwt))
         {
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/test/whoami", Ct)).StatusCode);
         }
 
+        await AssertLastSeenAsync(a1.SessionId, a2.SessionId, b1.SessionId, revokedA.SessionId, at1005);
+
+        // 10:11:00 (hơn 5 phút sau 10:05): gọi API bằng A1 -> chỉ A1 đổi sang 10:11:00.
+        var at1011 = BaseTime.AddMinutes(11);
+        _clock.SetUtcNow(at1011);
+        var jwtAt1011 = SignJwt(_signingKey, userA.Id, a1.SessionId, BaseTime, at1011.AddMinutes(5));
+        using (var client = CreateBffClient(jwtAt1011))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
+
+        await AssertLastSeenAsync(a1.SessionId, a2.SessionId, b1.SessionId, revokedA.SessionId, at1011);
+
+        // Nhánh refresh A1:
+        using var bff = CreateBffClient();
+
+        // 10:15:59 (4p59s sau 10:11): chưa đủ 5 phút -> A1 giữ 10:11.
+        _clock.SetUtcNow(at1011.AddMinutes(4).AddSeconds(59));
+        var a1Ref1 = await RefreshOkAsync(bff, a1.RefreshToken);
+        await AssertLastSeenAsync(a1.SessionId, a2.SessionId, b1.SessionId, revokedA.SessionId, at1011);
+
+        // 10:16:00 (đúng 5 phút sau 10:11): chỉ A1 đổi sang 10:16:00.
+        var at1016 = at1011.AddMinutes(5);
+        _clock.SetUtcNow(at1016);
+        var a1Ref2 = await RefreshOkAsync(bff, a1Ref1.RefreshToken);
+        await AssertLastSeenAsync(a1.SessionId, a2.SessionId, b1.SessionId, revokedA.SessionId, at1016);
+
+        // 10:22:00 (6 phút sau 10:16): chỉ A1 đổi sang 10:22:00.
+        var at1022 = at1016.AddMinutes(6);
+        _clock.SetUtcNow(at1022);
+        await RefreshOkAsync(bff, a1Ref2.RefreshToken);
+        await AssertLastSeenAsync(a1.SessionId, a2.SessionId, b1.SessionId, revokedA.SessionId, at1022);
+    }
+
+    private async Task AssertLastSeenAsync(
+        Guid a1Id, Guid a2Id, Guid b1Id, Guid revokedAId, DateTimeOffset expectedA1)
+    {
+        await using var db = database.CreateContext();
+        var rows = await db.Sessions.AsNoTracking()
+            .Where(s => s.Id == a1Id || s.Id == a2Id || s.Id == b1Id || s.Id == revokedAId)
+            .ToDictionaryAsync(s => s.Id, Ct);
+
+        Assert.Equal(expectedA1, rows[a1Id].LastSeenAt);
+        Assert.Equal(BaseTime, rows[a2Id].LastSeenAt);
+        Assert.Equal(BaseTime, rows[b1Id].LastSeenAt);
+        Assert.Equal(BaseTime, rows[revokedAId].LastSeenAt);
+        Assert.Equal(BaseTime, rows[revokedAId].RevokedAt);
+    }
+
+    [Fact]
+    public async Task Refresh_token_qua_han_khi_phien_van_song_tra_401_expired_va_khong_cap_token_moi()
+    {
+        // Đổi kiểm tra row.ExpiresAt <= now trong SessionService.RefreshAsync thành < hoặc bỏ kiểm thì đỏ.
+        _clock.SetUtcNow(BaseTime);
+        var user1 = await database.AddUserAsync(Ct);
+        var session1 = await CreateSessionAsync(user1.Id);
+        var user2 = await database.AddUserAsync(Ct);
+        var session2 = await CreateSessionAsync(user2.Id);
+
+        // Ngày 6: gọi /test/whoami để dời LastSeenAt tới ngày 6, giữ phiên sống qua ngày 7.
+        var day6 = BaseTime.AddDays(6);
+        _clock.SetUtcNow(day6);
+        using (var c1 = CreateBffClient(SignJwt(_signingKey, user1.Id, session1.SessionId, BaseTime, day6.AddMinutes(5))))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await c1.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
+
+        using (var c2 = CreateBffClient(SignJwt(_signingKey, user2.Id, session2.SessionId, BaseTime, day6.AddMinutes(5))))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await c2.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
+
         await using (var db = database.CreateContext())
         {
-            var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == tokens.SessionId, Ct);
-            Assert.Equal(at1006, session.LastSeenAt);
+            var s1 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == session1.SessionId, Ct);
+            var s2 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == session2.SessionId, Ct);
+            Assert.Equal(day6, s1.LastSeenAt);
+            Assert.Equal(day6, s2.LastSeenAt);
+        }
+
+        using var bff = CreateBffClient();
+
+        // t - 1s (ngày 7 trừ 1 giây): refresh token còn hạn -> 200 OK.
+        _clock.SetUtcNow(BaseTime.AddDays(7).AddSeconds(-1));
+        var refreshed1 = await RefreshOkAsync(bff, session1.RefreshToken);
+        Assert.NotEqual(session1.RefreshToken, refreshed1.RefreshToken);
+
+        // Đúng mốc t (ngày 7): phiên vẫn sống nhưng refresh token hết hạn -> 401 expired.
+        _clock.SetUtcNow(BaseTime.AddDays(7));
+        var atExact = await ProblemAssert.IsAsync(await PostRefreshAsync(bff, session2.RefreshToken), HttpStatusCode.Unauthorized, "unauthenticated");
+        Assert.Equal("expired", atExact.GetProperty("reason").GetString());
+
+        // Mốc t + 1 phút (ngày 7 + 1 phút): vẫn 401 expired.
+        _clock.SetUtcNow(BaseTime.AddDays(7).AddMinutes(1));
+        var afterExpiry = await ProblemAssert.IsAsync(await PostRefreshAsync(bff, session2.RefreshToken), HttpStatusCode.Unauthorized, "unauthenticated");
+        Assert.Equal("expired", afterExpiry.GetProperty("reason").GetString());
+
+        await using (var db = database.CreateContext())
+        {
+            var s2 = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == session2.SessionId, Ct);
+            Assert.Null(s2.RevokedAt);
+
+            var tokens = await db.RefreshTokens.AsNoTracking().Where(t => t.SessionId == session2.SessionId).ToListAsync(Ct);
+            var only = Assert.Single(tokens);
+            Assert.Null(only.UsedAt);
+            Assert.Null(only.ReplacedById);
+            Assert.Equal(0, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.UserId == user2.Id, Ct));
+        }
+    }
+
+    [Fact]
+    public async Task Tranh_chap_phien_thu_hoi_sau_khoa_FOR_NO_KEY_UPDATE_tra_401_expired_va_khong_cap_token_moi()
+    {
+        // Đổi nhánh sessionRevoked sau marked == 0 trong SessionService.RefreshAsync thì đỏ.
+        _clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        var r1Pair = await CreateSessionAsync(user.Id, "RaceRevokedAfterLock");
+
+        var at = BaseTime.AddMinutes(1);
+        _clock.SetUtcNow(at);
+        _commandInterceptor.Arm(
+            sql => IsUpdateOn(sql, "refresh_tokens", "used_at"),
+            async (command, ct) =>
+            {
+                // Chạy trên cùng connection/transaction để không deadlock với FOR NO KEY UPDATE vừa lấy
+                // và ép câu UPDATE refresh_tokens thật trả 0 dòng, đi đúng nhánh sessionRevoked.
+                await using var cmd = command.Connection!.CreateCommand();
+                cmd.Transaction = command.Transaction;
+                cmd.CommandText = "UPDATE sessions SET revoked_at = @at, revoke_reason = 'password_changed' WHERE id = @id";
+                var atParam = cmd.CreateParameter();
+                atParam.ParameterName = "at";
+                atParam.Value = at;
+                cmd.Parameters.Add(atParam);
+                var idParam = cmd.CreateParameter();
+                idParam.ParameterName = "id";
+                idParam.Value = r1Pair.SessionId;
+                cmd.Parameters.Add(idParam);
+                await cmd.ExecuteNonQueryAsync(ct);
+            });
+
+        using var bff = CreateBffClient();
+        var body = await ProblemAssert.IsAsync(await PostRefreshAsync(bff, r1Pair.RefreshToken), HttpStatusCode.Unauthorized, "unauthenticated");
+        Assert.Equal("expired", body.GetProperty("reason").GetString());
+        Assert.True(_commandInterceptor.WasTriggered);
+
+        await using var db = database.CreateContext();
+        Assert.Equal(0, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.UserId == user.Id && x.Kind == EmailKind.TokenReuseAlert, Ct));
+        var tokens = await db.RefreshTokens.AsNoTracking().Where(t => t.SessionId == r1Pair.SessionId).ToListAsync(Ct);
+        var onlyToken = Assert.Single(tokens);
+        Assert.Null(onlyToken.UsedAt);
+        Assert.Null(onlyToken.ReplacedById);
+
+        // Transaction phải rollback thay vì commit nên cập nhật revoked_at bên trong transaction bị hủy bỏ.
+        var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == r1Pair.SessionId, Ct);
+        Assert.Null(session.RevokedAt);
+        AssertLogsDoNotContain(r1Pair.RefreshToken, r1Pair.AccessToken);
+    }
+
+    [Fact]
+    public async Task JWT_ky_dung_khoa_nhung_thieu_exp_sai_nbf_thieu_claim_hoac_dung_moc_exp_tra_401()
+    {
+        // Đổi ValidateLifetime hoặc TryGetIds trong SessionAuthentication thì đỏ.
+        _clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        var otherUser = await database.AddUserAsync(Ct);
+        var tokens = await CreateSessionAsync(user.Id);
+        var nowUnix = BaseTime.ToUnixTimeSeconds();
+        var expUnix = BaseTime.AddMinutes(5).ToUnixTimeSeconds();
+
+        // Đối chứng hợp lệ: ký đúng khóa, đủ claim, nbf = now -> 200 OK.
+        var validJwt = SignCustomJwt(_signingKey, new Dictionary<string, object>
+        {
+            ["sub"] = user.Id.ToString(),
+            ["sid"] = tokens.SessionId.ToString(),
+            ["auth_time"] = nowUnix,
+            ["iat"] = nowUnix,
+            ["nbf"] = nowUnix,
+            ["exp"] = expUnix,
+        });
+        using (var okClient = CreateBffClient(validJwt))
+        {
+            using var okRes = await okClient.GetAsync("/test/whoami", Ct);
+            Assert.Equal(HttpStatusCode.OK, okRes.StatusCode);
+            var body = await okRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(user.Id.ToString(), body.GetProperty("userId").GetString());
+        }
+
+        // Thiếu exp -> 401.
+        var missingExp = SignCustomJwt(_signingKey, new Dictionary<string, object>
+        {
+            ["sub"] = user.Id.ToString(),
+            ["sid"] = tokens.SessionId.ToString(),
+            ["auth_time"] = nowUnix,
+            ["iat"] = nowUnix,
+            ["nbf"] = nowUnix,
+        });
+        using (var client = CreateBffClient(missingExp))
+        {
+            await ProblemAssert.IsAsync(await client.GetAsync("/test/whoami", Ct), HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        // Mốc exp == now - skew (skew = 30s): ở 5m29s còn 200, ở đúng 5m30s trả 401.
+        _clock.SetUtcNow(BaseTime.AddMinutes(5).AddSeconds(29));
+        using (var stillValid = CreateBffClient(validJwt))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await stillValid.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
+
+        _clock.SetUtcNow(BaseTime.AddMinutes(5).AddSeconds(30));
+        using (var exactExpired = CreateBffClient(validJwt))
+        {
+            await ProblemAssert.IsAsync(await exactExpired.GetAsync("/test/whoami", Ct), HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        // Đặt lại now = BaseTime, kiểm nbf biên +30s (200) và +31s (401).
+        _clock.SetUtcNow(BaseTime);
+        var nbfAtSkew = SignCustomJwt(_signingKey, new Dictionary<string, object>
+        {
+            ["sub"] = user.Id.ToString(),
+            ["sid"] = tokens.SessionId.ToString(),
+            ["auth_time"] = nowUnix,
+            ["iat"] = nowUnix,
+            ["nbf"] = BaseTime.AddSeconds(30).ToUnixTimeSeconds(),
+            ["exp"] = expUnix,
+        });
+        using (var nbfOk = CreateBffClient(nbfAtSkew))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await nbfOk.GetAsync("/test/whoami", Ct)).StatusCode);
+        }
+
+        var nbfTooFuture = SignCustomJwt(_signingKey, new Dictionary<string, object>
+        {
+            ["sub"] = user.Id.ToString(),
+            ["sid"] = tokens.SessionId.ToString(),
+            ["auth_time"] = nowUnix,
+            ["iat"] = nowUnix,
+            ["nbf"] = BaseTime.AddSeconds(31).ToUnixTimeSeconds(),
+            ["exp"] = expUnix,
+        });
+        using (var nbfFail = CreateBffClient(nbfTooFuture))
+        {
+            await ProblemAssert.IsAsync(await nbfFail.GetAsync("/test/whoami", Ct), HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        // Thiếu hoặc sai định dạng sub/sid và sub không khớp chủ phiên -> 401.
+        Dictionary<string, object>[] badClaimSets =
+        [
+            new() { ["sid"] = tokens.SessionId.ToString(), ["auth_time"] = nowUnix, ["iat"] = nowUnix, ["exp"] = expUnix },
+            new() { ["sub"] = "khong-phai-guid", ["sid"] = tokens.SessionId.ToString(), ["auth_time"] = nowUnix, ["iat"] = nowUnix, ["exp"] = expUnix },
+            new() { ["sub"] = user.Id.ToString(), ["auth_time"] = nowUnix, ["iat"] = nowUnix, ["exp"] = expUnix },
+            new() { ["sub"] = user.Id.ToString(), ["sid"] = "khong-phai-guid", ["auth_time"] = nowUnix, ["iat"] = nowUnix, ["exp"] = expUnix },
+            new() { ["sub"] = otherUser.Id.ToString(), ["sid"] = tokens.SessionId.ToString(), ["auth_time"] = nowUnix, ["iat"] = nowUnix, ["exp"] = expUnix },
+        ];
+
+        foreach (var claims in badClaimSets)
+        {
+            var badJwt = SignCustomJwt(_signingKey, claims);
+            using var client = CreateBffClient(badJwt);
+            await ProblemAssert.IsAsync(await client.GetAsync("/test/whoami", Ct), HttpStatusCode.Unauthorized, "unauthenticated");
         }
     }
 
@@ -692,7 +1086,17 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         return SignJwt(other, userId, sessionId, authTime, expiresAt);
     }
 
-    private static string SignJwt(ECDsa ecdsa, Guid userId, Guid sessionId, DateTimeOffset authTime, DateTimeOffset expiresAt)
+    private static string SignJwt(ECDsa ecdsa, Guid userId, Guid sessionId, DateTimeOffset authTime, DateTimeOffset expiresAt) =>
+        SignCustomJwt(ecdsa, new Dictionary<string, object>
+        {
+            ["sub"] = userId.ToString(),
+            ["sid"] = sessionId.ToString(),
+            ["auth_time"] = authTime.ToUnixTimeSeconds(),
+            ["iat"] = authTime.ToUnixTimeSeconds(),
+            ["exp"] = expiresAt.ToUnixTimeSeconds(),
+        });
+
+    private static string SignCustomJwt(ECDsa ecdsa, Dictionary<string, object> claims)
     {
         var key = new ECDsaSecurityKey(ecdsa) { CryptoProviderFactory = new CryptoProviderFactory { CacheSignatureProviders = false } };
         var descriptor = new SecurityTokenDescriptor
@@ -700,14 +1104,7 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
             Issuer = JwtOptions.Issuer,
             Audience = JwtOptions.Audience,
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256),
-            Claims = new Dictionary<string, object>
-            {
-                ["sub"] = userId.ToString(),
-                ["sid"] = sessionId.ToString(),
-                ["auth_time"] = authTime.ToUnixTimeSeconds(),
-                ["iat"] = authTime.ToUnixTimeSeconds(),
-                ["exp"] = expiresAt.ToUnixTimeSeconds(),
-            },
+            Claims = claims,
         };
         return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(descriptor);
     }
@@ -813,7 +1210,10 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
 
         public bool WasTriggered { get; private set; }
 
-        public void Arm(Func<string, bool> matches, Func<CancellationToken, Task> action)
+        public void Arm(Func<string, bool> matches, Func<CancellationToken, Task> action) =>
+            Arm(matches, (_, ct) => action(ct));
+
+        public void Arm(Func<string, bool> matches, Func<DbCommand, CancellationToken, Task> action)
         {
             WasTriggered = false;
             Volatile.Write(ref _pending, new PendingAction(matches, action));
@@ -847,11 +1247,11 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
                 && ReferenceEquals(Interlocked.CompareExchange(ref _pending, null, pending), pending))
             {
                 WasTriggered = true;
-                await pending.Action(cancellationToken);
+                await pending.Action(command, cancellationToken);
             }
         }
 
-        private sealed record PendingAction(Func<string, bool> Matches, Func<CancellationToken, Task> Action);
+        private sealed record PendingAction(Func<string, bool> Matches, Func<DbCommand, CancellationToken, Task> Action);
     }
 
     private sealed class RejectEmailOutbox : IEmailOutbox
