@@ -256,6 +256,61 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     }
 
     [Fact]
+    public async Task Nhieu_yeu_cau_dat_lai_mat_khau_cung_luc_cung_email_chi_tao_dung_3_dong_outbox()
+    {
+        // Bỏ pg_advisory_xact_lock trong PasswordResetService.RequestResetAsync thì đỏ.
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        const int concurrentRequests = 4;
+        var lockKey = SignupCrypto.AdvisoryLockKey(SignupService.OutboxLockScope, user.Email);
+        var interceptor = new Br24ResetRaceInterceptor(database.ApiConnectionString, lockKey, concurrentRequests);
+        await using var raceApi = CreateCustomHost(database.ApiConnectionString, interceptor: interceptor);
+
+        var clients = Enumerable.Range(0, concurrentRequests)
+            .Select(_ => raceApi.CreateBffClient(clientIp: NewIpv4()))
+            .ToArray();
+        HttpResponseMessage[] responses = [];
+        try
+        {
+            responses = await Task.WhenAll(clients.Select(client =>
+                client.PostAsJsonAsync(
+                    "/api/auth/password-reset",
+                    new { email = user.Email, turnstileToken = ValidTurnstileToken },
+                    Ct)));
+
+            foreach (var response in responses)
+            {
+                Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+                Assert.Empty(await response.Content.ReadAsByteArrayAsync(Ct));
+            }
+
+            await using var db = database.CreateContext();
+            var rows = await db.EmailOutbox.AsNoTracking()
+                .Where(x => x.ToEmail == user.Email)
+                .ToListAsync(Ct);
+            Assert.Equal(3, rows.Count);
+            Assert.All(rows, r => Assert.Equal(EmailKind.ResetPassword, r.Kind));
+            Assert.True(interceptor.ObservedLockWait, "Kỳ vọng request đồng thời phải chờ pg_advisory_xact_lock.");
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+
+            foreach (var client in clients)
+            {
+                client.Dispose();
+            }
+
+            await using var db = database.CreateContext();
+            await db.EmailOutbox
+                .Where(x => x.ToEmail == user.Email && x.Status == EmailStatus.Queued)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, EmailStatus.Expired), Ct);
+        }
+    }
+
+    [Fact]
     public async Task BR24_IP_v6_64_9_va_10_lan_gui_duoc_lan_11_tra_202_khong_xep_outbox()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
@@ -393,6 +448,55 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         {
             await ProblemAssert.IsAsync(after, HttpStatusCode.Gone, "link_expired");
         }
+    }
+
+    [Fact]
+    public async Task Kiem_link_va_dat_lai_dung_thoi_diem_expires_at_tra_410_khong_goi_hibp_va_chan_trong_transaction()
+    {
+        // Đổi <= thành < hoặc > thành >= ở mốc expires_at trong PasswordResetService thì đỏ.
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip = NewIpv4();
+        var issued = await RequestAndDispatchResetAsync(user.Email, ip);
+        var expiresAt = BaseTime.AddMinutes(30);
+
+        host.Clock.SetUtcNow(expiresAt);
+        using (var checkExact = await GetResetLinkAsync(ip, issued.Token))
+        {
+            await ProblemAssert.IsAsync(checkExact, HttpStatusCode.Gone, "link_expired");
+        }
+
+        var hibpBefore = host.Hibp.CallCount;
+        using (var completeExact = await PostResetCompleteAsync(ip, issued.Token, NewPassword))
+        {
+            await ProblemAssert.IsAsync(completeExact, HttpStatusCode.Gone, "link_expired");
+        }
+
+        Assert.Equal(hibpBefore, host.Hibp.CallCount);
+
+        // Chạm đúng mốc expires_at ngay trước transaction (sau bước kiểm trước HIBP).
+        host.Clock.SetUtcNow(expiresAt.AddSeconds(-1));
+        var hibpBeforeTx = host.Hibp.CallCount;
+        try
+        {
+            host.Hibp.SetOnRequest(() => host.Clock.SetUtcNow(expiresAt));
+            using var completeAtTxBoundary = await PostResetCompleteAsync(ip, issued.Token, NewPassword);
+            await ProblemAssert.IsAsync(completeAtTxBoundary, HttpStatusCode.Gone, "link_expired");
+            Assert.Equal(hibpBeforeTx + 1, host.Hibp.CallCount);
+        }
+        finally
+        {
+            host.Hibp.Reset();
+        }
+
+        await using var db = database.CreateContext();
+        var tokenRow = await db.OneTimeTokens.AsNoTracking()
+            .SingleAsync(t => t.TokenHash == SignupCrypto.HashToken(issued.Token), Ct);
+        Assert.Null(tokenRow.UsedAt);
+
+        var updatedUser = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+        Assert.Equal(user.PasswordHash, updatedUser.PasswordHash);
+        Assert.Equal(user.SecurityStamp, updatedUser.SecurityStamp);
+        Assert.Equal(0, await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == user.Id, Ct));
     }
 
     [Fact]
@@ -1968,6 +2072,13 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         public void SetStatusCode(HttpStatusCode status) =>
             _responder = (_, _) => Task.FromResult(new HttpResponseMessage(status));
 
+        public void SetOnRequest(Action onRequest) =>
+            _responder = (_, _) =>
+            {
+                onRequest();
+                return EmptyOk(null!, CancellationToken.None);
+            };
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref _calls);
@@ -2004,6 +2115,123 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
                 await context.Response.WriteAsJsonAsync(new { userId = context.User.FindFirst("sub")?.Value });
             }));
         };
+    }
+
+    private sealed class Br24ResetRaceInterceptor(string connectionString, long lockKey, int totalRequests) : DbCommandInterceptor
+    {
+        private int _entered;
+        private int _counted;
+        private readonly TaskCompletionSource _allEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _allCounted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly int _classId = unchecked((int)(lockKey >> 32));
+        private readonly int _objId = unchecked((int)(lockKey & 0xFFFF_FFFF));
+
+        public bool ObservedLockWait { get; private set; }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (IsEmailOutboxCountByEmail(command.CommandText))
+            {
+                var order = Interlocked.Increment(ref _entered);
+                if (order == 1)
+                {
+                    try
+                    {
+                        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                        await using var conn = new NpgsqlConnection(connectionString);
+                        await conn.OpenAsync(deadline.Token);
+                        await using var cmd = new NpgsqlCommand(
+                            "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND objsubid = 1 AND classid::int = @c AND objid::int = @o AND NOT granted)",
+                            conn);
+                        cmd.Parameters.AddWithValue("c", _classId);
+                        cmd.Parameters.AddWithValue("o", _objId);
+
+                        while (!_allEntered.Task.IsCompleted && !deadline.IsCancellationRequested)
+                        {
+                            if (await cmd.ExecuteScalarAsync(deadline.Token) is true)
+                            {
+                                ObservedLockWait = true;
+                                break;
+                            }
+
+                            await Task.Yield();
+                        }
+                    }
+                    finally
+                    {
+                        _release.TrySetResult();
+                    }
+                }
+                else
+                {
+                    if (order == totalRequests)
+                    {
+                        _allEntered.TrySetResult();
+                    }
+
+                    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                    await _release.Task.WaitAsync(deadline.Token);
+                }
+            }
+            else if (!ObservedLockWait && _allEntered.Task.IsCompleted && IsInsertIntoEmailOutbox(command.CommandText))
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                await _allCounted.Task.WaitAsync(deadline.Token);
+            }
+
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!ObservedLockWait && _allEntered.Task.IsCompleted && IsInsertIntoEmailOutbox(command.CommandText))
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                await _allCounted.Task.WaitAsync(deadline.Token);
+            }
+
+            return result;
+        }
+
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken = default)
+        {
+            if (IsEmailOutboxCountByEmail(command.CommandText)
+                && Interlocked.Increment(ref _counted) >= totalRequests)
+            {
+                _allCounted.TrySetResult();
+            }
+
+            return ValueTask.FromResult(result);
+        }
+
+        private static bool IsEmailOutboxCountByEmail(string sql) =>
+            sql.Contains("count(*)", StringComparison.OrdinalIgnoreCase)
+            && sql.Contains("email_outbox", StringComparison.OrdinalIgnoreCase)
+            && sql.Contains("to_email", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsInsertIntoEmailOutbox(string sql)
+        {
+            var normalized = sql.Replace("\"", string.Empty, StringComparison.Ordinal);
+            return normalized.Contains("INSERT INTO email_outbox", StringComparison.OrdinalIgnoreCase)
+                || normalized.Contains("INSERT INTO public.email_outbox", StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private sealed class ResetLockWaitInterceptor(string connectionString) : DbCommandInterceptor
