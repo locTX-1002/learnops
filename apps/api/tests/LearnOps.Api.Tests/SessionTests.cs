@@ -999,6 +999,84 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task JWT_sai_issuer_tra_401_va_dung_issuer_tra_200()
+    {
+        // Đổi ValidateIssuer = false trong SessionAuthentication thì đỏ.
+        _clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        var tokens = await CreateSessionAsync(user.Id);
+
+        var validJwt = SignJwt(
+            _signingKey,
+            user.Id,
+            tokens.SessionId,
+            BaseTime,
+            BaseTime.AddMinutes(5),
+            issuer: JwtOptions.Issuer,
+            audience: JwtOptions.Audience);
+        using (var okClient = CreateBffClient(validJwt))
+        {
+            using var okRes = await okClient.GetAsync("/test/whoami", Ct);
+            Assert.Equal(HttpStatusCode.OK, okRes.StatusCode);
+            var body = await okRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(user.Id.ToString(), body.GetProperty("userId").GetString());
+        }
+
+        var wrongIssuerJwt = SignJwt(
+            _signingKey,
+            user.Id,
+            tokens.SessionId,
+            BaseTime,
+            BaseTime.AddMinutes(5),
+            issuer: "other-issuer");
+        using (var badClient = CreateBffClient(wrongIssuerJwt))
+        {
+            await ProblemAssert.IsAsync(await badClient.GetAsync("/test/whoami", Ct), HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        AssertLogsDoNotContain(validJwt, wrongIssuerJwt, tokens.AccessToken, tokens.RefreshToken);
+    }
+
+    [Fact]
+    public async Task JWT_sai_audience_tra_401_va_dung_audience_tra_200()
+    {
+        // Đổi ValidateAudience = false trong SessionAuthentication thì đỏ.
+        _clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        var tokens = await CreateSessionAsync(user.Id);
+
+        var validJwt = SignJwt(
+            _signingKey,
+            user.Id,
+            tokens.SessionId,
+            BaseTime,
+            BaseTime.AddMinutes(5),
+            issuer: JwtOptions.Issuer,
+            audience: JwtOptions.Audience);
+        using (var okClient = CreateBffClient(validJwt))
+        {
+            using var okRes = await okClient.GetAsync("/test/whoami", Ct);
+            Assert.Equal(HttpStatusCode.OK, okRes.StatusCode);
+            var body = await okRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(user.Id.ToString(), body.GetProperty("userId").GetString());
+        }
+
+        var wrongAudienceJwt = SignJwt(
+            _signingKey,
+            user.Id,
+            tokens.SessionId,
+            BaseTime,
+            BaseTime.AddMinutes(5),
+            audience: "other-audience");
+        using (var badClient = CreateBffClient(wrongAudienceJwt))
+        {
+            await ProblemAssert.IsAsync(await badClient.GetAsync("/test/whoami", Ct), HttpStatusCode.Unauthorized, "unauthenticated");
+        }
+
+        AssertLogsDoNotContain(validJwt, wrongAudienceJwt, tokens.AccessToken, tokens.RefreshToken);
+    }
+
+    [Fact]
     public void Thieu_hoac_sai_Auth_JwtSigningKey_thi_khong_khoi_dong_va_khong_lo_gia_tri()
     {
         var missing = Assert.Throws<OptionsValidationException>(() => ValidateSigningKey(null));
@@ -1086,23 +1164,38 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         return SignJwt(other, userId, sessionId, authTime, expiresAt);
     }
 
-    private static string SignJwt(ECDsa ecdsa, Guid userId, Guid sessionId, DateTimeOffset authTime, DateTimeOffset expiresAt) =>
-        SignCustomJwt(ecdsa, new Dictionary<string, object>
-        {
-            ["sub"] = userId.ToString(),
-            ["sid"] = sessionId.ToString(),
-            ["auth_time"] = authTime.ToUnixTimeSeconds(),
-            ["iat"] = authTime.ToUnixTimeSeconds(),
-            ["exp"] = expiresAt.ToUnixTimeSeconds(),
-        });
+    private static string SignJwt(
+        ECDsa ecdsa,
+        Guid userId,
+        Guid sessionId,
+        DateTimeOffset authTime,
+        DateTimeOffset expiresAt,
+        string issuer = JwtOptions.Issuer,
+        string audience = JwtOptions.Audience) =>
+        SignCustomJwt(
+            ecdsa,
+            new Dictionary<string, object>
+            {
+                ["sub"] = userId.ToString(),
+                ["sid"] = sessionId.ToString(),
+                ["auth_time"] = authTime.ToUnixTimeSeconds(),
+                ["iat"] = authTime.ToUnixTimeSeconds(),
+                ["exp"] = expiresAt.ToUnixTimeSeconds(),
+            },
+            issuer,
+            audience);
 
-    private static string SignCustomJwt(ECDsa ecdsa, Dictionary<string, object> claims)
+    private static string SignCustomJwt(
+        ECDsa ecdsa,
+        Dictionary<string, object> claims,
+        string issuer = JwtOptions.Issuer,
+        string audience = JwtOptions.Audience)
     {
         var key = new ECDsaSecurityKey(ecdsa) { CryptoProviderFactory = new CryptoProviderFactory { CacheSignatureProviders = false } };
         var descriptor = new SecurityTokenDescriptor
         {
-            Issuer = JwtOptions.Issuer,
-            Audience = JwtOptions.Audience,
+            Issuer = issuer,
+            Audience = audience,
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256),
             Claims = claims,
         };
