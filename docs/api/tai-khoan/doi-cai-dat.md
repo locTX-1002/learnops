@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Lưu ngôn ngữ và giao diện vào tài khoản. Trình duyệt đổi giao diện ngay và ghi cookie trước, không chờ API (không mất dữ liệu đang soạn); gửi trường nào thì đổi trường đó. Liên quan: FR-11, UC-09, TC-52, TC-97.
+Lưu ngôn ngữ và giao diện vào tài khoản. Trình duyệt đổi giao diện ngay và ghi cookie trước, không chờ API (không mất dữ liệu đang soạn); gửi trường nào thì đổi trường đó, trường vắng mặt hoặc `null` thì giữ nguyên. Giá trị phải khớp đúng chữ thường trong danh sách (`"EN"` bị từ chối). Liên quan: FR-11, UC-09, TC-52, TC-97.
 
 ## API Specification
 
@@ -41,7 +41,7 @@ Lưu ngôn ngữ và giao diện vào tài khoản. Trình duyệt đổi giao d
     <tbody>
         <tr>
             <td>400</td>
-            <td>Giá trị ngoài danh sách, hoặc không gửi trường nào</td>
+            <td>Giá trị ngoài danh sách (lỗi ghi ở trường đó), hoặc không gửi trường nào (lỗi ghi ở `preferences`)</td>
 <td>
 
 ```json
