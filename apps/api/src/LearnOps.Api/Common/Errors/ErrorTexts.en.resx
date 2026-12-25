@@ -166,7 +166,7 @@
     <value>Provide at least one of uiLanguage or uiTheme.</value>
   </data>
   <data name="version_conflict.title" xml:space="preserve">
-    <value>Data changed elsewhere</value>
+    <value>Data was changed elsewhere</value>
   </data>
   <data name="version_conflict.detail" xml:space="preserve">
     <value>This record was modified elsewhere. Review the latest version and try again.</value>
