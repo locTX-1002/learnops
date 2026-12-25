@@ -271,6 +271,18 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
         Assert.Equal("Tuần 2 mới", storedW2.Name);
         Assert.Equal(6, storedW2.RowVersion);
         Assert.Equal(3, (await db.Roadmaps.AsNoTracking().SingleAsync(r => r.Id == roadmapId, Ct)).StructureVersion);
+
+        // Kiểm nội dung nhật ký đổi tên tuần: đúng Before/After và RoadmapId.
+        var w1Log = await db.ActivityLogs.AsNoTracking().SingleAsync(l => l.EntityId == w1, Ct);
+        Assert.Equal(user.Id, w1Log.UserId);
+        Assert.Equal(roadmapId, w1Log.RoadmapId);
+        Assert.Equal(ActivityEntityType.Week, w1Log.EntityType);
+        Assert.Equal(ActivityAction.Updated, w1Log.Action);
+        Assert.Equal(BaseTime.AddMinutes(2), w1Log.OccurredAt);
+        using var beforeDoc = JsonDocument.Parse(w1Log.Before!);
+        using var afterDoc = JsonDocument.Parse(w1Log.After!);
+        Assert.Equal("Tuần 1", beforeDoc.RootElement.GetProperty("name").GetString());
+        Assert.Equal("Tab 1", afterDoc.RootElement.GetProperty("name").GetString());
     }
 
     [Fact]
@@ -548,6 +560,98 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
     }
 
     [Fact]
+    public async Task TC176_Doi_ten_tuan_khoa_lo_trinh_truoc_tuan_va_tra_404_khi_xoa()
+    {
+        // Đổi khóa weeks trước roadmaps hoặc bỏ khóa roadmaps ở PATCH tuần thì NOWAIT lỗi 55P03 hoặc sửa được tuần đã xóa và đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var r = await SeedRoadmapAsync(user.Id, "Xóa lộ trình lúc đổi tên tuần", BaseTime);
+        var w = await SeedWeekAsync(user.Id, r, position: 1, name: "Tuần cũ", rowVersion: 2);
+
+        await using var otherConn = new NpgsqlConnection(database.ApiConnectionString);
+        await otherConn.OpenAsync(Ct);
+        await using var tx = await otherConn.BeginTransactionAsync(Ct);
+        await using (var trash = new NpgsqlCommand("UPDATE roadmaps SET deleted_at = now() WHERE id = @id", otherConn, tx))
+        {
+            trash.Parameters.AddWithValue("id", r);
+            Assert.Equal(1, await trash.ExecuteNonQueryAsync(Ct));
+        }
+
+        var patchTask = PatchWeekAsync(token, w, new { name = "Đổi lúc xóa", version = 2 });
+        var waitedOnRoadmap = await WaitForBlockedByPidAsync(database.ApiConnectionString, otherConn.ProcessID, "roadmaps", patchTask, Ct);
+        if (waitedOnRoadmap)
+        {
+            // Trong lúc chờ khóa roadmaps, PATCH tuần chưa được giữ khóa dòng tuần w.
+            await using var checkWeekNotLocked = new NpgsqlCommand("SELECT id FROM weeks WHERE id = @id FOR UPDATE NOWAIT", otherConn, tx);
+            checkWeekNotLocked.Parameters.AddWithValue("id", w);
+            Assert.Equal(w, await checkWeekNotLocked.ExecuteScalarAsync(Ct));
+        }
+
+        await tx.CommitAsync(Ct);
+        Assert.True(waitedOnRoadmap, "PATCH đổi tên tuần phải chờ khóa dòng roadmaps trước khi khóa tuần.");
+
+        using (var res = await patchTask)
+        {
+            await ProblemAssert.IsAsync(res, HttpStatusCode.NotFound, "not_found");
+        }
+
+        await using var db = database.CreateContext();
+        var storedWeek = await db.Weeks.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == w, Ct);
+        Assert.Equal("Tuần cũ", storedWeek.Name);
+        Assert.Equal(2, storedWeek.RowVersion);
+        Assert.Equal(BaseTime, (await db.Roadmaps.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == r, Ct)).UpdatedAt);
+        Assert.Equal(0, await db.ActivityLogs.AsNoTracking().CountAsync(l => l.RoadmapId == r, Ct));
+    }
+
+    [Fact]
+    public async Task TC176_Hai_lan_them_tuan_cung_structureVersion_mot_201_mot_409()
+    {
+        // Đổi bỏ kiểm structure_version trong câu UPDATE khóa lộ trình thì cả hai request đều trả 201 và đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var r = await SeedRoadmapAsync(user.Id, "Thêm tuần đồng thời", BaseTime, structureVersion: 5);
+
+        var pause = new PauseFirstInsertInterceptor("weeks");
+        await using (var customApi = CreateCustomHost(pause))
+        using (var client1 = customApi.CreateBffClient(clientIp: "10.10.4.1"))
+        using (var client2 = host.Api.CreateBffClient(clientIp: "10.10.4.2"))
+        {
+            client1.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            client2.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var task1 = client1.PostAsJsonAsync($"/api/roadmaps/{r}/weeks", new { name = "Tuần A", structureVersion = 5 }, Ct);
+            try
+            {
+                await pause.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5), Ct);
+                Assert.True(pause.BlockingPid > 0, "Phải lấy được PID kết nối PostgreSQL đang giữ khóa.");
+                var task2 = client2.PostAsJsonAsync($"/api/roadmaps/{r}/weeks", new { name = "Tuần B", structureVersion = 5 }, Ct);
+                var observedLockWait = await WaitForBlockedByPidAsync(database.ApiConnectionString, pause.BlockingPid, "roadmaps", task2, Ct);
+                pause.Release();
+
+                Assert.True(observedLockWait, "Request thêm tuần thứ hai phải chờ khóa dòng roadmaps từ request đầu.");
+                using var res1 = await task1;
+                using var res2 = await task2;
+
+                Assert.Equal(HttpStatusCode.Created, res1.StatusCode);
+                var created = await res1.Content.ReadFromJsonAsync<JsonElement>(Ct);
+                Assert.Equal(6, created.GetProperty("structureVersion").GetInt32());
+
+                var conflict = await ProblemAssert.IsAsync(res2, HttpStatusCode.Conflict, "version_conflict");
+                Assert.Equal(6, conflict.GetProperty("currentVersion").GetInt32());
+            }
+            finally
+            {
+                pause.Release();
+            }
+        }
+
+        await using var db = database.CreateContext();
+        Assert.Equal(6, (await db.Roadmaps.AsNoTracking().SingleAsync(x => x.Id == r, Ct)).StructureVersion);
+        Assert.Equal(1, await db.Weeks.AsNoTracking().CountAsync(w => w.RoadmapId == r, Ct));
+        Assert.Equal(1, await db.ActivityLogs.AsNoTracking().CountAsync(l => l.RoadmapId == r, Ct));
+    }
+
+    [Fact]
     public async Task Ghi_nhat_ky_loi_huy_ca_them_va_doi_ten_tuan()
     {
         // Đổi tách ghi tuần/đánh số lại khỏi transaction của nhật ký thì dữ liệu bị lưu dở và đỏ.
@@ -623,6 +727,43 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
         Assert.Equal(expected.GetProperty("code").GetString(), actual.GetProperty("code").GetString());
         Assert.Equal(expected.GetProperty("title").GetString(), actual.GetProperty("title").GetString());
         Assert.Equal(expected.GetProperty("detail").GetString(), actual.GetProperty("detail").GetString());
+    }
+
+    // Lọc theo pg_blocking_pids để chỉ bắt đúng request đang chờ khóa của kết nối thử, tránh nhiễu khi chạy song song.
+    private static async Task<bool> WaitForBlockedByPidAsync(
+        string connectionString, int blockerPid, string table, Task requestTask, CancellationToken cancellationToken)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync(cancellationToken);
+        for (var waited = Stopwatch.StartNew(); waited.Elapsed < TimeSpan.FromSeconds(5);)
+        {
+            await using var cmd = new NpgsqlCommand(
+                """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM pg_stat_activity
+                    WHERE datname = current_database()
+                      AND wait_event_type = 'Lock'
+                      AND @blockerPid = ANY(pg_blocking_pids(pid))
+                      AND query ILIKE @table)
+                """,
+                conn);
+            cmd.Parameters.AddWithValue("blockerPid", blockerPid);
+            cmd.Parameters.AddWithValue("table", $"%{table}%");
+            if (await cmd.ExecuteScalarAsync(cancellationToken) is true)
+            {
+                return true;
+            }
+
+            if (requestTask.IsCompleted)
+            {
+                return false;
+            }
+
+            await Task.Delay(10, cancellationToken);
+        }
+
+        return false;
     }
 
     private async Task<string> CreateAccessTokenAsync(Guid userId)
@@ -781,6 +922,43 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
         }
 
         public async ValueTask DisposeAsync() => await Api.DisposeAsync();
+    }
+
+    private sealed class PauseFirstInsertInterceptor(string table) : DbCommandInterceptor
+    {
+        private int _paused;
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int BlockingPid { get; private set; }
+
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => _release.TrySetResult();
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            await MaybePauseAsync(command);
+            return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            await MaybePauseAsync(command);
+            return await base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        private async Task MaybePauseAsync(DbCommand command)
+        {
+            if (command.CommandText.Contains($"INSERT INTO {table}", StringComparison.OrdinalIgnoreCase)
+                && Interlocked.CompareExchange(ref _paused, 1, 0) == 0)
+            {
+                BlockingPid = command.Connection is NpgsqlConnection npgsql ? npgsql.ProcessID : 0;
+                Entered.TrySetResult();
+                await _release.Task;
+            }
+        }
     }
 
     private sealed class RunAfterUnlockedReadInterceptor(string marker, Func<Task> action) : DbCommandInterceptor
