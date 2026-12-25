@@ -495,7 +495,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     [Fact]
     public async Task TC48_Dat_mat_khau_moi_thu_hoi_moi_phien_cu_mo_khoa_tu_dang_nhap_va_link_dung_lai_410()
     {
-        // Đổi && thành || hoặc đảo điều kiện ở PasswordResetService.CompleteAsync (L194, L200, L208-213) thì đỏ.
+        // Đổi && thành || hoặc đảo điều kiện ở PasswordResetService.CompleteAsync thì đỏ.
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.En);
         var userB = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var oldStamp = user.SecurityStamp;
