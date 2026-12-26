@@ -20,6 +20,7 @@ public static class RoadmapEndpoints
 
             return Results.Ok(await service.ListAsync(userId, cancellationToken));
         })
+        .Describe(ApiGroup.Roadmaps, "ListRoadmaps", "Danh sách lộ trình kèm phần trăm.")
         .RequireAuthorization();
 
         endpoints.MapPost("/api/roadmaps", async (
@@ -43,6 +44,7 @@ public static class RoadmapEndpoints
             var created = await service.CreateAsync(userId, normalized, cancellationToken);
             return Results.Created($"/api/roadmaps/{created.Id}", created);
         })
+        .Describe(ApiGroup.Roadmaps, "CreateRoadmap", "Tạo lộ trình trống.")
         .RequireAuthorization();
 
         endpoints.MapGet("/api/roadmaps/{id:guid}", async (
@@ -59,6 +61,7 @@ public static class RoadmapEndpoints
             var detail = await service.GetDetailAsync(userId, id, cancellationToken);
             return detail is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(detail);
         })
+        .Describe(ApiGroup.Roadmaps, "GetRoadmap", "Xem lộ trình kèm tuần và mục học.")
         .RequireAuthorization();
 
         endpoints.MapPatch("/api/roadmaps/{id:guid}", async (
@@ -83,6 +86,7 @@ public static class RoadmapEndpoints
             var renamed = await service.RenameAsync(userId, id, normalized, cancellationToken);
             return renamed is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(renamed);
         })
+        .Describe(ApiGroup.Roadmaps, "RenameRoadmap", "Đổi tên lộ trình.")
         .RequireAuthorization();
 
         endpoints.MapDelete("/api/roadmaps/{id:guid}", async (
@@ -99,6 +103,7 @@ public static class RoadmapEndpoints
             var deleted = await service.DeleteAsync(userId, id, cancellationToken);
             return deleted is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(deleted);
         })
+        .Describe(ApiGroup.Roadmaps, "TrashRoadmap", "Cho lộ trình vào thùng rác.")
         .RequireAuthorization();
     }
 
