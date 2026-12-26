@@ -19,6 +19,7 @@ public static class DashboardEndpoints
 
             return Results.Ok(await service.GetAsync(userId, cancellationToken));
         })
+        .Describe(ApiGroup.Dashboard, "GetDashboard", "Mục của tuần hiện tại, phần trăm từng lộ trình, số lỗi 7 ngày.")
         .RequireAuthorization();
     }
 }

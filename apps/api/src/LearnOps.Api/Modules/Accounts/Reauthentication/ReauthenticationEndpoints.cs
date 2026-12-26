@@ -1,4 +1,5 @@
 using LearnOps.Api.Common.Errors;
+using LearnOps.Api.Common.Http;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
 using Microsoft.Extensions.Localization;
@@ -48,6 +49,7 @@ public static class ReauthenticationEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.Unauthenticated),
             };
         })
+        .Describe(ApiGroup.SignIn, "Reauthenticate", "Nhập lại mật khẩu trước thao tác nhạy cảm.")
         .RequireAuthorization();
     }
 

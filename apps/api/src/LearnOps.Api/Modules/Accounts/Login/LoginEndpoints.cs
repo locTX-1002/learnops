@@ -56,6 +56,7 @@ public static class LoginEndpoints
                     turnstileRequired: result.TurnstileRequired ? true : null),
             };
         })
+        .Describe(ApiGroup.SignIn, "Login", "Đăng nhập bằng email và mật khẩu.")
         .RequireRateLimiting(WriteRateLimit.LoginIpPolicy);
     }
 

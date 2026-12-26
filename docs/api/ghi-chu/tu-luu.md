@@ -149,7 +149,7 @@ Không trả lại `contentMd` để tiết kiệm băng thông khi tự lưu li
 </td>
         </tr>
         <tr>
-            <td colspan="3">Lỗi chung (401 hết phiên, 429, 500, API đang ngủ): xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a>. Trình duyệt giữ nháp trong IndexedDB khi gặp 401, 5xx, 504 hoặc mất mạng</td>
+            <td colspan="3">Lỗi chung (401 hết phiên, 429, 500, API đang ngủ): xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a>. Trình duyệt giữ nháp trong IndexedDB khi gặp 401, 5xx hoặc mất mạng</td>
         </tr>
     </tbody>
 </table>
@@ -237,5 +237,5 @@ sequenceDiagram
       end
     end
   end
-  Note over B,F: Mất mạng hoặc BFF trả 504/5xx: giữ nháp IndexedDB, báo chưa lưu được, sẽ thử lại
+  Note over B,F: Mất mạng hoặc BFF trả 5xx: giữ nháp IndexedDB, báo chưa lưu được, sẽ thử lại
 ```

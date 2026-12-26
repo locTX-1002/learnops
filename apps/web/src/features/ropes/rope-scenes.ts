@@ -1,6 +1,6 @@
-import { Color } from "three";
+import { Color, Vector3 } from "three";
 import type { RopeState } from "./rope-bus";
-import type { Frame, RopeEngine, Station, Train } from "./rope-engine";
+import type { Car, Frame, RopeEngine, Station } from "./rope-engine";
 import { clamp, lerp, POINTS, Pose, segment, separate, smooth, smoothPath, tilt } from "./rope-math";
 
 export const SENTENCES = [
@@ -18,6 +18,10 @@ const ROWS = [
   [3, 3, 2],
 ] as const;
 
+/** Ga cuối mỗi tuyến đã chạy tới, tính từ 0; phần lẻ là đoạn đi quá ga. Các tuyến dừng khác nhau như lộ trình thật. */
+const JOURNEY_START = -0.55;
+const JOURNEY_ENDS = [1.4, 2.45, 2.4, 1.36] as const;
+
 const NARROW_WIDTH = 900;
 
 export interface Palette {
@@ -27,6 +31,8 @@ export interface Palette {
   ink: Color;
   paper: Color;
   shadow: number;
+  car: Color;
+  window: Color;
 }
 
 const colors = (values: string[]) => values.map((value) => new Color(value));
@@ -38,6 +44,8 @@ export const LIGHT: Palette = {
   ink: new Color("#17123a"),
   paper: new Color("#ffffff"),
   shadow: 0.17,
+  car: new Color("#17123a"),
+  window: new Color("#ffb21a"),
 };
 
 export const DARK: Palette = {
@@ -47,6 +55,8 @@ export const DARK: Palette = {
   ink: new Color("#0c0a1d"),
   paper: new Color("#eceaf8"),
   shadow: 0.42,
+  car: new Color("#eceaf8"),
+  window: new Color("#17123a"),
 };
 
 /** Giá trị đã được làm mượt theo thời gian, cập nhật trong vòng vẽ. */
@@ -66,6 +76,7 @@ interface Table {
   turn: number;
   x: number;
   y: number;
+  width: number;
   columns: number[];
   rows: number[];
   lines: Pose[];
@@ -183,6 +194,7 @@ export class RopeScenes {
       turn: narrow ? 0.05 : 0.16,
       x: this.engine.worldX(w * (narrow ? 0.5 : 0.52)),
       y: this.engine.worldY(h * (narrow ? 0.63 : 0.645)),
+      width,
       columns,
       rows: [1.5, 0.5, -0.5, -1.5].map((k) => (k * depth) / 3.1),
       lines: [],
@@ -191,7 +203,7 @@ export class RopeScenes {
       const pose = new Pose();
       const heights = stops.map((row) => table.rows[row]!);
       const half = (columns[1]! - columns[0]!) * 0.5;
-      const bridge = half * (narrow ? 0.5 : 0.7);
+      const bridge = half * 0.8;
       for (let i = 0; i < POINTS; i++) {
         const x = -width / 2 + (width * i) / (POINTS - 1);
         let y = heights[0]!;
@@ -201,8 +213,8 @@ export class RopeScenes {
           const middle = (columns[j]! + columns[j + 1]!) / 2;
           const run = Math.min(Math.abs(rise) / 2, half * 0.8) || 1;
           y = lerp(y, heights[j + 1]!, clamp((x - middle + run) / (2 * run)));
-          // Hai tuyến cắt nhau thì tuyến chẵn đi cầu vượt.
-          if (rise !== 0 && s % 2 === 0) lift += Math.exp(-(((x - middle) / bridge) ** 2));
+          // Hai tuyến cắt nhau thì tuyến chẵn đi cầu vượt, và phải xuống sát mặt đất trước khi tới ga.
+          if (rise !== 0 && s % 2 === 0) lift += smooth(clamp(1 - Math.abs(x - middle) / bridge));
         }
         pose.set(i, x, y, lift * radius * 2.6);
       }
@@ -239,7 +251,7 @@ export class RopeScenes {
       },
       pose: (pose, s) => this.poseLanding(pose, s, motion, { straighten, map, braid }, palette),
       stations: map < 0.7 || braid > 0.12 ? [] : this.mapStations(ride, palette),
-      train: map < 0.95 || braid > 0.08 ? null : this.mapTrain(ride, palette),
+      cars: map < 0.95 || braid > 0.08 ? [] : this.mapCars(ride, palette),
     };
   }
 
@@ -295,16 +307,18 @@ export class RopeScenes {
 
   private mapStations(ride: number, palette: Palette): Station[] {
     const { table, radius } = this;
-    const lift = tilt(0, 0, radius * 0.95, table.pitch, 0);
+    const lift = tilt(0, 0, radius * 0.36, table.pitch, 0);
     return ROWS.flatMap((stops, s) =>
       stops.map((row, i) => {
         const [x, y, z] = tilt(table.columns[i]!, table.rows[row]!, 0, table.pitch, table.turn);
-        const passed = ride * 6.6 - i * 2 - s * 0.5 > 0.3;
+        const passed = this.journey(s, ride) >= i;
         return {
+          on: { rope: s, at: this.pointAt(i) },
           x: table.x + x + lift[0],
           y: table.y + y + lift[1],
           z: z + lift[2],
           pitch: table.pitch,
+          turn: table.turn,
           size: radius * (passed ? 1.75 : 1.5),
           label: String(i + 1),
           shell: passed ? palette.ropes[s]! : palette.ink,
@@ -314,25 +328,41 @@ export class RopeScenes {
     );
   }
 
-  private mapTrain(ride: number, palette: Palette): Train {
-    const { table, radius } = this;
-    const path = table.lines[1]!.position;
-    const at = lerp(0.2, 0.8, smooth(ride)) * (POINTS - 1);
-    const i = Math.floor(at);
-    const a = i * 3;
-    const b = Math.min(POINTS - 1, i + 1) * 3;
-    const ahead = Math.min(POINTS - 1, i + 4) * 3;
-    const lift = tilt(0, 0, radius * 1.35, table.pitch, 0);
-    return {
-      x: lerp(path[a]!, path[b]!, at - i) + lift[0],
-      y: lerp(path[a + 1]!, path[b + 1]!, at - i) + lift[1],
-      z: lerp(path[a + 2]!, path[b + 2]!, at - i) + lift[2],
-      pitch: table.pitch,
-      turn: Math.atan2(path[ahead + 1]! - path[a + 1]!, path[ahead]! - path[a]!),
-      size: radius * 0.92,
-      body: palette.ink,
-      glass: palette.ropes[2]!,
-    };
+  /** Đầu tàu đang ở đâu trên tuyến, tính theo số ga: 1 là đúng ga thứ hai. Ga sáng lên theo giá trị này. */
+  private journey(line: number, ride: number) {
+    return lerp(JOURNEY_START, JOURNEY_ENDS[line]!, smooth(ride));
+  }
+
+  private pointAt(station: number) {
+    const { columns, width } = this.table;
+    const x = columns[0]! + station * (columns[1]! - columns[0]!);
+    return (x / width + 0.5) * (POINTS - 1);
+  }
+
+  private mapCars(ride: number, palette: Palette): Car[] {
+    const { table, radius, narrow } = this;
+    const size = radius * (narrow ? 0.8 : 0.92);
+    const normal = new Vector3(...tilt(0, 0, 1, table.pitch, 0));
+    return table.lines.flatMap(({ position: path }, rope) => {
+      const point = (at: number) => {
+        const i = Math.min(POINTS - 2, Math.floor(at));
+        const from = new Vector3().fromArray(path, i * 3);
+        return from.lerp(new Vector3().fromArray(path, i * 3 + 3), at - i);
+      };
+      let at = this.pointAt(this.journey(rope, ride));
+      return Array.from({ length: narrow ? 2 : 3 }, (_, car) => {
+        // Lùi theo độ dài thật của ray, nếu không các toa dồn vào nhau trên đoạn dốc.
+        for (let left = car ? size * 3.1 : 0; left > 0 && at > 1; ) {
+          const step = point(at).distanceTo(point(at - 1));
+          at -= Math.min(1, left / step);
+          left -= step;
+        }
+        const along = point(at + 2).sub(point(at - 2)).normalize();
+        const up = normal.clone().addScaledVector(along, -normal.dot(along)).normalize();
+        const position = point(at).addScaledVector(up, radius * 1.32);
+        return { on: { rope, at }, position, along, up, size, body: palette.car, glass: palette.window };
+      });
+    });
   }
 
   private coil(motion: Motion, palette: Palette): Frame {
@@ -350,7 +380,7 @@ export class RopeScenes {
       textOpacity: 1,
       backdrop: { pitch: 0, turn: 0, depth: -this.radius * 9, x: 0, y: 0 },
       stations: [],
-      train: null,
+      cars: [],
       pose: (pose, s) => {
         const edge = s * radius * 2.6;
         for (let i = 0; i < POINTS; i++) {
@@ -411,7 +441,7 @@ export class RopeScenes {
       textOpacity: 1,
       backdrop: { pitch: 0, turn: 0, depth: -this.radius * 7, x: 0, y: 0 },
       stations,
-      train: null,
+      cars: [],
       pose: (pose, s) => {
         for (let i = 0; i < POINTS; i++) {
           const u = i / (POINTS - 1);
@@ -444,6 +474,7 @@ export class RopeScenes {
         y,
         z: this.radius * 5,
         pitch: -0.5,
+        turn: 0,
         size: this.radius * (digit ? 1.75 : 1.35),
         label: digit ?? "",
         shell: digit ? palette.ropes[1]! : palette.track,
