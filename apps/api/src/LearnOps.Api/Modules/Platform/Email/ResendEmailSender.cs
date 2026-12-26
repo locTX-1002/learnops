@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
@@ -29,7 +30,10 @@ public sealed class ResendEmailSender(HttpClient http, IOptions<EmailOptions> op
         if (!response.IsSuccessStatusCode)
         {
             var name = await ReadErrorNameAsync(response, cancellationToken);
-            throw new EmailSendException($"resend {(int)response.StatusCode} {name}".TrimEnd(), name is "daily_quota_exceeded" or "monthly_quota_exceeded");
+            throw new EmailSendException(
+                $"resend {(int)response.StatusCode} {name}".TrimEnd(),
+                quotaExceeded: name is "daily_quota_exceeded" or "monthly_quota_exceeded",
+                accessDenied: response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden);
         }
     }
 
