@@ -96,11 +96,11 @@ All documents are in Vietnamese.
 
 | Document | Version |
 |---|---|
-| [Software requirements (SRS)](docs/srs.md) | v1.18 approved (26/12/2026) |
-| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.18: rounds 24 and 25 awaiting review |
-| [ERD](docs/erd.dbml) | 0.14 approved (26/12/2026) |
+| [Software requirements (SRS)](docs/srs.md) | v1.19 approved (26/12/2026) |
+| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.19: rounds 24 to 27 awaiting review |
+| [ERD](docs/erd.dbml) | 0.15 approved (26/12/2026) |
 | [C4 architecture](docs/kien-truc/c4.md) | 0.4 approved (21/12/2026) |
-| [API design, phase 1](docs/api/README.md) | 0.8: 28 of 46 APIs approved |
+| [API design, phase 1](docs/api/README.md) | 0.9: 28 of 46 APIs approved, 5 of them gain `displayName` |
 | [STRIDE threat model for authentication](docs/bao-mat/stride-dang-nhap.md) | 0.2 approved (21/12/2026) |
 | [Sample roadmaps](docs/lo-trinh-mau.md) | 0.1 approved (21/12/2026) |
 | [Architecture decision records](docs/adr/) | ADR 0001–0008 accepted |

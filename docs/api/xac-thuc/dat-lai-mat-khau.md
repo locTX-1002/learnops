@@ -46,6 +46,7 @@ Cùng trong transaction đó, hệ thống hủy mọi email đặt lại mật 
   "user": {
     "id": "0f4c3a8e-9b1d-4c2e-8f6a-1d2e3f4a5b6c",
     "email": "loc@example.com",
+    "displayName": "Lộc",
     "uiLanguage": "vi",
     "uiTheme": "system"
   }
