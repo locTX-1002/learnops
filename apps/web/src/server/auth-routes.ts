@@ -35,7 +35,7 @@ interface RequestContext {
 interface ParsedUser {
   id: string;
   email: string;
-  displayName?: string;
+  displayName: string;
   uiLanguage: string;
   uiTheme: string;
 }
@@ -80,20 +80,13 @@ function parseUser(raw: unknown): ParsedUser | null {
   }
   const id = parseNonEmptyString(raw.id);
   const email = parseNonEmptyString(raw.email);
+  const displayName = parseNonEmptyString(raw.displayName);
   const uiLanguage = parseNonEmptyString(raw.uiLanguage);
   const uiTheme = parseNonEmptyString(raw.uiTheme);
-  if (!id || !email || !uiLanguage || !uiTheme) {
+  if (!id || !email || !displayName || !uiLanguage || !uiTheme) {
     return null;
   }
-  if (raw.displayName !== undefined && raw.displayName !== null && typeof raw.displayName !== "string") {
-    return null;
-  }
-
-  const user: ParsedUser = { id, email, uiLanguage, uiTheme };
-  if (typeof raw.displayName === "string") {
-    user.displayName = raw.displayName;
-  }
-  return user;
+  return { id, email, displayName, uiLanguage, uiTheme };
 }
 
 function parseAuthSuccess(rawText: string): ParsedAuthSuccess | null {

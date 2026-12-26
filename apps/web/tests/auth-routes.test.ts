@@ -386,7 +386,7 @@ describe("10b2 BFF auth routes", () => {
     });
   });
 
-  it("TC-55 signup/complete chuyển displayName, trả 201 chỉ user (cả khi API chưa trả displayName)", async () => {
+  it("TC-55 signup/complete chuyển displayName, trả 201 chỉ user; API trả thiếu displayName thì 503", async () => {
     const payload = sampleApiLoginPayload();
     apiHandler = (_req, res) => {
       res.writeHead(201, { "content-type": "application/json" });
@@ -412,26 +412,21 @@ describe("10b2 BFF auth routes", () => {
       userAgent: "LearnOpsBrowser/1.0",
     });
 
-    const payloadNoName = sampleApiLoginPayload({
-      user: {
-        id: "0f4c3a8e-9b1d-4c2e-8f6a-1d2e3f4a5b6c",
-        email: "loc@example.com",
-        uiLanguage: "en",
-        uiTheme: "dark",
-      },
-    });
-    apiHandler = (_req, res) => {
-      res.writeHead(201, { "content-type": "application/json" });
-      res.end(JSON.stringify(payloadNoName));
-    };
-    const res2 = await signupCompleteRoute.POST(
-      makePostRequest("/bff/auth/signup/complete", {
-        completionToken: "ct_secret_ticket",
-        password: "mat-khau-moi-cua-loc",
-      }),
-    );
-    expect(res2.status).toBe(201);
-    expect(await res2.json()).toEqual({ user: payloadNoName.user });
+    // BR-49: tên luôn có, nên API trả thiếu hoặc sai kiểu là hợp đồng hỏng, không cấp phiên.
+    for (const displayName of [undefined, null, "", 1]) {
+      apiHandler = (_req, res) => {
+        res.writeHead(201, { "content-type": "application/json" });
+        res.end(JSON.stringify({ ...payload, user: { ...payload.user, displayName } }));
+      };
+      const broken = await signupCompleteRoute.POST(
+        makePostRequest("/bff/auth/signup/complete", {
+          completionToken: "ct_secret_ticket",
+          password: "mat-khau-moi-cua-loc",
+        }),
+      );
+      expect(broken.status).toBe(503);
+      expect(broken.headers.get("set-cookie")).toBeNull();
+    }
 
     const setCookie = res1.headers.get("set-cookie") ?? "";
     const rawCookie = readSessionCookieFromHeader(setCookie.split(";")[0])!;
