@@ -1421,7 +1421,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
                 1 => await client1.GetAsync("/api/auth/signup/links/sg_bad", Ct),
                 2 => await client1.GetAsync("/api/auth/password-reset/links/pr_bad", Ct),
                 3 => await client1.PostAsJsonAsync("/api/auth/signup/verify-code", new { email = "a@example.com", code = "123456" }, Ct),
-                4 => await client1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = "sg_bad", password = NewPassword }, Ct),
+                4 => await client1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = "sg_bad", displayName = "Lộc", password = NewPassword }, Ct),
                 _ => await client1.PostAsJsonAsync("/api/auth/password-reset/complete", new { token = "pr_bad", password = NewPassword }, Ct),
             };
             Assert.NotEqual(HttpStatusCode.TooManyRequests, res.StatusCode);
@@ -1768,13 +1768,30 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         await dispatcher.DispatchDueAsync(Ct);
     }
 
+    [Fact]
+    public async Task Hoan_tat_dat_lai_mat_khau_tra_dung_displayName_trong_user()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi, displayName: "Trần Minh Anh");
+        var issued = await RequestAndDispatchResetAsync(user.Email, TestIpGenerator.NextIpv4());
+
+        using var completeRes = await PostResetCompleteAsync(TestIpGenerator.NextIpv4(), issued.Token, NewPassword);
+        Assert.Equal(HttpStatusCode.OK, completeRes.StatusCode);
+
+        var body = await completeRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var userJson = body.GetProperty("user");
+        var names = userJson.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(["displayName", "email", "id", "uiLanguage", "uiTheme"], names);
+        Assert.Equal("Trần Minh Anh", userJson.GetProperty("displayName").GetString());
+    }
+
     private Task<User> SeedUserAsync(
         string email,
         string password,
         UiLanguage language,
         AccountStatus status = AccountStatus.Active,
-        UiTheme theme = UiTheme.System) =>
-        SeedUserInAsync(database.ApiConnectionString, email, password, language, status, theme);
+        UiTheme theme = UiTheme.System,
+        string displayName = "Lộc") =>
+        SeedUserInAsync(database.ApiConnectionString, email, password, language, status, theme, displayName);
 
     private static async Task<User> SeedUserInAsync(
         string connectionString,
@@ -1782,13 +1799,15 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         string password,
         UiLanguage language,
         AccountStatus status = AccountStatus.Active,
-        UiTheme theme = UiTheme.System)
+        UiTheme theme = UiTheme.System,
+        string displayName = "Lộc")
     {
         var hasher = new PasswordHasher<User>();
         var user = new User
         {
             Email = email,
             EmailVerifiedAt = BaseTime.AddDays(-1),
+            DisplayName = displayName,
             SecurityStamp = SignupCrypto.GenerateSecurityStamp(),
             UiLanguage = language,
             UiTheme = theme,

@@ -24,6 +24,8 @@ public sealed class User
 
     public required DateTimeOffset EmailVerifiedAt { get; set; }
 
+    public required string DisplayName { get; set; }
+
     /// <summary>Trống nếu chỉ đăng nhập bằng Google/GitHub.</summary>
     public string? PasswordHash { get; set; }
 

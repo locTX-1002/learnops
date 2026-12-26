@@ -37,6 +37,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     private static readonly DateTimeOffset BaseTime = new(2026, 12, 21, 10, 0, 0, TimeSpan.Zero);
     private const string PublicUrl = "https://learnops.test";
     private const string SafePassword = "Learn@2026-Strong-Password";
+    private const string DefaultDisplayName = "Lộc";
 
     private readonly SignupDatabase database;
     private readonly SignupCompleteHost host;
@@ -207,8 +208,8 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         using var c2 = raceApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
 
         interceptor.Armed = true;
-        var t1 = c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = l1.Token, password = SafePassword }, Ct);
-        var t2 = c2.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = l2.Token, password = SafePassword }, Ct);
+        var t1 = c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = l1.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct);
+        var t2 = c2.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = l2.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct);
         var responses = await Task.WhenAll(t1, t2);
 
         try
@@ -242,7 +243,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         await using (var failingApi = CreateCustomHost(new FailSessionInsertInterceptor()))
         {
             using var client = failingApi.CreateBffClient(clientIp: ip);
-            using var failed = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct);
+            using var failed = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct);
             await ProblemAssert.IsAsync(failed, HttpStatusCode.InternalServerError, "internal_error");
         }
 
@@ -253,7 +254,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         }
 
         using var retryClient = host.Api.CreateBffClient(clientIp: ip);
-        using var retry = await retryClient.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct);
+        using var retry = await retryClient.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct);
         Assert.Equal(HttpStatusCode.Created, retry.StatusCode);
     }
 
@@ -267,7 +268,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         await using (var db = database.CreateContext())
         {
             // Link thứ hai của cùng email đã hoàn tất trước (BR-39): email này đã có tài khoản.
-            db.Users.Add(new User { Email = email, EmailVerifiedAt = BaseTime, SecurityStamp = "s", CreatedAt = BaseTime, UpdatedAt = BaseTime });
+            db.Users.Add(new User { Email = email, EmailVerifiedAt = BaseTime, DisplayName = DefaultDisplayName, SecurityStamp = "s", CreatedAt = BaseTime, UpdatedAt = BaseTime });
             await db.SaveChangesAsync(Ct);
             userCount = await db.Users.CountAsync(Ct);
         }
@@ -276,12 +277,12 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         await using (var fullApi = CreateCustomHost(maxAccounts: userCount))
         {
             using var client = fullApi.CreateBffClient(clientIp: ip);
-            using var closed = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct);
+            using var closed = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct);
             await ProblemAssert.IsAsync(closed, HttpStatusCode.Forbidden, "signup_closed");
         }
 
         using var openClient = host.Api.CreateBffClient(clientIp: ip);
-        using var exists = await openClient.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct);
+        using var exists = await openClient.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct);
         await ProblemAssert.IsAsync(exists, HttpStatusCode.Conflict, "already_registered");
     }
 
@@ -321,7 +322,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         await using var raceApi = CreateCustomHost(interceptor);
         using var client = raceApi.CreateBffClient(clientIp: ip);
 
-        using var res = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct);
+        using var res = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct);
         Assert.True(interceptor.Inserted);
         await ProblemAssert.IsAsync(res, HttpStatusCode.Conflict, "already_registered");
     }
@@ -337,8 +338,8 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         using var c2 = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
 
         var responses = await Task.WhenAll(
-            c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct),
-            c2.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct));
+            c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct),
+            c2.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, displayName = DefaultDisplayName, password = SafePassword }, Ct));
 
         try
         {
@@ -950,6 +951,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
                     {
                         Email = NewEmail(),
                         EmailVerifiedAt = BaseTime,
+                        DisplayName = DefaultDisplayName,
                         SecurityStamp = "s",
                         CreatedAt = BaseTime,
                         UpdatedAt = BaseTime,
@@ -981,8 +983,8 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             using var c2 = api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
             interceptor.Armed = true;
             var responses = await Task.WhenAll(
-                c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = t1Token, password = SafePassword }, Ct),
-                c2.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = t2Token, password = SafePassword }, Ct));
+                c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = t1Token, displayName = DefaultDisplayName, password = SafePassword }, Ct),
+                c2.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = t2Token, displayName = DefaultDisplayName, password = SafePassword }, Ct));
 
             try
             {
@@ -1060,7 +1062,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         using var r2 = await client.PostAsJsonAsync("/api/auth/signup/verify-code", new { email = NewEmail(), code = "123456" }, Ct);
         await ProblemAssert.IsAsync(r2, HttpStatusCode.InternalServerError, "internal_error");
 
-        using var r3 = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = "sg_test", password = SafePassword }, Ct);
+        using var r3 = await client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = "sg_test", displayName = DefaultDisplayName, password = SafePassword }, Ct);
         await ProblemAssert.IsAsync(r3, HttpStatusCode.InternalServerError, "internal_error");
     }
 
@@ -1144,7 +1146,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             await using (var scope = host.Api.Services.CreateAsyncScope())
             {
                 var service = scope.ServiceProvider.GetRequiredService<SignupCompleteService>();
-                var emptyResult = await service.CompleteAsync(null, "", SafePassword, null, IPAddress.Parse(TestIpGenerator.NextIpv4()), Ct);
+                var emptyResult = await service.CompleteAsync(null, "", DefaultDisplayName, SafePassword, null, IPAddress.Parse(TestIpGenerator.NextIpv4()), Ct);
                 Assert.Equal(CompleteSignupFailureKind.LinkExpired, emptyResult.Failure);
             }
 
@@ -1302,6 +1304,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             mappedResult = await service.CompleteAsync(
                 credsMapped.Token,
                 null,
+                DefaultDisplayName,
                 SafePassword,
                 null,
                 IPAddress.Parse("::ffff:10.9.8.7"),
@@ -1641,15 +1644,290 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         return client.PostAsJsonAsync("/api/auth/signup/verify-code", new { email, code }, Ct);
     }
 
+    [Fact]
+    public async Task TC204_Ten_hien_thi_thieu_trong_khoang_trang_chi_NUL_tra_400_chua_tao_user_link_con_dung_duoc()
+    {
+        var email = NewEmail();
+        var ip = TestIpGenerator.NextIpv4();
+        var creds = await RequestAndDispatchAsync(email, ip, "vi");
+        var hibpBefore = host.Hibp.CallCount;
+
+        // Thiếu trường displayName hoàn toàn trong JSON, kiểm cả câu báo lỗi vi và en.
+        var missingJson = JsonSerializer.Serialize(new { linkToken = creds.Token, password = SafePassword });
+        using (var missingVi = await PostCompleteRawAsync(TestIpGenerator.NextIpv4(), missingJson, "vi"))
+        {
+            var err = await ProblemAssert.IsAsync(missingVi, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.Equal("Dữ liệu không hợp lệ", err.GetProperty("title").GetString());
+            Assert.Equal(
+                "Tên hiển thị từ 1 đến 50 ký tự.",
+                Assert.Single(err.GetProperty("errors").GetProperty("displayName").EnumerateArray()).GetString());
+        }
+
+        using (var missingEn = await PostCompleteRawAsync(TestIpGenerator.NextIpv4(), missingJson, "en"))
+        {
+            var err = await ProblemAssert.IsAsync(missingEn, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.Equal("Invalid data", err.GetProperty("title").GetString());
+            Assert.Equal(
+                "Display name must be between 1 and 50 characters.",
+                Assert.Single(err.GetProperty("errors").GetProperty("displayName").EnumerateArray()).GetString());
+        }
+
+        foreach (var badName in new string?[] { null, "", "   \t\r\n  ", "\0", "  \0  " })
+        {
+            using var res = await PostCompleteAsync(
+                TestIpGenerator.NextIpv4(),
+                linkToken: creds.Token,
+                displayName: badName,
+                password: SafePassword);
+            var err = await ProblemAssert.IsAsync(res, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.True(err.GetProperty("errors").TryGetProperty("displayName", out var msgs));
+            Assert.NotEmpty(msgs.EnumerateArray());
+        }
+
+        // Nửa cặp surrogate (JSON "\ud800") là lỗi của người gửi, không được thành 500.
+        var brokenJson = $$"""{"linkToken":"{{creds.Token}}","displayName":"A\ud800","password":"{{SafePassword}}"}""";
+        using (var broken = await PostCompleteRawAsync(TestIpGenerator.NextIpv4(), brokenJson, "vi"))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, broken.StatusCode);
+        }
+
+        // Kiểm cùng bước với mật khẩu: gửi cả hai sai phải báo lỗi cả hai trường.
+        using (var bothBad = await PostCompleteAsync(
+                   TestIpGenerator.NextIpv4(),
+                   linkToken: creds.Token,
+                   displayName: "   ",
+                   password: "short"))
+        {
+            var err = await ProblemAssert.IsAsync(bothBad, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.True(err.GetProperty("errors").TryGetProperty("displayName", out _));
+            Assert.True(err.GetProperty("errors").TryGetProperty("password", out _));
+        }
+
+        // Chưa gọi HIBP, chưa tạo tài khoản và link chưa bị đánh dấu đã dùng.
+        Assert.Equal(hibpBefore, host.Hibp.CallCount);
+        await using (var db = database.CreateContext())
+        {
+            Assert.False(await db.Users.AsNoTracking().AnyAsync(u => u.Email == email, Ct));
+            var req = await db.SignupRequests.AsNoTracking().SingleAsync(r => r.Email == email, Ct);
+            Assert.Null(req.UsedAt);
+        }
+
+        // Link vẫn dùng được với tên hợp lệ.
+        using var okRes = await PostCompleteAsync(
+            TestIpGenerator.NextIpv4(),
+            linkToken: creds.Token,
+            displayName: "Lộc",
+            password: SafePassword);
+        Assert.Equal(HttpStatusCode.Created, okRes.StatusCode);
+        var body = await okRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("Lộc", body.GetProperty("user").GetProperty("displayName").GetString());
+
+        await using (var db = database.CreateContext())
+        {
+            var saved = await db.Users.AsNoTracking().SingleAsync(u => u.Email == email, Ct);
+            Assert.Equal("Lộc", saved.DisplayName);
+        }
+    }
+
+    [Fact]
+    public async Task TC204_Ten_hien_thi_cat_khoang_trang_hai_dau_bo_NUL_va_cho_phep_trung_giua_tai_khoan()
+    {
+        var email1 = NewEmail();
+        var creds1 = await RequestAndDispatchAsync(email1, TestIpGenerator.NextIpv4(), "vi");
+
+        using (var res1 = await PostCompleteAsync(
+                   TestIpGenerator.NextIpv4(),
+                   linkToken: creds1.Token,
+                   displayName: "  Lộc\0  ",
+                   password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, res1.StatusCode);
+            var body1 = await res1.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal("Lộc", body1.GetProperty("user").GetProperty("displayName").GetString());
+        }
+
+        // Tài khoản thứ hai qua vé từ mã 6 số dùng cùng tên hiển thị với tài khoản thứ nhất.
+        var email2 = NewEmail();
+        var creds2 = await RequestAndDispatchAsync(email2, TestIpGenerator.NextIpv4(), "en");
+        var completionToken = await VerifyAndGetTokenAsync(email2, creds2.Code);
+
+        using (var res2 = await PostCompleteAsync(
+                   TestIpGenerator.NextIpv4(),
+                   completionToken: completionToken,
+                   displayName: "  Lộc  ",
+                   password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, res2.StatusCode);
+            var body2 = await res2.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal("Lộc", body2.GetProperty("user").GetProperty("displayName").GetString());
+        }
+
+        await using var db = database.CreateContext();
+        Assert.Equal("Lộc", (await db.Users.AsNoTracking().SingleAsync(u => u.Email == email1, Ct)).DisplayName);
+        Assert.Equal("Lộc", (await db.Users.AsNoTracking().SingleAsync(u => u.Email == email2, Ct)).DisplayName);
+    }
+
+    [Fact]
+    public async Task TC204_Log_luong_hoan_tat_dang_ky_khong_chua_ten_hien_thi()
+    {
+        const string secretName = "TenBiMatTC204-839201";
+        var tooLongWithSecret = secretName + new string('x', 51 - secretName.Length);
+        var email = NewEmail();
+        var creds = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
+
+        var logsBefore = host.Logs.Lines.Count;
+
+        using (var badRes = await PostCompleteAsync(
+                   TestIpGenerator.NextIpv4(),
+                   linkToken: creds.Token,
+                   displayName: tooLongWithSecret,
+                   password: SafePassword))
+        {
+            await ProblemAssert.IsAsync(badRes, HttpStatusCode.BadRequest, "validation_failed");
+        }
+
+        using (var okRes = await PostCompleteAsync(
+                   TestIpGenerator.NextIpv4(),
+                   linkToken: creds.Token,
+                   displayName: secretName,
+                   password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, okRes.StatusCode);
+        }
+
+        var newLogs = host.Logs.Lines.Skip(logsBefore).ToArray();
+        Assert.Contains(newLogs, line => line.Contains("POST /api/auth/signup/complete ", StringComparison.Ordinal));
+        foreach (var line in newLogs)
+        {
+            Assert.DoesNotContain(secretName, line, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public async Task TC204_Moc_bien_do_dai_ten_hien_thi_0_1_2_49_50_51_va_dau_to_hop_emoji()
+    {
+        var eLen0 = NewEmail();
+        var cLen0 = await RequestAndDispatchAsync(eLen0, TestIpGenerator.NextIpv4(), "vi");
+        using (var r0 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cLen0.Token, displayName: "", password: SafePassword))
+        {
+            var err = await ProblemAssert.IsAsync(r0, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.True(err.GetProperty("errors").TryGetProperty("displayName", out _));
+        }
+
+        // Mốc 1 ký tự (dùng lại link của lần thử độ dài 0).
+        using (var r1 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cLen0.Token, displayName: "A", password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, r1.StatusCode);
+            Assert.Equal("A", (await r1.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("user").GetProperty("displayName").GetString());
+        }
+
+        var eLen2 = NewEmail();
+        var cLen2 = await RequestAndDispatchAsync(eLen2, TestIpGenerator.NextIpv4(), "vi");
+        using (var r2 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cLen2.Token, displayName: "An", password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, r2.StatusCode);
+            Assert.Equal("An", (await r2.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("user").GetProperty("displayName").GetString());
+        }
+
+        var name49 = new string('a', 49);
+        var eLen49 = NewEmail();
+        var cLen49 = await RequestAndDispatchAsync(eLen49, TestIpGenerator.NextIpv4(), "vi");
+        using (var r49 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cLen49.Token, displayName: name49, password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, r49.StatusCode);
+            Assert.Equal(name49, (await r49.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("user").GetProperty("displayName").GetString());
+        }
+
+        var name50 = new string('ệ', 50);
+        var eLen50 = NewEmail();
+        var cLen50 = await RequestAndDispatchAsync(eLen50, TestIpGenerator.NextIpv4(), "vi");
+
+        // Mốc 51 ký tự bị 400 và không tiêu thụ link.
+        using (var r51 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cLen50.Token, displayName: new string('a', 51), password: SafePassword))
+        {
+            var err = await ProblemAssert.IsAsync(r51, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.True(err.GetProperty("errors").TryGetProperty("displayName", out _));
+        }
+
+        // Mốc 50 ký tự có dấu kèm khoảng trắng hai đầu -> 201 và đã cắt còn đúng 50 ký tự.
+        using (var r50 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cLen50.Token, displayName: $"  {name50}  ", password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, r50.StatusCode);
+            Assert.Equal(name50, (await r50.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("user").GetProperty("displayName").GetString());
+        }
+
+        // Dấu dạng tổ hợp (NFD): 16 * 3 + 2 = 50 đơn vị UTF-16.
+        var combining50 = string.Concat(Enumerable.Repeat("e\u0302\u0323", 16)) + "a\u0301";
+        Assert.Equal(50, combining50.Length);
+        var eCombining = NewEmail();
+        var cCombining = await RequestAndDispatchAsync(eCombining, TestIpGenerator.NextIpv4(), "vi");
+        using (var rCombining = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cCombining.Token, displayName: combining50, password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, rCombining.StatusCode);
+            Assert.Equal(combining50, (await rCombining.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("user").GetProperty("displayName").GetString());
+        }
+
+        // Emoji: 25 emoji = 50 đơn vị UTF-16 (nhận); 26 emoji = 52 (400, không 500).
+        var emoji50 = string.Concat(Enumerable.Repeat("😀", 25));
+        var emoji52 = string.Concat(Enumerable.Repeat("😀", 26));
+        Assert.Equal(50, emoji50.Length);
+        Assert.Equal(52, emoji52.Length);
+        var eEmoji = NewEmail();
+        var cEmoji = await RequestAndDispatchAsync(eEmoji, TestIpGenerator.NextIpv4(), "vi");
+        using (var rEmojiBad = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cEmoji.Token, displayName: emoji52, password: SafePassword))
+        {
+            var err = await ProblemAssert.IsAsync(rEmojiBad, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.True(err.GetProperty("errors").TryGetProperty("displayName", out _));
+        }
+
+        using (var rEmojiOk = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: cEmoji.Token, displayName: emoji50, password: SafePassword))
+        {
+            Assert.Equal(HttpStatusCode.Created, rEmojiOk.StatusCode);
+            Assert.Equal(emoji50, (await rEmojiOk.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("user").GetProperty("displayName").GetString());
+        }
+
+        await using var db = database.CreateContext();
+        Assert.Equal("A", (await db.Users.AsNoTracking().SingleAsync(u => u.Email == eLen0, Ct)).DisplayName);
+        Assert.Equal("An", (await db.Users.AsNoTracking().SingleAsync(u => u.Email == eLen2, Ct)).DisplayName);
+        Assert.Equal(name49, (await db.Users.AsNoTracking().SingleAsync(u => u.Email == eLen49, Ct)).DisplayName);
+        Assert.Equal(name50, (await db.Users.AsNoTracking().SingleAsync(u => u.Email == eLen50, Ct)).DisplayName);
+        Assert.Equal(combining50, (await db.Users.AsNoTracking().SingleAsync(u => u.Email == eCombining, Ct)).DisplayName);
+        Assert.Equal(emoji50, (await db.Users.AsNoTracking().SingleAsync(u => u.Email == eEmoji, Ct)).DisplayName);
+    }
+
     private Task<HttpResponseMessage> PostCompleteAsync(
         string ip,
         string? linkToken = null,
         string? completionToken = null,
+        string? displayName = DefaultDisplayName,
         string? password = null,
-        string? userAgent = null)
+        string? userAgent = null,
+        string? acceptLanguage = null)
     {
         var client = host.Api.CreateBffClient(clientIp: ip);
-        return client.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken, completionToken, password, userAgent }, Ct);
+        if (acceptLanguage is not null)
+        {
+            client.DefaultRequestHeaders.Add("Accept-Language", acceptLanguage);
+        }
+
+        return client.PostAsJsonAsync(
+            "/api/auth/signup/complete",
+            new { linkToken, completionToken, displayName, password, userAgent },
+            Ct);
+    }
+
+    private Task<HttpResponseMessage> PostCompleteRawAsync(string ip, string rawJson, string? acceptLanguage = null)
+    {
+        var client = host.Api.CreateBffClient(clientIp: ip);
+        if (acceptLanguage is not null)
+        {
+            client.DefaultRequestHeaders.Add("Accept-Language", acceptLanguage);
+        }
+
+        return client.PostAsync(
+            "/api/auth/signup/complete",
+            new StringContent(rawJson, System.Text.Encoding.UTF8, "application/json"),
+            Ct);
     }
 
     private WebApplicationFactory<Program> CreateCustomHost(IInterceptor? interceptor = null, int? maxAccounts = null) =>
@@ -1991,6 +2269,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
                 {
                     Email = email,
                     EmailVerifiedAt = now,
+                    DisplayName = DefaultDisplayName,
                     SecurityStamp = "dup",
                     CreatedAt = now,
                     UpdatedAt = now,
@@ -2041,6 +2320,7 @@ public sealed class SignupDatabase(DatabaseFixture fixture, string apiConnection
         {
             Email = $"{Guid.NewGuid():N}@learnops.test",
             EmailVerifiedAt = now,
+            DisplayName = "Người dùng",
             SecurityStamp = "stamp",
             CreatedAt = now,
             UpdatedAt = now,

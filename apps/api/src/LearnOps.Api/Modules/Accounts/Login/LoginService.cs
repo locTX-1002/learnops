@@ -16,6 +16,7 @@ public sealed class DummyPasswordHash
     {
         Email = "dummy@learnops.invalid",
         EmailVerifiedAt = DateTimeOffset.UnixEpoch,
+        DisplayName = "",
         SecurityStamp = "",
         CreatedAt = DateTimeOffset.UnixEpoch,
         UpdatedAt = DateTimeOffset.UnixEpoch,
@@ -102,6 +103,7 @@ public sealed class LoginService(
             new LoginUserResponse(
                 user.Id,
                 user.Email,
+                user.DisplayName,
                 UserPreferences.FormatLanguage(user.UiLanguage),
                 UserPreferences.FormatTheme(user.UiTheme))));
     }

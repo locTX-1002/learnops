@@ -95,7 +95,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
             using (var badLinkRes = await attackerClient.PostAsJsonAsync(
                        "/api/auth/signup/complete",
-                       new { linkToken = "sg_ke_xau_doan_sai", password = "Attacker@2026-Password" },
+                       new { linkToken = "sg_ke_xau_doan_sai", displayName = "Kẻ xấu", password = "Attacker@2026-Password" },
                        Ct))
             {
                 await ProblemAssert.IsAsync(badLinkRes, HttpStatusCode.Gone, "link_expired");
@@ -103,7 +103,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
             using (var badTicketRes = await attackerClient.PostAsJsonAsync(
                        "/api/auth/signup/complete",
-                       new { completionToken = "ct_ke_xau_doan_sai", password = "Attacker@2026-Password" },
+                       new { completionToken = "ct_ke_xau_doan_sai", displayName = "Kẻ xấu", password = "Attacker@2026-Password" },
                        Ct))
             {
                 await ProblemAssert.IsAsync(badTicketRes, HttpStatusCode.Gone, "link_expired");
@@ -113,7 +113,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             sepHost.Clock.SetUtcNow(BaseTime.AddHours(24).AddMinutes(1));
             using (var expiredLinkRes = await attackerClient.PostAsJsonAsync(
                        "/api/auth/signup/complete",
-                       new { linkToken = rawToken, password = "Attacker@2026-Password" },
+                       new { linkToken = rawToken, displayName = "Kẻ xấu", password = "Attacker@2026-Password" },
                        Ct))
             {
                 await ProblemAssert.IsAsync(expiredLinkRes, HttpStatusCode.Gone, "link_expired");
@@ -1263,6 +1263,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     {
         Email = email,
         EmailVerifiedAt = BaseTime,
+        DisplayName = "Lộc",
         SecurityStamp = "stamp",
         CreatedAt = BaseTime,
         UpdatedAt = BaseTime,

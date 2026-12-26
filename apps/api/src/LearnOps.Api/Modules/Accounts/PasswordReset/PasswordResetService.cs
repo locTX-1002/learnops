@@ -129,6 +129,7 @@ public sealed class PasswordResetService(
                 token.ExpiresAt,
                 token.UsedAt,
                 user.Email,
+                user.DisplayName,
                 user.UiLanguage,
                 user.UiTheme,
             })
@@ -152,6 +153,7 @@ public sealed class PasswordResetService(
             Id = row.UserId,
             Email = row.Email,
             EmailVerifiedAt = now,
+            DisplayName = row.DisplayName,
             SecurityStamp = "",
             CreatedAt = now,
             UpdatedAt = now,
@@ -229,6 +231,7 @@ public sealed class PasswordResetService(
             new LoginUserResponse(
                 row.UserId,
                 row.Email,
+                row.DisplayName,
                 UserPreferences.FormatLanguage(row.UiLanguage),
                 UserPreferences.FormatTheme(row.UiTheme))));
     }
