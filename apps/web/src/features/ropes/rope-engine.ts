@@ -11,6 +11,7 @@ import {
   Euler,
   Group,
   HemisphereLight,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   NoColorSpace,
@@ -30,24 +31,33 @@ const RING = 14;
 const FONT_PX = 64;
 const FONT_SCALE = 1.22;
 const STATION_COUNT = 12;
+const CAR_COUNT = 12;
+
+/** Vật nằm trên dây: at là vị trí theo chỉ số điểm, để vật nhích theo khi dây bị con trỏ gạt. */
+export interface OnRope {
+  rope: number;
+  at: number;
+}
 
 export interface Station {
+  on?: OnRope;
   x: number;
   y: number;
   z: number;
   pitch: number;
+  turn: number;
   size: number;
   label: string;
   shell: Color;
   face: Color;
 }
 
-export interface Train {
-  x: number;
-  y: number;
-  z: number;
-  pitch: number;
-  turn: number;
+/** Một toa tàu. along là hướng chạy, up là hướng rời mặt ray; hai vectơ đơn vị vuông góc nhau. */
+export interface Car {
+  on: OnRope;
+  position: Vector3;
+  along: Vector3;
+  up: Vector3;
   size: number;
   body: Color;
   glass: Color;
@@ -65,7 +75,7 @@ export interface Frame {
   pose: (target: Pose, rope: number) => void;
   backdrop: Backdrop;
   stations: Station[];
-  train: Train | null;
+  cars: Car[];
   textOpacity: number;
   radius: number;
   interactive: boolean;
@@ -226,8 +236,8 @@ class StationMesh {
   closing = false;
 
   constructor() {
-    const rim = new Mesh(new CylinderGeometry(1, 1, 0.62, 40), this.shell);
-    const plate = new Mesh(new CylinderGeometry(0.74, 0.74, 0.66, 40), [
+    const rim = new Mesh(new CylinderGeometry(1, 1, 0.46, 40), this.shell);
+    const plate = new Mesh(new CylinderGeometry(0.74, 0.74, 0.5, 40), [
       new MeshStandardMaterial(),
       this.face,
       new MeshStandardMaterial(),
@@ -241,17 +251,17 @@ class StationMesh {
   }
 }
 
-class TrainMesh {
+class CarMesh {
   readonly group = new Group();
   readonly body = new MeshStandardMaterial({ roughness: 0.35 });
   readonly glass = new MeshStandardMaterial({ roughness: 0.2 });
   scale = 0;
 
   constructor() {
-    const body = new Mesh(new CapsuleGeometry(0.8, 1.9, 8, 20), this.body);
-    const glass = new Mesh(new CapsuleGeometry(0.42, 1.7, 6, 16), this.glass);
+    const body = new Mesh(new CapsuleGeometry(0.72, 1.5, 8, 20), this.body);
+    const glass = new Mesh(new CapsuleGeometry(0.36, 1.3, 6, 16), this.glass);
     body.rotation.z = glass.rotation.z = Math.PI / 2;
-    glass.position.z = 0.5;
+    glass.position.z = 0.46;
     body.castShadow = true;
     this.group.add(body, glass);
     this.group.visible = false;
@@ -275,9 +285,10 @@ export class RopeEngine {
   private readonly from: Pose[];
   private readonly target: Pose[];
   private readonly stations = Array.from({ length: STATION_COUNT }, () => new StationMesh());
-  private readonly train = new TrainMesh();
+  private readonly cars = Array.from({ length: CAR_COUNT }, () => new CarMesh());
   private readonly labels = new Map<string, CanvasTexture>();
   private readonly scratch = new Vector3();
+  private readonly basis = new Matrix4();
   private backdrop: Backdrop = { pitch: 0, turn: 0, depth: -120, x: 0, y: 0 };
   private backdropFrom: Backdrop = { ...this.backdrop };
   private progress = 1;
@@ -308,7 +319,7 @@ export class RopeEngine {
       this.sun.target,
       new HemisphereLight(0xffffff, 0xb9c4d8, 1.75),
       this.wall,
-      this.train.group,
+      ...this.cars.map((car) => car.group),
       ...this.stations.map((station) => station.group),
     );
     this.ropes = sentences.map((sentence) => new Rope(sentence));
@@ -407,7 +418,7 @@ export class RopeEngine {
     this.placeBackdrop(frame.backdrop);
     const ready = this.progress > 0.78;
     moving = this.placeStations(ready ? frame.stations : [], animate) || moving;
-    moving = this.placeTrain(ready ? frame.train : null, animate) || moving;
+    moving = this.placeCars(ready ? frame.cars : [], animate) || moving;
     moving = this.moveCamera(frame.interactive) || moving;
     this.renderer.render(this.scene, this.camera);
     return moving;
@@ -496,7 +507,8 @@ export class RopeEngine {
       mesh.group.scale.setScalar(mesh.scale);
       if (!station) return;
       mesh.group.position.set(station.x, station.y, station.z);
-      mesh.group.rotation.set(station.pitch, 0, 0);
+      if (station.on) this.followSwing(mesh.group.position, station.on);
+      mesh.group.rotation.set(station.pitch, 0, station.turn);
       mesh.shell.color.copy(station.shell);
       mesh.face.color.copy(station.face);
       if (mesh.label !== station.label || !mesh.face.map) {
@@ -508,20 +520,33 @@ export class RopeEngine {
     return moving;
   }
 
-  private placeTrain(train: Train | null, animate: boolean) {
-    const mesh = this.train;
-    mesh.group.visible = train !== null;
-    if (!train) {
-      mesh.scale = 0;
-      return false;
-    }
-    mesh.scale = lerp(mesh.scale, train.size, animate ? 0.2 : 1);
-    mesh.group.position.set(train.x, train.y, train.z);
-    mesh.group.rotation.set(train.pitch, 0, train.turn);
-    mesh.group.scale.setScalar(mesh.scale);
-    mesh.body.color.copy(train.body);
-    mesh.glass.color.copy(train.glass);
-    return Math.abs(mesh.scale - train.size) > 0.2;
+  private placeCars(cars: Car[], animate: boolean) {
+    let moving = false;
+    this.cars.forEach((mesh, i) => {
+      const car = cars[i];
+      mesh.group.visible = car !== undefined;
+      if (!car) {
+        mesh.scale = 0;
+        return;
+      }
+      mesh.scale = lerp(mesh.scale, car.size, animate ? 0.2 : 1);
+      if (Math.abs(mesh.scale - car.size) > 0.2) moving = true;
+      const side = this.scratch.crossVectors(car.up, car.along);
+      mesh.group.quaternion.setFromRotationMatrix(this.basis.makeBasis(car.along, side, car.up));
+      mesh.group.position.copy(car.position);
+      this.followSwing(mesh.group.position, car.on);
+      mesh.group.scale.setScalar(mesh.scale);
+      mesh.body.color.copy(car.body);
+      mesh.glass.color.copy(car.glass);
+    });
+    return moving;
+  }
+
+  private followSwing(position: Vector3, { rope, at }: OnRope) {
+    const offset = this.ropes[rope]!.offset;
+    const i = Math.round(at) * 2;
+    position.x += offset[i]!;
+    position.y += offset[i + 1]!;
   }
 
   /** Nghiêng máy ảnh theo con trỏ rất ít, đủ thấy chiều sâu. */

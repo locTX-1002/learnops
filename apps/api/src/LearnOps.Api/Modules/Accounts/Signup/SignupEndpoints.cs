@@ -32,7 +32,7 @@ public static class SignupEndpoints
             var errors = ValidateSignup(email, request.Language, texts, out var language);
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             var result = await signupService.RequestSignupAsync(
@@ -56,6 +56,7 @@ public static class SignupEndpoints
                     return ApiProblemWriter.ToResult(ApiError.EmailQuotaExhausted, retryAfterSeconds: result.RetryAfterSeconds);
             }
         })
+        .Describe(ApiGroup.Signup, "RequestSignup", "Gửi link và mã đăng ký tới email, kể cả gửi lại.")
         .RequireRateLimiting(WriteRateLimit.SignupIpPolicy);
 
         endpoints.MapGet("/api/auth/signup/links/{token}", async (
@@ -83,6 +84,7 @@ public static class SignupEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.LinkExpired),
             };
         })
+        .Describe(ApiGroup.Signup, "CheckSignupLink", "Kiểm link đăng ký còn hạn, không dùng mất link.")
         .RequireRateLimiting(WriteRateLimit.LinkIpPolicy);
 
         endpoints.MapPost("/api/auth/signup/verify-code", async (
@@ -104,7 +106,7 @@ public static class SignupEndpoints
             var errors = ValidateVerifyCode(email, request.Code, texts);
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             var result = await completeService.VerifyCodeAsync(email, request.Code!, cancellationToken);
@@ -116,6 +118,7 @@ public static class SignupEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.LinkExpired),
             };
         })
+        .Describe(ApiGroup.Signup, "VerifySignupCode", "Kiểm mã 6 số, trả vé đặt mật khẩu.")
         .RequireRateLimiting(WriteRateLimit.LinkIpPolicy);
 
         endpoints.MapPost("/api/auth/signup/complete", async (
@@ -140,7 +143,7 @@ public static class SignupEndpoints
             var errors = ValidateComplete(linkToken, completionToken, displayName, request.Password, texts);
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             var result = await completeService.CompleteAsync(
@@ -161,14 +164,9 @@ public static class SignupEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.LinkExpired),
             };
         })
+        .Describe(ApiGroup.Signup, "CompleteSignup", "Đặt tên và mật khẩu, tạo tài khoản rồi đăng nhập.")
         .RequireRateLimiting(WriteRateLimit.LinkIpPolicy);
     }
-
-    private static IResult ValidationResult(Dictionary<string, string[]> errors) =>
-        Results.ValidationProblem(
-            errors,
-            statusCode: ApiError.ValidationFailed.Status,
-            extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
 
     private static void ValidateEmail(string trimmedEmail, IStringLocalizer<ErrorTexts> texts, Dictionary<string, string[]> errors)
     {

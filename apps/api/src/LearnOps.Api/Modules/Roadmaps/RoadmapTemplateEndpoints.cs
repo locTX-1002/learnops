@@ -23,6 +23,7 @@ public static class RoadmapTemplateEndpoints
                 ? ApiProblemWriter.ToResult(ApiError.Unauthenticated)
                 : Results.Ok(templates);
         })
+        .Describe(ApiGroup.Roadmaps, "ListRoadmapTemplates", "Danh sách lộ trình mẫu để xem trước.")
         .RequireAuthorization();
 
         endpoints.MapPost("/api/roadmaps/from-template", async (
@@ -54,6 +55,7 @@ public static class RoadmapTemplateEndpoints
                 _ => Results.Created($"/api/roadmaps/{result.Roadmap!.Id}", result.Roadmap),
             };
         })
+        .Describe(ApiGroup.Roadmaps, "CreateRoadmapFromTemplate", "Tạo lộ trình từ mẫu.")
         .RequireAuthorization();
     }
 }
