@@ -49,15 +49,22 @@ export interface ApiFetchInit {
   correlationId?: string | null;
 }
 
+export interface ApiTextResponse {
+  status: number;
+  headers: Headers;
+  text: string;
+}
+
 export interface BffApiClient {
   fetch(path: string, init?: ApiFetchInit): Promise<Response>;
+  fetchText(path: string, init?: ApiFetchInit): Promise<ApiTextResponse>;
   refreshTokens(
     refreshToken: string,
     meta?: { clientIp?: string | null; correlationId?: string | null },
   ): Promise<RefreshApiResult>;
 }
 
-function isAbortError(error: unknown): boolean {
+export function isAbortError(error: unknown): boolean {
   return error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError");
 }
 
@@ -159,6 +166,21 @@ export function createApiClient(options: ApiClientOptions): BffApiClient {
       const { response, cleanup } = await requestWithTimeout(path, init);
       cleanup();
       return response;
+    },
+
+    async fetchText(path: string, init: ApiFetchInit = {}): Promise<ApiTextResponse> {
+      const { response, cleanup } = await requestWithTimeout(path, init);
+      try {
+        // Chỉ tắt bộ đếm timeout sau khi đọc xong body để API treo giữa chừng vẫn bị hủy.
+        const text = await response.text();
+        return {
+          status: response.status,
+          headers: response.headers,
+          text,
+        };
+      } finally {
+        cleanup();
+      }
     },
 
     async refreshTokens(

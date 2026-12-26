@@ -15,4 +15,19 @@ describe("next.config security headers", () => {
     expect(byKey.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
     expect(byKey.get("content-security-policy")).toContain("frame-ancestors 'none'");
   });
+
+  it("TC-130 đặt Referrer-Policy: no-referrer cho /signup/set-password và /reset-password sau rule chung", async () => {
+    const rules = await nextConfig.headers!();
+    const globalIndex = rules.findIndex((rule) => rule.source === "/:path*");
+    expect(globalIndex).toBeGreaterThanOrEqual(0);
+
+    for (const target of ["/signup/set-password", "/reset-password"]) {
+      const idx = rules.findIndex((rule) => rule.source === target);
+      expect(idx).toBeGreaterThan(globalIndex);
+      const referrer = rules[idx]!.headers.find(
+        (h) => h.key.toLowerCase() === "referrer-policy",
+      );
+      expect(referrer?.value).toBe("no-referrer");
+    }
+  });
 });
