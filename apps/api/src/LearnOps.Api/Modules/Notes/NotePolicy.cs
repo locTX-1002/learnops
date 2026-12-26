@@ -1,7 +1,5 @@
-using System.Buffers.Text;
-using System.Globalization;
 using System.Text;
-using System.Text.Json;
+using LearnOps.Api.Common;
 
 namespace LearnOps.Api.Modules.Notes;
 
@@ -20,12 +18,8 @@ public static class NotePolicy
     public const int MaxLimit = 50;
     public const int ContentPreviewChars = 2048;
     public const int MaxExcerptLength = 200;
-    public const int MaxCursorLength = 256;
+    public const int MaxCursorLength = UpdatedAtCursorCodec.MaxCursorLength;
     public const int UndoWindowSeconds = 10;
-
-    private const string CursorTimeFormat = "yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'";
-    private static readonly DateTimeOffset MinCursorTime = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset MaxCursorTime = new DateTimeOffset(2999, 12, 31, 23, 59, 59, TimeSpan.Zero).AddTicks(9_999_990);
 
     // Bỏ byte NUL (\0) vì cột varchar/tsvector của PostgreSQL từ chối ký tự này (lỗi 22021).
     public static string? NormalizeTitle(string? title)
@@ -39,38 +33,14 @@ public static class NotePolicy
         return cleaned.Length == 0 ? null : cleaned;
     }
 
-    public static string? NormalizeQuery(string? query)
-    {
-        if (query is null)
-        {
-            return null;
-        }
+    public static string? NormalizeQuery(string? query) => FullTextSearch.NormalizeQuery(query);
 
-        var cleaned = query.Replace("\0", "", StringComparison.Ordinal).Trim();
-        return cleaned.Length == 0 ? null : cleaned;
-    }
-
-    public static bool ContainsNullChar(string text) => text.Contains('\0', StringComparison.Ordinal);
+    public static bool ContainsNullChar(string text) => SafeText.ContainsNullChar(text);
 
     public static int GetTotalUtf8Bytes(string? normalizedTitle, string contentMd) =>
         Encoding.UTF8.GetByteCount(normalizedTitle ?? "") + Encoding.UTF8.GetByteCount(contentMd);
 
-    // Tránh tách đôi cặp surrogate UTF-16 khi emoji nằm ngay ranh giới cắt.
-    public static string TruncateSafe(string text, int maxLength)
-    {
-        if (text.Length <= maxLength)
-        {
-            return text.Length > 0 && char.IsHighSurrogate(text[^1]) ? text[..^1] : text;
-        }
-
-        var cut = maxLength;
-        if (cut > 0 && char.IsHighSurrogate(text[cut - 1]))
-        {
-            cut--;
-        }
-
-        return text[..cut];
-    }
+    public static string TruncateSafe(string text, int maxLength) => SafeText.TruncateSafe(text, maxLength);
 
     public static string BuildDisplayTitle(string? title, string contentPreview) =>
         BuildListPreview(title, contentPreview).DisplayTitle;
@@ -125,76 +95,19 @@ public static class NotePolicy
         return new NoteListPreview(displayTitle, hasTitle, excerpt);
     }
 
-    public static string EncodeCursor(DateTimeOffset updatedAt, Guid id)
-    {
-        var utc = updatedAt.ToUniversalTime();
-        var payload = new CursorPayload(utc.ToString(CursorTimeFormat, CultureInfo.InvariantCulture), id.ToString("D"));
-        var utf8 = JsonSerializer.SerializeToUtf8Bytes(payload);
-        return Base64Url.EncodeToString(utf8);
-    }
+    public static string EncodeCursor(DateTimeOffset updatedAt, Guid id) =>
+        UpdatedAtCursorCodec.Encode(updatedAt, id);
 
     public static bool TryDecodeCursor(string raw, out NoteCursor cursor)
     {
+        if (UpdatedAtCursorCodec.TryDecode(raw, out var decoded))
+        {
+            cursor = new NoteCursor(decoded.UpdatedAt, decoded.Id);
+            return true;
+        }
+
         cursor = default;
-        if (string.IsNullOrEmpty(raw) || raw.Length > MaxCursorLength)
-        {
-            return false;
-        }
-
-        byte[] bytes;
-        try
-        {
-            var decodedLength = Base64Url.GetMaxDecodedLength(raw.Length);
-            bytes = new byte[decodedLength];
-            if (!Base64Url.TryDecodeFromChars(raw, bytes, out var written))
-            {
-                return false;
-            }
-
-            bytes = bytes[..written];
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-
-        CursorPayload? payload;
-        try
-        {
-            payload = JsonSerializer.Deserialize<CursorPayload>(bytes);
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-
-        if (payload is null || string.IsNullOrEmpty(payload.U) || string.IsNullOrEmpty(payload.I))
-        {
-            return false;
-        }
-
-        if (!DateTimeOffset.TryParseExact(
-                payload.U,
-                CursorTimeFormat,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
-                out var updatedAt))
-        {
-            return false;
-        }
-
-        if (updatedAt < MinCursorTime || updatedAt > MaxCursorTime)
-        {
-            return false;
-        }
-
-        if (!Guid.TryParseExact(payload.I, "D", out var id))
-        {
-            return false;
-        }
-
-        cursor = new NoteCursor(updatedAt, id);
-        return true;
+        return false;
     }
 
     private static IEnumerable<string> EnumerateLines(string text)
@@ -472,8 +385,4 @@ public static class NotePolicy
 
         return sb.ToString();
     }
-
-    private sealed record CursorPayload(
-        [property: System.Text.Json.Serialization.JsonPropertyName("u")] string? U,
-        [property: System.Text.Json.Serialization.JsonPropertyName("i")] string? I);
 }

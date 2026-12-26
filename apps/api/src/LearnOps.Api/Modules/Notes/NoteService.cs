@@ -1,3 +1,4 @@
+using LearnOps.Api.Common;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Roadmaps.Contracts;
@@ -60,17 +61,7 @@ public sealed class NoteService(
 
         if (normalizedQuery is not null)
         {
-            // Ghép tsquery trong PostgreSQL từ lexeme đã tách và escape nháy đơn/backslash; không nối chuỗi từ q.
-            filters.Add("""
-                n.search_vector @@ (
-                    SELECT string_agg(
-                        '''' || replace(replace(lexeme, '\', '\\'), '''', '''''') || ''''
-                        || CASE WHEN char_length(lexeme) >= 2 THEN ':*' ELSE '' END,
-                        ' & '
-                    )::tsquery
-                    FROM unnest(to_tsvector('simple', immutable_unaccent(@q))) AS t(lexeme, positions, weights)
-                )
-                """);
+            filters.Add(FullTextSearch.PrefixMatchCondition("n", "q"));
             parameters.Add(new("q", NpgsqlDbType.Text) { Value = normalizedQuery });
         }
 

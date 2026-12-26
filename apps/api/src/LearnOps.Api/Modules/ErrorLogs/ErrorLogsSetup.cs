@@ -8,5 +8,6 @@ public static class ErrorLogsSetup
     {
         services.AddScoped<IErrorLogItemCounter, ErrorLogItemCounter>();
         services.AddScoped<IItemErrorLogsReader, ItemErrorLogsReader>();
+        services.AddScoped<ErrorLogService>();
     }
 }

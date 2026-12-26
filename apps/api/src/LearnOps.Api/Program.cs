@@ -64,6 +64,7 @@ app.MapPasswordChangeEndpoints();
 app.MapRoadmapEndpoints();
 app.MapItemDetailEndpoints();
 app.MapNoteEndpoints();
+app.MapErrorLogEndpoints();
 app.MapMeEndpoints();
 app.MapWeekItemEndpoints();
 
