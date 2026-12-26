@@ -11,7 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     globalSetup: ["./tests/support/postgres-global-setup.ts"],
     // Giữ chạy tuần tự để giảm RAM và tránh tranh chấp DB dùng chung.
     fileParallelism: false,

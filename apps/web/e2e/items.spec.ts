@@ -1,0 +1,153 @@
+import type { Page } from "@playwright/test";
+import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
+
+/** API giả một mục học: giữ phiên bản và từ chối phiên bản cũ như API thật. */
+async function openItem(page: Page, fields: object = {}) {
+  const server = {
+    item: {
+      id: "i1",
+      weekId: "w1",
+      roadmapId: "r1",
+      title: "Quan hệ một-nhiều",
+      descriptionMd: null as string | null,
+      resourceUrl: null as string | null,
+      status: "todo",
+      version: 1,
+      notes: [] as object[],
+      errorLogs: [] as object[],
+      ...fields,
+    },
+    patches: [] as Record<string, unknown>[],
+    /** Đặt trước phản hồi cho lệnh sửa kế tiếp. */
+    next: null as Reply | null,
+  };
+  await fakeSession(page);
+  await page.route("**/bff/api/roadmaps/r1", (route) =>
+    route.fulfill({
+      json: { id: "r1", title: "Backend .NET", structureVersion: 1, percent: null, doneCount: 0, totalCount: 0, weeks: [] },
+    }),
+  );
+  await page.route("**/bff/api/items/i1", async (route) => {
+    const method = route.request().method();
+    if (method === "GET") return route.fulfill({ json: server.item });
+    if (method === "DELETE") return route.fulfill({ json: { batchId: "b1", unlinkedNotes: 0, unlinkedErrorLogs: 0 } });
+    const { version, ...changes } = route.request().postDataJSON() as Record<string, unknown>;
+    server.patches.push(changes);
+    // Mạng chậm, để lộ lỗi khi rời ô và bấm nút xảy ra liền nhau.
+    await new Promise((done) => setTimeout(done, 200));
+    const reply = server.next ?? (version === server.item.version ? null : problem(409, "version_conflict"));
+    server.next = null;
+    if (reply) return route.fulfill({ status: reply.status, json: reply.body });
+    Object.assign(server.item, changes, { version: server.item.version + 1 });
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/items/i1");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quan hệ một-nhiều");
+  return server;
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`trang mục học ${colorScheme}: đủ mô tả, link, ghi chú, lỗi; axe sạch, không cuộn ngang`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openItem(page, {
+      descriptionMd: `# Đọc trước\n\n\`\`\`\n${"docker run ".repeat(30)}\n\`\`\`\n\n| Cột | Nghĩa |\n|---|---|\n| FK | khóa ngoại |`,
+      resourceUrl: `https://learn.microsoft.com/${"ef-core/".repeat(20)}`,
+      notes: [{ id: "n1", displayTitle: "Ghi chú Docker" }],
+      errorLogs: [{ id: "e1", symptom: "FK lỗi khi migrate" }],
+    });
+    for (const text of ["Đọc trước", "khóa ngoại", "Ghi chú Docker", "FK lỗi khi migrate"]) {
+      await expect(page.getByText(text)).toBeVisible();
+    }
+    await expect(page.getByRole("link", { name: "Về lộ trình" })).toHaveAttribute("href", "/roadmaps/r1");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    await page.getByRole("button", { name: "Sửa mô tả" }).click();
+    await expectNoAxeViolations(page);
+  });
+}
+
+test("BR-43 mô tả tự lưu khi rời ô mà ô vẫn mở; bấm Xong chỉ gửi một lần rồi hiện bản đã trình bày", async ({ page }) => {
+  const server = await openItem(page);
+  await page.getByRole("button", { name: "Thêm mô tả" }).click();
+  const box = page.getByRole("textbox", { name: "Mô tả" });
+  await box.fill("**Khóa ngoại**");
+  await box.blur();
+  await expect.poll(() => server.item.descriptionMd).toBe("**Khóa ngoại**");
+  await expect(box).toBeVisible();
+  await box.fill("## Khóa ngoại");
+  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await expect(box).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Khóa ngoại" })).toBeVisible();
+  expect(server.patches).toEqual([{ descriptionMd: "**Khóa ngoại**" }, { descriptionMd: "## Khóa ngoại" }]);
+});
+
+test("lưu mô tả hỏng thì ô còn mở, chữ còn nguyên, bấm Xong lần nữa thì gửi lại", async ({ page }) => {
+  const server = await openItem(page);
+  server.next = problem(503, "api_unavailable");
+  await page.getByRole("button", { name: "Thêm mô tả" }).click();
+  const box = page.getByRole("textbox", { name: "Mô tả" });
+  await box.fill("Đừng mất");
+  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await expect(page.getByText("Chưa kết nối được máy chủ")).toBeVisible();
+  await expect(box).toHaveValue("Đừng mất");
+  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await expect(box).toHaveCount(0);
+  expect(server.item.descriptionMd).toBe("Đừng mất");
+});
+
+test("BR-42 mô tả vừa bị sửa ở nơi khác: giữ chữ đang gõ và cho xem bản kia trước khi lưu đè", async ({ page }) => {
+  const server = await openItem(page, { descriptionMd: "Bản cũ" });
+  await page.getByRole("button", { name: "Sửa mô tả" }).click();
+  const box = page.getByRole("textbox", { name: "Mô tả" });
+  await box.fill("Bản của tôi");
+  Object.assign(server.item, { descriptionMd: "Bản từ tab khác", version: 7 });
+  await box.blur();
+  await expect(page.getByText("Lộ trình vừa thay đổi ở nơi khác")).toBeVisible();
+  await page.getByRole("button", { name: "Tải lại" }).click();
+  await expect(page.getByRole("heading", { name: "Bản đã lưu ở nơi khác" })).toBeVisible();
+  await expect(page.getByText("Bản từ tab khác")).toBeVisible();
+  await expect(box).toHaveValue("Bản của tôi");
+});
+
+test("mô tả quá 10.000 ký tự thì báo và không gửi", async ({ page }) => {
+  const server = await openItem(page);
+  await page.getByRole("button", { name: "Thêm mô tả" }).click();
+  await page.getByRole("textbox", { name: "Mô tả" }).fill("x".repeat(10_001));
+  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await expect(page.getByText("Mô tả dài 10001 ký tự, tối đa 10.000.")).toBeVisible();
+  expect(server.patches).toEqual([]);
+});
+
+test("BR-30 link tài liệu: tự thêm https, từ chối javascript, để trống thì xóa", async ({ page }) => {
+  const server = await openItem(page);
+  await page.getByRole("button", { name: "Thêm link tài liệu" }).click();
+  const field = page.getByLabel("Link tài liệu, để trống để xóa");
+  await field.fill("javascript:alert(1)");
+  await field.press("Enter");
+  await expect(page.getByText("Nhập link bắt đầu bằng http hoặc https")).toBeVisible();
+  await field.fill("docs.docker.com");
+  await field.press("Enter");
+  await expect(page.getByRole("link", { name: "https://docs.docker.com" })).toHaveAttribute("rel", "noopener noreferrer");
+  await page.getByRole("button", { name: "Sửa link" }).click();
+  await field.fill("");
+  await field.press("Enter");
+  await expect(page.getByRole("button", { name: "Thêm link tài liệu" })).toBeVisible();
+  expect(server.patches).toEqual([{ resourceUrl: "https://docs.docker.com" }, { resourceUrl: null }]);
+});
+
+test("đổi trạng thái, đổi tên; xóa thì về lộ trình và còn nút Hoàn tác", async ({ page }) => {
+  const server = await openItem(page);
+  await page.getByRole("radio", { name: "Đang làm" }).click();
+  await expect(page.getByRole("radio", { name: "Đang làm" })).toBeChecked();
+  const menu = (name: string) => page.getByRole("button", { name: `Thao tác với ${name}` }).click();
+  await menu("Quan hệ một-nhiều");
+  await page.getByRole("button", { name: "Đổi tên" }).click();
+  await page.getByLabel("Tên mục học").fill("Khóa ngoại");
+  await page.getByLabel("Tên mục học").press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Khóa ngoại");
+  expect(server.patches).toEqual([{ status: "in_progress" }, { title: "Khóa ngoại" }]);
+  await menu("Khóa ngoại");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect(page).toHaveURL(/\/roadmaps\/r1$/);
+  await expect(page.getByRole("button", { name: "Hoàn tác" })).toBeVisible();
+});

@@ -11,6 +11,8 @@ export function AppHeader() {
   const { t, locale } = usePreferences();
   const router = useRouter();
   const pathname = usePathname();
+  // Mục học mở ra từ lộ trình, nên menu vẫn sáng ở Lộ trình.
+  const section = pathname.startsWith("/items/") ? "roadmaps" : pathname.split("/")[1];
   const [failed, setFailed] = useState(false);
 
   async function logout() {
@@ -29,7 +31,7 @@ export function AppHeader() {
       </Link>
       <nav aria-label={t("nav.main")}>
         {(["dashboard", "roadmaps"] as const).map((page) => (
-          <Link key={page} href={`/${page}`} aria-current={pathname.startsWith(`/${page}`) ? "page" : undefined}>
+          <Link key={page} href={`/${page}`} aria-current={section === page ? "page" : undefined}>
             {t(`nav.${page}`)}
           </Link>
         ))}
