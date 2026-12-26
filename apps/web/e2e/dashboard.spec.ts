@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoAxeViolations, expectNoSidewaysScroll, problem, test, type Reply } from "./support";
+import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
 
 const item = (id: string, title: string, status: string, facts: object = {}) => ({
   id,
@@ -42,10 +42,9 @@ const overview = {
   ],
 };
 
-/** WebKit không nhận cookie Secure qua http, nên gửi cookie phiên bằng header. */
 async function openDashboard(page: Page, overviews: Reply[]) {
   let loads = 0;
-  await page.setExtraHTTPHeaders({ cookie: "__Host-sid=phien-gia" });
+  await fakeSession(page);
   await page.route("**/bff/api/me", (route) => route.fulfill({ json: { displayName: "Minh Thư" } }));
   await page.route("**/bff/api/dashboard", (route) => {
     const reply = overviews[Math.min(loads++, overviews.length - 1)]!;
@@ -133,7 +132,7 @@ test("API chưa trả lời thì báo và tải lại được; hết phiên th�
   await page.getByRole("button", { name: "Tải lại" }).click();
   await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
   await page.reload();
-  await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);
+  await expect(page).toHaveURL(/\/login\?returnTo=\/dashboard$/);
 });
 
 test("chưa có cookie phiên thì vào thẳng trang đăng nhập", async ({ page }) => {
