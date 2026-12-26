@@ -14,7 +14,8 @@ export default defineConfig({
   fullyParallel: true,
   timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),
-  workers: process.env.CI ? 2 : 4,
+  // Mỗi WebKit chiếm khoảng 3 GB RAM, nhiều luồng hơn là trình duyệt sập giữa chừng.
+  workers: 2,
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: { baseURL: `http://localhost:${PORT}`, locale: "vi-VN", trace: "retain-on-failure" },
   projects: Object.entries(browsers).flatMap(([browser, device]) =>
