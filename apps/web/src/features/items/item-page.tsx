@@ -1,0 +1,194 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { callApi } from "@/features/api/api-client";
+import { useEditable } from "@/features/api/use-editable";
+import type { ItemStatus } from "@/features/dashboard/dashboard-data";
+import { toResourceUrl } from "@/features/markdown/links";
+import { Markdown } from "@/features/markdown/markdown";
+import { usePreferences } from "@/features/preferences/preferences-provider";
+import { ActionsMenu } from "@/features/roadmaps/actions-menu";
+import { InlineEdit } from "@/features/roadmaps/inline-edit";
+import { ProblemMessage } from "@/features/roadmaps/problem-message";
+import { MAX_TITLE_LENGTH } from "@/features/roadmaps/roadmap-data";
+import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
+import { DescriptionEditor } from "./description-editor";
+
+interface ItemDetail {
+  id: string;
+  roadmapId: string;
+  title: string;
+  descriptionMd: string | null;
+  resourceUrl: string | null;
+  status: ItemStatus;
+  version: number;
+  notes: { id: string; displayTitle: string }[];
+  errorLogs: { id: string; symptom: string }[];
+}
+
+const STATUSES = [
+  ["todo", "item.todo"],
+  ["in_progress", "item.inProgress"],
+  ["done", "item.done"],
+] as const;
+
+export function ItemPage({ id }: { id: string }) {
+  const { t, locale } = usePreferences();
+  const router = useRouter();
+  const { offerUndo } = useUndo();
+  const { data: item, problem, reload, change } = useEditable<ItemDetail>(`items/${id}`);
+  const [editing, setEditing] = useState<"title" | "link" | "description" | null>(null);
+
+  if (!item) {
+    return problem ? (
+      <>
+        <ProblemMessage problem={problem} onReload={problem.code === "not_found" ? undefined : reload} />
+        <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
+      </>
+    ) : (
+      <div className="roadmap-loading" role="status">
+        <span className="visually-hidden">{t("item.loading")}</span>
+      </div>
+    );
+  }
+
+  const roadmapHref = `/roadmaps/${item.roadmapId}`;
+  const stopEditing = () => setEditing(null);
+  const update = async (fields: object) =>
+    (await change((latest) => callApi<object>("PATCH", `items/${id}`, locale, { ...fields, version: latest.version }))) !==
+    null;
+  const updateAndClose = async (fields: object) => {
+    const saved = await update(fields);
+    if (saved) stopEditing();
+    return saved;
+  };
+
+  async function trash(title: string) {
+    const result = await callApi<TrashedBatch>("DELETE", `items/${id}`, locale);
+    if (!result.ok) return void reload();
+    offerUndo(title, result.data);
+    router.push(roadmapHref);
+  }
+
+  return (
+    <article className="item-page">
+      <title>{`${item.title}, LearnOps`}</title>
+      <p>
+        <Link href={roadmapHref}>{t("item.back")}</Link>
+      </p>
+      <div className="roadmap-title">
+        <h1>{item.title}</h1>
+        <ActionsMenu id="menu-item" label={t("roadmap.actionsFor", { name: item.title })}>
+          <button type="button" onClick={() => setEditing("title")}>
+            {t("roadmap.rename")}
+          </button>
+          <button type="button" onClick={() => void trash(item.title)}>
+            {t("roadmap.delete")}
+          </button>
+        </ActionsMenu>
+      </div>
+      {editing === "title" && (
+        <InlineEdit
+          label={t("roadmap.itemName")}
+          initial={item.title}
+          maxLength={MAX_TITLE_LENGTH}
+          wrong={t("roadmap.titleWrong")}
+          onSave={(title) => updateAndClose({ title })}
+          onCancel={stopEditing}
+        />
+      )}
+      {problem && (
+        <div className="problem-bar">
+          <ProblemMessage problem={problem} onReload={reload} />
+        </div>
+      )}
+      <fieldset className="status-choice">
+        <legend className="visually-hidden">{t("item.status")}</legend>
+        {STATUSES.map(([status, label]) => (
+          <label key={status}>
+            <input
+              type="radio"
+              name="status"
+              checked={item.status === status}
+              onChange={() => void update({ status })}
+            />
+            {t(label)}
+          </label>
+        ))}
+      </fieldset>
+      <section aria-labelledby="link-title">
+        <div className="section-head">
+          <h2 id="link-title">{t("item.link")}</h2>
+          {editing !== "link" && (
+            <button type="button" className="text-link" onClick={() => setEditing("link")}>
+              {t(item.resourceUrl ? "item.editLink" : "item.addLink")}
+            </button>
+          )}
+        </div>
+        {editing === "link" ? (
+          <InlineEdit
+            label={t("item.linkField")}
+            initial={item.resourceUrl ?? ""}
+            maxLength={2000}
+            allowEmpty
+            wrong={t("item.linkWrong")}
+            isValid={(text) => text === "" || toResourceUrl(text) !== null}
+            onSave={(text) => updateAndClose({ resourceUrl: text === "" ? null : toResourceUrl(text) })}
+            onCancel={stopEditing}
+          />
+        ) : (
+          item.resourceUrl && (
+            <a href={item.resourceUrl} target="_blank" rel="noopener noreferrer">
+              {item.resourceUrl}
+            </a>
+          )
+        )}
+      </section>
+      <section aria-labelledby="description-title">
+        <div className="section-head">
+          <h2 id="description-title">{t("item.description")}</h2>
+          {editing !== "description" && (
+            <button type="button" className="text-link" onClick={() => setEditing("description")}>
+              {t(item.descriptionMd ? "item.editDescription" : "item.addDescription")}
+            </button>
+          )}
+        </div>
+        {editing === "description" ? (
+          <DescriptionEditor
+            saved={item.descriptionMd ?? ""}
+            onSave={(text) => update({ descriptionMd: text === "" ? null : text })}
+            onClose={stopEditing}
+          />
+        ) : (
+          item.descriptionMd && <Markdown source={item.descriptionMd} />
+        )}
+      </section>
+      <section aria-labelledby="notes-title">
+        <h2 id="notes-title">{t("item.notes")}</h2>
+        {item.notes.length === 0 ? (
+          <p className="note">{t("item.noNotes")}</p>
+        ) : (
+          <ul className="linked">
+            {item.notes.map((note) => (
+              <li key={note.id}>{note.displayTitle}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section aria-labelledby="errors-title">
+        <h2 id="errors-title">{t("item.errors")}</h2>
+        {item.errorLogs.length === 0 ? (
+          <p className="note">{t("item.noErrors")}</p>
+        ) : (
+          <ul className="linked">
+            {item.errorLogs.map((log) => (
+              <li key={log.id}>{log.symptom}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </article>
+  );
+}
