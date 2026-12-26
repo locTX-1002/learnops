@@ -15,6 +15,7 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
             {
                 u.Id,
                 u.Email,
+                u.DisplayName,
                 u.UiLanguage,
                 u.UiTheme,
                 u.CreatedAt,
@@ -26,6 +27,7 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
             : new MeResponse(
                 user.Id,
                 user.Email,
+                user.DisplayName,
                 UserPreferences.FormatLanguage(user.UiLanguage),
                 UserPreferences.FormatTheme(user.UiTheme),
                 user.CreatedAt);
@@ -33,13 +35,14 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
 
     public async Task<bool> UpdatePreferencesAsync(
         Guid userId,
+        string? displayName,
         UiLanguage? uiLanguage,
         UiTheme? uiTheme,
         CancellationToken cancellationToken = default)
     {
-        if (uiLanguage is null && uiTheme is null)
+        if (displayName is null && uiLanguage is null && uiTheme is null)
         {
-            throw new ArgumentException("Cần truyền ít nhất một trong uiLanguage hoặc uiTheme.");
+            throw new ArgumentException("Cần truyền ít nhất một trong displayName, uiLanguage hoặc uiTheme.");
         }
 
         var now = time.GetUtcNow();
@@ -50,6 +53,11 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
             .ExecuteUpdateAsync(
                 setters =>
                 {
+                    if (displayName is not null)
+                    {
+                        setters.SetProperty(u => u.DisplayName, displayName);
+                    }
+
                     if (uiLanguage is { } language)
                     {
                         setters.SetProperty(u => u.UiLanguage, language);

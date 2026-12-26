@@ -8,6 +8,8 @@ using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -46,7 +48,7 @@ public sealed partial class DatabaseSchemaTests(DatabaseFixture database)
 
         Assert.Equal(user.Id, (await db.Users.SingleAsync(x => x.Email == upper, Ct)).Id);
 
-        db.Users.Add(new User { Email = upper, EmailVerifiedAt = Now, SecurityStamp = "s", CreatedAt = Now, UpdatedAt = Now });
+        db.Users.Add(new User { Email = upper, EmailVerifiedAt = Now, DisplayName = "Lộc", SecurityStamp = "s", CreatedAt = Now, UpdatedAt = Now });
         await AssertRejectedAsync(db, PostgresErrorCodes.UniqueViolation);
     }
 
@@ -227,6 +229,119 @@ public sealed partial class DatabaseSchemaTests(DatabaseFixture database)
         await db.SaveChangesAsync(Ct);
 
         Assert.Equal(1, await db.LoginLockouts.CountAsync(x => x.Email == email && x.Ip == "2001:db8::", Ct));
+    }
+
+    [Fact]
+    public async Task Migration_display_name_dien_phan_truoc_a_cong_cat_50_va_khong_de_mac_dinh()
+    {
+        const string previousMigration = "20261226065442_PurgeRoadmapHistoryFunction";
+        var dbName = $"mig_{Guid.NewGuid():N}";
+        var ownerTempConn = new NpgsqlConnectionStringBuilder(database.OwnerConnectionString)
+        {
+            Database = dbName,
+            Pooling = false,
+        }.ConnectionString;
+
+        await using (var admin = new NpgsqlConnection(database.OwnerConnectionString))
+        {
+            await admin.OpenAsync(Ct);
+            await using var createCmd = new NpgsqlCommand($"CREATE DATABASE {dbName}", admin);
+            await createCmd.ExecuteNonQueryAsync(Ct);
+        }
+
+        try
+        {
+            var rolesSql = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "roles.sql"), Ct);
+            await using (var conn = new NpgsqlConnection(ownerTempConn))
+            {
+                await conn.OpenAsync(Ct);
+                await using var rolesCmd = new NpgsqlCommand(rolesSql, conn);
+                await rolesCmd.ExecuteNonQueryAsync(Ct);
+            }
+
+            await using var db = DatabaseFixture.CreateContext(ownerTempConn);
+            var migrator = db.GetService<IMigrator>();
+            await migrator.MigrateAsync(previousMigration, Ct);
+
+            var shortId = Guid.CreateVersion7();
+            var longId = Guid.CreateVersion7();
+            var longPrefix = new string('a', 60);
+            var longEmail = $"{longPrefix}@learnops.test";
+
+            await using (var conn = new NpgsqlConnection(ownerTempConn))
+            {
+                await conn.OpenAsync(Ct);
+                await using var insertCmd = new NpgsqlCommand("""
+                    INSERT INTO users (id, email, email_verified_at, security_stamp, ui_language, ui_theme, ai_enabled, status, created_at, updated_at)
+                    VALUES
+                        (@id1, 'loc.tran@learnops.test', @now, 's1', 'vi', 'system', true, 'active', @now, @now),
+                        (@id2, @longEmail, @now, 's2', 'vi', 'system', true, 'active', @now, @now);
+                    """, conn);
+                insertCmd.Parameters.AddWithValue("id1", shortId);
+                insertCmd.Parameters.AddWithValue("id2", longId);
+                insertCmd.Parameters.AddWithValue("longEmail", longEmail);
+                insertCmd.Parameters.AddWithValue("now", Now);
+                await insertCmd.ExecuteNonQueryAsync(Ct);
+            }
+
+            await migrator.MigrateAsync(null, Ct);
+
+            await using (var conn = new NpgsqlConnection(ownerTempConn))
+            {
+                await conn.OpenAsync(Ct);
+
+                await using (var readCmd = new NpgsqlCommand("SELECT id, display_name FROM users WHERE id = ANY(@ids)", conn))
+                {
+                    readCmd.Parameters.AddWithValue("ids", new[] { shortId, longId });
+                    var rows = new Dictionary<Guid, string>();
+                    await using var reader = await readCmd.ExecuteReaderAsync(Ct);
+                    while (await reader.ReadAsync(Ct))
+                    {
+                        rows[reader.GetGuid(0)] = reader.GetString(1);
+                    }
+
+                    Assert.Equal("loc.tran", rows[shortId]);
+                    Assert.Equal(longPrefix[..50], rows[longId]);
+                    Assert.Equal(50, rows[longId].Length);
+                }
+
+                await using (var colCmd = new NpgsqlCommand("""
+                    SELECT data_type, character_maximum_length, is_nullable, column_default
+                    FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'display_name'
+                    """, conn))
+                {
+                    await using var reader = await colCmd.ExecuteReaderAsync(Ct);
+                    Assert.True(await reader.ReadAsync(Ct));
+                    Assert.Equal("character varying", reader.GetString(0));
+                    Assert.Equal(50, reader.GetInt32(1));
+                    Assert.Equal("NO", reader.GetString(2));
+                    Assert.True(reader.IsDBNull(3));
+                }
+            }
+
+            // Down chỉ bỏ cột.
+            await migrator.MigrateAsync(previousMigration, Ct);
+
+            await using (var conn = new NpgsqlConnection(ownerTempConn))
+            {
+                await conn.OpenAsync(Ct);
+                await using var checkCmd = new NpgsqlCommand("""
+                    SELECT COUNT(*)
+                    FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'display_name'
+                    """, conn);
+                Assert.Equal(0L, await checkCmd.ExecuteScalarAsync(Ct));
+            }
+        }
+        finally
+        {
+            DatabaseFixture.ReleasePool(ownerTempConn);
+            await using var admin = new NpgsqlConnection(database.OwnerConnectionString);
+            await admin.OpenAsync(Ct);
+            await using var dropCmd = new NpgsqlCommand($"DROP DATABASE IF EXISTS {dbName} WITH (FORCE)", admin);
+            await dropCmd.ExecuteNonQueryAsync(Ct);
+        }
     }
 
     [Fact]

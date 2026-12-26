@@ -136,7 +136,8 @@ public static class SignupEndpoints
 
             var linkToken = string.IsNullOrWhiteSpace(request.LinkToken) ? null : request.LinkToken;
             var completionToken = string.IsNullOrWhiteSpace(request.CompletionToken) ? null : request.CompletionToken;
-            var errors = ValidateComplete(linkToken, completionToken, request.Password, texts);
+            var displayName = UserPreferences.NormalizeDisplayName(request.DisplayName);
+            var errors = ValidateComplete(linkToken, completionToken, displayName, request.Password, texts);
             if (errors.Count > 0)
             {
                 return ValidationResult(errors);
@@ -145,6 +146,7 @@ public static class SignupEndpoints
             var result = await completeService.CompleteAsync(
                 linkToken,
                 completionToken,
+                displayName,
                 request.Password!,
                 request.UserAgent,
                 clientIp,
@@ -230,6 +232,7 @@ public static class SignupEndpoints
     private static Dictionary<string, string[]> ValidateComplete(
         string? linkToken,
         string? completionToken,
+        string displayName,
         string? password,
         IStringLocalizer<ErrorTexts> texts)
     {
@@ -238,6 +241,11 @@ public static class SignupEndpoints
         if ((linkToken is null) == (completionToken is null))
         {
             errors["linkToken"] = [texts["signup.token_choice_invalid"]];
+        }
+
+        if (!UserPreferences.IsValidDisplayName(displayName))
+        {
+            errors["displayName"] = [texts["accounts.display_name_length", UserPreferences.MaxDisplayNameLength]];
         }
 
         if (password is null || password.Length < SignupPolicy.MinPasswordLength || password.Length > SignupPolicy.MaxPasswordLength)

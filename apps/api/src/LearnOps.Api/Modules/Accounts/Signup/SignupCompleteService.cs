@@ -163,6 +163,7 @@ public sealed class SignupCompleteService(
     public async Task<CompleteSignupResult> CompleteAsync(
         string? linkToken,
         string? completionToken,
+        string displayName,
         string password,
         string? userAgent,
         IPAddress clientIp,
@@ -209,6 +210,7 @@ public sealed class SignupCompleteService(
         {
             Email = row.Email,
             EmailVerifiedAt = now,
+            DisplayName = displayName,
             SecurityStamp = "",
             CreatedAt = now,
             UpdatedAt = now,
@@ -255,6 +257,7 @@ public sealed class SignupCompleteService(
         {
             Email = row.Email,
             EmailVerifiedAt = txNow,
+            DisplayName = displayName,
             PasswordHash = passwordHash,
             SecurityStamp = securityStamp,
             UiLanguage = row.Language,
@@ -292,6 +295,7 @@ public sealed class SignupCompleteService(
             new LoginUserResponse(
                 user.Id,
                 user.Email,
+                user.DisplayName,
                 UserPreferences.FormatLanguage(user.UiLanguage),
                 UserPreferences.FormatTheme(user.UiTheme))));
     }

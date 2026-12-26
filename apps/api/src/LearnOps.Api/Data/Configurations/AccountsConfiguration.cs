@@ -16,6 +16,7 @@ public sealed class AccountsConfiguration :
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.Property(x => x.Email).HasColumnType("citext");
+        builder.Property(x => x.DisplayName).HasMaxLength(UserPreferences.MaxDisplayNameLength);
         builder.Property(x => x.UiLanguage).HasDefaultValue(Common.UiLanguage.Vi);
         builder.Property(x => x.UiTheme).HasDefaultValue(UiTheme.System);
         builder.Property(x => x.AiEnabled).HasDefaultValue(true);

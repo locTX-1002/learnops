@@ -553,6 +553,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
             Id = id,
             Email = $"{id:N}@learnops.test",
             EmailVerifiedAt = Now,
+            DisplayName = "Lộc",
             SecurityStamp = "stamp",
             CreatedAt = Now,
             UpdatedAt = Now,

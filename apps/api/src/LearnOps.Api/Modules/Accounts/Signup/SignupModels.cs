@@ -100,6 +100,7 @@ public sealed record VerifyCodeResult(
 public sealed record CompleteSignupRequest(
     string? LinkToken,
     string? CompletionToken,
+    string? DisplayName,
     string? Password,
     string? UserAgent);
 

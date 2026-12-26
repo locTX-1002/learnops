@@ -52,6 +52,24 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Dang_nhap_tra_dung_displayName_trong_user()
+    {
+        host.Clock.SetUtcNow(BaseTime);
+        var email = NewEmail();
+        var ip = TestIpGenerator.NextIpv4();
+        await AddUserWithPasswordAsync(email, ValidPassword, UiLanguage.Vi, UiTheme.System, "Nguyễn Văn Lộc");
+
+        using var response = await PostLoginAsync(ip, email, ValidPassword);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var userJson = body.GetProperty("user");
+        var names = userJson.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(["displayName", "email", "id", "uiLanguage", "uiTheme"], names);
+        Assert.Equal("Nguyễn Văn Lộc", userJson.GetProperty("displayName").GetString());
+    }
+
+    [Fact]
     public async Task Dang_nhap_dung_tra_200_du_truong_luu_session_va_goi_duoc_whoami()
     {
         host.Clock.SetUtcNow(BaseTime);
@@ -554,6 +572,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
             {
                 Email = oauthOnlyEmail,
                 EmailVerifiedAt = now,
+                DisplayName = "Lộc",
                 PasswordHash = null,
                 SecurityStamp = "stamp",
                 CreatedAt = now,
@@ -812,6 +831,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         {
             Email = email,
             EmailVerifiedAt = now,
+            DisplayName = "Lộc",
             SecurityStamp = "stamp",
             CreatedAt = now,
             UpdatedAt = now,
@@ -854,6 +874,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         {
             Email = email,
             EmailVerifiedAt = now,
+            DisplayName = "Lộc",
             SecurityStamp = "stamp",
             CreatedAt = now,
             UpdatedAt = now,
@@ -953,13 +974,15 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         string email,
         string password,
         UiLanguage language = UiLanguage.Vi,
-        UiTheme theme = UiTheme.System)
+        UiTheme theme = UiTheme.System,
+        string displayName = "Lộc")
     {
         var now = host.Clock.GetUtcNow();
         var user = new User
         {
             Email = email,
             EmailVerifiedAt = now,
+            DisplayName = displayName,
             SecurityStamp = "stamp",
             UiLanguage = language,
             UiTheme = theme,
