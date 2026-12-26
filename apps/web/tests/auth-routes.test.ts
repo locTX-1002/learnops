@@ -1256,6 +1256,50 @@ describe("10b2 BFF auth routes", () => {
     expect((await baseStore.findByCookieHash(hashSessionCookie(oldCookie))).status).toBe("missing");
   });
 
+  it("đăng xuất khi API từ chối access token còn hạn: làm mới một lần rồi thu hồi lại", async () => {
+    const cookie = generateSessionCookie();
+    await baseStore.createSession({
+      id: randomUUID(),
+      cookieHash: hashSessionCookie(cookie),
+      apiSessionId: randomUUID(),
+      accessToken: "access-rejected",
+      accessExpiresAt: new Date(BASE_TIME.getTime() + 300_000),
+      refreshToken: "rt_1",
+      now: BASE_TIME,
+    });
+    apiHandler = (req, res) => {
+      if (req.url === "/api/auth/refresh") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            sessionId: randomUUID(),
+            accessToken: "access-renewed",
+            accessTokenExpiresAt: "2026-12-26T10:05:00.000Z",
+            refreshToken: "rt_2",
+            refreshTokenExpiresAt: "2027-01-02T10:00:00.000Z",
+          }),
+        );
+        return;
+      }
+      const accepted = req.headers.authorization === "Bearer access-renewed";
+      res.writeHead(accepted ? 204 : 401, { "content-type": "application/problem+json" });
+      res.end(accepted ? undefined : '{"status":401,"code":"unauthenticated"}');
+    };
+
+    const res = await logoutRoute.POST(
+      makePostRequest("/bff/auth/logout", undefined, { cookie: `${SESSION_COOKIE_NAME}=${cookie}` }),
+    );
+
+    expect(res.status).toBe(204);
+    expect(recorded.map((r) => r.url)).toEqual([
+      "/api/auth/logout",
+      "/api/auth/refresh",
+      "/api/auth/logout",
+    ]);
+    expect(recorded[2]!.headers.authorization).toBe("Bearer access-renewed");
+    expect((await pool.query("SELECT 1 FROM bff.sessions")).rowCount).toBe(0);
+  });
+
   it("đăng xuất khi không đọc được DB: 503 và giữ cookie để người dùng bấm lại, có log lỗi", async () => {
     configureRuntime({
       store: {
