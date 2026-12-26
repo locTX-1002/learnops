@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Xóa không hỏi lại: bản ghi vào thùng rác (xóa mềm, một lô) và hiện thông báo Hoàn tác 10 giây. Tag giữ nguyên (lỗi trong thùng rác vẫn tính là đang dùng tag, BR-36). Liên quan: FR-13, TC-61. Xóa cũng xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at` (nếu có), để Hoàn tác xóa mục không đụng tới bản ghi đã ở thùng rác.
+Xóa không hỏi lại: bản ghi vào thùng rác (xóa mềm, một lô) và hiện thông báo Hoàn tác 10 giây. Tag giữ nguyên (lỗi trong thùng rác vẫn tính là đang dùng tag, BR-36). Liên quan: FR-13, TC-61. Xóa cũng xóa trắng `unlinked_batch_id`, `prev_item_id`, `unlinked_at` (nếu có), để Hoàn tác xóa mục không đụng tới bản ghi đã ở thùng rác. Cả thao tác là một transaction, khóa dòng `FOR NO KEY UPDATE` nên hai lần bấm xóa cùng lúc chỉ một lần thành công. Không đổi `updated_at` và `version`, nên hoàn tác xong bản ghi về đúng vị trí cũ. Nhật ký chỉ ghi mã lô, không ghi nội dung lỗi (NFR-07).
 
 ## API Specification
 
@@ -70,7 +70,7 @@ flowchart TD
   c0{"Của mình, chưa ở thùng rác?"}
   c0 -- Không --> f0["Trả 404"] --> k([Kết thúc])
   c0 -- Có --> ok0
-  ok0["Xóa mềm, ghi nhật ký"] --> ok1
+  ok0["Một transaction: khóa dòng, xóa mềm,<br/>xóa dấu vết gỡ liên kết, ghi nhật ký"] --> ok1
   ok1["Trả 200 + lô"] --> k
 ```
 
@@ -91,7 +91,7 @@ sequenceDiagram
     A-->>F: 404
     F-->>B: Báo không tìm thấy
   else Có
-    A->>D: deleted_at, deleted_batch_id, ghi nhật ký
+    A->>D: BEGIN, khóa dòng, đặt deleted_at + deleted_batch_id, xóa trắng 3 cột gỡ liên kết, ghi nhật ký, COMMIT
     A-->>F: 200 + batchId
     F-->>B: Về danh sách, thông báo Hoàn tác 10 giây
   end

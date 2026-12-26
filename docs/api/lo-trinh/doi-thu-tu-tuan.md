@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím và điện thoại; kéo thả để đợt 3). Thay đổi cấu trúc nên kiểm `structureVersion` và đánh số lại. Liên quan: FR-14, TC-16, TC-17.
+Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím và điện thoại; kéo thả để đợt 3). Thay đổi cấu trúc nên kiểm `structureVersion`, đổi `updated_at` của lộ trình (BR-21) và đánh số lại. Đánh số lại chỉ đổi `position`, không tăng `version` của tuần nào, nên nơi khác đang đổi tên tuần không bị 409. Tuần đang đứng đúng vị trí yêu cầu thì trả 200 với `structureVersion` hiện tại, không ghi DB, kể cả khi `structureVersion` gửi lên đã cũ (BR-23). Liên quan: FR-14, TC-16, TC-17, TC-180, TC-190.
 
 ## API Specification
 
@@ -50,7 +50,8 @@ Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím
 
 | Field | Description                            | Data Type | Examples |
 | ----- | -------------------------------------- | --------- | -------- |
-| weeks | Thứ tự mới của mọi tuần trong lộ trình | array     |          |
+| structureVersion | Phiên bản cấu trúc mới | int | `6` |
+| weeks | Mọi tuần chưa xóa của lộ trình, theo `position` tăng dần | array     |          |
 
 ## Validation
 
@@ -61,7 +62,7 @@ Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím
     <tbody>
         <tr>
             <td>400</td>
-            <td>Vị trí nhỏ hơn 1 hoặc lớn hơn số tuần</td>
+            <td>Thiếu <code>position</code>, nhỏ hơn 1 hoặc lớn hơn số tuần; thiếu <code>structureVersion</code> hoặc số âm</td>
 <td>
 
 ```json
@@ -120,15 +121,17 @@ Chuyển tuần lên/xuống (nút lên/xuống dùng được bằng bàn phím
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0{"position ≥ 1?"}
+  s([Bắt đầu]) --> c0{"position ≥ 1,<br/>structureVersion ≥ 0?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
-  c0 -- Có --> u["Transaction: UPDATE roadmaps của tuần, tăng structureVersion<br/>nếu của mình, chưa xóa, phiên bản khớp (giữ khóa dòng)"] --> c1{"Cập nhật 1 dòng?"}
-  c1 -- Không --> r["Đọc lại tuần, lộ trình"] --> c2{"Còn, chưa xóa?"}
-  c2 -- Không --> f404["Trả 404"] --> k
-  c2 -- Có --> f409["Trả 409"] --> k
-  c1 -- Có --> c3{"position ≤ số tuần?"}
+  c0 -- Có --> u["Transaction: khóa lộ trình của tuần FOR NO KEY UPDATE,<br/>đọc lại tuần"] --> c1{"Tuần, lộ trình của mình,<br/>chưa xóa?"}
+  c1 -- Không --> f404["Hủy transaction, trả 404"] --> k
+  c1 -- Có --> c2{"Đang đúng vị trí yêu cầu?"}
+  c2 -- Có --> ok2["Hủy transaction, trả 200,<br/>thứ tự và phiên bản hiện tại"] --> k
+  c2 -- Không --> c4{"structureVersion khớp?"}
+  c4 -- Không --> f409["Hủy transaction, trả 409"] --> k
+  c4 -- Có --> c3{"position ≤ số tuần?"}
   c3 -- Không --> f3["Hủy transaction, trả 400"] --> k
-  c3 -- Có --> ok0["Đổi vị trí, đánh số lại, ghi nhật ký"] --> ok1["Trả 200"] --> k
+  c3 -- Có --> ok0["Đổi vị trí, đánh số lại, tăng structureVersion,<br/>đổi updated_at lộ trình, ghi nhật ký"] --> ok1["Trả 200"] --> k
 ```
 
 ## Sequence Diagram
@@ -144,26 +147,29 @@ sequenceDiagram
   N->>B: Bấm Lên ở menu tuần
   B->>F: POST /weeks/{id}/move
   F->>A: POST /api/weeks/{id}/move
-  alt Vị trí sai dạng
+  alt Vị trí hoặc phiên bản sai dạng
     A-->>F: 400
     F-->>B: Báo lỗi
   else Đúng dạng
-    A->>D: BEGIN, UPDATE roadmaps SET structure_version + 1 (lộ trình của tuần) WHERE user_id, chưa xóa, structure_version = 5
-    alt 0 dòng
-      A->>D: ROLLBACK, đọc lại tuần và lộ trình (deleted_at, structure_version) theo id + user_id
-      alt Không có, đã xóa hoặc của người khác
-        A-->>F: 404
-        F-->>B: Báo không tìm thấy
-      else Còn, phiên bản đã đổi
-        A-->>F: 409
-        F-->>B: Báo vừa thay đổi, nút Tải lại
-      end
-    else 1 dòng, vị trí quá số tuần
+    A->>D: BEGIN, SELECT roadmaps (lộ trình của tuần) theo user_id, chưa xóa FOR NO KEY UPDATE, đọc lại tuần
+    alt Tuần hoặc lộ trình không có, đã xóa hoặc của người khác
+      A->>D: ROLLBACK
+      A-->>F: 404
+      F-->>B: Báo không tìm thấy
+    else Đang đúng vị trí yêu cầu
+      A->>D: ROLLBACK
+      A-->>F: 200 + thứ tự, phiên bản hiện tại
+      F-->>B: Hiện thứ tự
+    else Cấu trúc đã đổi
+      A->>D: ROLLBACK
+      A-->>F: 409
+      F-->>B: Báo vừa thay đổi, nút Tải lại
+    else Vị trí quá số tuần
       A->>D: ROLLBACK
       A-->>F: 400
       F-->>B: Báo lỗi
-    else 1 dòng, hợp lệ
-      A->>D: Đổi position, đánh số lại, ghi nhật ký, COMMIT
+    else Hợp lệ
+      A->>D: Đổi position, đánh số lại, structure_version + 1, updated_at, ghi nhật ký, COMMIT
       A-->>F: 200 + thứ tự mới
       F-->>B: Hiện thứ tự mới
     end

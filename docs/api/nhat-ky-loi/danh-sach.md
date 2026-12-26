@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Danh sách bản ghi lỗi của người dùng, mới sửa lên trước, tìm theo từ khóa (hiện tượng, nguyên nhân, cách sửa) không phân biệt dấu, lọc theo tag và mục học; không gồm thùng rác (BR-19). Từ khóa và bộ lọc nằm trên địa chỉ trang để Quay lại vẫn giữ (TC-126). Liên quan: FR-04, BR-25, TC-22, TC-82.
+Danh sách bản ghi lỗi của người dùng, mới sửa lên trước, tìm theo từ khóa (hiện tượng, nguyên nhân, cách sửa) không phân biệt dấu, lọc theo tag và mục học; không gồm thùng rác (BR-19). Mọi từ trong `q` phải có trong bản ghi: từ dài từ 2 ký tự khớp theo phần đầu, từ 1 ký tự phải khớp nguyên (tìm `C#` không ra mọi từ bắt đầu bằng "c"); `q` chỉ có ký hiệu thì trả danh sách rỗng. Cách tách từ và thoát ký tự đặc biệt giống [Tìm ghi chú](../ghi-chu/danh-sach.md). Từ khóa và bộ lọc nằm trên địa chỉ trang để Quay lại vẫn giữ (TC-126). Liên quan: FR-04, BR-25, TC-22, TC-82, TC-191.
 
 ## API Specification
 
@@ -20,10 +20,10 @@ Không có body; tham số trên query: `GET /api/error-logs?q=migrate&tag=ef-co
 
 | Field  | Description                                                               | Data Type | Examples              |
 | ------ | ------------------------------------------------------------------------- | --------- | --------------------- |
-| q      | Từ khóa, không phân biệt dấu và hoa thường (BR-25), ≤ 200 ký tự; bỏ trống là không lọc | string?   | `ghi chu`             |
+| q      | Từ khóa, không phân biệt dấu và hoa thường (BR-25); bỏ NUL và khoảng trắng hai đầu rồi mới kiểm ≤ 200 ký tự; bỏ trống là không lọc | string?   | `ghi chu`             |
 | limit  | Số dòng mỗi trang, 1–50, mặc định 20                                      | int?      | `20`                  |
 | cursor | Con trỏ trang sau, lấy từ `nextCursor` lần trước                          | string?   | `eyJ1IjoiMjAyNi0x...` |
-| tag    | Lọc theo một tag; bỏ khoảng trắng hai đầu, tự chuyển chữ thường (BR-31), ≤ 30 ký tự | string?   | `ef-core`             |
+| tag    | Lọc theo một tag; bỏ NUL, khoảng trắng hai đầu, chuyển chữ thường rồi mới kiểm ≤ 30 ký tự (BR-31); bỏ trống là không lọc; tag không có hoặc của người khác thì trả danh sách rỗng | string?   | `ef-core`             |
 | itemId | Lọc theo mục học; mục không phải của mình hoặc đã xóa thì trả danh sách rỗng (không lộ tồn tại) | uuid?     | `3b1f8c2a...`         |
 
 ## Response sample
@@ -50,8 +50,10 @@ Không có body; tham số trên query: `GET /api/error-logs?q=migrate&tag=ef-co
 
 | Field           | Description                           | Data Type | Examples              |
 | --------------- | ------------------------------------- | --------- | --------------------- |
-| items[].symptom | Hiện tượng (dòng chính của danh sách) | string    | `FK lỗi khi migrate`  |
-| nextCursor      | Có thì còn trang sau; `null` là hết. Sắp theo `(updated_at DESC, id DESC)`, con trỏ mã hóa cả hai để không lặp hay sót dòng trùng thời điểm   | string?   | `eyJ1IjoiMjAyNi0x...` |
+| items[].symptom | Hiện tượng (dòng chính của danh sách), tối đa 200 ký tự đầu; bản đầy đủ xem ở chi tiết | string    | `FK lỗi khi migrate`  |
+| items[].tags | Tag của bản ghi, xếp theo tên tăng dần; `[]` nếu không có | string[] | `["ef-core"]` |
+| items[].itemTitle | Tên mục học đang gắn; `null` nếu không gắn | string? | `Quan hệ một-nhiều` |
+| nextCursor      | Có thì còn trang sau; `null` là hết. Sắp theo `(updated_at DESC, id DESC)`, con trỏ là Base64url của cả hai, giữ thời điểm tới micro giây như trong DB, để không lặp hay sót dòng trùng thời điểm   | string?   | `eyJ1IjoiMjAyNi0x...` |
 
 ## Validation
 
@@ -115,7 +117,7 @@ sequenceDiagram
     A-->>F: 400 validation_failed
     F-->>B: Bỏ bộ lọc sai, báo lỗi
   else Hợp lệ
-    A->>D: Tìm error_logs của user, bỏ thùng rác, search_vector @@ query
+    A->>D: Tìm error_logs của user, bỏ thùng rác, search_vector khớp đầu từ
     A-->>F: 200 + items + nextCursor
     F-->>B: Hiện kết quả, giữ từ khóa trên địa chỉ trang
   end

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Gợi ý tag đã dùng của chính người dùng khi gõ ô tag (BR-31), khớp theo tiền tố không phân biệt hoa thường, dùng nhiều lên trước. Tag của người khác không bao giờ xuất hiện. Tag chỉ còn trên lỗi trong thùng rác vẫn được gợi ý (dùng lại được, TC-65c) với `usageCount` 0, xếp sau cùng. Khớp tiền tố bằng `LIKE` thì thoát ký tự `%`, `_`, `\`. Liên quan: FR-04, BR-31, TC-65c.
+Gợi ý tag đã dùng của chính người dùng khi gõ ô tag (BR-31), khớp theo tiền tố không phân biệt hoa thường, dùng nhiều lên trước, bằng nhau thì theo tên tăng dần. Tag của người khác không bao giờ xuất hiện. Tag chỉ còn trên lỗi trong thùng rác vẫn được gợi ý (dùng lại được, TC-65c) với `usageCount` 0, xếp sau cùng. Tag không còn trên bản ghi lỗi nào (đang chờ job dọn, BR-36) thì không gợi ý. Khớp tiền tố bằng `LIKE` thì thoát ký tự `%`, `_`, `\`. Liên quan: FR-04, BR-31, TC-65c.
 
 ## API Specification
 
@@ -20,7 +20,7 @@ Không có body; `GET /api/tags?prefix=ef&limit=10`.
 
 | Field  | Description                                           | Data Type | Examples |
 | ------ | ----------------------------------------------------- | --------- | -------- |
-| prefix | Phần đầu tag đang gõ; bỏ trống là tag dùng nhiều nhất | string?   | `ef`     |
+| prefix | Phần đầu tag đang gõ; bỏ NUL, khoảng trắng hai đầu, chuyển chữ thường rồi mới kiểm ≤ 30 ký tự; bỏ trống là tag dùng nhiều nhất | string?   | `ef`     |
 | limit  | 1–20, mặc định 10                                     | int?      | `10`     |
 
 ## Response sample
@@ -87,7 +87,7 @@ flowchart TD
   c0{"Tham số hợp lệ?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> ok0
-  ok0["Tìm tags của user theo tiền tố"] --> ok1
+  ok0["Tìm tags của user theo tiền tố,<br/>còn được lỗi nào đó dùng"] --> ok1
   ok1["Trả 200"] --> k
 ```
 
