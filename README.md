@@ -72,6 +72,15 @@ cd apps/api
 DOTNET_ENVIRONMENT=Development dotnet run --project src/LearnOps.Job
 ```
 
+Run the web app (`apps/web`, Node 24). Its tests also start a throwaway PostgreSQL via Testcontainers, so Docker must be running:
+
+```bash
+cd apps/web
+npm ci --ignore-scripts
+npm run lint && npm run typecheck && npm test && npm run build
+npm run dev   # http://localhost:3000
+```
+
 ## Quality checks
 
 Every pull request runs these GitHub Actions workflows:

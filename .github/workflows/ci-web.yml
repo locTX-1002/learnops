@@ -1,0 +1,77 @@
+# CI cho Web + BFF (Next.js): lint -> typecheck -> test (Postgres 18 thật qua Testcontainers) -> build -> kiểm gói.
+name: ci-web
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['apps/web/**', 'db/**', '.github/workflows/ci-web.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/web
+
+jobs:
+  # PR nào cũng chạy workflow này để check bắt buộc của ruleset luôn có kết quả.
+  # PR không chạm phần liên quan thì job chính bị bỏ qua (skipped), GitHub tính là đạt.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.diff.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        working-directory: .
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Checkout của PR là commit merge thử: cha thứ nhất là base, nên HEAD^1..HEAD là đúng phần PR đổi.
+          if git diff --name-only HEAD^1 HEAD | grep -qE '^(apps/web/|db/|\.github/workflows/ci-web\.yml$)'; then echo "run=true"; else echo "run=false"; fi >> "$GITHUB_OUTPUT"
+
+  build-test:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      # Gói đã ghim bản trong package-lock.json; không chạy script cài đặt của gói.
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Docker có sẵn trên runner ubuntu nên Testcontainers chạy được.
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit packages
+        run: npm audit --audit-level=high
+
+      - name: Audit signatures
+        run: npm audit signatures
