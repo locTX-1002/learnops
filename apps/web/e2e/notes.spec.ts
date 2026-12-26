@@ -454,12 +454,14 @@ test("TC-131 đăng xuất khi còn nháp thì hỏi; đồng ý thì xóa nháp
   Object.assign(server, { userId: "u1", down: problem(503, "api_unavailable") });
   await page.goto("/notes/n1");
   await expect(content(page)).toHaveValue("nháp của A");
+  await page.getByRole("button", { name: "Tài khoản" }).click();
   await page.getByRole("button", { name: "Đăng xuất" }).click();
   const dialog = page.getByRole("dialog", { name: "Còn 1 thay đổi chưa lưu, vẫn đăng xuất?" });
   await expect(dialog).toBeVisible();
   await expectNoAxeViolations(page);
   await dialog.getByRole("button", { name: "Ở lại" }).click();
   expect(logouts).toBe(0);
+  await page.getByRole("button", { name: "Tài khoản" }).click();
   await page.getByRole("button", { name: "Đăng xuất" }).click();
   await dialog.getByRole("button", { name: "Đăng xuất" }).click();
   await expect(page).toHaveURL(/\/login$/);

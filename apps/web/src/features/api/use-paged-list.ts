@@ -64,5 +64,9 @@ export function usePagedList<T>(path: string, query: string, firstCount: () => n
     void load(page, 0);
   };
 
-  return { items: page?.items ?? null, hasMore: Boolean(page?.nextCursor), problem, busy, reload, loadMore };
+  /** Bỏ một dòng vừa xử lý xong mà không tải lại, để danh sách dài không co về trang đầu. */
+  const drop = (matches: (item: T) => boolean) =>
+    setPage((shown) => shown && { ...shown, items: shown.items.filter((item) => !matches(item)) });
+
+  return { items: page?.items ?? null, hasMore: Boolean(page?.nextCursor), problem, busy, reload, loadMore, drop };
 }
