@@ -523,6 +523,210 @@ main {
   overflow-wrap: anywhere;
 }
 
+/* Trong ứng dụng: nền yên, màu chỉ nằm trên dây của từng lộ trình. */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  max-width: 78rem;
+  min-height: 4.5rem;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+.app {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vh, 3rem) var(--gutter) 5rem;
+}
+.dashboard-head {
+  margin-bottom: 2.5rem;
+}
+.dashboard-head h1 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  overflow-wrap: anywhere;
+}
+.dashboard-head p {
+  margin-top: 0.6rem;
+  color: var(--ink-soft);
+}
+.roadmap + .roadmap {
+  margin-top: 4rem;
+}
+.roadmap h2 {
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  overflow-wrap: anywhere;
+}
+.roadmap h2 + p {
+  max-width: 48ch;
+  margin-top: 0.6rem;
+}
+.roadmap-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 2rem;
+}
+.roadmap-title p {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.roadmap-title strong {
+  margin-right: 0.3rem;
+  color: var(--ink);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.roadmap .auth-form {
+  margin-top: 1rem;
+}
+.roadmap-loading {
+  height: 22rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.rope {
+  --rope: #ff4f86;
+  --rope-dark: #b81f55;
+  display: block;
+  width: 100%;
+  margin: 0.8rem 0 0.4rem;
+  overflow: visible;
+}
+.rope[data-color="1"] {
+  --rope: light-dark(#4a42f0, #6d64ff);
+  --rope-dark: light-dark(#231bb0, #3a32c0);
+}
+.rope[data-color="2"] {
+  --rope: #ffb21a;
+  --rope-dark: #b87400;
+}
+.rope[data-color="3"] {
+  --rope: #14b39a;
+  --rope-dark: #0a7463;
+}
+.rope path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.rope-gap {
+  stroke: var(--ground);
+  stroke-width: 15;
+}
+.rope-edge {
+  stroke: var(--rope-dark);
+  stroke-width: 11;
+}
+.rope-body {
+  stroke: var(--rope);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.rope-shine {
+  stroke: rgb(255 255 255 / 0.38);
+  stroke-width: 2;
+  stroke-linecap: round;
+  translate: 0 -2px;
+}
+.stop circle {
+  fill: var(--ground);
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+.stop[data-state="done"] circle {
+  fill: var(--ink);
+}
+.stop[data-state="empty"] circle {
+  stroke: var(--ink-soft);
+  stroke-dasharray: 3 3;
+}
+.stop text {
+  fill: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.car rect {
+  fill: var(--ink);
+}
+.car .car-window {
+  fill: light-dark(#ffb21a, #17123a);
+}
+.roadmap-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  margin-top: 1rem;
+}
+.roadmap h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.roadmap-body [role="status"]:not(:empty) {
+  margin: 1rem 0;
+  font-weight: 600;
+}
+.checklist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.8rem;
+}
+.checklist label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.45rem 0;
+  cursor: pointer;
+}
+.checklist label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.checklist input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--accent);
+  translate: 0 0.2rem;
+}
+.checklist :checked + span {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+.weeks {
+  align-self: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weeks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.weeks span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.weeks span:last-child {
+  flex: none;
+}
+.weeks [aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
 .enter {
   animation: enter 0.38s var(--ease) 0.12s backwards;
 }
@@ -547,6 +751,18 @@ main {
     top: 5.2rem;
     max-width: none;
     translate: none;
+  }
+  .roadmap-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-header {
+    font-size: 0.85rem;
+  }
+  .app-header .site-tools {
+    font-size: inherit;
+  }
+  .app-header .controls {
+    gap: 0;
   }
   .site-tools {
     font-size: 0.9rem;
