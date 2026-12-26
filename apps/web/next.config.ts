@@ -16,6 +16,14 @@ const securityHeaders = [
   },
 ];
 
+const noReferrerHeaders = [
+  {
+    // Đặt sau rule /:path* để ghi đè cho trang chứa token trên query string (TC-130).
+    key: "Referrer-Policy",
+    value: "no-referrer",
+  },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
@@ -23,6 +31,14 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        source: "/signup/set-password",
+        headers: noReferrerHeaders,
+      },
+      {
+        source: "/reset-password",
+        headers: noReferrerHeaders,
       },
     ];
   },
