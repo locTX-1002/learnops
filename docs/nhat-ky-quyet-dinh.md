@@ -224,4 +224,4 @@ Lộc xem trang mẫu 3D và form tạo tài khoản → **v1.19**, ERD 0.15:
 - Thêm tên hiển thị, bắt buộc khi tạo tài khoản. Câu "Bạn muốn học gì trước?" trong trang mẫu để đợt sau.
 - Duyệt trang mẫu 3D làm căn cứ dựng trang giới thiệu, đăng nhập và đăng ký.
 - Job gửi email báo lỗi khi sai khóa dịch vụ gửi hoặc không giải mã được nội dung, để không bỏ sót. Lỗi tạm thời thì không báo.
-- Chờ Lộc xem chi tiết: tên từ 1 đến 50 ký tự, được trùng, đổi được trong Cài đặt; đăng nhập Google/GitHub thì lấy tên bên đó.
+- Tên từ 1 đến 50 ký tự, được trùng, đổi được trong Cài đặt. Đăng nhập Google/GitHub (đợt 2) thì lấy tên bên đó, không có thì lấy phần trước `@` của email.
