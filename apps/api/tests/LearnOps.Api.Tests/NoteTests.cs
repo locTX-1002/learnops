@@ -699,6 +699,25 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
     }
 
     [Fact]
+    public async Task TC65b_Ghi_chu_moi_trung_ten_ghi_chu_trong_thung_rac_va_dang_co_van_tao_duoc()
+    {
+        // Thêm ràng buộc tên ghi chú không trùng thì lần tạo thứ hai đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var trashed = await SeedNoteAsync(user.Id, "Docker", "cũ", itemId: null, rowVersion: 0, updatedAt: BaseTime);
+        using (var deleted = await DeleteNoteAsync(token, trashed))
+        {
+            Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+        }
+
+        for (var i = 0; i < 2; i++)
+        {
+            using var created = await PostNoteAsync(token, "Docker", "mới", itemId: null);
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task TC61_Xoa_ghi_chu_giu_nguyen_updated_at_version_xoa_dau_vet_va_xoa_lai_tra_404()
     {
         // Đổi updated_at/row_version khi xóa, không xóa dấu vết gỡ liên kết, hoặc xóa lại không trả 404 thì đỏ.

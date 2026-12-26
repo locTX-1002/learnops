@@ -91,7 +91,7 @@ test("TC-50 đổi mật khẩu: sai mật khẩu cũ báo tại ô, đúng thì
   });
 });
 
-test("TC-60 đăng nhập quá 10 phút: hỏi lại mật khẩu, đúng thì tự gửi tiếp, không phải nhập lại", async ({ page }) => {
+test("TC-60, TC-127 đăng nhập quá 10 phút: hỏi lại mật khẩu, đúng thì tự gửi tiếp, không phải nhập lại", async ({ page }) => {
   const calls = await fakeAccount(page, {
     "auth/password/change": [problem(403, "reauth_required")],
     "auth/reauthenticate": [problem(401, "invalid_credentials"), problem(423, "locked", { retryAfterSeconds: 812 })],
