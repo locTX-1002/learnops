@@ -61,6 +61,30 @@ public sealed class PurgeTests(TrashTestBase.TrashHost host) : TrashTestBase(hos
     }
 
     [Fact]
+    public async Task Ham_xoa_lich_su_chi_nhan_lo_trinh_trong_thung_rac_cua_dung_nguoi()
+    {
+        // Hàm chạy bằng quyền user chủ nên tự nó phải chặn, kể cả khi API gọi nhầm.
+        var owner = await AddAccountAsync();
+        var other = await AddAccountAsync();
+        var tree = await SeedTreeAsync(owner.Id, "L", ["A"]);
+        await OkAsync(owner, HttpMethod.Patch, $"/api/roadmaps/{tree.RoadmapId}", new { title = "L mới" });
+
+        Assert.Equal(0, await CallAsync(owner.Id));
+        await DeleteAsync(owner, $"/api/roadmaps/{tree.RoadmapId}");
+        Assert.Equal(0, await CallAsync(other.Id));
+        Assert.Equal(2, (await GetLogsAsync(owner.Id)).Count);
+        Assert.Equal(2, await CallAsync(owner.Id));
+
+        async Task<int> CallAsync(Guid userId)
+        {
+            await using var db = Database.CreateContext();
+            return await db.Database
+                .SqlQuery<int>($"SELECT public.purge_trashed_roadmap_history({userId}, {tree.RoadmapId}) AS \"Value\"")
+                .SingleAsync(Ct);
+        }
+    }
+
+    [Fact]
     public async Task TC194_Dong_di_cung_lo_tra_404_dong_goc_xoa_duoc()
     {
         var user = await AddAccountAsync();
@@ -113,7 +137,7 @@ public sealed class PurgeTests(TrashTestBase.TrashHost host) : TrashTestBase(hos
         var undo = UndoAsync(user, batch);
         var blocked = await WaitForBlockedAsync(hold.Pid, "roadmaps", 1, undo);
         var purge = SendAsync(user, HttpMethod.Delete, $"/api/trash/roadmap/{tree.RoadmapId}");
-        await WaitForBlockedAsync(blocked[0], "roadmaps", 1, undo, purge);
+        await WaitForBlockedAsync(blocked[0], "purge_trashed_roadmap_history", 1, undo, purge);
         await hold.ReleaseAsync();
 
         using var undone = await undo;

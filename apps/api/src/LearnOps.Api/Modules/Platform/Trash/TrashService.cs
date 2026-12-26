@@ -97,19 +97,20 @@ public sealed class TrashService(
         Guid userId, ActivityEntityType type, Guid id, CancellationToken cancellationToken = default)
     {
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (type == ActivityEntityType.Roadmap)
+        {
+            // Lịch sử đi theo lộ trình (BR-22). Gọi trước khi xóa vì hàm chỉ nhận lộ trình đang ở thùng rác;
+            // API không có quyền xóa thẳng activity_logs. Dòng purged ghi sau, để trống roadmap_id nên còn lại.
+            await db.Database
+                .SqlQuery<int>($"SELECT public.purge_trashed_roadmap_history({userId}, {id}) AS \"Value\"")
+                .SingleAsync(cancellationToken);
+        }
+
         var result = await SourceOf(type).PurgeAsync(userId, type, id, cancellationToken);
         if (result.Status != TrashStatus.Ok)
         {
             await tx.RollbackAsync(cancellationToken);
             return false;
-        }
-
-        if (type == ActivityEntityType.Roadmap)
-        {
-            // Lịch sử đi theo lộ trình (BR-22); dòng purged ghi sau, để trống roadmap_id nên còn lại.
-            await db.ActivityLogs
-                .Where(a => a.UserId == userId && a.RoadmapId == id)
-                .ExecuteDeleteAsync(cancellationToken);
         }
 
         activityLog.Record(new ActivityEntry(

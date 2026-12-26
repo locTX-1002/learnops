@@ -39,6 +39,13 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
+-- Ngoại lệ duy nhất: xóa vĩnh viễn lộ trình thì xóa lịch sử của nó qua hàm hẹp này (BR-22), không cấp DELETE cho cả bảng.
+DO $$
+BEGIN
+  IF to_regprocedure('public.purge_trashed_roadmap_history(uuid, uuid)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.purge_trashed_roadmap_history(uuid, uuid) TO learnops_api;
+  END IF;
+END $$;
 -- Cột identity (EF dùng) không cần quyền này; cột serial (SQL viết tay) thì cần, thiếu là INSERT lỗi.
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO learnops_api, learnops_job;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
