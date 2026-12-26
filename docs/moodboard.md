@@ -1,6 +1,6 @@
 # Moodboard – LearnOps
 
-Bản 0.1 · 17/12/2026 · Người duyệt: Lộc · Trạng thái: **Lộc chọn hướng A (17/12/2026)**
+Bản 0.2 · 26/12/2026 · Người duyệt: Lộc · Trạng thái: **trong ứng dụng theo hướng A (17/12/2026), trang giới thiệu theo ý "gỡ rối" (26/12/2026)**
 
 Mục đích: chọn **cảm giác** cho giao diện (màu, chữ, mật độ, cách thể hiện trạng thái) trước khi tô màu cho wireframe. Wireframe đã chốt bố cục, moodboard không đổi bố cục.
 
@@ -52,3 +52,24 @@ Nguồn: [Vercel Geist](https://vercel.com/geist/introduction)
 | Hợp với LearnOps vì | Người dùng là dân IT tự học, dùng hằng ngày cạnh IDE; portfolio dev | Hợp người mới bắt đầu hơn, nhưng tốn công vẽ minh họa và dễ "AI slop" |
 
 Sau khi Lộc chọn: chốt bộ token (màu nhấn, thang xám, màu trạng thái, cỡ chữ) bằng tweakcn hoặc CSS variables, kiểm tương phản bằng WebAIM, rồi mới tô màu wireframe (tuần 4, cùng Next.js).
+
+## Trang giới thiệu: ý "gỡ rối" (Lộc chốt 26/12/2026)
+
+Học code là gỡ rối: một dòng báo lỗi rối như cuộn dây, kéo thẳng ra thì thành bản đồ đường học. Người xem cuộn trang là tự tay gỡ.
+
+| Cảnh | Hình ảnh | Nói điều gì |
+|---|---|---|
+| 1 | Bốn sợi dây in dòng báo lỗi, rối vào nhau | Cảm giác khi mới gặp lỗi |
+| 2 | Dây được kéo thẳng | Lỗi đọc được, có thứ tự |
+| 3 | Dây thành bản đồ tàu điện chia theo tuần | Lộ trình học (FR-03) |
+| 4 | Phóng to một ga: hiện tượng, nguyên nhân gốc, cách sửa | Nhật ký lỗi (FR-04) |
+| 5 | Dây đứt rồi nối lại | Hoàn tác 10 giây, khôi phục 30 ngày (FR-13) |
+
+Bốn màu dây: hồng `#ff4f86`, chàm `#3a32e0`, hổ phách `#ffb21a`, ngọc `#14b39a`; nền `#dce8df`, mực `#17123a`.
+
+Ranh giới giữa hai nơi:
+
+- **Trang giới thiệu:** đủ bốn màu, nhiều chuyển động. Người bật giảm chuyển động vẫn đọc được hết nội dung.
+- **Trong ứng dụng:** giữ nền yên tĩnh của hướng A vì dùng hằng ngày. Mỗi lộ trình mang một màu dây, tiến độ vẽ kiểu bản đồ tàu; màu dây không thay cho ba màu trạng thái và không phải dấu hiệu duy nhất để phân biệt.
+
+Còn phải làm khi dựng trang thật: bản tối, bản tiếng Anh, thử trên điện thoại thật, kiểm tương phản chữ đặt trên dây.
