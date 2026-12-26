@@ -1,0 +1,17 @@
+"use client";
+
+import Link from "next/link";
+import { usePreferences } from "@/features/preferences/preferences-provider";
+
+export default function NotFound() {
+  const { t } = usePreferences();
+  return (
+    <main className="plain">
+      <h1>{t("error.notFoundTitle")}</h1>
+      <p>{t("error.notFoundBody")}</p>
+      <Link className="button" href="/">
+        {t("error.goHome")}
+      </Link>
+    </main>
+  );
+}
