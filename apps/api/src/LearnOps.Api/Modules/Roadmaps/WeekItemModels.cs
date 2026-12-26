@@ -122,6 +122,95 @@ public enum MutationStatus
     NotFound,
     Conflict,
     PositionOutOfRange,
+    InvalidTargetWeek,
+    ItemsActionRequired,
+}
+
+public enum WeekItemsAction
+{
+    Move,
+    Trash,
+}
+
+public sealed record MoveWeekRequest(int? Position, int? StructureVersion);
+
+public sealed record MoveWeekItemDto(Guid Id, int Position);
+
+public sealed record MoveWeekResponse(int StructureVersion, IReadOnlyList<MoveWeekItemDto> Weeks);
+
+public sealed record DeleteWeekResponse(
+    Guid BatchId,
+    DateTimeOffset UndoExpiresAt,
+    int UnlinkedNotes,
+    int UnlinkedErrorLogs,
+    int StructureVersion,
+    int? RoadmapPercent);
+
+public sealed record MoveItemRequest(
+    string? TargetWeekId,
+    int? Position,
+    int? Version);
+
+public sealed record MoveItemResponse(
+    Guid Id,
+    Guid WeekId,
+    int Position,
+    int Version,
+    int? SourceWeekPercent,
+    int TargetWeekPercent);
+
+public sealed record DeleteItemResponse(
+    Guid BatchId,
+    DateTimeOffset UndoExpiresAt,
+    int UnlinkedNotes,
+    int UnlinkedErrorLogs,
+    int? WeekPercent,
+    int? RoadmapPercent);
+
+public sealed record MoveWeekResult(
+    MutationStatus Status,
+    MoveWeekResponse? Move = null,
+    int? CurrentVersion = null)
+{
+    public static MoveWeekResult Ok(MoveWeekResponse move) => new(MutationStatus.Ok, Move: move);
+
+    public static MoveWeekResult NotFound() => new(MutationStatus.NotFound);
+
+    public static MoveWeekResult Conflict(int currentVersion) => new(MutationStatus.Conflict, CurrentVersion: currentVersion);
+
+    public static MoveWeekResult PositionOutOfRange() => new(MutationStatus.PositionOutOfRange);
+}
+
+public sealed record DeleteWeekResult(
+    MutationStatus Status,
+    DeleteWeekResponse? Deleted = null,
+    int? CurrentVersion = null)
+{
+    public static DeleteWeekResult Ok(DeleteWeekResponse deleted) => new(MutationStatus.Ok, Deleted: deleted);
+
+    public static DeleteWeekResult NotFound() => new(MutationStatus.NotFound);
+
+    public static DeleteWeekResult Conflict(int currentVersion) => new(MutationStatus.Conflict, CurrentVersion: currentVersion);
+
+    public static DeleteWeekResult ItemsActionRequired() => new(MutationStatus.ItemsActionRequired);
+
+    public static DeleteWeekResult InvalidTargetWeek() => new(MutationStatus.InvalidTargetWeek);
+}
+
+public sealed record MoveItemResult(
+    MutationStatus Status,
+    MoveItemResponse? Move = null,
+    int? CurrentVersion = null)
+{
+    public static MoveItemResult Ok(MoveItemResponse move) => new(MutationStatus.Ok, Move: move);
+
+    public static MoveItemResult NotFound() => new(MutationStatus.NotFound);
+
+    public static MoveItemResult Conflict(int currentVersion) => new(MutationStatus.Conflict, CurrentVersion: currentVersion);
+
+    public static MoveItemResult PositionOutOfRange() => new(MutationStatus.PositionOutOfRange);
+
+    public static MoveItemResult InvalidTargetWeek() => new(MutationStatus.InvalidTargetWeek);
 }
 
 public sealed record CreateWeekResult(
@@ -165,6 +254,12 @@ public sealed record UpdateItemResult(
 internal sealed record WeekCreatedSnapshot(int Position, string? Name);
 
 internal sealed record WeekNameSnapshot(string? Name);
+
+internal sealed record WeekPositionSnapshot(int Position);
+
+internal sealed record WeekDeletedSnapshot(Guid BatchId, int StructureVersion);
+
+internal sealed record ItemPositionSnapshot(Guid WeekId, int Position);
 
 internal sealed record ItemCreatedSnapshot(
     Guid WeekId,

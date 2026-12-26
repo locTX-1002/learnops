@@ -12,6 +12,8 @@ public sealed class RoadmapService(
     IActivityLog activityLog,
     INoteItemCounter noteCounter,
     IErrorLogItemCounter errorLogCounter,
+    INoteItemUnlinker noteUnlinker,
+    IErrorLogItemUnlinker errorLogUnlinker,
     TimeProvider time)
 {
     public async Task<RoadmapListResponse> ListAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -228,5 +230,94 @@ public sealed class RoadmapService(
         await tx.CommitAsync(cancellationToken);
 
         return new RenameRoadmapResponse(roadmapId, normalized, now);
+    }
+
+    public async Task<DeleteRoadmapResponse?> DeleteAsync(
+        Guid userId, Guid roadmapId, CancellationToken cancellationToken = default)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Khóa theo thứ tự bắt buộc: lộ trình -> tuần (id tăng dần) -> mục (id tăng dần) -> ghi chú, lỗi (BR-23).
+        var lockedRoadmap = await db.Database
+            .SqlQuery<Guid>(
+                $"SELECT id AS \"Value\" FROM roadmaps WHERE id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        if (lockedRoadmap.Count == 0)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return null;
+        }
+
+        var activeWeekIds = await db.Database
+            .SqlQuery<Guid>(
+                $"SELECT id AS \"Value\" FROM weeks WHERE roadmap_id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL ORDER BY id FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        var activeItemIds = await db.Database
+            .SqlQuery<Guid>(
+                $"SELECT id AS \"Value\" FROM items WHERE roadmap_id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL ORDER BY id FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        var now = time.GetUtcNow();
+        var batchId = Guid.CreateVersion7();
+
+        // Không đổi updated_at của lộ trình để hoàn tác đưa lộ trình về đúng vị trí cũ trong danh sách.
+        var deletedRoadmap = await db.Roadmaps
+            .Where(r => r.Id == roadmapId && r.UserId == userId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.DeletedAt, now)
+                .SetProperty(r => r.DeletedBatchId, batchId), cancellationToken);
+
+        if (deletedRoadmap == 0)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return null;
+        }
+
+        // Chỉ xóa mềm các id vừa khóa đang sống để tuần/mục đã xóa trước đó giữ nguyên lô cũ (TC-181).
+        if (activeWeekIds.Count > 0)
+        {
+            await db.Weeks
+                .Where(w => activeWeekIds.Contains(w.Id) && w.RoadmapId == roadmapId && w.UserId == userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(w => w.DeletedAt, now)
+                    .SetProperty(w => w.DeletedBatchId, batchId), cancellationToken);
+        }
+
+        if (activeItemIds.Count > 0)
+        {
+            await db.Items
+                .Where(i => activeItemIds.Contains(i.Id) && i.RoadmapId == roadmapId && i.UserId == userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.DeletedAt, now)
+                    .SetProperty(i => i.DeletedBatchId, batchId)
+                    .SetProperty(i => i.MovedBatchId, (Guid?)null)
+                    .SetProperty(i => i.PrevWeekId, (Guid?)null)
+                    .SetProperty(i => i.PrevPosition, (int?)null), cancellationToken);
+        }
+
+        // Xóa mềm mục xong mới gỡ liên kết ghi chú/lỗi trong cùng transaction và cùng mã lô (FR-13, TC-163).
+        var unlinkedNotes = await noteUnlinker.UnlinkItemsAsync(userId, activeItemIds, batchId, now, cancellationToken);
+        var unlinkedErrorLogs = await errorLogUnlinker.UnlinkItemsAsync(userId, activeItemIds, batchId, now, cancellationToken);
+
+        activityLog.Record(new ActivityEntry(
+            userId,
+            ActivityEntityType.Roadmap,
+            roadmapId,
+            ActivityAction.Deleted,
+            RoadmapId: roadmapId,
+            Before: null,
+            After: new DeleteBatchSnapshot(batchId),
+            OccurredAt: now));
+
+        await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+
+        return new DeleteRoadmapResponse(
+            batchId,
+            now.AddSeconds(RoadmapPolicy.UndoWindowSeconds),
+            unlinkedNotes,
+            unlinkedErrorLogs);
     }
 }

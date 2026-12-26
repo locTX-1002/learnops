@@ -84,6 +84,22 @@ public static class RoadmapEndpoints
             return renamed is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(renamed);
         })
         .RequireAuthorization();
+
+        endpoints.MapDelete("/api/roadmaps/{id:guid}", async (
+            Guid id,
+            RoadmapService service,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryGetUserId(http.User, out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var deleted = await service.DeleteAsync(userId, id, cancellationToken);
+            return deleted is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(deleted);
+        })
+        .RequireAuthorization();
     }
 
     // Tự đọc claim sub/sid để giữ ranh giới module (ADR-0001), không phụ thuộc phần trong của Accounts.
