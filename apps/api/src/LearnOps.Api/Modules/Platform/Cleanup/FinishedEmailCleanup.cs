@@ -4,10 +4,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Platform.Cleanup;
 
-/// <summary>Xóa email đã xong sau 30 ngày kể từ lúc tạo, kể cả gửi lỗi (BR-36, TC-144).</summary>
+/// <summary>Xóa email đã xong sau 32 ngày kể từ lúc tạo, kể cả gửi lỗi (BR-36, TC-144).</summary>
 public sealed class FinishedEmailCleanup(LearnOpsDbContext db) : ICleanupStep
 {
-    public static readonly TimeSpan Retention = TimeSpan.FromDays(30);
+    // Dài hơn một tháng vì hạn mức email tháng đếm từ chính bảng này (BR-29).
+    public static readonly TimeSpan Retention = TimeSpan.FromDays(32);
 
     public string Name => "email đã xong";
 

@@ -321,10 +321,10 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
     }
 
     [Fact]
-    public async Task TC144_Email_da_xong_qua_30_ngay_bi_xoa_email_dang_cho_giu_nguyen()
+    public async Task TC144_Email_da_xong_qua_32_ngay_bi_xoa_email_dang_cho_giu_nguyen()
     {
         var user = await AddUserAsync();
-        var old = Now.AddDays(-31);
+        var old = Now.AddDays(-33);
         await using (var db = database.CreateContext())
         {
             foreach (var status in Enum.GetValues<EmailStatus>())
@@ -332,7 +332,8 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
                 AddEmail(status, old);
             }
 
-            AddEmail(EmailStatus.Failed, Now.AddDays(-29));
+            AddEmail(EmailStatus.Failed, Now.AddDays(-31));
+            AddEmail(EmailStatus.Sent, Now.AddDays(-32));
             await db.SaveChangesAsync(Ct);
 
             void AddEmail(EmailStatus status, DateTimeOffset createdAt) =>
@@ -357,7 +358,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
             await using var db = database.CreateContext();
             var left = await db.EmailOutbox.Where(e => e.UserId == user).Select(e => e.Status).ToListAsync(Ct);
             Assert.Equal(
-                [EmailStatus.Queued, EmailStatus.Sending, EmailStatus.Failed, EmailStatus.Deferred], left.Order());
+                [EmailStatus.Queued, EmailStatus.Sending, EmailStatus.Sent, EmailStatus.Failed, EmailStatus.Deferred], left.Order());
         }
     }
 
