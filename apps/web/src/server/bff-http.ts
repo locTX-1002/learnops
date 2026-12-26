@@ -13,6 +13,11 @@ const ALLOWED_API_ERROR_KEYS = [
   "attemptsLeft",
   "retryAfterSeconds",
   "turnstileRequired",
+  // Xung đột phiên bản, vượt cỡ và mục cha đang trong thùng rác: màn hình cần đọc để xử lý (BR-23, TC-172).
+  "limitBytes",
+  "currentVersion",
+  "server",
+  "parent",
   "traceId",
 ] as const;
 

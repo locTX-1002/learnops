@@ -1,7 +1,7 @@
 import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, mockBff, problem, test } from "./support";
 
 const NO_GPU_FIREFOX = "Firefox trên máy CI không có card đồ họa: vẽ bằng CPU quá 20 giây mỗi khung";
-const PAGES = ["/", "/login", "/signup"];
+const PAGES = ["/", "/login", "/signup", "/forgot-password"];
 
 for (const path of PAGES) {
   for (const colorScheme of ["light", "dark"] as const) {
@@ -128,7 +128,9 @@ test("CSP có nonce mới mỗi lần, không cho script nội tuyến", async (
   expect(policies[0]).toContain("frame-ancestors 'none'");
 });
 
-test("TC-130 trang mở từ link email không gửi Referer", async ({ request }) => {
-  const response = await request.get("/signup/set-password?token=abc");
-  expect(response.headers()["referrer-policy"]).toBe("no-referrer");
+test("TC-130 hai trang mở từ link email không gửi Referer", async ({ request }) => {
+  for (const path of ["/signup/set-password", "/reset-password"]) {
+    const response = await request.get(`${path}?token=abc`);
+    expect(response.headers()["referrer-policy"], path).toBe("no-referrer");
+  }
 });

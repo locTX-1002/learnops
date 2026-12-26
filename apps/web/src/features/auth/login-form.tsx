@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { isLocale } from "@/i18n";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ropeBus } from "@/features/ropes/rope-bus";
 import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
 import { postAuth, problemKey, problemParams, type Problem, type SignedInUser } from "./auth-client";
+import { carriedEmail } from "./carried-email";
 import { EMAIL_PATTERN, Field, FormMessage, RevealButton, SubmitButton } from "./form-parts";
 import { MAX_PASSWORD_LENGTH } from "./password";
 import { useTurnstile } from "./turnstile";
@@ -21,7 +21,7 @@ export function LoginForm({
   expired: boolean;
   turnstileSiteKey: string;
 }) {
-  const { t, locale, setLocale, setTheme } = usePreferences();
+  const { t, locale, adoptAccount } = usePreferences();
   const router = useRouter();
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -58,10 +58,7 @@ export function LoginForm({
       locale,
     );
     if (result.ok) {
-      // Lựa chọn lưu trong tài khoản thắng lựa chọn của máy đang dùng (FR-11, TC-53, TC-97).
-      const { uiLanguage, uiTheme } = result.data.user;
-      if (isLocale(uiLanguage)) setLocale(uiLanguage);
-      if (uiTheme === "light" || uiTheme === "dark") setTheme(uiTheme);
+      adoptAccount(result.data.user);
       router.replace(returnTo);
       return;
     }
@@ -88,6 +85,7 @@ export function LoginForm({
           value={email}
           onValue={(value) => {
             setEmail(value);
+            carriedEmail.set(value);
             setEmailWrong(false);
           }}
           error={emailWrong ? t("error.emailInvalid") : null}
@@ -115,12 +113,14 @@ export function LoginForm({
       <div className="enter">
         {problem && (
           <FormMessage>
-            {t(problemKey(problem), problemParams(problem, locale, t("error.later")))}
+            <p>{t(problemKey(problem), problemParams(problem, locale, t("error.later")))}</p>
+            {problem.code === "locked" && <SceneLink href="/forgot-password">{t("login.resetPassword")}</SceneLink>}
           </FormMessage>
         )}
         <div className="challenge" ref={challengeRef} />
         <SubmitButton busy={busy}>{t("login.submit")}</SubmitButton>
         <p className="form-links">
+          <SceneLink href="/forgot-password">{t("login.forgot")}</SceneLink>
           <SceneLink href="/signup">{t("nav.signup")}</SceneLink>
         </p>
       </div>

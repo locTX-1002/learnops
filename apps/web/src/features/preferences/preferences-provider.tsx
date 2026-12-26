@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { LOCALE_COOKIE, translate, type Locale, type Translate } from "@/i18n";
+import { isLocale, LOCALE_COOKIE, translate, type Locale, type Translate } from "@/i18n";
 import {
   MOTION_COOKIE,
   PREFERENCE_MAX_AGE_SECONDS,
@@ -24,6 +24,8 @@ interface PreferencesValue extends Preferences {
   setLocale: (locale: Locale) => void;
   setTheme: (theme: Exclude<ThemeChoice, "system">) => void;
   setMotionOff: (off: boolean) => void;
+  /** Vừa đăng nhập: lựa chọn lưu trong tài khoản thắng lựa chọn của máy đang dùng (FR-11, TC-53, TC-97). */
+  adoptAccount: (user: { uiLanguage: string; uiTheme: string }) => void;
 }
 
 const PreferencesContext = createContext<PreferencesValue | null>(null);
@@ -71,6 +73,14 @@ export function PreferencesProvider({
     setPreferences((current) => ({ ...current, motionOff }));
   }, []);
 
+  const adoptAccount = useCallback<PreferencesValue["adoptAccount"]>(
+    ({ uiLanguage, uiTheme }) => {
+      if (isLocale(uiLanguage)) setLocale(uiLanguage);
+      if (uiTheme === "light" || uiTheme === "dark") setTheme(uiTheme);
+    },
+    [setLocale, setTheme],
+  );
+
   const value = useMemo<PreferencesValue>(
     () => ({
       ...preferences,
@@ -79,8 +89,9 @@ export function PreferencesProvider({
       setLocale,
       setTheme,
       setMotionOff,
+      adoptAccount,
     }),
-    [preferences, systemDark, setLocale, setTheme, setMotionOff],
+    [preferences, systemDark, setLocale, setTheme, setMotionOff, adoptAccount],
   );
   return <PreferencesContext value={value}>{children}</PreferencesContext>;
 }

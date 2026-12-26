@@ -24,7 +24,7 @@ export function Welcome({ name }: { name: string | null }) {
       <header className="site-header">
         <span className="brand">LearnOps</span>
         <div className="site-tools">
-          <DisplayControls />
+          <DisplayControls signedIn />
           <button type="button" className="quiet" onClick={logout}>
             {t("dashboard.logout")}
           </button>
