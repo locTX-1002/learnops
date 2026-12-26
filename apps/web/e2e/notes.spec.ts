@@ -158,9 +158,16 @@ test("TC-26a, TC-24 tự lưu sau 2 giây; xem trước lọc script; cỡ nhỏ
   const server = await fakeNotes(page, [{ title: "Docker" }]);
   await page.goto("/notes/n1");
   const text = "# Cài Docker\n\n<script>window.hong = 1</script><img src=x onerror=\"window.hong = 1\">\n\n| A | B |\n|---|---|\n| 1 | 2 |";
+  // "Chưa lưu" chỉ hiện 2 giây, máy bận là nhìn hụt, nên ghi lại mọi trạng thái đã hiện.
+  await page.locator(".note-bar [role=status]").evaluate((status) => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => seen.push(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true });
+  });
   await content(page).fill(text);
-  await saveStatus(page, "Chưa lưu");
-  await saveStatus(page, "Đã lưu");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen), { timeout: 15_000 })
+    .toEqual(["Chưa lưu", "Đang lưu", "Đã lưu"]);
   expect(server.puts).toEqual([{ title: "Docker", contentMd: text, itemId: null, version: 1, overwrite: false }]);
   const preview = page.getByRole("button", { name: "Xem trước" });
   if (await preview.isVisible()) {
