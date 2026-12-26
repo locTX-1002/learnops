@@ -75,7 +75,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
                 });
             }
 
-            note = AddNote(db, user, deletedAt: null, prevItem: expired.Item, unlinkedAt: Now.AddDays(-31));
+            note = AddNote(db, user, deletedAt: null, prevItem: expired.Item, unlinkedAt: Now.AddSeconds(-5));
             await db.SaveChangesAsync(Ct);
         }
 
@@ -163,6 +163,68 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
     }
 
     [Fact]
+    public async Task TC65d_Nhap_lai_tag_da_bi_don_thi_tao_tag_moi()
+    {
+        var user = await AddUserAsync();
+        var oldTag = await AddTagAsync(user, "docker", await AddErrorLogAsync(user, Now.AddDays(-31)));
+        Assert.True(await RunJobAsync());
+
+        using var host = BuildJob();
+        await using var scope = host.Services.CreateAsyncScope();
+        var service = ActivatorUtilities.CreateInstance<ErrorLogService>(scope.ServiceProvider);
+        await service.CreateAsync(user, "Lỗi mới", null, null, ["docker"], null, Ct);
+
+        await using var db = database.CreateContext();
+        var tag = await db.Tags.SingleAsync(t => t.UserId == user, Ct);
+        Assert.Equal("docker", tag.Name);
+        Assert.NotEqual(oldTag, tag.Id);
+    }
+
+    [Fact]
+    public async Task Xoa_cung_tuan_khong_ket_cheo_voi_tu_luu_ghi_chu()
+    {
+        // Tự lưu khóa mục rồi mới khóa ghi chú (BR-23). Lúc xóa tuần đang chờ khóa mục đã chuyển đi,
+        // khóa ngoại của nó phải chưa chạm ghi chú, nếu không hai bên chờ nhau.
+        var user = await AddUserAsync();
+        var tree = await AddRoadmapAsync(user, deletedAt: null, weekDeletedAt: Now.AddDays(-31));
+        Guid movedItem, note;
+        await using (var db = database.CreateContext())
+        {
+            var target = new Week { UserId = user, RoadmapId = tree.Roadmap, Position = 1, CreatedAt = Now, UpdatedAt = Now };
+            db.Weeks.Add(target);
+            await db.SaveChangesAsync(Ct);
+            var item = NewItem(user, tree.Roadmap, target.Id, Now);
+            item.MovedBatchId = Guid.NewGuid();
+            item.PrevWeekId = tree.Week;
+            item.PrevPosition = 1;
+            db.Items.Add(item);
+            movedItem = item.Id;
+            note = AddNote(db, user, deletedAt: null, prevItem: tree.Item, unlinkedAt: Now.AddDays(-31));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using var saving = new NpgsqlConnection(database.For("learnops_api"));
+        await saving.OpenAsync(Ct);
+        await using var tx = await saving.BeginTransactionAsync(Ct);
+        await ExecuteAsync("SELECT id FROM items WHERE id = @id FOR SHARE", movedItem);
+        var job = RunJobAsync();
+        await WaitUntilBlockedByAsync(saving.ProcessID, job);
+        await ExecuteAsync("SELECT id FROM notes WHERE id = @id FOR NO KEY UPDATE", note);
+        await tx.CommitAsync(Ct);
+
+        Assert.True(await job.WaitAsync(TimeSpan.FromSeconds(20), Ct));
+        await using var check = database.CreateContext();
+        Assert.False(await check.Weeks.IgnoreQueryFilters().AnyAsync(w => w.Id == tree.Week, Ct));
+
+        async Task ExecuteAsync(string sql, Guid id)
+        {
+            await using var cmd = new NpgsqlCommand(sql, saving, tx);
+            cmd.Parameters.AddWithValue("id", id);
+            Assert.Equal(id, await cmd.ExecuteScalarAsync(Ct));
+        }
+    }
+
+    [Fact]
     public async Task Tag_dang_duoc_gan_vao_loi_thi_job_bo_qua_khong_cho_va_khong_xoa()
     {
         var user = await AddUserAsync();
@@ -187,6 +249,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
     public async Task TC93_Link_yeu_cau_dang_ky_va_phien_chi_mat_dong_qua_han()
     {
         var user = await AddUserAsync();
+        var ended = new List<Guid>();
         await using (var db = database.CreateContext())
         {
             AddToken(db, user, "hết hạn 25 giờ", expiresAt: Now.AddHours(-25));
@@ -197,11 +260,11 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
             AddSignup(db, user, "hết hạn 23 giờ", expiresAt: Now.AddHours(-23));
             AddSignup(db, user, "dùng 25 giờ", expiresAt: Now.AddDays(1), usedAt: Now.AddHours(-25));
             AddSignup(db, user, "dùng 23 giờ", expiresAt: Now.AddDays(1), usedAt: Now.AddHours(-23));
-            AddSession(db, user, "thu hồi 31 ngày", revokedAt: Now.AddDays(-31));
+            ended.Add(AddSession(db, user, "thu hồi 31 ngày", revokedAt: Now.AddDays(-31)));
             AddSession(db, user, "thu hồi 29 ngày", revokedAt: Now.AddDays(-29));
-            AddSession(db, user, "hạn tuyệt đối qua 31 ngày", absolute: Now.AddDays(-31));
+            ended.Add(AddSession(db, user, "hạn tuyệt đối qua 31 ngày", absolute: Now.AddDays(-31)));
             AddSession(db, user, "hạn tuyệt đối qua 29 ngày", absolute: Now.AddDays(-29));
-            AddSession(db, user, "im 38 ngày", lastSeen: Now.AddDays(-38));
+            ended.Add(AddSession(db, user, "im 38 ngày", lastSeen: Now.AddDays(-38)));
             AddSession(db, user, "im 36 ngày", lastSeen: Now.AddDays(-36));
             AddSession(db, user, "đang dùng");
             await db.SaveChangesAsync(Ct);
@@ -221,7 +284,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
                 sessions.Select(s => s.UserAgent).Order(StringComparer.Ordinal));
             var ids = sessions.Select(s => s.Id).ToArray();
             Assert.Equal(4, await db.RefreshTokens.CountAsync(r => ids.Contains(r.SessionId), Ct));
-            Assert.Equal(0, await db.RefreshTokens.CountAsync(r => !db.Sessions.Any(s => s.Id == r.SessionId), Ct));
+            Assert.Equal(0, await db.RefreshTokens.CountAsync(r => ended.Contains(r.SessionId), Ct));
         }
     }
 
@@ -281,7 +344,8 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
                     Priority = 2,
                     Language = UiLanguage.Vi,
                     Status = status,
-                    ExpiresAt = createdAt.AddDays(7),
+                    // Còn hạn: việc đánh dấu email quá hạn thuộc bước khác, không lẫn vào ca này.
+                    ExpiresAt = Now.AddDays(1),
                     ScheduledFor = createdAt,
                     CreatedAt = createdAt,
                 });
@@ -323,7 +387,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
         var inWindow = Now.AddSeconds(-74);
         var closed = Now.AddSeconds(-76);
         var tree = await AddRoadmapAsync(user, deletedAt: null);
-        Guid keptNote, clearedNote, hardDeletedNote, keptLog, clearedLog, keptItem, clearedItem;
+        Guid keptNote, clearedNote, hardDeletedNote, keptLog, clearedLog, keptItem, clearedItem, weekGoneItem;
         await using (var db = database.CreateContext())
         {
             keptNote = AddNote(db, user, null, tree.Item, inWindow);
@@ -331,15 +395,16 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
             hardDeletedNote = AddNote(db, user, null, prevItem: null, inWindow);
             keptLog = AddErrorLog(db, user, null, tree.Item, inWindow);
             clearedLog = AddErrorLog(db, user, null, tree.Item, closed);
-            keptItem = AddMovedItem(inWindow);
-            clearedItem = AddMovedItem(closed);
+            keptItem = AddMovedItem(inWindow, tree.Week);
+            clearedItem = AddMovedItem(closed, tree.Week);
+            weekGoneItem = AddMovedItem(inWindow, prevWeek: null);
             await db.SaveChangesAsync(Ct);
 
-            Guid AddMovedItem(DateTimeOffset movedAt)
+            Guid AddMovedItem(DateTimeOffset movedAt, Guid? prevWeek)
             {
                 var item = NewItem(user, tree.Roadmap, tree.Week, movedAt);
                 item.MovedBatchId = Guid.NewGuid();
-                item.PrevWeekId = tree.Week;
+                item.PrevWeekId = prevWeek;
                 item.PrevPosition = 4;
                 item.RowVersion = 7;
                 db.Items.Add(item);
@@ -368,9 +433,11 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
         var items = await check.Items.Where(i => i.UserId == user).ToDictionaryAsync(i => i.Id, Ct);
         Assert.Equal((tree.Week, 4), (items[keptItem].PrevWeekId, items[keptItem].PrevPosition));
         Assert.NotNull(items[keptItem].MovedBatchId);
-        var moved = items[clearedItem];
-        Assert.Equal((null, null, null), (moved.MovedBatchId, moved.PrevWeekId, moved.PrevPosition));
-        Assert.Equal((7, closed), (moved.RowVersion, moved.UpdatedAt));
+        foreach (var (moved, updatedAt) in new[] { (items[clearedItem], closed), (items[weekGoneItem], inWindow) })
+        {
+            Assert.Equal((null, null, null), (moved.MovedBatchId, moved.PrevWeekId, moved.PrevPosition));
+            Assert.Equal((7, updatedAt), (moved.RowVersion, moved.UpdatedAt));
+        }
     }
 
     [Fact]
@@ -430,7 +497,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
         Assert.Contains(logs.Lines, l => l.Contains("Không xóa được một dòng Item quá hạn", StringComparison.Ordinal));
         Assert.Contains(logs.Lines, l => l.Contains("Dọn tag mồ côi: 1 dòng", StringComparison.Ordinal));
         LogCollector.AssertDoesNotContain(
-            logs.Lines, StringComparison.OrdinalIgnoreCase, "TieuDeBiMat", "tagbimat", user.ToString(), "Password");
+            logs.Lines, StringComparison.OrdinalIgnoreCase, "TieuDeBiMat", "tagbimat", user.ToString(), user.ToString("N"), "@learnops.test", "Password");
     }
 
     [Fact]
@@ -439,6 +506,27 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
         var error = Assert.Throws<InvalidOperationException>(() => JobHost.Build([], builder =>
             builder.Configuration.AddInMemoryCollection([new("ConnectionStrings:Job", " ")])));
         Assert.Contains("ConnectionStrings__Job", error.Message, StringComparison.Ordinal);
+    }
+
+    private async Task WaitUntilBlockedByAsync(int blockerPid, Task job)
+    {
+        await using var conn = new NpgsqlConnection(database.For("learnops_job"));
+        await conn.OpenAsync(Ct);
+        for (var attempt = 0; attempt < 1000; attempt++)
+        {
+            await using var cmd = new NpgsqlCommand(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND @pid = ANY(pg_blocking_pids(pid)))", conn);
+            cmd.Parameters.AddWithValue("pid", blockerPid);
+            if (await cmd.ExecuteScalarAsync(Ct) is true)
+            {
+                return;
+            }
+
+            Assert.False(job.IsCompleted, "Job xong mà không chờ khóa.");
+            await Task.Delay(10, Ct);
+        }
+
+        Assert.Fail("Không thấy job chờ khóa.");
     }
 
     private IHost BuildJob(Action<HostApplicationBuilder>? configure = null) =>

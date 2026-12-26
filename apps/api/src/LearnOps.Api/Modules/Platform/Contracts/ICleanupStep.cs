@@ -5,7 +5,7 @@ public sealed record CleanupTime(DateTimeOffset Now, DateTimeOffset UndoClosedBe
 
 /// <summary>
 /// Một việc dọn dữ liệu quá hạn của module (BR-36), chỉ job nền đăng ký và chạy (ADR-0006).
-/// Phải chạy lại an toàn, và bỏ qua dòng request đang khóa thay vì chờ để không kẹt chéo với API.
+/// Phải chạy lại an toàn và không kẹt chéo với API: bỏ qua dòng đang bị khóa, hoặc khóa đúng thứ tự BR-23.
 /// </summary>
 public interface ICleanupStep
 {

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Roadmaps;
 
-/// <summary>Xóa trắng dấu vết của mục đã chuyển do xóa tuần khi hết hạn hoàn tác (UC-04 A2, BR-36).</summary>
+/// <summary>Xóa trắng dấu vết của mục đã chuyển do xóa tuần khi hết hạn hoàn tác hoặc tuần cũ đã bị xóa cứng (UC-04 A2, BR-36).</summary>
 public sealed class MovedItemTraceCleanup(LearnOpsDbContext db) : ICleanupStep
 {
     public string Name => "dấu vết mục đã chuyển";
@@ -21,7 +21,7 @@ public sealed class MovedItemTraceCleanup(LearnOpsDbContext db) : ICleanupStep
                 SELECT id
                 FROM items
                 WHERE moved_batch_id IS NOT NULL
-                  AND updated_at < {time.UndoClosedBefore}
+                  AND (updated_at < {time.UndoClosedBefore} OR prev_week_id IS NULL)
                 FOR NO KEY UPDATE SKIP LOCKED)
             """,
             cancellationToken);
