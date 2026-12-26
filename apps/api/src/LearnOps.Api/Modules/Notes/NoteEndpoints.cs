@@ -71,11 +71,12 @@ public static class NoteEndpoints
 
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             return Results.Ok(await service.ListAsync(userId, normalizedQ, itemId, limit, cursor, cancellationToken));
         })
+        .Describe(ApiGroup.Notes, "ListNotes", "Tìm và lọc ghi chú.")
         .RequireAuthorization();
 
         endpoints.MapPost("/api/notes", async (
@@ -117,7 +118,7 @@ public static class NoteEndpoints
 
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             // Kiểm 200 KB UTF-8 trước khi mở transaction hay đọc DB (TC-172).
@@ -130,9 +131,10 @@ public static class NoteEndpoints
             return result switch
             {
                 CreateNoteResult.Created created => Results.Created($"/api/notes/{created.Response.Id}", created.Response),
-                _ => ValidationResult(new Dictionary<string, string[]> { ["itemId"] = [texts["note.item_not_found"]] }),
+                _ => ApiProblemWriter.ToValidationResult(new Dictionary<string, string[]> { ["itemId"] = [texts["note.item_not_found"]] }),
             };
         })
+        .Describe(ApiGroup.Notes, "CreateNote", "Tạo ghi chú.")
         .RequireAuthorization();
 
         endpoints.MapGet("/api/notes/{id:guid}", async (
@@ -149,6 +151,7 @@ public static class NoteEndpoints
             var note = await service.GetAsync(userId, id, cancellationToken);
             return note is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(note);
         })
+        .Describe(ApiGroup.Notes, "GetNote", "Xem ghi chú.")
         .RequireAuthorization();
 
         endpoints.MapPut("/api/notes/{id:guid}", async (
@@ -199,7 +202,7 @@ public static class NoteEndpoints
 
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             if (NotePolicy.GetTotalUtf8Bytes(normalizedTitle, request.ContentMd!) > NotePolicy.MaxContentBytes)
@@ -227,6 +230,7 @@ public static class NoteEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.NotFound),
             };
         })
+        .Describe(ApiGroup.Notes, "SaveNote", "Tự lưu ghi chú; bản đang giữ đã cũ thì trả 409 kèm bản trên máy chủ.")
         .RequireAuthorization();
 
         endpoints.MapDelete("/api/notes/{id:guid}", async (
@@ -243,12 +247,7 @@ public static class NoteEndpoints
             var deleted = await service.DeleteAsync(userId, id, cancellationToken);
             return deleted is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(deleted);
         })
+        .Describe(ApiGroup.Notes, "TrashNote", "Cho ghi chú vào thùng rác.")
         .RequireAuthorization();
     }
-
-    private static IResult ValidationResult(IDictionary<string, string[]> errors) =>
-        Results.ValidationProblem(
-            errors,
-            statusCode: ApiError.ValidationFailed.Status,
-            extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
 }
