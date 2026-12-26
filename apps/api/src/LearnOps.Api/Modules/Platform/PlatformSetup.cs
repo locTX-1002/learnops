@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using LearnOps.Api.Modules.Platform.Passwords;
+using LearnOps.Api.Modules.Platform.Trash;
 using LearnOps.Api.Modules.Platform.Turnstile;
 using Microsoft.Extensions.Options;
 
@@ -52,6 +53,7 @@ public static class PlatformSetup
         services.AddScoped<IEmailQuota, EmailQuota>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddScoped<IActivityLog, ActivityLogWriter>();
+        services.AddScoped<TrashService>();
         services.AddHostedService<EmailWorker>();
 
         services.AddOptions<TurnstileOptions>()

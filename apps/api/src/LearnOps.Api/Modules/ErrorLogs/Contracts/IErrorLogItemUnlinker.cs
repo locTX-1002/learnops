@@ -10,4 +10,11 @@ public interface IErrorLogItemUnlinker
         Guid batchId,
         DateTimeOffset unlinkedAt,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Gắn lại bản ghi lỗi đã gỡ bởi đúng lô này về các mục vừa hoàn tác, trong transaction hiện tại (TC-163).</summary>
+    Task<int> RelinkItemsAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> itemIds,
+        Guid batchId,
+        CancellationToken cancellationToken = default);
 }

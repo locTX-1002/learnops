@@ -174,6 +174,39 @@
   <data name="version_conflict.detail" xml:space="preserve">
     <value>This record was modified elsewhere. Review the latest version and try again.</value>
   </data>
+  <data name="parent_in_trash.title" xml:space="preserve">
+    <value>Restore the roadmap first</value>
+  </data>
+  <data name="parent_in_trash.detail" xml:space="preserve">
+    <value>The roadmap that contains this entry is still in the trash. Restore it, then try again.</value>
+  </data>
+  <data name="week_required.title" xml:space="preserve">
+    <value>This roadmap has no week for the item</value>
+  </data>
+  <data name="week_required.detail" xml:space="preserve">
+    <value>Add or restore a week first, then restore this item.</value>
+  </data>
+  <data name="undo_conflict.title" xml:space="preserve">
+    <value>Cannot undo because the roadmap has changed</value>
+  </data>
+  <data name="undo_conflict.detail" xml:space="preserve">
+    <value>Your data is still in the trash. You can restore it from there.</value>
+  </data>
+  <data name="undo_expired.title" xml:space="preserve">
+    <value>The undo period has ended</value>
+  </data>
+  <data name="undo_expired.detail" xml:space="preserve">
+    <value>Your data is still in the trash. You can restore it from there.</value>
+  </data>
+  <data name="trash.type_invalid" xml:space="preserve">
+    <value>Type is invalid.</value>
+  </data>
+  <data name="trash.limit_range" xml:space="preserve">
+    <value>limit must be between 1 and 50.</value>
+  </data>
+  <data name="trash.cursor_invalid" xml:space="preserve">
+    <value>Paging cursor is invalid.</value>
+  </data>
   <data name="note.title_max_length" xml:space="preserve">
     <value>Title must be at most {0} characters.</value>
   </data>

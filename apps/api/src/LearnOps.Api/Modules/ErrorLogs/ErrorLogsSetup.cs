@@ -1,4 +1,5 @@
 using LearnOps.Api.Modules.ErrorLogs.Contracts;
+using LearnOps.Api.Modules.Platform.Contracts;
 
 namespace LearnOps.Api.Modules.ErrorLogs;
 
@@ -9,6 +10,7 @@ public static class ErrorLogsSetup
         services.AddScoped<IErrorLogRecentCounter, ErrorLogRecentCounter>();
         services.AddScoped<IErrorLogItemCounter, ErrorLogItemCounter>();
         services.AddScoped<IErrorLogItemUnlinker, ErrorLogItemUnlinker>();
+        services.AddScoped<ITrashSource, ErrorLogTrashSource>();
         services.AddScoped<IItemErrorLogsReader, ItemErrorLogsReader>();
         services.AddScoped<ErrorLogService>();
     }

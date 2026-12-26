@@ -10,4 +10,11 @@ public interface INoteItemUnlinker
         Guid batchId,
         DateTimeOffset unlinkedAt,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Gắn lại ghi chú đã gỡ bởi đúng lô này về các mục vừa hoàn tác, trong transaction hiện tại (TC-163).</summary>
+    Task<int> RelinkItemsAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> itemIds,
+        Guid batchId,
+        CancellationToken cancellationToken = default);
 }

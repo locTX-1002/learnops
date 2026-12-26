@@ -27,4 +27,29 @@ public sealed class ErrorLogItemUnlinker(LearnOpsDbContext db) : IErrorLogItemUn
                 .SetProperty(e => e.UnlinkedBatchId, batchId)
                 .SetProperty(e => e.UnlinkedAt, unlinkedAt), cancellationToken);
     }
+
+    public async Task<int> RelinkItemsAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> itemIds,
+        Guid batchId,
+        CancellationToken cancellationToken = default)
+    {
+        if (itemIds.Count == 0)
+        {
+            return 0;
+        }
+
+        // Dòng đã gắn sang mục khác (item_id có giá trị) hoặc đã vào thùng rác thì giữ nguyên, không kéo về.
+        return await db.ErrorLogs
+            .Where(e => e.UserId == userId
+                && e.UnlinkedBatchId == batchId
+                && e.ItemId == null
+                && e.PrevItemId != null
+                && itemIds.Contains(e.PrevItemId.Value))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(e => e.ItemId, e => e.PrevItemId)
+                .SetProperty(e => e.PrevItemId, (Guid?)null)
+                .SetProperty(e => e.UnlinkedBatchId, (Guid?)null)
+                .SetProperty(e => e.UnlinkedAt, (DateTimeOffset?)null), cancellationToken);
+    }
 }

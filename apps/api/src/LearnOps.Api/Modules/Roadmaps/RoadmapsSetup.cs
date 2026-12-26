@@ -1,3 +1,4 @@
+using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Roadmaps.Contracts;
 using Microsoft.Extensions.Options;
 
@@ -20,6 +21,7 @@ public static class RoadmapsSetup
         services.AddScoped<RoadmapService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<RoadmapTemplateService>();
+        services.AddScoped<ITrashSource, RoadmapTrashSource>();
         services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
         services.AddScoped<ItemDetailService>();
         services.AddScoped<WeekService>();
