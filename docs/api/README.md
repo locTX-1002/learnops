@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.7 · 25/12/2026 · Dựa trên SRS v1.16, ERD 0.13, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết), chờ Lộc review nội dung.
+Bản 0.8 · 26/12/2026 · Dựa trên SRS v1.17, ERD 0.14, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -26,7 +26,7 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 
 - **Thiếu `version` hoặc `structureVersion`, hay gửi số âm:** 400 `validation_failed`, không ngầm hiểu là 0.
 - **Chữ gửi lên:** tên, tiêu đề, link và từ khóa được cắt khoảng trắng hai đầu và bỏ ký tự NUL (`\u0000`) trước khi kiểm độ dài; trường tùy chọn còn rỗng thì lưu `null`. Nội dung markdown giữ nguyên, có ký tự NUL thì trả 400 vì PostgreSQL không lưu được.
-- **Lưu mà không đổi gì** (tuần, mục, ghi chú): giá trị gửi lên sau chuẩn hóa giống hệt bản đang lưu thì trả 200 với `version` hiện tại, kể cả khi `version` gửi lên đã cũ. Không ghi DB, không ghi nhật ký, không đổi `updated_at` (BR-23).
+- **Lưu mà không đổi gì** (tuần, mục, ghi chú, bản ghi lỗi; chuyển mục hoặc tuần về đúng chỗ đang đứng): giá trị gửi lên sau chuẩn hóa giống hệt bản đang lưu thì trả 200 với `version` hiện tại, kể cả khi `version` (hoặc `structureVersion`) gửi lên đã cũ. Không ghi DB, không ghi nhật ký, không đổi `updated_at` (BR-23).
 - **Sửa bên trong lộ trình** (thêm tuần, đổi tên tuần, thêm mục, sửa mục): mỗi lần sửa là một transaction gồm dữ liệu, `roadmaps.updated_at` (BR-21) và nhật ký. Khóa dòng lộ trình trước (`FOR NO KEY UPDATE`, hoặc bằng chính câu UPDATE lộ trình), rồi mới tới tuần và mục (BR-23). Không khóa `FOR SHARE` rồi nâng khóa vì hai request cùng lúc sẽ kẹt chéo. Chỉ thêm tuần mới tăng `structureVersion`.
 
 `code` là mã cố định cho BFF xử lý; `title`/`detail` theo ngôn ngữ của người dùng. Lỗi theo trường thêm `errors: { "email": ["..."] }`.
@@ -51,6 +51,8 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 404 | `not_found` | Không có, đã ở thùng rác, hoặc **của người khác** (không lộ tồn tại) |
 | 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm `currentVersion`; riêng tự lưu ghi chú kèm cả bản trên máy chủ (`server`) |
 | 409 | `parent_in_trash` | Khôi phục mục khi lộ trình chứa nó còn trong thùng rác |
+| 409 | `week_required` | Khôi phục mục khi lộ trình không còn tuần nào |
+| 409 | `undo_conflict` | Không hoàn tác được vì lộ trình hoặc tuần đã đổi sau khi xóa; dữ liệu vẫn ở thùng rác |
 | 409 | `already_registered` | Link đăng ký khác của cùng email khi tài khoản đã được tạo (cả lúc kiểm link và lúc đặt mật khẩu) |
 | 410 | `link_expired` | Link/mã hết hạn hoặc đã dùng |
 | 410 | `undo_expired` | Hoàn tác quá 10 giây |

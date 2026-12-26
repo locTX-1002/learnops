@@ -8,7 +8,7 @@
 Menu "Chuyển sang tuần…" và nút lên/xuống trong menu "⋯" của mục (dùng được bằng bàn phím, trình đọc màn hình, điện thoại; kéo thả đợt 3). Tuần đích phải cùng lộ trình. Kiểm phiên bản của mục, khóa dòng tuần đích để không chuyển vào tuần đang bị xóa (BR-23, TC-162).
 
 - Thứ tự khóa: lộ trình `FOR NO KEY UPDATE`, đọc lại tuần hiện tại của mục, rồi tuần nguồn và tuần đích `FOR UPDATE` theo id tăng dần, rồi mục `FOR UPDATE`. Không khóa lộ trình `FOR SHARE` vì sau đó phải đổi `updated_at` của nó (BR-21), hai request cùng lúc sẽ kẹt chéo.
-- Lộ trình, tuần nguồn hoặc mục không còn thì 404; phiên bản mục lệch thì 409; tuần đích hoặc vị trí sai thì 400.
+- Lộ trình, tuần nguồn hoặc mục không còn thì 404; mục đang đứng đúng tuần và vị trí yêu cầu thì trả 200, không ghi DB, kể cả khi phiên bản đã cũ (TC-190); phiên bản mục lệch thì 409; tuần đích hoặc vị trí sai thì 400.
 - Vị trí hợp lệ: 1 đến số mục của tuần khi giữ nguyên tuần, 1 đến số mục của tuần đích + 1 khi sang tuần khác.
 - Đánh số lại hai tuần không tăng `version` và không đổi `updated_at` của các mục khác.
 
@@ -131,7 +131,9 @@ flowchart TD
   c1 -- Không --> f1["Trả 404"] --> k
   c1 -- Có --> lk["Transaction: khóa lộ trình FOR NO KEY UPDATE, đọc lại tuần của mục,<br/>khóa tuần nguồn và đích theo id tăng dần, rồi mục"] --> c4{"Lộ trình, tuần nguồn,<br/>mục còn?"}
   c4 -- Không --> f404["Hủy transaction, trả 404"] --> k
-  c4 -- Có --> c3{"version khớp?"}
+  c4 -- Có --> c5{"Đang đúng tuần<br/>và vị trí yêu cầu?"}
+  c5 -- Có --> ok3["Hủy transaction, trả 200,<br/>phiên bản hiện tại"] --> k
+  c5 -- Không --> c3{"version khớp?"}
   c3 -- Không --> f409["Hủy transaction, trả 409"] --> k
   c3 -- Có --> c2{"Tuần đích cùng lộ trình, chưa xóa,<br/>position trong khoảng?"}
   c2 -- Không --> f2["Hủy transaction, trả 400"] --> k
@@ -164,6 +166,10 @@ sequenceDiagram
       A->>D: ROLLBACK
       A-->>F: 404
       F-->>B: Báo không tìm thấy
+    else Đang đúng tuần và vị trí yêu cầu
+      A->>D: ROLLBACK
+      A-->>F: 200, phiên bản hiện tại
+      F-->>B: Giữ nguyên thứ tự
     else Phiên bản mục đã đổi
       A->>D: ROLLBACK
       A-->>F: 409

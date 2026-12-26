@@ -8,6 +8,7 @@
 Xóa một tuần. Tuần còn mục thì giao diện hỏi trước: chuyển các mục sang tuần khác (mặc định tuần trước) hay cho vào thùng rác cùng tuần. Trong một transaction (BR-23, TC-162): khóa dòng lộ trình trước bằng câu UPDATE tăng `structure_version` (hai lần xóa tuần trong cùng lộ trình, kể cả chuyển mục ngược chiều nhau, chạy lần lượt nên không kẹt chéo), rồi khóa tuần bị xóa và tuần đích `FOR UPDATE` theo id tăng dần (thêm, chuyển, khôi phục mục vào các tuần này phải chờ), xóa mềm tuần, chuyển hoặc xóa mềm mục (cùng một lô, nhớ tuần và vị trí cũ để hoàn tác), đánh số lại tuần sau, ghi nhật ký. Liên quan: FR-14, UC-04, TC-18a, TC-18b, TC-111. 
 
 - Câu UPDATE lộ trình đổi cả `updated_at` (BR-21). Đánh số lại tuần sau không tăng `version` của các tuần đó.
+- Dòng nhật ký xóa ghi lô và `structureVersion` sau khi xóa, để Hoàn tác biết cấu trúc có đổi thêm không (TC-192).
 - Sau khi khóa, kiểm tuần bị xóa trước (không còn thì 404), rồi mới kiểm cách xử lý mục và tuần đích (400).
 - Khóa mục chưa xóa của tuần `FOR UPDATE` theo id tăng dần. Mục đã ở thùng rác từ trước giữ nguyên lô cũ, không tính là "còn mục".
 - Chuyển mục: nối vào cuối tuần đích theo thứ tự cũ, `version` + 1, đổi `updated_at`; không gỡ liên kết nên `unlinkedNotes`, `unlinkedErrorLogs` bằng 0.

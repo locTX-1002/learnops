@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Xóa cứng một dòng đang ở thùng rác ngay lập tức (giao diện hỏi lại trước vì không quay lại được). Lộ trình: xóa cứng cả tuần, mục và lịch sử của nó (BR-22). Chỉ nhận dòng đang trong thùng rác, nên không thể xóa cứng nhầm dữ liệu đang dùng. Đợt 1 chưa có file đính kèm. Liên quan: FR-13, TC-63b.
+Xóa cứng một dòng đang ở thùng rác ngay lập tức. Giao diện hỏi lại trước vì không quay lại được: hộp hỏi nêu tên và số tuần, số mục sẽ mất (`purgeWeekCount`, `purgeItemCount` ở [Danh sách thùng rác](danh-sach.md)), không bắt gõ lại tên. Lộ trình: xóa cứng cả tuần, mục và lịch sử của nó (BR-22). Chỉ nhận dòng đang hiện trong Thùng rác, tức dòng gốc của lô xóa: không xóa cứng nhầm dữ liệu đang dùng, và không xóa riêng được tuần, mục đi cùng lô của lộ trình hoặc tuần (404). Đợt 1 chưa có file đính kèm. Liên quan: FR-13, TC-63b, TC-187, TC-194.
 
 - Chạy trong một transaction, khóa theo thứ tự chung (BR-23) để không đua với hoàn tác, khôi phục.
 - Lộ trình: xóa lịch sử của nó trước, rồi ghi một dòng nhật ký `purged` có `roadmap_id` trống, nên dòng này không bị xóa theo.
@@ -56,7 +56,7 @@ Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log
         </tr>
         <tr>
             <td>404</td>
-            <td>Không có trong thùng rác (kể cả dữ liệu đang dùng) hoặc của người khác</td>
+            <td>Không có trong thùng rác (kể cả dữ liệu đang dùng), không phải dòng gốc của lô xóa, hoặc của người khác</td>
 <td>
 
 ```json
@@ -82,7 +82,7 @@ flowchart TD
   s([Bắt đầu]) --> t{"type hợp lệ?"}
   t -- Không --> f400["Trả 400"] --> k([Kết thúc])
   t -- Có --> c0
-  c0{"Có trong thùng rác, của mình?"}
+  c0{"Đang hiện trong Thùng rác<br/>(dòng gốc của lô), của mình?"}
   c0 -- Không --> f0["Trả 404"] --> k([Kết thúc])
   c0 -- Có --> ok0
   ok0["Xóa cứng (kèm con và lịch sử nếu là lộ trình)"] --> ok1
@@ -105,11 +105,11 @@ sequenceDiagram
   alt type sai
     A-->>F: 400
     F-->>B: Báo lỗi
-  else Không có trong thùng rác
+  else Không có trong Thùng rác hoặc không phải dòng gốc của lô
     A-->>F: 404
     F-->>B: Báo không tìm thấy
   else Có
-    A->>D: BEGIN, khóa theo thứ tự chung, DELETE ... WHERE deleted_at IS NOT NULL, ghi nhật ký purged, COMMIT
+    A->>D: BEGIN, khóa theo thứ tự chung, kiểm lại là dòng gốc của lô, DELETE ... WHERE deleted_at IS NOT NULL, ghi nhật ký purged, COMMIT
     A-->>F: 204
     F-->>B: Bỏ dòng khỏi danh sách
   end

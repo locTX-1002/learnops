@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Danh sách bản ghi lỗi của người dùng, mới sửa lên trước, tìm theo từ khóa (hiện tượng, nguyên nhân, cách sửa) không phân biệt dấu, lọc theo tag và mục học; không gồm thùng rác (BR-19). Mọi từ trong `q` phải có trong bản ghi: từ dài từ 2 ký tự khớp theo phần đầu, từ 1 ký tự phải khớp nguyên (tìm `C#` không ra mọi từ bắt đầu bằng "c"); `q` chỉ có ký hiệu thì trả danh sách rỗng. Cách tách từ và thoát ký tự đặc biệt giống [Tìm ghi chú](../ghi-chu/danh-sach.md). Từ khóa và bộ lọc nằm trên địa chỉ trang để Quay lại vẫn giữ (TC-126). Liên quan: FR-04, BR-25, TC-22, TC-82.
+Danh sách bản ghi lỗi của người dùng, mới sửa lên trước, tìm theo từ khóa (hiện tượng, nguyên nhân, cách sửa) không phân biệt dấu, lọc theo tag và mục học; không gồm thùng rác (BR-19). Mọi từ trong `q` phải có trong bản ghi: từ dài từ 2 ký tự khớp theo phần đầu, từ 1 ký tự phải khớp nguyên (tìm `C#` không ra mọi từ bắt đầu bằng "c"); `q` chỉ có ký hiệu thì trả danh sách rỗng. Cách tách từ và thoát ký tự đặc biệt giống [Tìm ghi chú](../ghi-chu/danh-sach.md). Từ khóa và bộ lọc nằm trên địa chỉ trang để Quay lại vẫn giữ (TC-126). Liên quan: FR-04, BR-25, TC-22, TC-82, TC-191.
 
 ## API Specification
 
@@ -50,7 +50,7 @@ Không có body; tham số trên query: `GET /api/error-logs?q=migrate&tag=ef-co
 
 | Field           | Description                           | Data Type | Examples              |
 | --------------- | ------------------------------------- | --------- | --------------------- |
-| items[].symptom | Hiện tượng (dòng chính của danh sách) | string    | `FK lỗi khi migrate`  |
+| items[].symptom | Hiện tượng (dòng chính của danh sách), tối đa 200 ký tự đầu; bản đầy đủ xem ở chi tiết | string    | `FK lỗi khi migrate`  |
 | items[].tags | Tag của bản ghi, xếp theo tên tăng dần; `[]` nếu không có | string[] | `["ef-core"]` |
 | items[].itemTitle | Tên mục học đang gắn; `null` nếu không gắn | string? | `Quan hệ một-nhiều` |
 | nextCursor      | Có thì còn trang sau; `null` là hết. Sắp theo `(updated_at DESC, id DESC)`, con trỏ là Base64url của cả hai, giữ thời điểm tới micro giây như trong DB, để không lặp hay sót dòng trùng thời điểm   | string?   | `eyJ1IjoiMjAyNi0x...` |

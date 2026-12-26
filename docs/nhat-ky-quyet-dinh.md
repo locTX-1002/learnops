@@ -194,3 +194,20 @@ Soát 10 spec tuần, mục học và ghi chú trước khi code, Lộc duyệt 
 - Tự lưu ghi chú khi mục học đã bị xóa: vẫn lưu nội dung và bỏ liên kết. Trước đó mọi lần tự lưu sau khi xóa mục đều bị từ chối.
 - Lưu mà không đổi gì (tuần, mục, ghi chú): báo thành công, không tăng phiên bản, không ghi nhật ký, giống đổi tên lộ trình.
 - Đổi tên tuần mà thiếu hẳn trường tên: báo lỗi, để một lỗi ở giao diện không xóa mất tên tuần. Muốn xóa tên thì gửi rỗng. Chốt khi soát code, SRS không đổi.
+
+## Vòng 25 (26/12/2026)
+
+Soát 17 spec còn lại (cấu trúc lộ trình, nhật ký lỗi, thùng rác, tổng quan), Lộc chốt 12 câu → **v1.17**, ERD 0.14:
+
+- Tự lưu bản ghi lỗi khi mục học đã xóa: vẫn lưu và bỏ liên kết, giống ghi chú.
+- Lưu bản ghi lỗi, chuyển mục hoặc tuần mà không đổi gì: báo thành công, không ghi DB.
+- Danh sách lỗi chỉ trả 200 ký tự đầu của hiện tượng.
+- Tự lưu bản ghi lỗi thiếu danh sách tag: báo lỗi, để một lỗi ở giao diện không xóa mất tag. Tạo mới thì được bỏ trống.
+- Thêm index cho danh sách lỗi xếp theo lần sửa gần nhất.
+- Không hoàn tác được vì cấu trúc lộ trình đã đổi: mã lỗi riêng `undo_conflict`. Lô đã hoàn tác nhận ra bằng nhật ký hoạt động, không thêm cột.
+- Khôi phục mục học khi lộ trình không còn tuần nào: từ chối, không tự tạo tuần.
+- Xóa vĩnh viễn chỉ nhận dòng đang hiện trong Thùng rác; hộp hỏi lại nêu tên và số tuần, số mục sẽ mất, không bắt gõ lại tên.
+- Khôi phục tuần hoặc mục từ Thùng rác: đưa về cuối. Chỉ Hoàn tác mới trả về vị trí cũ.
+- "Lỗi 7 ngày" là 7 ngày lịch giờ Việt Nam, gồm hôm nay.
+- Tuần đứng sau tuần hiện tại mà đã xong hết thì hiện là đã xong.
+- Hoàn tác xóa tuần khi vài mục đã bị sửa ở tab khác: hoàn tác phần còn hợp lệ, giữ các mục đã sửa.
