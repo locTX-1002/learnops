@@ -145,6 +145,29 @@ describe("cổng chung /bff/api", () => {
     expect(seen).toEqual([]);
   });
 
+  it("chỉ mở thêm đúng hai lệnh xác thực bằng POST; lệnh trả token vẫn 404", async () => {
+    answer = () => ({ status: 204 });
+    const body = { password: "x" };
+    for (const path of ["auth/password/change", "auth/reauthenticate"]) {
+      expect((await call("POST", `/bff/api/${path}`, { body })).status, path).toBe(204);
+      expect((await call("GET", `/bff/api/${path}`)).status, path).toBe(404);
+    }
+    for (const path of ["auth/login", "auth/refresh", "auth/logout", "auth/password", "auth/password/change/x", "auth/password-reset/complete"]) {
+      expect((await call("POST", `/bff/api/${path}`, { body })).status, path).toBe(404);
+    }
+    expect(seen.map((request) => request.line)).toEqual(["POST /api/auth/password/change", "POST /api/auth/reauthenticate"]);
+    expect(logs.join()).not.toContain('"x"');
+  });
+
+  it("sai mật khẩu khi xác thực lại là 401 nhưng phiên vẫn còn: chuyển nguyên lỗi, không xóa cookie", async () => {
+    answer = () => ({ status: 401, body: { status: 401, code: "invalid_credentials" } });
+    const response = await call("POST", "/bff/api/auth/reauthenticate", { body: { password: "sai" } });
+    expect(response.status).toBe(401);
+    expect(((await response.json()) as { code: string }).code).toBe("invalid_credentials");
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(seen).toHaveLength(1);
+  });
+
   it("TC-100 lệnh ghi thiếu hoặc sai Origin bị chặn 403, không gọi API; đọc thì không cần Origin", async () => {
     for (const method of ["POST", "PUT", "PATCH", "DELETE"] as const) {
       for (const origin of ["https://evil.test", "null", ""]) {

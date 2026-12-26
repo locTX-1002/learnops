@@ -80,10 +80,12 @@ export function useNewPassword() {
 export function NewPasswordFields({
   state,
   checked,
+  label,
 }: {
   state: ReturnType<typeof useNewPassword>;
   /** Đã bấm gửi ít nhất một lần, lúc đó mới báo ô còn trống. */
   checked: boolean;
+  label?: string;
 }) {
   const { t } = usePreferences();
   const [shown, setShown] = useState(false);
@@ -98,7 +100,7 @@ export function NewPasswordFields({
       <div className="enter">
         <Field
           id="new-password"
-          label={t("field.password")}
+          label={label ?? t("field.password")}
           type={shown ? "text" : "password"}
           autoComplete="new-password"
           required

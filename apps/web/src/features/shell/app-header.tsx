@@ -61,6 +61,9 @@ export function AppHeader() {
           <Link href="/trash" aria-current={section === "trash" ? "page" : undefined}>
             {t("trash.heading")}
           </Link>
+          <Link href="/settings" aria-current={section === "settings" ? "page" : undefined}>
+            {t("settings.heading")}
+          </Link>
           <button type="button" onClick={askThenLogout}>
             {t("dashboard.logout")}
           </button>
