@@ -10,8 +10,9 @@ const UNDO_MS = 10_000;
 /** Phần chung trong phản hồi của mọi lệnh cho vào thùng rác. */
 export interface TrashedBatch {
   batchId: string;
-  unlinkedNotes: number;
-  unlinkedErrorLogs: number;
+  /** Chỉ có khi xóa thứ chứa mục học. */
+  unlinkedNotes?: number;
+  unlinkedErrorLogs?: number;
 }
 
 interface UndoContextValue {
@@ -101,9 +102,10 @@ function UndoBar({
     );
   }
 
+  const { unlinkedNotes = 0, unlinkedErrorLogs = 0 } = batch;
   const unlinked = [
-    batch.unlinkedNotes > 0 && t("dashboard.notes", { count: batch.unlinkedNotes }),
-    batch.unlinkedErrorLogs > 0 && t("dashboard.errors", { count: batch.unlinkedErrorLogs }),
+    unlinkedNotes > 0 && t("dashboard.notes", { count: unlinkedNotes }),
+    unlinkedErrorLogs > 0 && t("dashboard.errors", { count: unlinkedErrorLogs }),
   ].filter(Boolean);
 
   return (

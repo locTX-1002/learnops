@@ -8,6 +8,7 @@ import { useEditable } from "@/features/api/use-editable";
 import type { ItemStatus } from "@/features/dashboard/dashboard-data";
 import { toResourceUrl } from "@/features/markdown/links";
 import { Markdown } from "@/features/markdown/markdown";
+import { useCreateNote } from "@/features/notes/use-create-note";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { InlineEdit } from "@/features/roadmaps/inline-edit";
@@ -38,6 +39,7 @@ export function ItemPage({ id }: { id: string }) {
   const { t, locale } = usePreferences();
   const router = useRouter();
   const { offerUndo } = useUndo();
+  const { create, busy: creating, problem: createProblem } = useCreateNote();
   const { data: item, problem, reload, change } = useEditable<ItemDetail>(`items/${id}`);
   const [editing, setEditing] = useState<"title" | "link" | "description" | null>(null);
 
@@ -166,13 +168,21 @@ export function ItemPage({ id }: { id: string }) {
         )}
       </section>
       <section aria-labelledby="notes-title">
-        <h2 id="notes-title">{t("item.notes")}</h2>
+        <div className="section-head">
+          <h2 id="notes-title">{t("item.notes")}</h2>
+          <button type="button" className="text-link" aria-disabled={creating} onClick={() => create(id)}>
+            {t("notes.add")}
+          </button>
+        </div>
+        {createProblem && <ProblemMessage problem={createProblem} />}
         {item.notes.length === 0 ? (
           <p className="note">{t("item.noNotes")}</p>
         ) : (
           <ul className="linked">
             {item.notes.map((note) => (
-              <li key={note.id}>{note.displayTitle}</li>
+              <li key={note.id}>
+                <Link href={`/notes/${note.id}`}>{note.displayTitle || t("notes.blank")}</Link>
+              </li>
             ))}
           </ul>
         )}

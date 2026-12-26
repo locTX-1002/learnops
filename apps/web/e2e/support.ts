@@ -109,6 +109,7 @@ export async function expectNoSidewaysScroll(page: Page) {
  * Nên Playwright tự tải trang kèm cookie phiên rồi trả lại, trình duyệt nào cũng như nhau.
  */
 export async function fakeSession(page: Page) {
+  await page.route("**/bff/session", (route) => route.fulfill({ json: { userId: "u1" } }));
   await page.route(
     (url) => !/^\/(bff|_next)\//.test(url.pathname),
     async (route) => {
