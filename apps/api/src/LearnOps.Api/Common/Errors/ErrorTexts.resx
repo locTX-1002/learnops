@@ -166,7 +166,10 @@
     <value>Chỉ nhận light, dark hoặc system.</value>
   </data>
   <data name="me.preferences_required" xml:space="preserve">
-    <value>Cần gửi ít nhất một trong uiLanguage hoặc uiTheme.</value>
+    <value>Cần gửi ít nhất một trong displayName, uiLanguage hoặc uiTheme.</value>
+  </data>
+  <data name="accounts.display_name_length" xml:space="preserve">
+    <value>Tên hiển thị từ 1 đến {0} ký tự.</value>
   </data>
   <data name="version_conflict.title" xml:space="preserve">
     <value>Dữ liệu vừa thay đổi ở nơi khác</value>

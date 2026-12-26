@@ -9,6 +9,7 @@ public sealed record LoginRequest(
 public sealed record LoginUserResponse(
     Guid Id,
     string Email,
+    string DisplayName,
     string UiLanguage,
     string UiTheme);
 

@@ -80,6 +80,8 @@ public sealed partial class AuthLogPrivacyTests(DatabaseFixture database)
 
             const string emailA = "privacy-a@learnops.test";
             const string signupEmail = "privacy-signup@learnops.test";
+            const string displayNameA = "TenBiMatA-739102";
+            const string signupDisplayName = "TenBiMatSignup-582914";
             const string oldPassword = "OldSecret@2026-Password";
             const string wrongPassword = "WrongSecret@2026-Password";
             const string newPassword = "NewSecret@2026-Password";
@@ -93,6 +95,7 @@ public sealed partial class AuthLogPrivacyTests(DatabaseFixture database)
                 {
                     Email = emailA,
                     EmailVerifiedAt = BaseTime.AddDays(-1),
+                    DisplayName = displayNameA,
                     SecurityStamp = SignupCrypto.GenerateSecurityStamp(),
                     UiLanguage = UiLanguage.Vi,
                     UiTheme = UiTheme.System,
@@ -207,7 +210,7 @@ public sealed partial class AuthLogPrivacyTests(DatabaseFixture database)
             string signupRefreshToken;
             using (var completeRes = await client.PostAsJsonAsync(
                        "/api/auth/signup/complete",
-                       new { completionToken, password = signupPassword },
+                       new { completionToken, displayName = signupDisplayName, password = signupPassword },
                        Ct))
             {
                 Assert.Equal(HttpStatusCode.Created, completeRes.StatusCode);
@@ -228,6 +231,8 @@ public sealed partial class AuthLogPrivacyTests(DatabaseFixture database)
             [
                 emailA,
                 signupEmail,
+                displayNameA,
+                signupDisplayName,
                 oldPassword,
                 wrongPassword,
                 newPassword,

@@ -38,7 +38,7 @@ public static class MeEndpoints
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
 
-            var errors = ValidatePreferences(request, texts, out var uiLanguage, out var uiTheme);
+            var errors = ValidatePreferences(request, texts, out var displayName, out var uiLanguage, out var uiTheme);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(
@@ -47,7 +47,7 @@ public static class MeEndpoints
                     extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
             }
 
-            var updated = await service.UpdatePreferencesAsync(userId, uiLanguage, uiTheme, cancellationToken);
+            var updated = await service.UpdatePreferencesAsync(userId, displayName, uiLanguage, uiTheme, cancellationToken);
             return updated
                 ? Results.NoContent()
                 : ApiProblemWriter.ToResult(ApiError.Unauthenticated);
@@ -58,17 +58,32 @@ public static class MeEndpoints
     private static Dictionary<string, string[]> ValidatePreferences(
         UpdatePreferencesRequest request,
         IStringLocalizer<ErrorTexts> texts,
+        out string? displayName,
         out UiLanguage? uiLanguage,
         out UiTheme? uiTheme)
     {
         var errors = new Dictionary<string, string[]>();
+        displayName = null;
         uiLanguage = null;
         uiTheme = null;
 
-        if (request.UiLanguage is null && request.UiTheme is null)
+        if (request.DisplayName is null && request.UiLanguage is null && request.UiTheme is null)
         {
             errors["preferences"] = [texts["me.preferences_required"]];
             return errors;
+        }
+
+        if (request.DisplayName is not null)
+        {
+            var normalizedDisplayName = UserPreferences.NormalizeDisplayName(request.DisplayName);
+            if (UserPreferences.IsValidDisplayName(normalizedDisplayName))
+            {
+                displayName = normalizedDisplayName;
+            }
+            else
+            {
+                errors["displayName"] = [texts["accounts.display_name_length", UserPreferences.MaxDisplayNameLength]];
+            }
         }
 
         if (request.UiLanguage is not null)

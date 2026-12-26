@@ -85,6 +85,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         {
             Email = $"{Guid.NewGuid():N}@learnops.test",
             EmailVerifiedAt = now,
+            DisplayName = "Người dùng",
             SecurityStamp = "stamp",
             CreatedAt = now,
             UpdatedAt = now,

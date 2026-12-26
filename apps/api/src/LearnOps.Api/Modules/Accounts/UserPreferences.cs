@@ -5,6 +5,17 @@ namespace LearnOps.Api.Modules.Accounts;
 /// <summary>Chuyển đổi ngôn ngữ và giao diện giữa enum và chuỗi API tại một nơi trong module Accounts.</summary>
 public static class UserPreferences
 {
+    public const int MinDisplayNameLength = 1;
+    public const int MaxDisplayNameLength = 50;
+
+    // Bỏ byte NUL (\0) vì cột varchar của PostgreSQL từ chối ký tự này (lỗi 22021), rồi cắt khoảng trắng hai đầu.
+    public static string NormalizeDisplayName(string? raw) =>
+        raw is null ? "" : raw.Replace("\0", "", StringComparison.Ordinal).Trim();
+
+    // Đếm theo UTF-16 giống tên lộ trình; số code point Postgres luôn <= Length nên không bao giờ vượt varchar(50).
+    public static bool IsValidDisplayName(string normalized) =>
+        normalized.Length is >= MinDisplayNameLength and <= MaxDisplayNameLength;
+
     public static string FormatLanguage(UiLanguage language) => language switch
     {
         UiLanguage.Vi => "vi",

@@ -1484,6 +1484,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         {
             Email = email,
             EmailVerifiedAt = BaseTime.AddDays(-1),
+            DisplayName = "Lộc",
             SecurityStamp = SignupCrypto.GenerateSecurityStamp(),
             UiLanguage = language,
             UiTheme = UiTheme.System,
@@ -1507,6 +1508,7 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
         {
             Email = email,
             EmailVerifiedAt = BaseTime.AddDays(-1),
+            DisplayName = "Lộc",
             PasswordHash = null,
             SecurityStamp = SignupCrypto.GenerateSecurityStamp(),
             UiLanguage = language,

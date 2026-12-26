@@ -166,7 +166,10 @@
     <value>Only light, dark, or system is accepted.</value>
   </data>
   <data name="me.preferences_required" xml:space="preserve">
-    <value>Provide at least one of uiLanguage or uiTheme.</value>
+    <value>Provide at least one of displayName, uiLanguage or uiTheme.</value>
+  </data>
+  <data name="accounts.display_name_length" xml:space="preserve">
+    <value>Display name must be between 1 and {0} characters.</value>
   </data>
   <data name="version_conflict.title" xml:space="preserve">
     <value>Data was changed elsewhere</value>
