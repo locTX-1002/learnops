@@ -64,7 +64,7 @@ async function mockItem(page: Page, reply: Reply) {
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`TC-13, TC-94 Tổng quan ${colorScheme}: đủ phần trăm, tuần, số lỗi; axe sạch, không cuộn ngang`, async ({ page }) => {
+  test(`TC-13 Tổng quan ${colorScheme}: đủ phần trăm, tuần, số lỗi; axe sạch, không cuộn ngang`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await openDashboard(page, [{ status: 200, body: overview }]);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Minh Thư");
