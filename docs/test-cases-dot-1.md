@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.18 · Ngày: 26/12/2026 · Dựa trên: SRS v1.18 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày
+Phiên bản: 0.19 · Ngày: 26/12/2026 · Dựa trên: SRS v1.19 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -12,7 +12,9 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
-| TC-01 | I+E | Email `new@learnops.test` chưa có | 1. Đăng ký, chỉ nhập email 2. Kiểm DB 3. Mở link trong email, đặt mật khẩu `Learn@2026x` | 1. Màn hình "kiểm tra email" có ô nhập mã; 1 email có link + mã 6 số 2. **Chưa có dòng `users` nào** cho email này 3. Tạo tài khoản đã xác minh, tự đăng nhập, vào Tổng quan; mở lại link → báo đã dùng |
+| TC-01 | I+E | Email `new@learnops.test` chưa có | 1. Đăng ký, chỉ nhập email 2. Kiểm DB 3. Mở link trong email, nhập tên hiển thị "Lộc", đặt mật khẩu `Learn@2026x` | 1. Màn hình "kiểm tra email" có ô nhập mã; 1 email có link + mã 6 số 2. **Chưa có dòng `users` nào** cho email này 3. Tạo tài khoản đã xác minh, tự đăng nhập, vào Tổng quan; mở lại link → báo đã dùng |
+| TC-204 | I+E | Link đăng ký còn hạn | a) Tên trống, chỉ khoảng trắng, 51 ký tự, thiếu trường b) Sau a: tên 50 ký tự có dấu, có khoảng trắng hai đầu c) Tài khoản khác dùng đúng tên đó d) Đọc log | a) 400 tại ô `displayName`, chưa có tài khoản, link chưa bị dùng b) 201, tên lưu đã cắt khoảng trắng, đủ 50 ký tự c) 201 d) Log không chứa tên |
+| TC-205 | I | Đăng nhập A, tên "An", giao diện tối | a) Chỉ gửi `displayName` "Bình" b) Tên trống, 51 ký tự c) Đọc tài khoản, rồi đăng nhập lại | a) 204, ngôn ngữ và giao diện giữ nguyên b) 400 tại ô `displayName`, tên không đổi c) Cả hai trả "Bình" |
 | TC-02 | – | – | Bỏ ở vòng 15: không còn tài khoản chưa xác minh (đăng ký xác minh email trước, BR-39) | – |
 | TC-03a | I | Tài khoản A | Từ IP 1 nhập sai mật khẩu 5 lần, lần 6 nhập đúng | Lần 6 bị từ chối, báo còn ~15 phút, có nút "Đặt lại mật khẩu" |
 | TC-03b | I | Như TC-03a | Từ IP 2 đăng nhập đúng mật khẩu | Đăng nhập được |
@@ -213,6 +215,7 @@ Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128
 | TC-141 | I | Dòng `new_device` đến hạn; giả lập Resend lỗi 3 lần liên tiếp | Chạy API worker/job theo thời gian giả lập | Sau lần 1: `queued`, `scheduled_for` +1 phút, `attempts` = 1; sau lần 2: +5 phút, `attempts` = 2; sau lần 3: `failed`, không nhận lại nữa (ADR-0006) |
 | TC-142 | I | a) Dòng `new_device` đã quá `expires_at`, đang `queued` b) Dòng `new_device` có `payload` | a) Chạy job b) Gửi 1 lần bằng API worker, 1 lần bằng job (2 dòng giống nhau) c) Dòng `sending` quá `claimed_until`, `attempts` = 3; chạy job | a) Không nhận, không gửi; job chuyển `expired` b) Hai email có tiêu đề và nội dung giống hệt nhau c) Chuyển `failed`, không gửi lại (ADR-0006) |
 | TC-143 | I | API nhận dòng D (`sending`, `claimed_until` = t); giả lập API treo quá t; job nhận lại D với `claimed_until` = t2 | API ghi kết quả `sent` cho D | Câu ghi của API cập nhật 0 dòng (điều kiện `claimed_until` = t không còn khớp); trạng thái D do job quyết (ADR-0006) |
+| TC-203 | I | Email thông báo D đến hạn; có một email đã gửi từ 33 ngày trước | a) Nhà cung cấp trả 401 hoặc 403, chạy job b) Lần khác: nội dung đã mã hóa của D không giải mã được, chạy job hai lần c) Lần khác: nhà cung cấp trả 500, chạy job | a) Job báo lỗi, log có mã lỗi, D chờ thử lại, email cũ vẫn được dọn b) Lần đầu báo lỗi và D thành `failed`; lần hai không báo lỗi c) Job không báo lỗi, D chờ thử lại (ADR-0006) |
 | TC-144 | I | `email_outbox` có dòng `sent`, `failed`, `expired` tạo cách đây 33 ngày và 1 dòng `failed` tạo cách đây 31 ngày | Chạy job dọn 2 lần | 3 dòng quá 32 ngày bị xóa; dòng 31 ngày còn; lần 2 không xóa thêm (BR-36) |
 
 ## Vòng 16: nguồn IP trên Render và đổi tên miền email (ADR-0004, ADR-0007)

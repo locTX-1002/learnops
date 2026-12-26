@@ -216,3 +216,12 @@ Soát 18 spec còn lại (cấu trúc lộ trình, nhật ký lỗi, thùng rác
 ## Vòng 26 (26/12/2026)
 
 Làm job dọn dữ liệu, Lộc chốt 1 câu → **v1.18**: giữ nhật ký gửi email 32 ngày thay vì 30. Hạn mức 3.000 email mỗi tháng đếm từ bảng này, nên giữ 30 ngày thì ngày 31 đếm thiếu email của ngày mùng 1.
+
+## Vòng 27 (26/12/2026)
+
+Lộc xem trang mẫu 3D và form tạo tài khoản → **v1.19**, ERD 0.15:
+
+- Thêm tên hiển thị, bắt buộc khi tạo tài khoản. Câu "Bạn muốn học gì trước?" trong trang mẫu để đợt sau.
+- Duyệt trang mẫu 3D làm căn cứ dựng trang giới thiệu, đăng nhập và đăng ký.
+- Job gửi email báo lỗi khi sai khóa dịch vụ gửi hoặc không giải mã được nội dung, để không bỏ sót. Lỗi tạm thời thì không báo.
+- Tên từ 1 đến 50 ký tự, được trùng, đổi được trong Cài đặt. Đăng nhập Google/GitHub (đợt 2) thì lấy tên bên đó, không có thì lấy phần trước `@` của email.

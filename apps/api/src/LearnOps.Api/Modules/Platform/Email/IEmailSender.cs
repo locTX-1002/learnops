@@ -15,9 +15,12 @@ public interface IEmailSender
 /// <summary>
 /// Reason được ghi vào DB và log nên chỉ gồm mã lỗi: thông báo gốc của máy chủ mail hay kèm địa chỉ người nhận (NFR-07).
 /// </summary>
-public sealed class EmailSendException(string reason, bool quotaExceeded = false) : Exception(reason)
+public sealed class EmailSendException(string reason, bool quotaExceeded = false, bool accessDenied = false) : Exception(reason)
 {
     public string Reason => Message;
 
     public bool QuotaExceeded { get; } = quotaExceeded;
+
+    /// <summary>Khóa hoặc tên miền gửi bị từ chối: thử lại không tự hết, phải có người sửa cấu hình.</summary>
+    public bool AccessDenied { get; } = accessDenied;
 }

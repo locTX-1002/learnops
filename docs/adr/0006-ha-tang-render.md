@@ -21,6 +21,7 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn Render 
   - job chỉ gửi email thông báo không có token đã đến hạn (`new_device`, `token_reuse_alert`, `deletion_scheduled`, Lộc đồng ý 17/12), để email bị dời sang ngày mới (BR-29) hay email xếp hàng lúc API ngủ vẫn đi trong vòng 1 giờ mà không cần ai mở app.
   - API và job **nhận việc** trước khi gửi: một câu UPDATE ngắn chọn dòng bằng `FOR UPDATE SKIP LOCKED`, đặt `status = sending`, `claimed_until = now() + 2 phút`, commit ngay; không giữ transaction trong lúc gọi Resend.
   - Chỉ nhận dòng còn hạn (`expires_at > now()`) và `attempts < 3`, đang `queued`/`deferred` có `scheduled_for <= now()` hoặc đang `sending` đã quá `claimed_until`.
+  - Job báo lỗi (trả mã khác 0, lần chạy trên GitHub Actions hiện đỏ) khi nhà cung cấp từ chối khóa hoặc tên miền gửi (401, 403), hoặc khi không giải mã được nội dung email: thử lại không tự hết, phải có người sửa. Lỗi tạm thời (5xx, quá giờ, hết hạn mức) thì không. Phần dọn dữ liệu vẫn chạy (Lộc chốt 26/12/2026).
   - Nhận việc thì `attempts` tăng 1 (trần 3 lần dùng chung cho API và job). Gửi xong: `sent`, `sent_at`.
   - Gửi lỗi khi `attempts` < 3: về `queued`, `scheduled_for = now() + 1 phút` (sau lần 1) hoặc `+ 5 phút` (sau lần 2), `claimed_until` trống, ghi `last_error`; đây cũng là thử lại bền (API chết giữa chừng thì job hoặc lần API thức sau nhận tiếp).
   - Một quy tắc cho `failed`: `attempts` đã 3 mà lần đó gửi lỗi, hoặc dòng `sending` quá `claimed_until` mà `attempts` đã 3.

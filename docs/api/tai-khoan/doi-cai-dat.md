@@ -1,11 +1,11 @@
-# PATCH /api/me/preferences – Đổi ngôn ngữ, sáng/tối
+# PATCH /api/me/preferences – Đổi tên hiển thị, ngôn ngữ, sáng/tối
 
 [TOC]
 
 ---
 ## Overview
 
-Lưu ngôn ngữ và giao diện vào tài khoản. Trình duyệt đổi giao diện ngay và ghi cookie trước, không chờ API (không mất dữ liệu đang soạn); gửi trường nào thì đổi trường đó, trường vắng mặt hoặc `null` thì giữ nguyên. Giá trị phải khớp đúng chữ thường trong danh sách (`"EN"` bị từ chối). Liên quan: FR-11, UC-09, TC-52, TC-97.
+Lưu tên hiển thị, ngôn ngữ và giao diện vào tài khoản. Với ngôn ngữ và giao diện, trình duyệt đổi giao diện ngay và ghi cookie trước, không chờ API (không mất dữ liệu đang soạn); gửi trường nào thì đổi trường đó, trường vắng mặt hoặc `null` thì giữ nguyên. Giá trị phải khớp đúng chữ thường trong danh sách (`"EN"` bị từ chối). Liên quan: FR-01, FR-11, BR-49, UC-09, TC-52, TC-97, TC-205.
 
 ## API Specification
 
@@ -18,6 +18,7 @@ Lưu ngôn ngữ và giao diện vào tài khoản. Trình duyệt đổi giao d
 
 ```json
 {
+  "displayName": "Lộc",
   "uiLanguage": "en",
   "uiTheme": "dark"
 }
@@ -25,6 +26,7 @@ Lưu ngôn ngữ và giao diện vào tài khoản. Trình duyệt đổi giao d
 
 | Field      | Description | Data Type | Examples                  |
 | ---------- | ----------- | --------- | ------------------------- |
+| displayName | Tùy chọn, 1–50 ký tự sau khi cắt khoảng trắng | string? | `Lộc`          |
 | uiLanguage | Tùy chọn    | string?   | `vi`, `en`                |
 | uiTheme    | Tùy chọn    | string?   | `light`, `dark`, `system` |
 
@@ -41,7 +43,7 @@ Lưu ngôn ngữ và giao diện vào tài khoản. Trình duyệt đổi giao d
     <tbody>
         <tr>
             <td>400</td>
-            <td>Giá trị ngoài danh sách (lỗi ghi ở trường đó), hoặc không gửi trường nào (lỗi ghi ở `preferences`)</td>
+            <td>Tên trống hoặc quá 50 ký tự, giá trị ngoài danh sách (lỗi ghi ở trường đó), hoặc không gửi trường nào (lỗi ghi ở `preferences`)</td>
 <td>
 
 ```json
@@ -94,7 +96,7 @@ sequenceDiagram
     A-->>F: 400 validation_failed
     F-->>B: Giữ lựa chọn trong cookie, ghi log
   else Hợp lệ
-    A->>D: Cập nhật ui_language, ui_theme
+    A->>D: Cập nhật display_name, ui_language, ui_theme
     A-->>F: 204
     F-->>B: Không đổi gì thêm
   end

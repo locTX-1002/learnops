@@ -337,6 +337,41 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
     }
 
     [Fact]
+    public async Task TC203_Sai_khoa_gui_email_thi_job_bao_loi_va_van_don_du_lieu()
+    {
+        var id = await AddEmailAsync(EmailKind.TokenReuseAlert);
+        var old = await AddEmailAsync(EmailKind.TokenReuseAlert, e => e.Status = EmailStatus.Sent, createdAt: Now.AddDays(-33));
+        _jobSender.Error = new EmailSendException("resend 401 missing_api_key", accessDenied: true);
+
+        Assert.False(await RunJobAsync());
+
+        var email = await FindAsync(id);
+        Assert.Equal((EmailStatus.Queued, 1, "resend 401 missing_api_key"), (email.Status, email.Attempts, email.LastError));
+        Assert.Equal(0, await ScalarAsync($"SELECT count(*) FROM email_outbox WHERE id = '{old}'"));
+        Assert.Contains(_logs.Lines, line => line.Contains("cần người sửa cấu hình", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TC203_Khong_giai_ma_duoc_noi_dung_thi_job_bao_loi_mot_lan()
+    {
+        var id = await AddEmailAsync(EmailKind.TokenReuseAlert, e => e.ContentSealed = [1, 2, 3]);
+
+        Assert.False(await RunJobAsync());
+        Assert.Equal((EmailStatus.Failed, EmailDispatcher.ContentUnreadableError), ((await FindAsync(id)).Status, (await FindAsync(id)).LastError));
+
+        Assert.True(await RunJobAsync());
+    }
+
+    [Fact]
+    public async Task TC203_Nha_cung_cap_loi_tam_thoi_thi_job_khong_bao_loi()
+    {
+        await AddEmailAsync(EmailKind.TokenReuseAlert);
+        _jobSender.Fail = true;
+
+        Assert.True(await RunJobAsync());
+    }
+
+    [Fact]
     public void Dang_ky_email_co_link_thi_job_khong_khoi_dong()
     {
         var error = Assert.Throws<InvalidOperationException>(() => BuildJob(

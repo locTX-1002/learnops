@@ -15,7 +15,11 @@ public sealed class JobRunner(EmailDispatcher emails, CleanupRunner cleanup, Tim
         {
             // Chạy trước phần dọn để email vừa đánh dấu hết hạn được xóa ngay nếu đã quá thời hạn giữ.
             // Chốt mốc lúc bắt đầu: nhà cung cấp treo lâu thì email lỗi vẫn chờ lần chạy sau, không đốt hết 3 lượt.
-            await emails.DispatchDueAsync(cancellationToken, dueBefore: time.GetUtcNow());
+            await emails.DispatchDueAsync(cancellationToken, dueBefore: time.GetUtcNow(), onSetupError: reason =>
+            {
+                emailsSucceeded = false;
+                logger.LogError("Gửi email bị từ chối ({Reason}), cần người sửa cấu hình", reason);
+            });
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
