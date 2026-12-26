@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên còn mục chưa xong) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên" cạnh nút "Chọn lộ trình mẫu" (FR-16). Liên quan: FR-03, FR-16, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123.
+Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên còn mục chưa xong) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên" cạnh nút "Chọn lộ trình mẫu" (FR-16). Liên quan: FR-03, FR-16, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123, TC-188, TC-196, TC-197, TC-201.
 
 ## API Specification
 
@@ -83,13 +83,14 @@ Không có body.
 
 | Field                                    | Description                                                                                  | Data Type | Examples  |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------- | --------- | --------- |
-| roadmaps[].percent                       | Số mục xong / tổng mục chưa xóa; `null` nếu lộ trình chưa có mục                             | int?      | `71`      |
-| roadmaps[].currentWeek                   | Tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết                                      | object?   |           |
+| roadmaps[]                               | Lộ trình chưa xóa, mới sửa lên trước (`updated_at DESC, id DESC`, BR-21) | array | |
+| roadmaps[].percent                       | Số mục xong / tổng mục chưa xóa, làm tròn xuống; `null` nếu lộ trình chưa có mục                             | int?      | `71`      |
+| roadmaps[].currentWeek                   | Tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết hoặc chưa có mục nào. `items` gồm cả mục đã xong để bỏ tích được, theo `position` tăng dần | object?   |           |
 | roadmaps[].currentWeek.items[].noteCount | Số ghi chú gắn vào mục (hiện cạnh tên mục)                                                   | int       | `2`       |
 | roadmaps[].weeks[]                       | Mọi tuần chưa xóa của lộ trình, theo thứ tự, để vẽ các ga                                    | array     |           |
-| roadmaps[].weeks[].state                 | `done`: mọi mục đã xong · `current`: tuần hiện tại · `todo`: sau tuần hiện tại (kể cả khi đã có mục xong, vẫn là `todo`) · `empty`: chưa có mục | string    | `current` |
+| roadmaps[].weeks[].state                 | `done`: mọi mục đã xong, kể cả khi đứng sau tuần hiện tại · `current`: tuần hiện tại · `todo`: sau tuần hiện tại, còn mục chưa xong · `empty`: chưa có mục | string    | `current` |
 | roadmaps[].weeks[].percent               | Phần trăm hoàn thành của tuần (FR-03); `null` khi tuần chưa có mục (BR-21)                   | int?      | `50`      |
-| errorLogsLast7Days                       | Số lỗi tạo trong 7 ngày gần nhất (UTC+7), bỏ thùng rác                                       | int       | `5`       |
+| errorLogsLast7Days                       | Số lỗi tạo từ 0:00 giờ Việt Nam của ngày cách đây 6 ngày tới lúc gọi (7 ngày lịch, gồm hôm nay), bỏ thùng rác                                       | int       | `5`       |
 
 ## Validation
 
@@ -108,13 +109,9 @@ Không có body.
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Có lộ trình?"}
-  c0 -- Không --> f0["Trả 200, roadmaps rỗng"] --> k([Kết thúc])
-  c0 -- Có --> ok0
-  ok0["Tính % từng lộ trình, tìm tuần hiện tại,<br/>trạng thái từng tuần"] --> ok1
-  ok1["Đếm lỗi 7 ngày"] --> ok2
-  ok2["Trả 200"] --> k
+  s([Bắt đầu]) --> d["Đếm lỗi 7 ngày"] --> c0{"Có lộ trình?"}
+  c0 -- Không --> f0["Trả 200, roadmaps rỗng,<br/>vẫn có số lỗi"] --> k([Kết thúc])
+  c0 -- Có --> ok0["Tính % từng lộ trình, tìm tuần hiện tại,<br/>trạng thái từng tuần"] --> ok2["Trả 200"] --> k
 ```
 
 ## Sequence Diagram
@@ -130,13 +127,12 @@ sequenceDiagram
   N->>B: Mở Tổng quan
   B->>F: GET /
   F->>A: GET /api/dashboard
+  A->>D: Đếm error_logs 7 ngày
+  A->>D: Đọc roadmaps, weeks, items chưa xóa
   alt Chưa có lộ trình
-    A->>D: Đọc roadmaps
-    A-->>F: 200, roadmaps rỗng
-    F-->>B: Lời dẫn + nút Tạo lộ trình đầu tiên
+    A-->>F: 200, roadmaps rỗng + số lỗi 7 ngày
+    F-->>B: Lời dẫn + nút Tạo lộ trình đầu tiên, Chọn lộ trình mẫu
   else Có lộ trình
-    A->>D: Đọc roadmaps, weeks, items chưa xóa
-    A->>D: Đếm error_logs 7 ngày
     A-->>F: 200 + dữ liệu
     F-->>B: Danh sách việc tuần này, % từng lộ trình
   end

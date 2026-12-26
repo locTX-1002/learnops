@@ -53,7 +53,7 @@ Người dùng bấm "Dùng mẫu này". Trong một transaction: tạo lộ tr�
     <tbody>
         <tr>
             <td>400</td>
-            <td>Thiếu <code>templateId</code></td>
+            <td>Thiếu <code>templateId</code>, hoặc rỗng sau khi bỏ NUL và khoảng trắng hai đầu</td>
 <td>
 
 ```json
@@ -128,7 +128,7 @@ sequenceDiagram
     A-->>F: 404 not_found
     F-->>B: Báo mẫu không còn, tải lại danh sách
   else Hợp lệ
-    A->>D: Transaction: tạo roadmaps, weeks, items
+    A->>D: Transaction: tạo roadmaps, weeks, items, ghi nhật ký
     A-->>F: 201 + id
     F-->>B: Mở lộ trình mới
   end
