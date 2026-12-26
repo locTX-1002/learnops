@@ -131,6 +131,19 @@ describe("tự lưu", () => {
       expect(sent).toHaveLength(1);
     });
 
+    it("gõ tiếp trong lúc gửi rồi mới biết xung đột: lượt gửi đã hẹn bị bỏ", async () => {
+      const { autosave, sent, answers, status } = setUp();
+      let answer!: (outcome: SaveOutcome<Text>) => void;
+      answers.push(new Promise((done) => (answer = done)));
+      autosave.edit({ text: "của tôi" });
+      await vi.advanceTimersByTimeAsync(2_000);
+      autosave.edit({ text: "của tôi, thêm" });
+      answer({ kind: "conflict", server });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(status()).toBe("conflict");
+      expect(sent).toHaveLength(1);
+    });
+
     it("giữ bản của tôi thì ghi đè lên đúng phiên bản đã xem", async () => {
       const { autosave, sent, draft, status } = await conflicted();
       await autosave.keepMine();
