@@ -1,5 +1,6 @@
 import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, mockBff, problem, test } from "./support";
 
+const NO_GPU_FIREFOX = "Firefox trên máy CI không có card đồ họa: vẽ bằng CPU quá 20 giây mỗi khung";
 const PAGES = ["/", "/login", "/signup"];
 
 for (const path of PAGES) {
@@ -61,7 +62,8 @@ test("lỗi đang hiện cũng đổi theo ngôn ngữ", async ({ page }) => {
   await expect(page.getByText("Wrong email or password.")).toBeVisible();
 });
 
-test("dây 3D vẽ được và đi liền từ trang giới thiệu sang đăng ký", async ({ page }) => {
+test("dây 3D vẽ được và đi liền từ trang giới thiệu sang đăng ký", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
   await allowSoftwareWebGl(page);
   await page.goto("/");
   const ropes = page.locator("canvas.ropes");
@@ -75,7 +77,8 @@ test("dây 3D vẽ được và đi liền từ trang giới thiệu sang đăng
   await expect(ropes).toHaveAttribute("data-same", "yes");
 });
 
-test("cuộn trang giới thiệu lần lượt hiện bốn cảnh", async ({ page }) => {
+test("cuộn trang giới thiệu lần lượt hiện bốn cảnh", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
   await allowSoftwareWebGl(page);
   await page.goto("/");
   await expect(page.locator("canvas.ropes")).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
@@ -104,7 +107,6 @@ test("không có WebGL: trang vẫn đọc đủ bốn khối chữ", async ({ p
 });
 
 test("nút dừng chuyển động nhớ qua lần tải lại", async ({ page }) => {
-  await allowSoftwareWebGl(page);
   await page.goto("/login");
   await page.getByRole("button", { name: "Dừng chuyển động" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
