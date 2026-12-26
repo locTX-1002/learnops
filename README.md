@@ -19,6 +19,7 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Account settings (language, theme) | Merged |
 | Roadmaps (create, list with progress, open, rename) | Merged |
 | Weeks and learning items (add, rename, edit, progress) | In review |
+| Notes (full-text search, autosave with conflict check, soft delete) | In review |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture

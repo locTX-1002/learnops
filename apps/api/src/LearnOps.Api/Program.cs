@@ -62,6 +62,8 @@ app.MapPasswordResetEndpoints();
 app.MapReauthenticationEndpoints();
 app.MapPasswordChangeEndpoints();
 app.MapRoadmapEndpoints();
+app.MapItemDetailEndpoints();
+app.MapNoteEndpoints();
 app.MapMeEndpoints();
 app.MapWeekItemEndpoints();
 
