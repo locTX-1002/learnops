@@ -65,6 +65,7 @@ app.MapRoadmapEndpoints();
 app.MapRoadmapTemplateEndpoints();
 app.MapItemDetailEndpoints();
 app.MapNoteEndpoints();
+app.MapErrorLogEndpoints();
 app.MapMeEndpoints();
 app.MapWeekItemEndpoints();
 
