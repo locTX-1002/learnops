@@ -96,7 +96,7 @@ test("cuộn trang giới thiệu lần lượt hiện bốn cảnh", async ({ p
   }
 });
 
-test("không có WebGL: trang vẫn đọc đủ bốn khối chữ", async ({ page }) => {
+test("không có WebGL: trang vẫn đọc đủ bốn khối chữ, nút dừng chuyển động ẩn đi", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
@@ -104,9 +104,13 @@ test("không có WebGL: trang vẫn đọc đủ bốn khối chữ", async ({ p
   await expect(page.locator("html")).toHaveAttribute("data-ropes", "off", { timeout: 20_000 });
   for (const heading of await page.getByRole("heading").all()) await expect(heading).toBeVisible();
   await expect(page.getByRole("heading")).toHaveCount(4);
+  // Không còn gì chuyển động nên không để lại nút vô dụng.
+  await expect(page.getByRole("button", { name: "Dừng chuyển động" })).toBeHidden();
 });
 
-test("nút dừng chuyển động nhớ qua lần tải lại", async ({ page }) => {
+test("nút dừng chuyển động nhớ qua lần tải lại", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
+  await allowSoftwareWebGl(page);
   await page.goto("/login");
   await page.getByRole("button", { name: "Dừng chuyển động" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
