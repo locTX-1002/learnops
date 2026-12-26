@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using LearnOps.Api.Common.Errors;
+using LearnOps.Api.Common.Http;
 using Microsoft.Extensions.Localization;
 
 namespace LearnOps.Api.Modules.Roadmaps;
@@ -13,7 +13,7 @@ public static class RoadmapTemplateEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -32,7 +32,7 @@ public static class RoadmapTemplateEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -55,12 +55,5 @@ public static class RoadmapTemplateEndpoints
             };
         })
         .RequireAuthorization();
-    }
-
-    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId)
-    {
-        userId = Guid.Empty;
-        return Guid.TryParse(principal.FindFirst("sub")?.Value, out userId)
-            && Guid.TryParse(principal.FindFirst("sid")?.Value, out _);
     }
 }

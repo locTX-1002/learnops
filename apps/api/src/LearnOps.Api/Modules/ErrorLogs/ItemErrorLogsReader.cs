@@ -1,3 +1,4 @@
+using LearnOps.Api.Common;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.ErrorLogs.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -31,25 +32,8 @@ public sealed class ItemErrorLogsReader(LearnOpsDbContext db) : IItemErrorLogsRe
             .ToListAsync(cancellationToken);
 
         return rows
-            .Select(r => new ItemErrorLogSummary(r.Id, TruncateSafe(r.Symptom, MaxSymptomLength)))
+            .Select(r => new ItemErrorLogSummary(r.Id, SafeText.TruncateSafe(r.Symptom, MaxSymptomLength)))
             .ToList();
-    }
-
-    // Tránh tách đôi cặp surrogate UTF-16 khi emoji nằm sát mốc cắt 200.
-    private static string TruncateSafe(string text, int maxLength)
-    {
-        if (text.Length <= maxLength)
-        {
-            return text.Length > 0 && char.IsHighSurrogate(text[^1]) ? text[..^1] : text;
-        }
-
-        var cut = maxLength;
-        if (cut > 0 && char.IsHighSurrogate(text[cut - 1]))
-        {
-            cut--;
-        }
-
-        return text[..cut];
     }
 
     private sealed record ErrorLogSummaryRow(Guid Id, string Symptom);

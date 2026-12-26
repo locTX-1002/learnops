@@ -3,8 +3,10 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using LearnOps.Api.Common;
+using LearnOps.Api.Common.Http;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.Accounts.Sessions;
@@ -632,6 +634,90 @@ public sealed class RoadmapTests : IClassFixture<RoadmapTests.RoadmapHost>
         {
             Assert.Equal("Tên mới", afterDoc.RootElement.GetProperty("title").GetString());
         }
+    }
+
+    [Fact]
+    public void TryGetUserId_bat_buoc_du_sub_va_sid_hop_le()
+    {
+        // Bỏ kiểm claim sid trong ClaimsPrincipalExtensions.TryGetUserId thì đỏ.
+        var expectedUserId = Guid.CreateVersion7();
+        var sessionId = Guid.CreateVersion7();
+
+        var valid = PrincipalWith(new Claim("sub", expectedUserId.ToString()), new Claim("sid", sessionId.ToString()));
+        Assert.True(valid.TryGetUserId(out var actualUserId));
+        Assert.Equal(expectedUserId, actualUserId);
+
+        var invalidCases = new[]
+        {
+            PrincipalWith(),
+            PrincipalWith(new Claim("sid", sessionId.ToString())),
+            PrincipalWith(new Claim("sub", "khong-phai-guid"), new Claim("sid", sessionId.ToString())),
+            PrincipalWith(new Claim("sub", expectedUserId.ToString())),
+            PrincipalWith(new Claim("sub", expectedUserId.ToString()), new Claim("sid", "khong-phai-guid")),
+        };
+
+        foreach (var principal in invalidCases)
+        {
+            Assert.False(principal.TryGetUserId(out var parsed));
+            Assert.Equal(Guid.Empty, parsed);
+        }
+
+        static ClaimsPrincipal PrincipalWith(params Claim[] claims) =>
+            new(new ClaimsIdentity(claims, authenticationType: "Bearer"));
+    }
+
+    [Fact]
+    public async Task Chi_tiet_lo_trinh_khong_doc_muc_thuoc_tuan_da_xoa()
+    {
+        // Bỏ lọc weekIds.Contains(i.WeekId) ở GetDetailAsync thì vẫn đọc mục thuộc tuần đã xóa và gọi thêm 2 câu đếm (counter.Count = 5).
+        var counter = new SqlCountingInterceptor();
+        await using var customApi = CreateCustomHost(counter);
+
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var roadmapId = await SeedRoadmapAsync(user.Id, "Tuần đã xóa có mục", BaseTime);
+        await SeedWeekAsync(user.Id, roadmapId, position: 1, name: "Tuần còn rỗng");
+        var trashedWeek = await SeedWeekAsync(user.Id, roadmapId, position: 2, name: "Tuần đã xóa", deletedAt: BaseTime);
+        await SeedItemAsync(user.Id, roadmapId, trashedWeek, position: 1, "Mục còn sống trong tuần xóa", ItemStatus.Done);
+
+        using var client = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        counter.Reset();
+
+        using var res = await client.GetAsync($"/api/roadmaps/{roadmapId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(0, body.GetProperty("totalCount").GetInt32());
+        Assert.Equal(0, body.GetProperty("doneCount").GetInt32());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("percent").ValueKind);
+        Assert.Equal(3, counter.Count);
+    }
+
+    [Fact]
+    public async Task Doi_ten_khong_doi_chi_doc_db_mot_lan()
+    {
+        // Đọc lại roadmaps lần thứ hai khi tên không đổi thì counter.Count > 1 và test đỏ.
+        var counter = new SqlCountingInterceptor();
+        await using var customApi = CreateCustomHost(counter);
+
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var roadmapId = await SeedRoadmapAsync(user.Id, "Tên không đổi", BaseTime);
+
+        using var client = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        host.Clock.SetUtcNow(BaseTime.AddMinutes(2));
+        counter.Reset();
+
+        using var res = await client.PatchAsJsonAsync($"/api/roadmaps/{roadmapId}", new { title = "  Tên không đổi  " }, Ct);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("Tên không đổi", body.GetProperty("title").GetString());
+        Assert.Equal(BaseTime, body.GetProperty("updatedAt").GetDateTimeOffset());
+        Assert.Equal(1, counter.Count);
+
+        await using var db = database.CreateContext();
+        Assert.False(await db.ActivityLogs.AsNoTracking().AnyAsync(l => l.RoadmapId == roadmapId, Ct));
     }
 
     [Fact]

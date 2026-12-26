@@ -41,6 +41,32 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Tao_muc_voi_mo_ta_chuoi_rong_nhat_ky_ghi_has_description_false()
+    {
+        // Đổi HasDescription thành descriptionMd is not null trong ItemService.CreateAsync thì đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var roadmapId = await SeedRoadmapAsync(user.Id, "Mô tả rỗng", BaseTime);
+        var weekId = await SeedWeekAsync(user.Id, roadmapId, position: 1, name: "Tuần 1");
+
+        Guid itemId;
+        using (var res = await PostItemAsync(token, weekId, new { title = "Mục mô tả rỗng", descriptionMd = "" }))
+        {
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+            var body = await res.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            itemId = body.GetProperty("id").GetGuid();
+        }
+
+        await using var db = database.CreateContext();
+        var stored = await db.Items.AsNoTracking().SingleAsync(i => i.Id == itemId, Ct);
+        Assert.Equal("", stored.DescriptionMd);
+
+        var log = await db.ActivityLogs.AsNoTracking().SingleAsync(l => l.EntityId == itemId, Ct);
+        using var afterDoc = JsonDocument.Parse(log.After!);
+        Assert.False(afterDoc.RootElement.GetProperty("hasDescription").GetBoolean());
+    }
+
+    [Fact]
     public async Task TC11b_Them_va_sua_muc_kiem_bien_ten_mo_ta_link_va_http_abc()
     {
         // Đổi nới biên title/description/url, chấp nhận scheme khác http/https hoặc bỏ kiểm host (http:abc) thì đỏ.
@@ -653,8 +679,8 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
 
         var pause = new PauseFirstInsertInterceptor("items");
         await using (var customApi = CreateCustomHost(pause))
-        using (var client1 = customApi.CreateBffClient(clientIp: "10.11.5.1"))
-        using (var client2 = host.Api.CreateBffClient(clientIp: "10.11.5.2"))
+        using (var client1 = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
+        using (var client2 = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client1.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             client2.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -862,7 +888,7 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
             Assert.Equal(1, await cmd.ExecuteNonQueryAsync(Ct));
         });
         await using (var api = CreateCustomHost(int1))
-        using (var client = api.CreateBffClient(clientIp: "10.11.6.1"))
+        using (var client = api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             using var res = await client.PostAsJsonAsync($"/api/weeks/{w1}/items", new { title = "Sai" }, Ct);
@@ -901,7 +927,7 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
             });
 
             await using var api = CreateCustomHost(interceptor);
-            using var client = api.CreateBffClient(clientIp: "10.11.6.2");
+            using var client = api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             host.Clock.SetUtcNow(BaseTime.AddMinutes(5));
             using var res = await client.PatchAsJsonAsync($"/api/items/{i}", new { title = "Sau xóa", version = 0 }, Ct);
@@ -933,7 +959,7 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
         var interceptor = new FailActivityLogInsertInterceptor();
         await using var failingApi = CreateCustomHost(interceptor);
 
-        using (var client = failingApi.CreateBffClient(clientIp: "10.11.7.1"))
+        using (var client = failingApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -965,7 +991,7 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
     {
         // Đổi bỏ RequireAuthorization hoặc để body sai kiểu trả 500 thì đỏ.
         var id = Guid.CreateVersion7();
-        using (var unauth = host.Api.CreateBffClient(clientIp: "10.11.8.1"))
+        using (var unauth = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             using var post = await unauth.PostAsJsonAsync($"/api/weeks/{id}/items", new { title = "T" }, Ct);
             await ProblemAssert.IsAsync(post, HttpStatusCode.Unauthorized, "unauthenticated");
@@ -1065,7 +1091,7 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
     private async Task AssertProgressMatchesDetailAsync(
         string token, Guid roadmapId, Guid weekId, int expectedWeekPercent, int expectedRoadmapPercent)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.9.1");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var res = await client.GetAsync($"/api/roadmaps/{roadmapId}", Ct);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
@@ -1077,7 +1103,7 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
 
     private async Task AssertFirstRoadmapAsync(string token, Guid expectedFirstId, DateTimeOffset expectedUpdatedAt)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.9.2");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var res = await client.GetAsync("/api/roadmaps", Ct);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
@@ -1089,7 +1115,7 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
     private async Task BumpRoadmapAsync(string token, Guid roadmapId, DateTimeOffset at)
     {
         host.Clock.SetUtcNow(at);
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.9.3");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var res = await client.PatchAsJsonAsync($"/api/roadmaps/{roadmapId}", new { title = $"L2 {at.ToUnixTimeSeconds()}" }, Ct);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
@@ -1099,27 +1125,27 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
     {
         using var scope = host.Api.Services.CreateScope();
         var sessions = scope.ServiceProvider.GetRequiredService<SessionService>();
-        var tokens = await sessions.CreateAsync(userId, "ItemTest/1.0", IPAddress.Parse("10.11.9.9"), Ct);
+        var tokens = await sessions.CreateAsync(userId, "ItemTest/1.0", IPAddress.Parse(TestIpGenerator.NextIpv4()), Ct);
         return tokens.AccessToken;
     }
 
     private async Task<HttpResponseMessage> PostWeekAsync(string token, Guid roadmapId, object payload)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.2");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.PostAsJsonAsync($"/api/roadmaps/{roadmapId}/weeks", payload, Ct);
     }
 
     private async Task<HttpResponseMessage> PatchWeekAsync(string token, Guid weekId, object payload)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.3");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.PatchAsJsonAsync($"/api/weeks/{weekId}", payload, Ct);
     }
 
     private async Task<HttpResponseMessage> PostItemAsync(string token, Guid weekId, object payload, string? acceptLanguage = null)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.4");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (acceptLanguage is not null)
         {
@@ -1131,14 +1157,14 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
 
     private async Task<HttpResponseMessage> PostItemJsonAsync(string token, Guid weekId, string rawJson)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.5");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.PostAsync($"/api/weeks/{weekId}/items", new StringContent(rawJson, Encoding.UTF8, "application/json"), Ct);
     }
 
     private async Task<HttpResponseMessage> PatchItemAsync(string token, Guid itemId, object payload, string? acceptLanguage = null)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.6");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (acceptLanguage is not null)
         {
@@ -1150,7 +1176,7 @@ public sealed class ItemTests : IClassFixture<ItemTests.ItemHost>
 
     private async Task<HttpResponseMessage> PatchItemJsonAsync(string token, Guid itemId, string rawJson)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.7");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.PatchAsync($"/api/items/{itemId}", new StringContent(rawJson, Encoding.UTF8, "application/json"), Ct);
     }

@@ -1583,16 +1583,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
     private void AssertLogsDoNotContain(params string[] secrets) => AssertLogsDoNotContain(host.Logs, secrets);
 
-    private static void AssertLogsDoNotContain(LogCollector logs, params string[] secrets)
-    {
-        foreach (var line in logs.Lines)
-        {
-            foreach (var secret in secrets)
-            {
-                Assert.DoesNotContain(secret, line, StringComparison.Ordinal);
-            }
-        }
-    }
+    private static void AssertLogsDoNotContain(LogCollector logs, params string[] secrets) =>
+        LogCollector.AssertDoesNotContain(logs.Lines, StringComparison.Ordinal, secrets);
 
     private CustomHostFactory CreateCustomHost(
         string connectionString,

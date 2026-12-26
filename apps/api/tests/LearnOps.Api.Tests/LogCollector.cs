@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
 using LearnOps.Api.Common.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,6 +14,40 @@ public sealed class LogCollector : ILoggerProvider, ISupportExternalScope
     private IExternalScopeProvider? _scopes;
 
     public IReadOnlyCollection<string> Lines => _lines;
+
+    // Mã số ngắn (như OTP 6 số) chỉ tính là lộ khi không nằm liền ký tự hex khác, tránh trùng ngẫu nhiên trong traceId.
+    internal static bool ContainsSecret(string line, string secret, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (IsShortNumericCode(secret))
+        {
+            return Regex.IsMatch(
+                line,
+                $@"(?<![0-9a-fA-F]){Regex.Escape(secret)}(?![0-9a-fA-F])",
+                RegexOptions.CultureInvariant,
+                TimeSpan.FromSeconds(1));
+        }
+
+        return line.Contains(secret, comparison);
+    }
+
+    internal static void AssertDoesNotContain(
+        IReadOnlyCollection<string> lines,
+        StringComparison comparison,
+        params string[] secrets)
+    {
+        foreach (var line in lines)
+        {
+            foreach (var secret in secrets)
+            {
+                Assert.False(
+                    ContainsSecret(line, secret, comparison),
+                    $"Dòng log làm lộ giá trị bí mật '{secret}': {line}");
+            }
+        }
+    }
+
+    private static bool IsShortNumericCode(string value) =>
+        value.Length is >= 1 and <= 8 && value.All(char.IsAsciiDigit);
 
     public ILogger CreateLogger(string categoryName) => new Collector(this, categoryName);
 

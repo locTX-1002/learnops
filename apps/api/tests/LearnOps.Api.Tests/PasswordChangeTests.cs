@@ -1568,16 +1568,8 @@ public sealed partial class PasswordChangeTests : IClassFixture<PasswordChangeTe
             });
         });
 
-    private void AssertLogsDoNotContain(params string[] secrets)
-    {
-        foreach (var line in host.Logs.Lines)
-        {
-            foreach (var secret in secrets)
-            {
-                Assert.DoesNotContain(secret, line, StringComparison.Ordinal);
-            }
-        }
-    }
+    private void AssertLogsDoNotContain(params string[] secrets) =>
+        LogCollector.AssertDoesNotContain(host.Logs.Lines, StringComparison.Ordinal, secrets);
 
     private static string NewEmail() => $"pwchg-{Guid.NewGuid():N}@learnops.test";
 

@@ -31,8 +31,7 @@ public sealed class PasswordResetService(
         IPAddress clientIp,
         CancellationToken cancellationToken = default)
     {
-        var normalizedIp = clientIp.IsIPv4MappedToIPv6 ? clientIp.MapToIPv4() : clientIp;
-        var verify = await turnstile.VerifyAsync(turnstileToken, normalizedIp, cancellationToken);
+        var verify = await turnstile.VerifyAsync(turnstileToken, clientIp, cancellationToken);
         if (verify == TurnstileResult.Failed)
         {
             return PasswordResetRequestResult.TurnstileRequired();
@@ -52,7 +51,7 @@ public sealed class PasswordResetService(
         // Dùng chung phạm vi khóa với đăng ký để đếm BR-24 không bị đua khi trộn hai loại yêu cầu.
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockKey})", cancellationToken);
 
-        if (!await SignupService.IsWithinBr24Async(db, normalizedEmail, normalizedIp, now, cancellationToken))
+        if (!await SignupService.IsWithinBr24Async(db, normalizedEmail, clientIp, now, cancellationToken))
         {
             await transaction.CommitAsync(cancellationToken);
             return PasswordResetRequestResult.Accepted();
@@ -71,7 +70,7 @@ public sealed class PasswordResetService(
                 user.Email,
                 user.UiLanguage,
                 UserId: user.Id,
-                RequestIp: normalizedIp));
+                RequestIp: clientIp));
             await db.SaveChangesAsync(cancellationToken);
         }
 
@@ -112,7 +111,6 @@ public sealed class PasswordResetService(
         IPAddress clientIp,
         CancellationToken cancellationToken = default)
     {
-        var normalizedIp = clientIp.IsIPv4MappedToIPv6 ? clientIp.MapToIPv4() : clientIp;
         if (string.IsNullOrEmpty(rawToken) || rawToken.Length > PasswordResetPolicy.MaxTokenInputLength)
         {
             return CompletePasswordResetResult.LinkExpired();
@@ -219,7 +217,7 @@ public sealed class PasswordResetService(
         await emailOutbox.CancelPendingAsync(row.UserId, EmailKind.ResetPassword, cancellationToken);
 
         // Tạo phiên mới trong cùng transaction: lỗi ở đây thì mật khẩu không đổi, phiên cũ còn và link dùng lại được.
-        var tokens = await sessions.CreateAsync(row.UserId, userAgent, normalizedIp, cancellationToken);
+        var tokens = await sessions.CreateAsync(row.UserId, userAgent, clientIp, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return CompletePasswordResetResult.Ok(new LoginResponse(

@@ -185,25 +185,25 @@ public sealed class ItemMoveTests : IClassFixture<ItemMoveTests.ItemMoveHost>
         using (var p0 = await PostMoveItemAsync(tokenA, m1, new { position = 0, version = 1 }))
         {
             var body = await ProblemAssert.IsAsync(p0, HttpStatusCode.BadRequest, "validation_failed");
-            Assert.True(body.GetProperty("errors").TryGetProperty("position", out _));
+            Assert.Equal("Vị trí ngoài khoảng.", body.GetProperty("errors").GetProperty("position")[0].GetString());
         }
 
         using (var p3Same = await PostMoveItemAsync(tokenA, m1, new { position = 3, version = 1 }))
         {
             var body = await ProblemAssert.IsAsync(p3Same, HttpStatusCode.BadRequest, "validation_failed");
-            Assert.True(body.GetProperty("errors").TryGetProperty("position", out _));
+            Assert.Equal("Vị trí ngoài khoảng.", body.GetProperty("errors").GetProperty("position")[0].GetString());
         }
 
         using (var p0Diff = await PostMoveItemAsync(tokenA, m1, new { targetWeekId = w2, position = 0, version = 1 }))
         {
             var body = await ProblemAssert.IsAsync(p0Diff, HttpStatusCode.BadRequest, "validation_failed");
-            Assert.True(body.GetProperty("errors").TryGetProperty("position", out _));
+            Assert.Equal("Vị trí ngoài khoảng.", body.GetProperty("errors").GetProperty("position")[0].GetString());
         }
 
         using (var p5Diff = await PostMoveItemAsync(tokenA, m1, new { targetWeekId = w2, position = 5, version = 1 }))
         {
             var body = await ProblemAssert.IsAsync(p5Diff, HttpStatusCode.BadRequest, "validation_failed");
-            Assert.True(body.GetProperty("errors").TryGetProperty("position", out _));
+            Assert.Equal("Vị trí ngoài khoảng.", body.GetProperty("errors").GetProperty("position")[0].GetString());
         }
 
         using (var missingVer = await PostMoveItemJsonAsync(tokenA, m1, "{\"position\":2}"))

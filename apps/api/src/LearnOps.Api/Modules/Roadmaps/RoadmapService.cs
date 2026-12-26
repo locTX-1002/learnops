@@ -103,8 +103,10 @@ public sealed class RoadmapService(
             return new RoadmapDetailResponse(roadmap.Id, roadmap.Title, roadmap.StructureVersion, null, 0, 0, []);
         }
 
+        var weekIds = weeks.Select(w => w.Id).ToArray();
+        // Lọc theo danh sách tuần còn sống để không đếm mục thuộc tuần đã ở thùng rác (BR-19).
         var items = await db.Items.AsNoTracking()
-            .Where(i => i.RoadmapId == roadmapId && i.UserId == userId)
+            .Where(i => i.RoadmapId == roadmapId && i.UserId == userId && weekIds.Contains(i.WeekId))
             .OrderBy(i => i.Position)
             .ThenBy(i => i.Id)
             .Select(i => new { i.Id, i.WeekId, i.Position, i.Title, i.Status, i.RowVersion })
@@ -179,8 +181,8 @@ public sealed class RoadmapService(
 
         // Khóa dòng để đọc đúng tên trước khi sửa và không bị lần đổi cấu trúc chen giữa gây lệch before.
         var locked = await db.Database
-            .SqlQuery<string>(
-                $"SELECT title AS \"Value\" FROM roadmaps WHERE id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL FOR NO KEY UPDATE")
+            .SqlQuery<LockedRoadmapRow>(
+                $"SELECT title, updated_at FROM roadmaps WHERE id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL FOR NO KEY UPDATE")
             .ToListAsync(cancellationToken);
 
         if (locked.Count == 0)
@@ -189,15 +191,12 @@ public sealed class RoadmapService(
             return null;
         }
 
-        var previousTitle = locked[0];
-        if (previousTitle == normalized)
+        var current = locked[0];
+        if (current.Title == normalized)
         {
             // Rời ô mà không sửa gì: không ghi nhật ký, không đẩy lộ trình lên đầu danh sách.
-            var updatedAt = await db.Roadmaps
-                .Where(r => r.Id == roadmapId && r.UserId == userId)
-                .Select(r => r.UpdatedAt)
-                .SingleAsync(cancellationToken);
-            return new RenameRoadmapResponse(roadmapId, previousTitle, updatedAt);
+            await tx.RollbackAsync(cancellationToken);
+            return new RenameRoadmapResponse(roadmapId, current.Title, current.UpdatedAt);
         }
 
         // Lấy giờ sau khi có khóa: lấy trước thì lần lưu sau có thể mang giờ sớm hơn lần lưu trước.
@@ -222,7 +221,7 @@ public sealed class RoadmapService(
             roadmapId,
             ActivityAction.Updated,
             RoadmapId: roadmapId,
-            Before: new RoadmapTitleSnapshot(previousTitle),
+            Before: new RoadmapTitleSnapshot(current.Title),
             After: new RoadmapTitleSnapshot(normalized),
             OccurredAt: now));
 
@@ -320,4 +319,6 @@ public sealed class RoadmapService(
             unlinkedNotes,
             unlinkedErrorLogs);
     }
+
+    private sealed record LockedRoadmapRow(string Title, DateTimeOffset UpdatedAt);
 }
