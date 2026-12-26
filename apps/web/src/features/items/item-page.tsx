@@ -8,6 +8,7 @@ import { useEditable } from "@/features/api/use-editable";
 import type { ItemStatus } from "@/features/dashboard/dashboard-data";
 import { toResourceUrl } from "@/features/markdown/links";
 import { Markdown } from "@/features/markdown/markdown";
+import { NEW_PATH } from "@/features/error-logs/error-log-data";
 import { useCreateNote } from "@/features/notes/use-create-note";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
@@ -188,13 +189,18 @@ export function ItemPage({ id }: { id: string }) {
         )}
       </section>
       <section aria-labelledby="errors-title">
-        <h2 id="errors-title">{t("item.errors")}</h2>
+        <div className="section-head">
+          <h2 id="errors-title">{t("item.errors")}</h2>
+          <Link href={`${NEW_PATH}?itemId=${id}`}>{t("errorLogs.add")}</Link>
+        </div>
         {item.errorLogs.length === 0 ? (
           <p className="note">{t("item.noErrors")}</p>
         ) : (
           <ul className="linked">
             {item.errorLogs.map((log) => (
-              <li key={log.id}>{log.symptom}</li>
+              <li key={log.id}>
+                <Link href={`/error-logs/${log.id}`}>{log.symptom}</Link>
+              </li>
             ))}
           </ul>
         )}

@@ -1,33 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { memo, useEffect, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
-import { Autosave, type SaveStatus, type Versioned } from "@/features/drafts/autosave";
+import { Autosave, type Versioned } from "@/features/drafts/autosave";
 import { useDrafts } from "@/features/drafts/drafts-provider";
-import { useLeaveWarning } from "@/features/drafts/use-leave-warning";
-import { ItemPicker } from "@/features/items/item-picker";
-import { Markdown } from "@/features/markdown/markdown";
+import type { Opened } from "@/features/drafts/open-saved";
+import { SaveBlocked, SaveStatus } from "@/features/drafts/save-status";
+import { useAutosave } from "@/features/drafts/use-autosave";
+import { AttachedItem } from "@/features/items/attached-item";
+import { LivePreview } from "@/features/markdown/live-preview";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
-import type { MessageKey } from "@/i18n";
-import { MAX_NOTE_TITLE, noteDraftKey, noteName, sameNote, sendNote, type NoteContent, type OpenedNote } from "./note-data";
+import { MAX_NOTE_TITLE, noteDraftKey, noteName, sameNote, sendNote, type NoteContent } from "./note-data";
 
-const STATUS_TEXT: Record<SaveStatus, MessageKey> = {
-  saved: "note.saved",
-  unsaved: "note.unsaved",
-  saving: "note.saving",
-  retrying: "note.retrying",
-  conflict: "note.notSaved",
-  rejected: "note.notSaved",
-  gone: "note.notSaved",
-};
-
-export function NoteEditor({ id, opened }: { id: string; opened: OpenedNote }) {
+export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteContent> }) {
   const { t, locale } = usePreferences();
   const router = useRouter();
   const { offerUndo } = useUndo();
@@ -44,25 +34,12 @@ export function NoteEditor({ id, opened }: { id: string; opened: OpenedNote }) {
         dropDraft: () => void drafts.remove(draftKey),
       }),
   );
-  const { content, status, server, problem } = useSyncExternalStore(autosave.subscribe, autosave.getState, autosave.getState);
-  const [picking, setPicking] = useState(false);
+  const { content, status, server, problem } = useAutosave(autosave, draftKey);
   const [view, setView] = useState<"write" | "preview">("write");
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
   const [startEmpty] = useState(noteName(opened.content) === "");
   const name = noteName(content) || t("notes.blank");
   const inConflict = status === "conflict" || server !== null;
-
-  useLeaveWarning(() => autosave.hasUnsaved);
-  useEffect(() => {
-    autosave.start();
-    const wake = () => autosave.wake();
-    window.addEventListener("online", wake);
-    const leave = drafts.register(draftKey, autosave);
-    return () => {
-      window.removeEventListener("online", wake);
-      leave();
-    };
-  }, [autosave, drafts, draftKey]);
 
   async function trash() {
     // Lưu nốt trước khi xóa, để Hoàn tác trả lại đúng những chữ vừa gõ.
@@ -96,59 +73,22 @@ export function NoteEditor({ id, opened }: { id: string; opened: OpenedNote }) {
           value={content.title}
           onChange={(event) => autosave.edit({ title: event.target.value })}
         />
-        <p role="status" className="note" data-tone={["saved", "saving", "unsaved"].includes(status) ? undefined : "bad"}>
-          {t(STATUS_TEXT[status])}
-        </p>
+        <SaveStatus status={status} />
         <ActionsMenu id="menu-note" label={t("roadmap.actionsFor", { name })}>
-          <button type="button" onClick={() => setPicking(true)}>
-            {t(content.itemId ? "note.changeItem" : "note.attach")}
-          </button>
-          {content.itemId && (
-            <button type="button" onClick={() => autosave.edit({ itemId: null, itemTitle: null })}>
-              {t("note.detach")}
-            </button>
-          )}
           <button type="button" onClick={() => void trash()}>
             {t("roadmap.delete")}
           </button>
         </ActionsMenu>
       </div>
-      <p className="note-item">
-        {content.itemId ? (
-          <>
-            {t("note.attachedTo")} <Link href={`/items/${content.itemId}`}>{content.itemTitle ?? t("note.thisItem")}</Link>
-          </>
-        ) : (
-          <button type="button" className="text-link" onClick={() => setPicking(true)}>
-            {t("note.attach")}
-          </button>
-        )}
-      </p>
-      {picking && (
-        <ItemPicker
-          title={t("note.attach")}
-          submitLabel={t("note.attachSubmit")}
-          onPick={(item) => {
-            setPicking(false);
-            autosave.edit({ itemId: item.id, itemTitle: item.title });
-          }}
-          onClose={() => setPicking(false)}
-        />
-      )}
+      <AttachedItem itemId={content.itemId} itemTitle={content.itemTitle} onChange={(change) => autosave.edit(change)} />
       {deleteProblem && <ProblemMessage problem={deleteProblem} />}
-      {status === "gone" && (
-        <div role="alert" className="form-message">
-          <p>{t("note.gone")}</p>
-          <button type="button" className="text-link" onClick={() => void discardGone()}>
-            {t("note.discard")}
-          </button>
-        </div>
-      )}
-      {status === "rejected" && problem && (
-        <div role="alert" className="form-message">
-          <p>{t(problem.code === "payload_too_large" ? "note.tooLarge" : "note.refused")}</p>
-        </div>
-      )}
+      <SaveBlocked
+        status={status}
+        problem={problem}
+        goneText={t("note.gone")}
+        tooLargeText={t("note.tooLarge")}
+        onDiscard={() => void discardGone()}
+      />
       {inConflict && server && (
         <ConflictNotice
           problem={problem}
@@ -176,41 +116,15 @@ export function NoteEditor({ id, opened }: { id: string; opened: OpenedNote }) {
             onChange={(event) => autosave.edit({ contentMd: event.target.value })}
           />
         </div>
-        {inConflict && server ? <ServerVersion server={server} /> : <Preview source={content.contentMd} />}
+        {inConflict && server ? <ServerVersion server={server} /> : (
+          <section className="note-preview" aria-label={t("note.preview")}>
+            <LivePreview source={content.contentMd} empty={t("note.previewEmpty")} />
+          </section>
+        )}
       </div>
     </>
   );
 }
-
-const PREVIEW_AFTER_MS = 200;
-/** Đo trên máy thật: ghi chú 150 KB nhiều tiêu đề mất khoảng 5 giây để vẽ, gõ chữ nào cũng khựng. */
-const MAX_LIVE_PREVIEW = 30_000;
-
-/** Vẽ khi ngừng gõ một nhịp. Ghi chú dài thì chỉ vẽ khi người dùng bấm, để ô soạn không bị đơ. */
-const Preview = memo(function Preview({ source }: { source: string }) {
-  const { t } = usePreferences();
-  const long = source.length > MAX_LIVE_PREVIEW;
-  const [shown, setShown] = useState(long ? "" : source);
-  useEffect(() => {
-    if (long) return;
-    const timer = setTimeout(() => setShown(source), PREVIEW_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [source, long]);
-  return (
-    <section className="note-preview" aria-label={t("note.preview")}>
-      {long && shown !== source && (
-        <p className="note">
-          {t("note.previewLong")}{" "}
-          <button type="button" className="text-link" onClick={() => setShown(source)}>
-            {t("note.previewRefresh")}
-          </button>
-        </p>
-      )}
-      {shown.trim() ? <Rendered source={shown} /> : !long && <p className="note">{t("note.previewEmpty")}</p>}
-    </section>
-  );
-});
-const Rendered = memo(Markdown);
 
 function ConflictNotice({
   problem,

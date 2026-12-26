@@ -305,13 +305,11 @@ test("TC-121 thêm ghi chú từ mục học thì gắn sẵn mục đó; đổi
   await page.getByRole("button", { name: "Thêm ghi chú" }).click();
   await expect(page).toHaveURL(/\/notes\/moi$/);
   await expect(page.getByRole("link", { name: "Quan hệ một-nhiều" })).toHaveAttribute("href", "/items/i1");
-  await page.getByRole("button", { name: /^Thao tác với/ }).click();
   await page.getByRole("button", { name: "Đổi mục học" }).click();
   await page.getByRole("combobox", { name: "Mục học" }).selectOption({ label: "Viết Dockerfile" });
   await page.getByRole("button", { name: "Gắn", exact: true }).click();
   await expect(page.getByRole("link", { name: "Viết Dockerfile" })).toBeVisible();
   await expect.poll(() => server.notes[0]!.itemId, { timeout: 8_000 }).toBe("i2");
-  await page.getByRole("button", { name: /^Thao tác với/ }).click();
   await page.getByRole("button", { name: "Bỏ gắn" }).click();
   await expect.poll(() => server.notes[0]!.itemId, { timeout: 8_000 }).toBeNull();
 });
@@ -386,7 +384,7 @@ test("bỏ lọc rồi sửa từ khóa ngay lập tức: bộ lọc cũ không 
   await expect(page.getByText("Không có ghi chú nào khớp.")).toBeVisible();
   // Hai việc trong cùng một nhịp, React chưa kịp vẽ lại ở giữa.
   await page.evaluate(() => {
-    const input = document.querySelector<HTMLInputElement>("#note-search")!;
+    const input = document.querySelector<HTMLInputElement>("#record-search")!;
     const clear = [...document.querySelectorAll("button")].find((button) => button.textContent === "Bỏ lọc")!;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "docker");
     input.dispatchEvent(new Event("input", { bubbles: true }));
