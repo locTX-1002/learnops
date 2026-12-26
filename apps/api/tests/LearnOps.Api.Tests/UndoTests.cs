@@ -291,6 +291,24 @@ public sealed class UndoTests(TrashTestBase.TrashHost host) : TrashTestBase(host
     }
 
     [Fact]
+    public async Task TC198_Hoan_tac_tuan_danh_so_lien_lai_tuan_da_nhan_tam_cac_muc()
+    {
+        // T1 đứng sau các mục nhận tạm nên khi chúng về tuần cũ thì tuần này hở số nếu không đánh lại.
+        var user = await AddAccountAsync();
+        var tree = await SeedTreeAsync(user.Id, "L", ["K"], ["M1", "M2"], ["T1"]);
+        var batch = await DeleteWeekAsync(user, tree, tree.Weeks[1], $"itemsAction=move&targetWeekId={tree.Weeks[0]}");
+        await OkAsync(user, HttpMethod.Post, $"/api/items/{tree["T1"]}/move", new { targetWeekId = tree.Weeks[0], position = 4, version = 0 });
+        Assert.Equal("1:K 2:M1 3:M2 4:T1", await LayoutAsync(tree.Weeks[0]));
+        var version = (await GetItemAsync(tree["T1"])).RowVersion;
+
+        await UndoOkAsync(user, batch);
+
+        Assert.Equal("1:K 2:T1", await LayoutAsync(tree.Weeks[0]));
+        Assert.Equal("1:M1 2:M2", await LayoutAsync(tree.Weeks[1]));
+        Assert.Equal(version, (await GetItemAsync(tree["T1"])).RowVersion);
+    }
+
+    [Fact]
     public async Task TC199_Hoan_tac_muc_luon_giu_vi_tri_lien_nhau()
     {
         var user = await AddAccountAsync();
