@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.17 · Ngày: 26/12/2026 · Dựa trên: SRS v1.17 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-201, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem
+Phiên bản: 0.17 · Ngày: 26/12/2026 · Dựa trên: SRS v1.17 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -282,7 +282,7 @@ TC-79 sửa cùng vòng: đo 100 lần trên **một** email sẽ chạm giới 
 
 ## Vòng 25: cấu trúc lộ trình, nhật ký lỗi, thùng rác, tổng quan (Lộc chốt 26/12/2026)
 
-TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 đến TC-201 thêm sau khi soát spec.
+TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 đến TC-202 thêm sau khi soát spec.
 
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
@@ -310,3 +310,4 @@ TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 đ�
 | TC-199 | I | Tuần 1 có M1, M2, M3 | a) Xóa M3, xóa M2, rồi Hoàn tác xóa M3, rồi Hoàn tác xóa M2, đều trong hạn b) Xóa M1, chuyển M3 sang tuần khác, rồi Hoàn tác xóa M1 | a) Sau lần đầu: M1, M3 ở vị trí 1, 2; sau lần hai: M1, M2, M3 b) M1, M2 ở vị trí 1, 2. Vị trí luôn liền từ 1 đến n |
 | TC-200 | I | Ghi chú N và lỗi E gắn mục M; M vừa bị xóa | Trong hạn, chạy đan xen theo cả hai thứ tự: tự lưu N, E kèm `itemId` M; Hoàn tác xóa M | Cả hai thứ tự: N, E có nội dung mới và vẫn gắn M; không kẹt chéo |
 | TC-201 | I | A chưa có lộ trình, có 2 lỗi tạo hôm nay | Gọi API Tổng quan | 200, `roadmaps` rỗng, `errorLogsLast7Days` = 2 |
+| TC-202 | I | Mục M ở tuần 2, phiên bản 3, đang mở ở tab 2 | a) Tab 1 xóa tuần 2, chuyển mục sang tuần 1; tab 2 lưu tên mới của M với phiên bản 3 b) Hoàn tác xóa tuần; tab 2 lưu với phiên bản 4 c) Tab 2 tải lại rồi lưu | a), b) 409 `version_conflict` kèm phiên bản hiện tại (4, rồi 5), tên M không đổi c) 200 |

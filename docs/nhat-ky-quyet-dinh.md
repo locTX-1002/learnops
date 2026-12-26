@@ -211,3 +211,4 @@ Soát 18 spec còn lại (cấu trúc lộ trình, nhật ký lỗi, thùng rác
 - "Lỗi 7 ngày" là 7 ngày lịch giờ Việt Nam, gồm hôm nay.
 - Tuần đứng sau tuần hiện tại mà đã xong hết thì hiện là đã xong.
 - Hoàn tác xóa tuần khi vài mục đã bị sửa ở tab khác: hoàn tác phần còn hợp lệ, giữ các mục đã sửa.
+- Xóa tuần chuyển mục sang tuần khác, hoặc hoàn tác việc đó: tăng phiên bản của mục. Tab đang sửa mục bị báo xung đột dù nội dung chưa đổi, đổi lại người dùng biết mục đã sang tuần khác.
