@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau khi nhập mã) cùng mật khẩu. Trong một transaction: kiểm lại còn chỗ (khóa để hai người không cùng lấy chỗ cuối), tạo tài khoản đã xác minh, vô hiệu link và mã, tạo phiên; trả token như đăng nhập nên người dùng **tự đăng nhập** và vào Tổng quan. Link thứ hai của cùng email dùng sau khi tài khoản đã có thì báo "bạn đã có tài khoản", không lỗi 500. Liên quan: FR-01, UC-01, BR-01, BR-03, BR-37, BR-39, BR-40, TC-01, TC-104, TC-148, TC-151, TC-152.
+Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau khi nhập mã) cùng tên hiển thị và mật khẩu. Trong một transaction: kiểm lại còn chỗ (khóa để hai người không cùng lấy chỗ cuối), tạo tài khoản đã xác minh, vô hiệu link và mã, tạo phiên; trả token như đăng nhập nên người dùng **tự đăng nhập** và vào Tổng quan. Link thứ hai của cùng email dùng sau khi tài khoản đã có thì báo "bạn đã có tài khoản", không lỗi 500. Liên quan: FR-01, UC-01, BR-01, BR-03, BR-37, BR-39, BR-40, BR-49, TC-01, TC-104, TC-148, TC-151, TC-152, TC-204.
 
 ## API Specification
 
@@ -20,6 +20,7 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
 {
   "linkToken": "sg_Q2x...",
   "completionToken": null,
+  "displayName": "Lộc",
   "password": "mat-khau-moi-cua-loc",
   "userAgent": "Mozilla/5.0 ..."
 }
@@ -29,6 +30,7 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
 | --------------- | --------------------------------------------------------------- | --------- | ---------------------- |
 | linkToken       | Token trong link email; có cái này thì bỏ trống completionToken | string?   | `sg_Q2x...`            |
 | completionToken | Vé từ bước nhập mã                                              | string?   | `ct_9Lm...`            |
+| displayName     | Tên hiển thị, 1–50 ký tự sau khi cắt khoảng trắng hai đầu       | string    | `Lộc`                  |
 | password        | Mật khẩu, 8–128 ký tự, chưa bị lộ                               | string    | `mat-khau-moi-cua-loc` |
 | userAgent       | User-Agent trình duyệt (cho danh sách thiết bị)                 | string    | `Mozilla/5.0 ...`      |
 
@@ -46,6 +48,7 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
   "user": {
     "id": "0f4c3a8e-9b1d-4c2e-8f6a-1d2e3f4a5b6c",
     "email": "loc@example.com",
+    "displayName": "Lộc",
     "uiLanguage": "vi",
     "uiTheme": "system"
   }
@@ -80,6 +83,26 @@ Bước cuối của đăng ký: nhận link token (từ email) hoặc vé (sau 
   "errors": {
     "linkToken": [
       "Cần đúng một trong linkToken hoặc completionToken."
+    ]
+  },
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>400</td>
+            <td>Tên hiển thị trống, chỉ có khoảng trắng, hoặc dài hơn 50 ký tự (BR-49)</td>
+<td>
+
+```json
+{
+  "title": "Dữ liệu không hợp lệ",
+  "status": 400,
+  "code": "validation_failed",
+  "errors": {
+    "displayName": [
+      "Tên hiển thị từ 1 đến 50 ký tự."
     ]
   },
   "traceId": "00-4bf9...-01"
@@ -197,7 +220,7 @@ flowchart TD
   ip{"IP quá 30 lần/phút?"}
   ip -- Có --> fip["Trả 429"] --> k([Kết thúc])
   ip -- Không --> c0
-  c0{"Dữ liệu hợp lệ,<br/>mật khẩu 8–128 ký tự?"}
+  c0{"Dữ liệu hợp lệ,<br/>tên 1–50, mật khẩu 8–128 ký tự?"}
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> c1
   c1{"Link hoặc vé còn hạn, chưa dùng?"}
@@ -228,13 +251,13 @@ sequenceDiagram
   participant A as API
   participant D as PostgreSQL
   participant H as Have I Been Pwned
-  K->>B: Nhập mật khẩu, bấm Lưu
+  K->>B: Nhập tên hiển thị, mật khẩu, bấm Lưu
   B->>F: POST /signup/complete
   F->>A: POST /api/auth/signup/complete
   alt IP quá 30 lần/phút
     A-->>F: 429 + Retry-After
     F-->>B: Báo thử lại sau N giây
-  else Thiếu dữ liệu hoặc mật khẩu sai độ dài
+  else Thiếu dữ liệu, tên hoặc mật khẩu sai độ dài
     A-->>F: 400 validation_failed
     F-->>B: Báo lỗi tại ô
   else Hợp lệ

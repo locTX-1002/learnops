@@ -1,6 +1,6 @@
 # Moodboard – LearnOps
 
-Bản 0.2 · 26/12/2026 · Người duyệt: Lộc · Trạng thái: **trong ứng dụng theo hướng A (17/12/2026), trang giới thiệu theo ý "gỡ rối" (26/12/2026)**
+Bản 0.3 · 26/12/2026 · Người duyệt: Lộc · Trạng thái: **trong ứng dụng theo hướng A (17/12/2026), trang giới thiệu theo ý "gỡ rối", đã duyệt trang mẫu 3D (26/12/2026)**
 
 Mục đích: chọn **cảm giác** cho giao diện (màu, chữ, mật độ, cách thể hiện trạng thái) trước khi tô màu cho wireframe. Wireframe đã chốt bố cục, moodboard không đổi bố cục.
 
@@ -71,5 +71,12 @@ Ranh giới giữa hai nơi:
 
 - **Trang giới thiệu:** đủ bốn màu, nhiều chuyển động. Người bật giảm chuyển động vẫn đọc được hết nội dung.
 - **Trong ứng dụng:** giữ nền yên tĩnh của hướng A vì dùng hằng ngày. Mỗi lộ trình mang một màu dây, tiến độ vẽ kiểu bản đồ tàu; màu dây không thay cho ba màu trạng thái và không phải dấu hiệu duy nhất để phân biệt.
+
+Trang mẫu 3D (Lộc duyệt 26/12/2026) chốt thêm:
+
+- **Dây 3D** dựng bằng three.js; máy không chạy được WebGL hoặc người bật giảm chuyển động thì thấy ảnh tĩnh, nội dung đủ như nhau.
+- **Chuyển trang:** bốn sợi dây đi theo người xem từ trang giới thiệu sang đăng nhập, đăng ký; form dùng được ngay, không chờ chuyển động xong.
+- **Màu nhấn trong ứng dụng:** chàm `#3a32e0`, nền tối dùng `#8f8aff`.
+- **Đăng ký ba bước:** email, mã 6 số, rồi tên hiển thị + mật khẩu + nhập lại. Thanh độ mạnh có bốn mức Yếu, Tạm được, Khá, Mạnh; dòng dưới nói đúng phần còn thiếu; ô nhập lại chỉ ra ký tự đầu tiên bị lệch. Chỉ độ dài 8 ký tự là bắt buộc (BR-01), phần còn lại là gợi ý.
 
 Còn phải làm khi dựng trang thật: bản tối, bản tiếng Anh, thử trên điện thoại thật, kiểm tương phản chữ đặt trên dây.

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-BFF lấy thông tin người dùng đang đăng nhập để dựng giao diện: email, ngôn ngữ, giao diện sáng/tối lưu trong tài khoản (đăng nhập máy khác vẫn dùng đúng lựa chọn). Liên quan: FR-11, TC-53.
+BFF lấy thông tin người dùng đang đăng nhập để dựng giao diện: email, tên hiển thị, ngôn ngữ, giao diện sáng/tối lưu trong tài khoản (đăng nhập máy khác vẫn dùng đúng lựa chọn). Liên quan: FR-01, FR-11, BR-49, TC-53, TC-205.
 
 ## API Specification
 
@@ -26,6 +26,7 @@ Không có body.
 {
   "id": "0f4c3a8e-9b1d-4c2e-8f6a-1d2e3f4a5b6c",
   "email": "loc@example.com",
+  "displayName": "Lộc",
   "uiLanguage": "vi",
   "uiTheme": "system",
   "createdAt": "2026-12-18T10:00:00Z"
@@ -34,6 +35,7 @@ Không có body.
 
 | Field      | Description                         | Data Type | Examples                  |
 | ---------- | ----------------------------------- | --------- | ------------------------- |
+| displayName | Tên hiển thị (BR-49)               | string    | `Lộc`                     |
 | uiLanguage | Ngôn ngữ giao diện và email (BR-15) | string    | `vi`, `en`                |
 | uiTheme    | Giao diện                           | string    | `light`, `dark`, `system` |
 

@@ -1,5 +1,5 @@
-// ERD LearnOps – bản 0.14 (26/12/2026), dựa trên SRS v1.18
-// Người duyệt: Lộc · Trạng thái: 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
+// ERD LearnOps – bản 0.15 (26/12/2026), dựa trên SRS v1.19
+// Người duyệt: Lộc · Trạng thái: 0.15 **chờ duyệt** (vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
@@ -53,6 +53,7 @@ Table users {
   id uuid [pk]
   email citext [not null, note: 'BR-02 không phân biệt hoa thường']
   email_verified_at timestamptz [not null, note: 'đăng ký email: lúc đặt mật khẩu qua link/mã (tài khoản chỉ tạo sau khi xác minh, BR-39); Google/GitHub: lúc tạo']
+  display_name varchar(50) [not null, note: 'BR-49: 1–50 ký tự, được trùng; đổi được trong Cài đặt']
   password_hash text [note: 'null nếu chỉ có Google/GitHub; hasher ASP.NET Core Identity']
   security_stamp text [not null, note: 'đổi khi đổi/đặt lại mật khẩu để vô hiệu link cũ']
   ui_language ui_language [not null, default: 'vi', note: 'FR-11, BR-15']
