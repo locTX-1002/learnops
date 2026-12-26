@@ -15,6 +15,9 @@ public sealed record TrashEntry(
 /// <summary>Dòng gốc của một lô xóa, đọc khi chưa khóa.</summary>
 public sealed record TrashBatch(Guid BatchId, ActivityEntityType Type, Guid Id, Guid? RoadmapId, DateTimeOffset DeletedAt);
 
+/// <summary>Dòng gốc của một lô đã quá hạn giữ, của bất kỳ người dùng nào.</summary>
+public sealed record ExpiredTrash(Guid UserId, ActivityEntityType Type, Guid Id);
+
 public enum TrashStatus
 {
     Ok,
@@ -57,6 +60,10 @@ public interface ITrashSource
     Task<TrashResult> RestoreAsync(
         Guid userId, ActivityEntityType type, Guid id, CancellationToken cancellationToken = default);
 
+    /// <param name="deletedBefore">Chỉ xóa nếu dòng vào thùng rác trước mốc này; null là xóa theo yêu cầu người dùng.</param>
     Task<TrashResult> PurgeAsync(
-        Guid userId, ActivityEntityType type, Guid id, CancellationToken cancellationToken = default);
+        Guid userId, ActivityEntityType type, Guid id, DateTimeOffset? deletedBefore = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Chỉ cho job nền: liệt kê dòng gốc quá hạn của mọi người dùng, cũ nhất trước.</summary>
+    Task<IReadOnlyList<ExpiredTrash>> ListExpiredAsync(DateTimeOffset deletedBefore, CancellationToken cancellationToken = default);
 }

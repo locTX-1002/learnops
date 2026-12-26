@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/LearnOps.Api/LearnOps.Api.csproj" />
+    <Project Path="src/LearnOps.Job/LearnOps.Job.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/LearnOps.Api.Tests/LearnOps.Api.Tests.csproj" />

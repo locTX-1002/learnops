@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Security.Claims;
 using LearnOps.Api.Common;
 using LearnOps.Api.Common.Errors;
+using LearnOps.Api.Common.Http;
 using LearnOps.Api.Modules.Platform.Contracts;
 using Microsoft.Extensions.Localization;
 
@@ -17,7 +17,7 @@ public static class TrashEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -75,7 +75,7 @@ public static class TrashEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -98,7 +98,7 @@ public static class TrashEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -129,7 +129,7 @@ public static class TrashEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -144,14 +144,6 @@ public static class TrashEndpoints
                 : ApiProblemWriter.ToResult(ApiError.NotFound);
         })
         .RequireAuthorization();
-    }
-
-    // Tự đọc claim sub/sid để giữ ranh giới module (ADR-0001), không phụ thuộc phần trong của Accounts.
-    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId)
-    {
-        userId = Guid.Empty;
-        return Guid.TryParse(principal.FindFirst("sub")?.Value, out userId)
-            && Guid.TryParse(principal.FindFirst("sid")?.Value, out _);
     }
 
     private static IResult InvalidType(IStringLocalizer<ErrorTexts> texts) =>

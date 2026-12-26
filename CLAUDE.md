@@ -97,7 +97,7 @@ Lỗi gặp trong lúc code từng phiếu (từ 21/12/2026) ghi ở nhật ký 
 
 ## 5. Runbook kỹ thuật & Lệnh kiểm chứng (Snapshot hiện tại)
 
-- **Hiện trạng repo:** Tài liệu và trạng thái từng tính năng xem bảng trong `README.md`. Hạ tầng local (`docker-compose.yml`: Postgres 18 + Mailpit; `.env.example`), CI GitHub Actions và API `apps/api` (khung chung và các API nghiệp vụ đã merge); Web, AI, job nền chưa bắt đầu.
+- **Hiện trạng repo:** Tài liệu và trạng thái từng tính năng xem bảng trong `README.md`. Hạ tầng local (`docker-compose.yml`: Postgres 18 + Mailpit; `.env.example`), CI GitHub Actions và API `apps/api` (khung chung và các API nghiệp vụ đã merge), job nền `apps/api/src/LearnOps.Job` (mới có phần dọn dữ liệu, chưa có lịch chạy); Web, AI chưa bắt đầu.
 - **Cấu trúc API (ADR-0001):** một project `src/LearnOps.Api`: `Common/` dùng chung; `Data/` là `DbContext`, cấu hình bảng, migration; `Modules/<Accounts|Roadmaps|ErrorLogs|Notes|Platform>/` là từng mảng nghiệp vụ. Module chỉ dùng phần `Contracts` của module khác (`ModuleBoundaryTests` kiểm). Email mới: viết một `IEmailComposer` trong module sở hữu, gọi `IEmailOutbox.Enqueue` trước `SaveChanges`; không để token hay link vào payload.
 - **API .NET (chạy từ `F:\learnops\apps\api`; SDK ghim trong `global.json`, test chạy bằng Microsoft.Testing.Platform):**
   ```powershell

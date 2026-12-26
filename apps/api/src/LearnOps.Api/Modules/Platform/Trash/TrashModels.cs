@@ -29,6 +29,12 @@ public sealed record RestoredSnapshot(Guid? BatchId, string Via)
     public const string ViaTrash = "trash";
 }
 
+/// <summary>Phân biệt job tự xóa khi quá hạn với người dùng bấm xóa vĩnh viễn (không có after).</summary>
+public sealed record PurgedSnapshot(string Via)
+{
+    public const string ViaJob = "job";
+}
+
 public enum UndoOutcome
 {
     Undone,

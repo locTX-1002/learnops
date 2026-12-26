@@ -24,7 +24,8 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Roadmap templates (3 templates, Vietnamese and English) | Merged |
 | Dashboard (current week, progress per week, errors in 7 days) | Merged |
 | Move, reorder and delete in roadmaps (deletes go to the trash) | Merged |
-| Undo, trash list, restore and permanent delete | In review |
+| Undo, trash list, restore and permanent delete | Merged |
+| Cleanup job (30-day trash, expired tokens, sessions and emails) | In review |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture
@@ -61,6 +62,13 @@ Run the API tests. Testcontainers starts a throwaway PostgreSQL, so Docker must 
 ```bash
 cd apps/api
 dotnet test
+```
+
+Run the cleanup job by hand. It needs `ConnectionStrings__Job` and exits with a non-zero code when any step fails:
+
+```bash
+cd apps/api
+DOTNET_ENVIRONMENT=Development dotnet run --project src/LearnOps.Job
 ```
 
 ## Quality checks

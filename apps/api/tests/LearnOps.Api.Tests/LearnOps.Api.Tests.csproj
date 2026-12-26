@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LearnOps.Api\LearnOps.Api.csproj" />
+    <ProjectReference Include="..\..\src\LearnOps.Job\LearnOps.Job.csproj" />
   </ItemGroup>
 
   <ItemGroup>

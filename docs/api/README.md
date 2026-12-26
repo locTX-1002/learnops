@@ -30,7 +30,8 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 - **Nhật ký xóa, khôi phục:** `activity_logs.after` của mọi loại dữ liệu theo một mẫu, không chứa nội dung:
   - xóa: `action = deleted`, `{ "batchId": "..." }`; xóa tuần thêm `"structureVersion": 6` (số sau khi xóa);
   - hoàn tác: `action = restored`, `{ "batchId": "...", "via": "undo" }`;
-  - khôi phục từ Thùng rác: `action = restored`, `{ "batchId": "...", "via": "trash" }`.
+  - khôi phục từ Thùng rác: `action = restored`, `{ "batchId": "...", "via": "trash" }`;
+  - job xóa cứng vì quá 30 ngày: `action = purged`, `{ "via": "job" }`; người dùng bấm "Xóa vĩnh viễn" thì `after` trống.
 - **Sửa bên trong lộ trình** (thêm tuần, đổi tên tuần, thêm mục, sửa mục): mỗi lần sửa là một transaction gồm dữ liệu, `roadmaps.updated_at` (BR-21) và nhật ký. Khóa dòng lộ trình trước (`FOR NO KEY UPDATE`, hoặc bằng chính câu UPDATE lộ trình), rồi mới tới tuần và mục (BR-23). Không khóa `FOR SHARE` rồi nâng khóa vì hai request cùng lúc sẽ kẹt chéo. Chỉ thêm tuần mới tăng `structureVersion`.
 
 `code` là mã cố định cho BFF xử lý; `title`/`detail` theo ngôn ngữ của người dùng. Lỗi theo trường thêm `errors: { "email": ["..."] }`.
