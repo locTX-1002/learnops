@@ -412,7 +412,7 @@ public sealed class ErrorLogService(
 
         // Không đổi updated_at, row_version và giữ liên kết tag (BR-36); xóa trắng 3 cột dấu vết gỡ liên kết.
         var updated = await db.ErrorLogs
-            .Where(e => e.Id == errorLogId)
+            .Where(e => e.Id == errorLogId && e.UserId == userId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(e => e.DeletedAt, now)
                 .SetProperty(e => e.DeletedBatchId, batchId)

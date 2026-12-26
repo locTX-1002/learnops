@@ -76,7 +76,8 @@ public sealed class TagTests : IClassFixture<TagTests.TagHost>
     public async Task TC183_Goi_y_tag_sap_xep_thoat_ky_tu_LIKE_an_tag_mo_coi_va_bien_limit_prefix()
     {
         var spy = new TagQuerySpyInterceptor();
-        await using var customApi = CreateCustomHost(spy);
+        var customLogs = new LogCollector();
+        await using var customApi = CreateCustomHost(spy, customLogs);
 
         var userA = await database.AddUserAsync(Ct);
         var userB = await database.AddUserAsync(Ct);
@@ -89,7 +90,7 @@ public sealed class TagTests : IClassFixture<TagTests.TagHost>
         await SeedTagWithLogsAsync(userA.Id, "ef\\x", liveCount: 1, trashedCount: 0);
         await SeedTagWithLogsAsync(userB.Id, "ef-b", liveCount: 2, trashedCount: 0);
 
-        var logsBefore = host.Logs.Lines.Count;
+        string[] efRequestLogs;
         using (var client = customApi.CreateBffClient(clientIp: "10.23.2.1"))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenA);
@@ -104,7 +105,9 @@ public sealed class TagTests : IClassFixture<TagTests.TagHost>
             Assert.Equal([("ef-core", 3), ("ef\\x", 1), ("efcore", 1), ("ef_a", 0)], itemsEf);
 
             // (b) Thoát _, %, \.
+            var efLogsBefore = customLogs.Lines.Count;
             var resUnderscore = await (await client.GetAsync("/api/tags?prefix=ef_", Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+            efRequestLogs = customLogs.Lines.Skip(efLogsBefore).ToArray();
             var namesUnderscore = resUnderscore.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("name").GetString()!).ToArray();
             Assert.Equal(["ef_a"], namesUnderscore);
 
@@ -140,8 +143,9 @@ public sealed class TagTests : IClassFixture<TagTests.TagHost>
             Assert.Equal(20, (await (await client.GetAsync("/api/tags?limit=20", Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("items").GetArrayLength());
         }
 
-        // NFR-07: không ghi prefix vào log.
-        Assert.DoesNotContain(host.Logs.Lines.Skip(logsBefore), line => line.Contains("ef_", StringComparison.Ordinal));
+        // NFR-07: khẳng định đã thu ít nhất một dòng log /api/tags từ request prefix=ef_ và không ghi prefix vào log.
+        Assert.Contains(efRequestLogs, line => line.Contains("/api/tags", StringComparison.Ordinal));
+        Assert.DoesNotContain(efRequestLogs, line => line.Contains("ef_", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -194,6 +198,8 @@ public sealed class TagTests : IClassFixture<TagTests.TagHost>
             await orderGate.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5), Ct);
 
             var t2 = c2.PostAsJsonAsync("/api/error-logs", new { symptom = "Ord2", tags = new[] { "alpha", "k8s" } }, Ct);
+            var waited = await WaitForLockAsync(database.ApiConnectionString, "tags", Ct);
+            Assert.True(waited, "Request thứ hai phải chờ giao dịch thứ nhất nhả khóa trên tags.");
             orderGate.Release();
 
             using var r1 = await t1;
@@ -342,7 +348,7 @@ public sealed class TagTests : IClassFixture<TagTests.TagHost>
         return tag.Id;
     }
 
-    private WebApplicationFactory<Program> CreateCustomHost(IInterceptor interceptor) =>
+    private WebApplicationFactory<Program> CreateCustomHost(IInterceptor interceptor, LogCollector? logs = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
@@ -359,6 +365,11 @@ public sealed class TagTests : IClassFixture<TagTests.TagHost>
             builder.UseSetting("SMTP_HOST", "127.0.0.1");
             builder.UseSetting("SMTP_PORT", "1");
             builder.UseSetting("SMTP_SECURITY", "none");
+            if (logs is not null)
+            {
+                builder.ConfigureLogging(logging => logging.AddProvider(logs));
+            }
+
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<TimeProvider>();
