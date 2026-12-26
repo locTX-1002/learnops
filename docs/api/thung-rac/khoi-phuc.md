@@ -11,7 +11,7 @@ Khôi phục một dòng từ thùng rác. Lộ trình: khôi phục cả tuần
 - Tuần: khôi phục cả các mục vào thùng rác cùng nó (TC-18b), tăng `structure_version`; mục đã chuyển sang tuần khác lúc xóa thì ở lại tuần mới.
 - Vị trí: tuần đứng cuối lộ trình, mục đứng cuối tuần nhận nó (vòng 25). Chỉ Hoàn tác trong hạn mới trả về vị trí cũ. Mục khôi phục cùng tuần giữ thứ tự với nhau.
 - Khôi phục tuần hoặc mục đổi `updated_at` của lộ trình (BR-21).
-- Ghi chú, bản ghi lỗi còn gắn mục học thì khóa dòng mục trước (`FOR SHARE`, chưa xóa); mục không còn thì bỏ liên kết (TC-165).
+- Ghi chú, bản ghi lỗi còn gắn mục học thì khóa dòng mục trước (`FOR SHARE OF items`; mục, tuần và lộ trình chứa nó đều của mình, chưa xóa); không khóa được thì bỏ liên kết (TC-165).
 
 ## API Specification
 

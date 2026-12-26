@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.17 · Ngày: 26/12/2026 · Dựa trên: SRS v1.17 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-198, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem
+Phiên bản: 0.17 · Ngày: 26/12/2026 · Dựa trên: SRS v1.17 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-199, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -282,7 +282,7 @@ TC-79 sửa cùng vòng: đo 100 lần trên **một** email sẽ chạm giới 
 
 ## Vòng 25: cấu trúc lộ trình, nhật ký lỗi, thùng rác, tổng quan (Lộc chốt 26/12/2026)
 
-TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25.
+TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 thêm sau khi soát spec.
 
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
@@ -300,10 +300,11 @@ TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25.
 | TC-189 | I | Lỗi E gắn mục M, có tag `cors`, tab đang mở E | a) Xóa M ở tab khác, tự lưu E kèm `itemId` M và nội dung mới, rồi Hoàn tác xóa M trong hạn b) Tự lưu E với `itemId` của người khác c) E cũng đã xóa thì tự lưu | a) 200, nội dung và tag đã lưu, `itemId: null`; Hoàn tác xong E gắn lại M b) 200, `itemId: null`, giống mục không tồn tại c) 404 |
 | TC-190 | I | Lỗi E phiên bản 3 có 2 tag; mục M ở tuần 2 vị trí 1, phiên bản 4; tuần 3 của lộ trình có `structureVersion` 6; tất cả sửa hôm qua | a) Tự lưu E y hệt, tag đảo thứ tự, với phiên bản 3 rồi phiên bản 2 b) Chuyển M về tuần 2 vị trí 1, với phiên bản 4 rồi 3 c) Chuyển tuần 3 về vị trí 3, với `structureVersion` 6 rồi 5 | Cả sáu lần 200 kèm phiên bản hiện tại (3, 4, 6); ngày sửa, thứ tự và nhật ký hoạt động không đổi |
 | TC-191 | I | Đăng nhập A | a) Tạo lỗi có hiện tượng 200 ký tự và 201 ký tự, xem danh sách và chi tiết b) Tạo lỗi không có trường `tags` c) Tự lưu lỗi đang có 2 tag: thiếu `tags`; `tags: null`; `tags: []` | a) Danh sách trả 200 ký tự cho cả hai; chi tiết trả đủ b) 201, không có tag c) 400, 400, tag còn nguyên; `[]` trả 200 và bỏ hết tag |
-| TC-192 | I | Lộ trình L có 3 tuần, tuần 2 có mục M | Mỗi ý bắt đầu lại, mọi lời gọi trong hạn: a) Xóa tuần 2, thêm một tuần, rồi Hoàn tác b) Xóa M, xóa tuần 2, rồi Hoàn tác xóa M c) Xóa tuần 2, Hoàn tác hai lần d) Như c) nhưng lần hai gọi sau khi quá hạn | a), b) 409 `undo_conflict`, dữ liệu không đổi, vẫn khôi phục được từ Thùng rác c), d) 204 cả hai lần; lần hai không ghi DB |
+| TC-192 | I | Lộ trình L có 3 tuần, tuần 2 có mục M | Mỗi ý bắt đầu lại, mọi lời gọi trong hạn: a) Xóa tuần 2, thêm một tuần, rồi Hoàn tác b) Xóa M, xóa tuần 2, rồi Hoàn tác xóa M c) Xóa tuần 2, Hoàn tác hai lần d) Như c) nhưng lần hai gọi sau khi quá hạn đ) Xóa tuần 2, gửi hai lần Hoàn tác cùng lúc | a), b) 409 `undo_conflict`, dữ liệu không đổi, vẫn khôi phục được từ Thùng rác c), d), đ) 204 cả hai lần; chỉ một lần ghi DB, một dòng nhật ký khôi phục |
 | TC-193 | I | Lộ trình L còn sống nhưng mọi tuần đã xóa; mục M đã xóa riêng từ trước | a) Khôi phục M b) Thêm một tuần rồi khôi phục M | a) 409 `week_required`, M vẫn ở thùng rác, không tự tạo tuần b) 200, M ở tuần vừa thêm |
 | TC-194 | I | Lộ trình L có 3 tuần, 5 mục; xóa riêng 1 mục, rồi xóa L | a) Mở Thùng rác, xem dòng của L b) Xóa vĩnh viễn một tuần và một mục đi cùng lô của L c) Xóa vĩnh viễn mục đã xóa riêng d) Xóa vĩnh viễn L | a) `childCount` 4, `purgeWeekCount` 3, `purgeItemCount` 5 b) 404 cả hai, không đổi DB c) 204 d) 204, 3 tuần và 4 mục còn lại biến mất |
 | TC-195 | I | Lộ trình có tuần 1 (M1, M2, M3), tuần 2 (P1, P2), tuần 3 | a) Xóa M1, để quá hạn, khôi phục từ Thùng rác b) Xóa tuần 2 cùng mục, để quá hạn, khôi phục c) Gửi `structureVersion` trước khi khôi phục để đổi thứ tự tuần | a) Thứ tự M2, M3, M1 b) Tuần 2 thành tuần cuối, P1 rồi P2 c) 409 |
 | TC-196 | I | Đồng hồ máy chủ 26/12/2026 10:00 giờ Việt Nam; lỗi tạo lúc 20/12 00:00:00 và 19/12 23:59:59 giờ Việt Nam | a) Gọi API Tổng quan b) Đặt giờ 27/12 00:00 rồi gọi lại | a) 1 b) 0 |
 | TC-197 | I | Tuần 1 còn mục chưa xong, tuần 2 xong hết, tuần 3 xong một nửa | Gọi API Tổng quan | Tuần 1 `current`, tuần 2 `done` với 100%, tuần 3 `todo` với 50% |
 | TC-198 | I | Tuần 1 có K; tuần 2 có M1, M2, M3, M4; xóa tuần 2, chọn chuyển mục sang tuần 1 | Trong hạn: đổi tên M1, tích xong M2, chuyển M3 sang tuần 3, xóa M4; rồi Hoàn tác xóa tuần | 204; tuần 2 về vị trí cũ với M1, M2 đánh số 1, 2, giữ tên mới và trạng thái xong; M3 vẫn ở tuần 3; M4 vẫn ở thùng rác; tuần 1 chỉ còn K |
+| TC-199 | I | Tuần 1 có M1, M2, M3 | a) Xóa M3, xóa M2, rồi Hoàn tác xóa M3, rồi Hoàn tác xóa M2, đều trong hạn b) Xóa M1, chuyển M3 sang tuần khác, rồi Hoàn tác xóa M1 | a) Sau lần đầu: M1, M3 ở vị trí 1, 2; sau lần hai: M1, M2, M3 b) M1, M2 ở vị trí 1, 2. Vị trí luôn liền từ 1 đến n |

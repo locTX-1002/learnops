@@ -12,7 +12,7 @@ Trình duyệt gọi sau 2 giây ngừng gõ, như ghi chú. Gửi toàn bộ tr
 - Chuẩn hóa tag theo thứ tự: bỏ ký tự NUL, bỏ khoảng trắng hai đầu, chuyển chữ thường, bỏ tag rỗng, gộp trùng; sau đó mới kiểm tối đa 10 tag và mỗi tag ≤ 30 ký tự (BR-31).
 - Thiếu hẳn `tags` hoặc gửi `null` thì trả 400, để một lỗi ở giao diện không xóa mất tag. Muốn bỏ hết tag thì gửi `[]`.
 - Kiểm kích thước trước khi đọc DB.
-- Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE`, của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165).
+- Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE OF items`; mục, tuần và lộ trình chứa nó đều của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165).
 - Không khóa được (mục đã xóa ở tab khác, không có, hoặc của người khác) thì vẫn lưu nội dung, coi `itemId` là `null` và trả `itemId: null` để giao diện bỏ liên kết (BR-23, TC-189); ba trường hợp trả lời như nhau nên không lộ mục của người khác.
 - Sau khi khóa mục, khóa bản ghi lỗi bằng `FOR NO KEY UPDATE` rồi đọc tag trong cùng transaction, nên nội dung và tag so sánh luôn cùng một thời điểm. Không còn thì 404.
 - Giống hệt bản đang lưu (không đổi gì, hoặc gửi lại sau khi mất phản hồi) thì trả 200 với phiên bản hiện tại, không ghi DB, kể cả khi phiên bản gửi lên đã cũ (TC-164, TC-190). So `symptom`, `rootCauseMd`, `fixMd`, `itemId` sau bước trên và tập tag đã chuẩn hóa, không tính thứ tự.
