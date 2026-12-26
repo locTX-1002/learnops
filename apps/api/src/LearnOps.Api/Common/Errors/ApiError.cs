@@ -18,6 +18,10 @@ public sealed record ApiError(int Status, string Code)
     public static readonly ApiError NotFound = new(StatusCodes.Status404NotFound, "not_found");
     public static readonly ApiError VersionConflict = new(StatusCodes.Status409Conflict, "version_conflict");
     public static readonly ApiError AlreadyRegistered = new(StatusCodes.Status409Conflict, "already_registered");
+    public static readonly ApiError ParentInTrash = new(StatusCodes.Status409Conflict, "parent_in_trash");
+    public static readonly ApiError WeekRequired = new(StatusCodes.Status409Conflict, "week_required");
+    public static readonly ApiError UndoConflict = new(StatusCodes.Status409Conflict, "undo_conflict");
+    public static readonly ApiError UndoExpired = new(StatusCodes.Status410Gone, "undo_expired");
     public static readonly ApiError LinkExpired = new(StatusCodes.Status410Gone, "link_expired");
     public static readonly ApiError PayloadTooLarge = new(StatusCodes.Status413PayloadTooLarge, "payload_too_large");
     public static readonly ApiError Locked = new(StatusCodes.Status423Locked, "locked");
@@ -39,6 +43,10 @@ public sealed record ApiError(int Status, string Code)
         NotFound,
         VersionConflict,
         AlreadyRegistered,
+        ParentInTrash,
+        WeekRequired,
+        UndoConflict,
+        UndoExpired,
         LinkExpired,
         PayloadTooLarge,
         Locked,

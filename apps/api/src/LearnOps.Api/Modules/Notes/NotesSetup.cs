@@ -1,4 +1,5 @@
 using LearnOps.Api.Modules.Notes.Contracts;
+using LearnOps.Api.Modules.Platform.Contracts;
 
 namespace LearnOps.Api.Modules.Notes;
 
@@ -8,6 +9,7 @@ public static class NotesSetup
     {
         services.AddScoped<INoteItemCounter, NoteItemCounter>();
         services.AddScoped<INoteItemUnlinker, NoteItemUnlinker>();
+        services.AddScoped<ITrashSource, NoteTrashSource>();
         services.AddScoped<IItemNotesReader, ItemNotesReader>();
         services.AddScoped<NoteService>();
     }

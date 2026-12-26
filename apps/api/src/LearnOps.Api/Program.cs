@@ -15,6 +15,7 @@ using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
+using LearnOps.Api.Modules.Platform.Trash;
 using LearnOps.Api.Modules.Roadmaps;
 
 // Windows mặc định không in được tiếng Việt ra console; Linux đã là UTF-8.
@@ -69,5 +70,6 @@ app.MapErrorLogEndpoints();
 app.MapMeEndpoints();
 app.MapWeekItemEndpoints();
 app.MapDashboardEndpoints();
+app.MapTrashEndpoints();
 
 app.Run();

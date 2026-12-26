@@ -17,6 +17,7 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
     private const string LimitBytesKey = "limitBytes";
     private const string CurrentVersionKey = "currentVersion";
     private const string ServerKey = "server";
+    private const string ParentKey = "parent";
 
     public bool CanWrite(ProblemDetailsContext context) => true;
 
@@ -51,7 +52,8 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         int? attemptsLeft = null,
         int? limitBytes = null,
         int? currentVersion = null,
-        object? server = null)
+        object? server = null,
+        object? parent = null)
     {
         http.Response.StatusCode = error.Status;
         var context = new ProblemDetailsContext
@@ -67,7 +69,8 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
             attemptsLeft,
             limitBytes,
             currentVersion,
-            server);
+            server,
+            parent);
 
         return http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(context);
     }
@@ -81,10 +84,11 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         int? attemptsLeft = null,
         int? limitBytes = null,
         int? currentVersion = null,
-        object? server = null)
+        object? server = null,
+        object? parent = null)
     {
         var extensions = new Dictionary<string, object?> { [CodeKey] = error.Code };
-        AddExtensions(extensions, reason, turnstileRequired, retryAfterSeconds, attemptsLeft, limitBytes, currentVersion, server);
+        AddExtensions(extensions, reason, turnstileRequired, retryAfterSeconds, attemptsLeft, limitBytes, currentVersion, server, parent);
 
         return Results.Problem(statusCode: error.Status, extensions: extensions);
     }
@@ -97,7 +101,8 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         int? attemptsLeft,
         int? limitBytes,
         int? currentVersion,
-        object? server)
+        object? server,
+        object? parent)
     {
         if (reason is not null)
         {
@@ -132,6 +137,11 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
         if (server is not null)
         {
             extensions[ServerKey] = server;
+        }
+
+        if (parent is not null)
+        {
+            extensions[ParentKey] = parent;
         }
     }
 }

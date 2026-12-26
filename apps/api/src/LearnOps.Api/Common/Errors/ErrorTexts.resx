@@ -174,6 +174,39 @@
   <data name="version_conflict.detail" xml:space="preserve">
     <value>Bản ghi đã thay đổi ở nơi khác. Kiểm tra bản mới nhất rồi thử lại.</value>
   </data>
+  <data name="parent_in_trash.title" xml:space="preserve">
+    <value>Cần khôi phục lộ trình trước</value>
+  </data>
+  <data name="parent_in_trash.detail" xml:space="preserve">
+    <value>Lộ trình chứa mục này còn trong thùng rác. Khôi phục lộ trình rồi thử lại.</value>
+  </data>
+  <data name="week_required.title" xml:space="preserve">
+    <value>Lộ trình chưa có tuần nào để nhận mục này</value>
+  </data>
+  <data name="week_required.detail" xml:space="preserve">
+    <value>Thêm hoặc khôi phục một tuần trước, rồi khôi phục mục này.</value>
+  </data>
+  <data name="undo_conflict.title" xml:space="preserve">
+    <value>Không hoàn tác được vì lộ trình đã thay đổi</value>
+  </data>
+  <data name="undo_conflict.detail" xml:space="preserve">
+    <value>Dữ liệu vẫn ở Thùng rác, bạn có thể khôi phục từ đó.</value>
+  </data>
+  <data name="undo_expired.title" xml:space="preserve">
+    <value>Đã quá thời gian hoàn tác</value>
+  </data>
+  <data name="undo_expired.detail" xml:space="preserve">
+    <value>Dữ liệu vẫn ở Thùng rác, bạn có thể khôi phục từ đó.</value>
+  </data>
+  <data name="trash.type_invalid" xml:space="preserve">
+    <value>Loại không hợp lệ.</value>
+  </data>
+  <data name="trash.limit_range" xml:space="preserve">
+    <value>limit trong khoảng 1–50.</value>
+  </data>
+  <data name="trash.cursor_invalid" xml:space="preserve">
+    <value>Con trỏ phân trang không hợp lệ.</value>
+  </data>
   <data name="note.title_max_length" xml:space="preserve">
     <value>Tiêu đề tối đa {0} ký tự.</value>
   </data>

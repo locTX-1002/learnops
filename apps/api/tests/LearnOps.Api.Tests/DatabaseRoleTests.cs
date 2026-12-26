@@ -29,6 +29,7 @@ public sealed class DatabaseRoleTests(DatabaseFixture database)
     [InlineData("learnops_job", InsertBffSession)]
     [InlineData("learnops_job", "UPDATE bff.sessions SET token_version = 1")]
     [InlineData("learnops_job", "TRUNCATE users CASCADE")]
+    [InlineData("learnops_job", "SELECT public.purge_trashed_roadmap_history(gen_random_uuid(), gen_random_uuid())")]
     [InlineData("learnops_bff", "SELECT count(*) FROM public.users")]
     [InlineData("learnops_bff", "CREATE TABLE bff.hack (id int)")]
     public async Task Bi_chan_khi_vuot_quyen(string role, string sql)

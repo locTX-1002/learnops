@@ -11,30 +11,21 @@ public sealed class ItemReferenceLookup(LearnOpsDbContext db) : IItemReferenceLo
     public async Task<bool> LockSharedIfActiveAsync(
         Guid userId, Guid itemId, CancellationToken cancellationToken = default)
     {
-        // Chỉ khóa dòng items (FOR SHARE OF items) để giữ thứ tự khóa BR-23, đồng thời kiểm tuần và lộ trình cha chưa xóa.
+        // Khóa cả mục đã xóa mềm: nếu lọc deleted_at ở đây thì không giữ khóa nào, Hoàn tác chen vào giữa
+        // và lần tự lưu này xóa mất dấu vết liên kết vừa được gắn lại (TC-200).
         var locked = await db.Database
             .SqlQuery<Guid>(
-                $"""
-                SELECT items.id AS "Value"
-                FROM items
-                WHERE items.id = {itemId}
-                  AND items.user_id = {userId}
-                  AND items.deleted_at IS NULL
-                  AND EXISTS (
-                      SELECT 1
-                      FROM weeks w
-                      JOIN roadmaps r ON r.id = w.roadmap_id AND r.user_id = w.user_id
-                      WHERE w.id = items.week_id
-                        AND w.roadmap_id = items.roadmap_id
-                        AND w.user_id = items.user_id
-                        AND w.deleted_at IS NULL
-                        AND r.deleted_at IS NULL
-                  )
-                FOR SHARE OF items
-                """)
+                $"SELECT id AS \"Value\" FROM items WHERE id = {itemId} AND user_id = {userId} FOR SHARE")
             .ToListAsync(cancellationToken);
 
-        return locked.Count > 0;
+        // Đọc bằng câu riêng sau khi có khóa để thấy trạng thái vừa commit của mục, tuần và lộ trình.
+        return locked.Count > 0 && await db.Items.AsNoTracking()
+            .AnyAsync(
+                i => i.Id == itemId
+                    && i.UserId == userId
+                    && db.Weeks.Any(w => w.Id == i.WeekId && w.RoadmapId == i.RoadmapId && w.UserId == userId)
+                    && db.Roadmaps.Any(r => r.Id == i.RoadmapId && r.UserId == userId),
+                cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetTitlesAsync(
