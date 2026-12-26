@@ -132,7 +132,7 @@ test("API chưa trả lời thì báo và tải lại được; hết phiên th�
   await page.getByRole("button", { name: "Tải lại" }).click();
   await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
   await page.reload();
-  await expect(page).toHaveURL(/\/login\?returnTo=\/dashboard$/);
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);
 });
 
 test("chưa có cookie phiên thì vào thẳng trang đăng nhập", async ({ page }) => {
