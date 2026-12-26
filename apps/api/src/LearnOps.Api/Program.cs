@@ -68,5 +68,6 @@ app.MapNoteEndpoints();
 app.MapErrorLogEndpoints();
 app.MapMeEndpoints();
 app.MapWeekItemEndpoints();
+app.MapDashboardEndpoints();
 
 app.Run();
