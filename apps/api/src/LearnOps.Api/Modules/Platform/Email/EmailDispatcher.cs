@@ -16,8 +16,10 @@ public sealed class EmailDispatcher(
     public const string ContentUnreadableError = "content_unreadable";
 
     /// <param name="dueBefore">Bỏ qua email hẹn sau mốc này; để trống thì tính theo giờ hiện tại.</param>
+    /// <param name="onSetupError">Gọi khi gặp lỗi thử lại không tự hết (sai khóa gửi, không giải mã được nội dung), kèm mã lỗi.</param>
     /// <returns>Lúc cần kiểm hàng đợi lần nữa, hoặc null nếu không còn gì chờ.</returns>
-    public async Task<DateTimeOffset?> DispatchDueAsync(CancellationToken cancellationToken, DateTimeOffset? dueBefore = null)
+    public async Task<DateTimeOffset?> DispatchDueAsync(
+        CancellationToken cancellationToken, DateTimeOffset? dueBefore = null, Action<string>? onSetupError = null)
     {
         await using (var initScope = scopes.CreateAsyncScope())
         {
@@ -37,7 +39,7 @@ public sealed class EmailDispatcher(
                 return await FindNextCheckAsync(db, cancellationToken);
             }
 
-            await SendAsync(db, email, composers[email.Kind], cancellationToken);
+            await SendAsync(db, email, composers[email.Kind], onSetupError, cancellationToken);
         }
     }
 
@@ -138,7 +140,8 @@ public sealed class EmailDispatcher(
         }
     }
 
-    private async Task SendAsync(LearnOpsDbContext db, OutboxEmail email, IEmailComposer composer, CancellationToken cancellationToken)
+    private async Task SendAsync(
+        LearnOpsDbContext db, OutboxEmail email, IEmailComposer composer, Action<string>? onSetupError, CancellationToken cancellationToken)
     {
         using var timeout = new CancellationTokenSource(EmailPolicy.SendTimeout, time);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
@@ -166,6 +169,7 @@ public sealed class EmailDispatcher(
                     else
                     {
                         logger.LogWarning("Không giải mã được nội dung email {Kind} {EmailId}, đánh dấu lỗi", email.Kind, email.Id);
+                        onSetupError?.Invoke(ContentUnreadableError);
                     }
 
                     return;
@@ -202,6 +206,11 @@ public sealed class EmailDispatcher(
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
+            if (error is EmailSendException { AccessDenied: true } denied)
+            {
+                onSetupError?.Invoke(denied.Reason);
+            }
+
             await RecordFailureAsync(db, email, error, cancellationToken);
             return;
         }

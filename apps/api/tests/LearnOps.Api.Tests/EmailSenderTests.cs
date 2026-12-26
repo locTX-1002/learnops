@@ -38,13 +38,15 @@ public sealed class EmailSenderTests
     [InlineData(422, """{"name":"a@learnops.test"}""", "resend 422", false)]
     [InlineData(502, "<html>Bad gateway</html>", "resend 502", false)]
     [InlineData(500, "[]", "resend 500", false)]
-    public async Task Resend_loi_thi_chi_giu_ma_loi(int status, string body, string reason, bool quota)
+    [InlineData(401, """{"name":"missing_api_key","message":"x"}""", "resend 401 missing_api_key", false, true)]
+    [InlineData(403, """{"name":"invalid_api_key","message":"x"}""", "resend 403 invalid_api_key", false, true)]
+    public async Task Resend_loi_thi_chi_giu_ma_loi(int status, string body, string reason, bool quota, bool accessDenied = false)
     {
         var sender = new FakeResend((HttpStatusCode)status, body).CreateSender();
 
         var error = await Assert.ThrowsAsync<EmailSendException>(() => sender.SendAsync(Message, "outbox/1", Ct));
 
-        Assert.Equal((reason, quota), (error.Reason, error.QuotaExceeded));
+        Assert.Equal((reason, quota, accessDenied), (error.Reason, error.QuotaExceeded, error.AccessDenied));
     }
 
     [Theory]
