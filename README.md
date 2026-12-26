@@ -24,6 +24,7 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Roadmap templates (3 templates, Vietnamese and English) | Merged |
 | Dashboard (current week, progress per week, errors in 7 days) | Merged |
 | Move, reorder and delete in roadmaps (deletes go to the trash) | Merged |
+| Undo, trash list, restore and permanent delete | In review |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture

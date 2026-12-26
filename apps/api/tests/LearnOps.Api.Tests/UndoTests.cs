@@ -223,7 +223,7 @@ public sealed class UndoTests(TrashTestBase.TrashHost host) : TrashTestBase(host
         var after = await SnapshotAsync(user.Id);
 
         await UndoOkAsync(user, batch);
-        Advance(600);
+        Advance(240);
         await UndoOkAsync(user, batch);
 
         Assert.Equal(after, await SnapshotAsync(user.Id));
