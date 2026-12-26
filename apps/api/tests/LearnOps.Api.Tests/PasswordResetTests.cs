@@ -63,8 +63,8 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var missingEmail = NewEmail();
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
 
         using var existingRes = await PostResetRequestAsync(ip1, user.Email, ValidTurnstileToken);
         using var missingRes = await PostResetRequestAsync(ip2, missingEmail, ValidTurnstileToken);
@@ -130,7 +130,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             var signupEmail = NewEmail();
             var user = await SeedUserInAsync(sepConn, NewEmail(), OldPassword, UiLanguage.Vi);
 
-            using var signupClient = sepHost.CreateBffClient(clientIp: NewIpv4());
+            using var signupClient = sepHost.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
             using var signupRes = await signupClient.PostAsJsonAsync(
                 "/api/auth/signup",
                 new { email = signupEmail, turnstileToken = ValidTurnstileToken, language = "vi" },
@@ -138,7 +138,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             await ProblemAssert.IsAsync(signupRes, HttpStatusCode.TooManyRequests, "email_quota_exhausted");
             Assert.True(signupRes.Headers.Contains("Retry-After"));
 
-            var resetIp = NewIpv4();
+            var resetIp = TestIpGenerator.NextIpv4();
             var issued = await RequestAndDispatchResetAsync(sepHost, clock, sender, user.Email, resetIp);
             Assert.StartsWith("pr_", issued.Token, StringComparison.Ordinal);
 
@@ -170,12 +170,12 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             var user = await SeedUserInAsync(sepConn, NewEmail(), OldPassword, UiLanguage.Vi);
 
             // Email thứ 100 (99 đã gửi hôm nay): vẫn gửi được.
-            var first = await RequestAndDispatchResetAsync(sepHost, clock, sender, user.Email, NewIpv4());
+            var first = await RequestAndDispatchResetAsync(sepHost, clock, sender, user.Email, TestIpGenerator.NextIpv4());
             Assert.StartsWith("pr_", first.Token, StringComparison.Ordinal);
 
             // Đủ 100/100: trả 429 email_quota_exhausted kèm retryAfterSeconds chính xác đến 00:00 UTC hôm sau và ghi log cảnh báo.
             var expectedRetry = (int)Math.Ceiling((new DateTimeOffset(BaseTime.UtcDateTime.Date.AddDays(1), TimeSpan.Zero) - BaseTime).TotalSeconds);
-            using (var client = sepHost.CreateBffClient(clientIp: NewIpv4()))
+            using (var client = sepHost.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
             {
                 using var blocked = await client.PostAsJsonAsync(
                     "/api/auth/password-reset",
@@ -199,7 +199,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             // Qua 00:00 UTC: mở lại hạn mức.
             var nextDay = new DateTimeOffset(BaseTime.UtcDateTime.Date.AddDays(1), TimeSpan.Zero);
             clock.SetUtcNow(nextDay);
-            var afterMidnight = await RequestAndDispatchResetAsync(sepHost, clock, sender, user.Email, NewIpv4());
+            var afterMidnight = await RequestAndDispatchResetAsync(sepHost, clock, sender, user.Email, TestIpGenerator.NextIpv4());
             Assert.StartsWith("pr_", afterMidnight.Token, StringComparison.Ordinal);
         }
         finally
@@ -214,10 +214,10 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
 
         // 1 đăng ký + 1 đặt lại = 2 (dưới ngưỡng), thêm 1 đặt lại = 3 (đúng ngưỡng).
-        await SeedBr24OutboxAsync(user.Email, EmailKind.AlreadyRegistered, IPAddress.Parse(NewIpv4()), BaseTime.AddMinutes(-59));
-        await SeedBr24OutboxAsync(user.Email, EmailKind.ResetPassword, IPAddress.Parse(NewIpv4()), BaseTime.AddMinutes(-30));
+        await SeedBr24OutboxAsync(user.Email, EmailKind.AlreadyRegistered, IPAddress.Parse(TestIpGenerator.NextIpv4()), BaseTime.AddMinutes(-59));
+        await SeedBr24OutboxAsync(user.Email, EmailKind.ResetPassword, IPAddress.Parse(TestIpGenerator.NextIpv4()), BaseTime.AddMinutes(-30));
 
-        using (var third = await PostResetRequestAsync(NewIpv4(), user.Email, ValidTurnstileToken))
+        using (var third = await PostResetRequestAsync(TestIpGenerator.NextIpv4(), user.Email, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, third.StatusCode);
         }
@@ -228,7 +228,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         }
 
         // Lần thứ 4 trong cửa sổ 1 giờ (lần đầu mới cách 59 phút): vẫn 202 nhưng không xếp outbox.
-        using (var fourth = await PostResetRequestAsync(NewIpv4(), user.Email, ValidTurnstileToken))
+        using (var fourth = await PostResetRequestAsync(TestIpGenerator.NextIpv4(), user.Email, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, fourth.StatusCode);
         }
@@ -240,7 +240,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
 
         // Trôi thêm 2 phút: lần đầu lúc BaseTime - 59m nay cách now đúng 61 phút -> ra khỏi cửa sổ, gửi được.
         host.Clock.SetUtcNow(BaseTime.AddMinutes(2));
-        using (var fifth = await PostResetRequestAsync(NewIpv4(), user.Email, ValidTurnstileToken))
+        using (var fifth = await PostResetRequestAsync(TestIpGenerator.NextIpv4(), user.Email, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, fifth.StatusCode);
         }
@@ -266,7 +266,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         await using var raceApi = CreateCustomHost(database.ApiConnectionString, interceptor: interceptor);
 
         var clients = Enumerable.Range(0, concurrentRequests)
-            .Select(_ => raceApi.CreateBffClient(clientIp: NewIpv4()))
+            .Select(_ => raceApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
             .ToArray();
         HttpResponseMessage[] responses = [];
         try
@@ -349,7 +349,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         }
 
         // IPv4-mapped IPv6 phải chuẩn hóa về IPv4 và tính chung với IPv4 trong BR-24.
-        var ipv4 = NewIpv4();
+        var ipv4 = TestIpGenerator.NextIpv4();
         for (var i = 1; i <= 10; i++)
         {
             await SeedBr24OutboxAsync(NewEmail(), EmailKind.ResetPassword, IPAddress.Parse(ipv4), BaseTime.AddMinutes(-5));
@@ -374,12 +374,12 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
 
         host.Turnstile.SetFail();
-        using (var missing = await PostResetRequestAsync(NewIpv4(), user.Email, null))
+        using (var missing = await PostResetRequestAsync(TestIpGenerator.NextIpv4(), user.Email, null))
         {
             await ProblemAssert.IsAsync(missing, HttpStatusCode.Forbidden, "turnstile_required");
         }
 
-        using (var invalid = await PostResetRequestAsync(NewIpv4(), user.Email, "bad-token"))
+        using (var invalid = await PostResetRequestAsync(TestIpGenerator.NextIpv4(), user.Email, "bad-token"))
         {
             await ProblemAssert.IsAsync(invalid, HttpStatusCode.Forbidden, "turnstile_required");
         }
@@ -391,7 +391,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
 
         // Turnstile lỗi: cho qua 202, xếp outbox và ghi log cảnh báo.
         host.Turnstile.SetServiceError();
-        using (var bypassed = await PostResetRequestAsync(NewIpv4(), user.Email, "any-token"))
+        using (var bypassed = await PostResetRequestAsync(TestIpGenerator.NextIpv4(), user.Email, "any-token"))
         {
             Assert.Equal(HttpStatusCode.Accepted, bypassed.StatusCode);
         }
@@ -413,7 +413,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         var tooLong = new string('a', 250) + "@a.co";
         foreach (var badEmail in new string?[] { null, "", "   ", "khong-phai-email", tooLong })
         {
-            using var res = await PostResetRequestAsync(NewIpv4(), badEmail, ValidTurnstileToken);
+            using var res = await PostResetRequestAsync(TestIpGenerator.NextIpv4(), badEmail, ValidTurnstileToken);
             var body = await ProblemAssert.IsAsync(res, HttpStatusCode.BadRequest, "validation_failed");
             Assert.True(body.GetProperty("errors").TryGetProperty("email", out _));
         }
@@ -423,7 +423,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task TC49_Link_dat_lai_bien_thoi_gian_29_59_200_30_00_410_30_01_410()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         host.Clock.SetUtcNow(BaseTime.AddMinutes(29).AddSeconds(59));
@@ -455,7 +455,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     {
         // Đổi <= thành < hoặc > thành >= ở mốc expires_at trong PasswordResetService thì đỏ.
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
         var expiresAt = BaseTime.AddMinutes(30);
 
@@ -503,7 +503,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task GET_link_2_lan_khong_doi_DB_co_ReferrerPolicy_va_dat_duoc_mat_khau()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         string snapshotBefore;
@@ -545,7 +545,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task Yeu_cau_2_link_lien_tiep_L1_bi_vo_hieu_410_L2_con_han_200_va_email_vi_en()
     {
         var viUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
 
         var l1 = await RequestAndDispatchResetAsync(viUser.Email, ip);
         Assert.Contains("Đặt lại mật khẩu", l1.Message.Subject, StringComparison.Ordinal);
@@ -576,7 +576,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         }
 
         var enUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.En);
-        var enIssued = await RequestAndDispatchResetAsync(enUser.Email, NewIpv4());
+        var enIssued = await RequestAndDispatchResetAsync(enUser.Email, TestIpGenerator.NextIpv4());
         Assert.Contains("Reset", enIssued.Message.Subject, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("30 minutes", enIssued.Message.Text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("30 minutes", enIssued.Message.Html, StringComparison.OrdinalIgnoreCase);
@@ -586,7 +586,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task Tai_khoan_PendingDeletion_van_gui_link_va_dat_lai_mat_khau_duoc()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi, AccountStatus.PendingDeletion);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
 
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
         using (var check = await GetResetLinkAsync(ip, issued.Token))
@@ -611,10 +611,10 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.En);
         var userB = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var oldStamp = user.SecurityStamp;
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
-        var ip3 = NewIpv4();
-        var ipB = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
+        var ip3 = TestIpGenerator.NextIpv4();
+        var ipB = TestIpGenerator.NextIpv4();
 
         var session1 = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         var session2 = await LoginAndGetTokensAsync(ip2, user.Email, OldPassword);
@@ -854,9 +854,9 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task TC03d_Sau_khi_dat_lai_dang_nhap_tu_IP_bi_khoa_bang_mat_khau_moi_200_mat_khau_cu_401()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
-        var ip3 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
+        var ip3 = TestIpGenerator.NextIpv4();
 
         await TriggerLockoutAsync(ip1, user.Email);
         await TriggerLockoutAsync(ip2, user.Email);
@@ -888,7 +888,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task TC152_Mat_khau_7_129_tra_400_khong_dung_link_8_128_tra_200()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         using (var emptyToken = await PostResetCompleteAsync(ip, "", "Valid123!"))
@@ -934,7 +934,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task HIBP_lo_tra_400_khong_dung_link_HIBP_loi_cho_qua_va_token_sai_410_truoc_HIBP()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         // Token sai trả 410 trước khi gọi HIBP.
@@ -972,14 +972,14 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task Hai_request_dat_mat_khau_cung_link_cung_luc_dung_1_lan_200_1_lan_410()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         var interceptor = new ResetLockWaitInterceptor(database.ApiConnectionString);
         await using var raceApi = CreateCustomHost(database.ApiConnectionString, interceptor: interceptor);
 
         using var c1 = raceApi.CreateBffClient(clientIp: ip);
-        using var c2 = raceApi.CreateBffClient(clientIp: NewIpv4());
+        using var c2 = raceApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
 
         var pwd1 = "RaceOne@2026-Strong";
         var pwd2 = "RaceTwo@2026-Strong";
@@ -1022,8 +1022,8 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task Loi_khi_tao_phien_moi_thi_khong_doi_mat_khau_giu_phien_cu_va_link_dung_lai_duoc()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         var oldSession = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         await TriggerLockoutAsync(ip1, user.Email);
         var issued = await RequestAndDispatchResetAsync(user.Email, ip2);
@@ -1087,7 +1087,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task Hoan_tat_dat_lai_huy_email_dat_lai_cho_gui_Queued_va_Deferred_worker_khong_gui_them()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         using (var secondReq = await PostResetRequestAsync(ip, user.Email, ValidTurnstileToken))
@@ -1155,7 +1155,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
         var otherUser = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         var otherUserResetQueuedId = Guid.CreateVersion7();
@@ -1265,7 +1265,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
             await using var sepHost = CreateCustomHost(sepConn, clock: clock, sender: sender);
             var user = await SeedUserInAsync(sepConn, NewEmail(), OldPassword, UiLanguage.Vi);
 
-            using var client = sepHost.CreateBffClient(clientIp: NewIpv4());
+            using var client = sepHost.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
             using var reqRes = await client.PostAsJsonAsync(
                 "/api/auth/password-reset",
                 new { email = user.Email, turnstileToken = ValidTurnstileToken },
@@ -1409,8 +1409,8 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     [Fact]
     public async Task TC151_Tron_5_API_link_30_lan_phut_lan_31_tra_429_IP_khac_binh_thuong()
     {
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         using var client1 = host.Api.CreateBffClient(clientIp: ip1);
         using var client2 = host.Api.CreateBffClient(clientIp: ip2);
 
@@ -1440,7 +1440,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task TC161_GET_link_dat_lai_che_token_trong_log_hien_ba_dau_sao()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         using var res = await GetResetLinkAsync(ip, issued.Token);
@@ -1454,7 +1454,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     public async Task Token_kem_khoang_trang_dau_cuoi_van_dat_lai_mat_khau_duoc_200()
     {
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         using (var blankToken = await PostResetCompleteAsync(ip, "   ", NewPassword))
@@ -1482,7 +1482,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     {
         // Đổi kiểm tra token rỗng hoặc MaxTokenInputLength trong PasswordResetService.CheckLinkAsync/CompleteAsync thì đỏ.
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var token200 = $"pr_{Guid.NewGuid():N}".PadRight(PasswordResetPolicy.MaxTokenInputLength, 'x');
         var token201 = $"pr_{Guid.NewGuid():N}".PadRight(PasswordResetPolicy.MaxTokenInputLength + 1, 'y');
         Assert.Equal(PasswordResetPolicy.MaxTokenInputLength, token200.Length);
@@ -1584,8 +1584,8 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     {
         // Đổi nhánh updatedUser == 0 trong PasswordResetService.CompleteAsync thì đỏ.
         var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
         var oldSession = await LoginAndGetTokensAsync(ip1, user.Email, OldPassword);
         var issued = await RequestAndDispatchResetAsync(user.Email, ip2);
 
@@ -1630,7 +1630,7 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     {
         // Đổi ánh xạ UiLanguage hoặc UiTheme trong PasswordResetService.CompleteAsync thì đỏ.
         var user = await SeedUserAsync(NewEmail(), OldPassword, language, theme: theme);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var issued = await RequestAndDispatchResetAsync(user.Email, ip);
 
         using var complete = await PostResetCompleteAsync(ip, issued.Token, NewPassword);
@@ -1925,17 +1925,6 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
         });
 
     private static string NewEmail() => $"pr-{Guid.NewGuid():N}@learnops.test";
-
-    private static int _ipCounter = 1;
-
-    private static string NewIpv4()
-    {
-        var n = Interlocked.Increment(ref _ipCounter);
-        var octet2 = ((n / 65025) % 250) + 1;
-        var octet3 = ((n / 255) % 250) + 1;
-        var octet4 = (n % 250) + 1;
-        return $"10.{octet2}.{octet3}.{octet4}";
-    }
 
     private sealed record IssuedReset(string Token, EmailMessage Message, DateTimeOffset SentAt);
 

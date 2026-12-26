@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using LearnOps.Api.Common.Errors;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 
 namespace LearnOps.Api.Common.Http;
@@ -20,86 +22,115 @@ public static class WriteRateLimit
     private const int SignupPermitsPerHour = 5;
     private const int LinkPermitsPerMinute = 30;
 
-    public static void AddWriteRateLimit(this IServiceCollection services) => services.AddRateLimiter(options =>
+    public static void AddWriteRateLimit(this IServiceCollection services, IConfiguration configuration)
     {
-        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-        {
-            var userId = context.User.FindFirst("sub")?.Value;
-            return userId is null || IsRead(context.Request.Method)
-                ? RateLimitPartition.GetNoLimiter("")
-                : RateLimitPartition.GetFixedWindowLimiter(userId, _ => new FixedWindowRateLimiterOptions
+        services.AddOptions<WriteRateLimitOptions>()
+            .Configure(options =>
+            {
+                options.RawWindow = configuration[WriteRateLimitOptions.WindowName];
+                if (TimeSpan.TryParse(options.RawWindow?.Trim(), CultureInfo.InvariantCulture, out var parsed)
+                    && parsed > TimeSpan.Zero
+                    && parsed <= WriteRateLimitOptions.MaxWindow)
                 {
-                    PermitLimit = PermitsPerMinute,
-                    Window = TimeSpan.FromMinutes(1),
+                    options.Window = parsed;
+                }
+            })
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<WriteRateLimitOptions>, WriteRateLimitOptionsValidator>();
+
+        services.AddRateLimiter(_ => { });
+        services.AddOptions<RateLimiterOptions>()
+            .Configure<IOptions<WriteRateLimitOptions>>((options, writeLimitOptions) =>
+            {
+                var writeWindow = writeLimitOptions.Value.Window;
+
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                {
+                    var userId = context.User.FindFirst("sub")?.Value;
+                    return userId is null || IsRead(context.Request.Method)
+                        ? RateLimitPartition.GetNoLimiter("")
+                        : RateLimitPartition.GetFixedWindowLimiter(userId, _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = PermitsPerMinute,
+                            Window = writeWindow,
+                        });
                 });
-        });
 
-        options.AddPolicy(LoginIpPolicy, context =>
-        {
-            var ip = context.Connection.RemoteIpAddress;
-            // Thiếu IP để endpoint trả 500 internal_error và ghi log cảnh báo, không gộp chung mọi request vào một khóa giả.
-            if (ip is null)
-            {
-                return RateLimitPartition.GetNoLimiter("login-missing-ip");
-            }
+                options.AddPolicy(LoginIpPolicy, context =>
+                {
+                    var ip = context.Connection.RemoteIpAddress;
+                    // Thiếu IP để endpoint trả 500 internal_error và ghi log cảnh báo, không gộp chung mọi request vào một khóa giả.
+                    if (ip is null)
+                    {
+                        return RateLimitPartition.GetNoLimiter("login-missing-ip");
+                    }
 
-            var partitionKey = $"login:{ClientIp.ToLimitKey(ip)}";
-            return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = LoginPermitsPerMinute,
-                Window = TimeSpan.FromMinutes(1),
+                    var partitionKey = $"login:{ClientIp.ToLimitKey(ip)}";
+                    return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = LoginPermitsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                    });
+                });
+
+                options.AddPolicy(SignupIpPolicy, context =>
+                {
+                    var ip = context.Connection.RemoteIpAddress;
+                    // Thiếu IP để endpoint trả 500 internal_error và ghi log cảnh báo, không gộp chung mọi request vào một khóa giả.
+                    if (ip is null)
+                    {
+                        return RateLimitPartition.GetNoLimiter("signup-missing-ip");
+                    }
+
+                    var partitionKey = $"signup:{ClientIp.ToLimitKey(ip)}";
+                    return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = SignupPermitsPerHour,
+                        Window = TimeSpan.FromHours(1),
+                    });
+                });
+
+                options.AddPolicy(LinkIpPolicy, context =>
+                {
+                    var ip = context.Connection.RemoteIpAddress;
+                    // Thiếu IP để endpoint trả 500 internal_error và ghi log cảnh báo, không gộp chung mọi request vào một khóa giả.
+                    if (ip is null)
+                    {
+                        return RateLimitPartition.GetNoLimiter("link-missing-ip");
+                    }
+
+                    var partitionKey = $"link:{ClientIp.ToLimitKey(ip)}";
+                    return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = LinkPermitsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                    });
+                });
+
+                options.RejectionStatusCode = ApiError.RateLimited.Status;
+                options.OnRejected = (rejected, _) =>
+                {
+                    int? retryAfterSeconds = null;
+                    if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait))
+                    {
+                        retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
+                        rejected.HttpContext.Response.Headers[HeaderNames.RetryAfter] =
+                            retryAfterSeconds.Value.ToString(CultureInfo.InvariantCulture);
+                    }
+
+                    return ApiProblemWriter.WriteAsync(rejected.HttpContext, ApiError.RateLimited, retryAfterSeconds: retryAfterSeconds);
+                };
             });
-        });
-
-        options.AddPolicy(SignupIpPolicy, context =>
-        {
-            var ip = context.Connection.RemoteIpAddress;
-            // Thiếu IP để endpoint trả 500 internal_error và ghi log cảnh báo, không gộp chung mọi request vào một khóa giả.
-            if (ip is null)
-            {
-                return RateLimitPartition.GetNoLimiter("signup-missing-ip");
-            }
-
-            var partitionKey = $"signup:{ClientIp.ToLimitKey(ip)}";
-            return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = SignupPermitsPerHour,
-                Window = TimeSpan.FromHours(1),
-            });
-        });
-
-        options.AddPolicy(LinkIpPolicy, context =>
-        {
-            var ip = context.Connection.RemoteIpAddress;
-            // Thiếu IP để endpoint trả 500 internal_error và ghi log cảnh báo, không gộp chung mọi request vào một khóa giả.
-            if (ip is null)
-            {
-                return RateLimitPartition.GetNoLimiter("link-missing-ip");
-            }
-
-            var partitionKey = $"link:{ClientIp.ToLimitKey(ip)}";
-            return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = LinkPermitsPerMinute,
-                Window = TimeSpan.FromMinutes(1),
-            });
-        });
-
-        options.RejectionStatusCode = ApiError.RateLimited.Status;
-        options.OnRejected = (rejected, _) =>
-        {
-            int? retryAfterSeconds = null;
-            if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait))
-            {
-                retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
-                rejected.HttpContext.Response.Headers[HeaderNames.RetryAfter] =
-                    retryAfterSeconds.Value.ToString(CultureInfo.InvariantCulture);
-            }
-
-            return ApiProblemWriter.WriteAsync(rejected.HttpContext, ApiError.RateLimited, retryAfterSeconds: retryAfterSeconds);
-        };
-    });
+    }
 
     private static bool IsRead(string method) =>
         HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method);
+
+    private sealed class WriteRateLimitOptionsValidator : IValidateOptions<WriteRateLimitOptions>
+    {
+        public ValidateOptionsResult Validate(string? name, WriteRateLimitOptions options) =>
+            options.FindError() is { } error
+                ? ValidateOptionsResult.Fail(error)
+                : ValidateOptionsResult.Success;
+    }
 }

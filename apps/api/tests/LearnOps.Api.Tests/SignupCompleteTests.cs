@@ -57,7 +57,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC01_Buoc3_Hoan_tat_bang_link_tao_user_da_xac_minh_tu_dang_nhap_va_link_dung_lai_410()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var creds = await RequestAndDispatchAsync(email, ip, "en");
 
         using var completeRes = await PostCompleteAsync(ip, linkToken: creds.Token, password: SafePassword, userAgent: "TestBrowser/1.0");
@@ -113,7 +113,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC130_GET_link_2_lan_khong_tieu_thu_co_ReferrerPolicy_va_hoan_tat_duoc()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var creds = await RequestAndDispatchAsync(email, ip, "vi");
 
         string snapshotBefore;
@@ -160,7 +160,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC150_Gui_lai_co_L1_L2_kiem_L1_hoan_tat_L1_kiem_L2_409_kiem_lai_L1_410()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var l1 = await RequestAndDispatchAsync(email, ip, "vi");
         host.Clock.Advance(TimeSpan.FromMinutes(2));
         var l2 = await RequestAndDispatchAsync(email, ip, "vi");
@@ -194,7 +194,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC104_Hoan_tat_bang_L1_va_L2_cung_luc_dung_1_lan_201_va_1_lan_409()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var l1 = await RequestAndDispatchAsync(email, ip, "vi");
         host.Clock.Advance(TimeSpan.FromMinutes(2));
         var l2 = await RequestAndDispatchAsync(email, ip, "vi");
@@ -204,7 +204,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         await using var raceApi = CreateCustomHost(interceptor);
 
         using var c1 = raceApi.CreateBffClient(clientIp: ip);
-        using var c2 = raceApi.CreateBffClient(clientIp: NewIpv4());
+        using var c2 = raceApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
 
         interceptor.Armed = true;
         var t1 = c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = l1.Token, password = SafePassword }, Ct);
@@ -236,7 +236,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Loi_khi_tao_phien_thi_khong_tao_tai_khoan_va_link_dung_lai_duoc()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var creds = await RequestAndDispatchAsync(email, ip, "vi");
 
         await using (var failingApi = CreateCustomHost(new FailSessionInsertInterceptor()))
@@ -261,7 +261,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Da_du_cho_va_email_da_co_tai_khoan_thi_tra_403_khong_lo_409_con_cho_thi_409()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var creds = await RequestAndDispatchAsync(email, ip, "vi");
         int userCount;
         await using (var db = database.CreateContext())
@@ -314,7 +314,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Bat_vi_pham_unique_users_email_khi_SaveChanges_tra_409_khong_500()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var creds = await RequestAndDispatchAsync(email, ip, "vi");
 
         var interceptor = new InsertDuplicateUserBeforeSaveInterceptor(database.ApiConnectionString, email);
@@ -330,11 +330,11 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Hai_request_hoan_tat_cung_1_link_song_song_1_lan_201_va_1_lan_410()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var creds = await RequestAndDispatchAsync(email, ip, "vi");
 
         using var c1 = host.Api.CreateBffClient(clientIp: ip);
-        using var c2 = host.Api.CreateBffClient(clientIp: NewIpv4());
+        using var c2 = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
 
         var responses = await Task.WhenAll(
             c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = creds.Token, password = SafePassword }, Ct),
@@ -360,48 +360,48 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     {
         // Biên mã 14:59 (được), 15:00 (410), 15:01 (410).
         var e1 = NewEmail();
-        var c1 = await RequestAndDispatchAsync(e1, NewIpv4(), "vi");
+        var c1 = await RequestAndDispatchAsync(e1, TestIpGenerator.NextIpv4(), "vi");
         host.Clock.SetUtcNow(BaseTime.AddMinutes(14).AddSeconds(59));
-        using (var ok = await PostVerifyCodeAsync(NewIpv4(), e1, c1.Code))
+        using (var ok = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), e1, c1.Code))
         {
             Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         }
 
         var e2 = NewEmail();
-        var c2 = await RequestAndDispatchAsync(e2, NewIpv4(), "vi");
+        var c2 = await RequestAndDispatchAsync(e2, TestIpGenerator.NextIpv4(), "vi");
         host.Clock.SetUtcNow(c2.SentAt.AddMinutes(15));
-        using (var atExact = await PostVerifyCodeAsync(NewIpv4(), e2, c2.Code))
+        using (var atExact = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), e2, c2.Code))
         {
             await ProblemAssert.IsAsync(atExact, HttpStatusCode.Gone, "link_expired");
         }
 
         host.Clock.SetUtcNow(c2.SentAt.AddMinutes(15).AddSeconds(1));
-        using (var after = await PostVerifyCodeAsync(NewIpv4(), e2, c2.Code))
+        using (var after = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), e2, c2.Code))
         {
             await ProblemAssert.IsAsync(after, HttpStatusCode.Gone, "link_expired");
         }
 
         // Lúc 15:01 link vẫn 200.
-        using (var linkStillOk = await GetLinkAsync(NewIpv4(), c2.Token))
+        using (var linkStillOk = await GetLinkAsync(TestIpGenerator.NextIpv4(), c2.Token))
         {
             Assert.Equal(HttpStatusCode.OK, linkStillOk.StatusCode);
         }
 
         // Biên link 23:59:59 (200), 24:00:00 (410), 24:00:01 (410).
         host.Clock.SetUtcNow(c2.SentAt.AddHours(23).AddMinutes(59).AddSeconds(59));
-        using (var linkBefore = await GetLinkAsync(NewIpv4(), c2.Token))
+        using (var linkBefore = await GetLinkAsync(TestIpGenerator.NextIpv4(), c2.Token))
         {
             Assert.Equal(HttpStatusCode.OK, linkBefore.StatusCode);
         }
 
         host.Clock.SetUtcNow(c2.SentAt.AddHours(24));
-        using (var linkExact = await GetLinkAsync(NewIpv4(), c2.Token))
+        using (var linkExact = await GetLinkAsync(TestIpGenerator.NextIpv4(), c2.Token))
         {
             await ProblemAssert.IsAsync(linkExact, HttpStatusCode.Gone, "link_expired");
         }
 
         host.Clock.SetUtcNow(c2.SentAt.AddHours(24).AddSeconds(1));
-        using (var linkAfter = await GetLinkAsync(NewIpv4(), c2.Token))
+        using (var linkAfter = await GetLinkAsync(TestIpGenerator.NextIpv4(), c2.Token))
         {
             await ProblemAssert.IsAsync(linkAfter, HttpStatusCode.Gone, "link_expired");
         }
@@ -415,7 +415,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     {
         // a) Đúng mã -> hoàn tất bằng vé.
         var okEmail = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var okCreds = await RequestAndDispatchAsync(okEmail, ip, "vi");
 
         using var verifyOk = await PostVerifyCodeAsync(ip, okEmail, okCreds.Code);
@@ -430,7 +430,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
 
         // b) Sai 5 lần -> 400 attemptsLeft 4..1, lần 5 là 423 retryAfterSeconds=900, mã đúng sau đó 423, link vẫn 201.
         var failEmail = NewEmail();
-        var failIp = NewIpv4();
+        var failIp = TestIpGenerator.NextIpv4();
         var failCreds = await RequestAndDispatchAsync(failEmail, failIp, "vi");
         var wrongCode = DifferentCode(failCreds.Code);
 
@@ -463,7 +463,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC129_a_b_Ma_cu_tinh_sai_gui_lai_chep_khoa_va_con_khoa_truoc_15_phut()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var c1 = await RequestAndDispatchAsync(email, ip, "vi");
         var wrong1 = DifferentCode(c1.Code);
 
@@ -517,7 +517,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC129_c_Dung_moc_het_khoa_15_phut_mo_khoa_va_bo_dem_ve_0()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var c1 = await RequestAndDispatchAsync(email, ip, "vi");
 
         for (var i = 1; i <= 4; i++)
@@ -552,11 +552,11 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC129_d_20_lan_sai_song_song_chi_tinh_dung_5_lan_va_DB_chi_luu_HMAC()
     {
         var email = NewEmail();
-        var creds = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+        var creds = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
         var wrongCode = DifferentCode(creds.Code);
 
         var tasks = Enumerable.Range(0, 20)
-            .Select(_ => PostVerifyCodeAsync(NewIpv4(), email, wrongCode))
+            .Select(_ => PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, wrongCode))
             .ToArray();
         var responses = await Task.WhenAll(tasks);
 
@@ -597,7 +597,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC129_e_Sai_10_lan_trong_24_gio_khoa_24_gio_va_bien_cua_so_24_gio()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var c1 = await RequestAndDispatchAsync(email, ip, "vi");
 
         // 5 lần sai -> khóa 15 phút.
@@ -619,9 +619,9 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
 
         // Biên cửa sổ 24 giờ: tới 23:59:59 từ lần sai đầu vẫn tính -> lần sai 10 khóa 24 giờ (86400 giây).
         host.Clock.SetUtcNow(BaseTime.AddHours(23).AddMinutes(59).AddSeconds(59));
-        var c3 = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+        var c3 = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
         var locked24hAt = host.Clock.GetUtcNow();
-        using (var tenth = await PostVerifyCodeAsync(NewIpv4(), email, DifferentCode(c3.Code)))
+        using (var tenth = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, DifferentCode(c3.Code)))
         {
             var err = await ProblemAssert.IsAsync(tenth, HttpStatusCode.Locked, "locked");
             Assert.Equal(86400, err.GetProperty("retryAfterSeconds").GetInt32());
@@ -629,14 +629,14 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
 
         // Sau 15 phút, gửi lại, gõ mã đúng vẫn bị khóa 24 giờ.
         host.Clock.SetUtcNow(locked24hAt.AddMinutes(15));
-        var c4 = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
-        using (var rightDuring24hLock = await PostVerifyCodeAsync(NewIpv4(), email, c4.Code))
+        var c4 = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
+        using (var rightDuring24hLock = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, c4.Code))
         {
             Assert.Equal(HttpStatusCode.Locked, rightDuring24hLock.StatusCode);
         }
 
         // Link trong email vẫn hoàn tất được.
-        using (var completeLink = await PostCompleteAsync(NewIpv4(), linkToken: c4.Token, password: SafePassword))
+        using (var completeLink = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: c4.Token, password: SafePassword))
         {
             Assert.Equal(HttpStatusCode.Created, completeLink.StatusCode);
         }
@@ -646,25 +646,25 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Bien_cua_so_24_gio_RecordCodeFailureSql_mo_moi_dung_moc_24h_khong_khoa_24h()
     {
         var email = NewEmail();
-        var c1 = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+        var c1 = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
         for (var i = 1; i <= 5; i++)
         {
-            using var r = await PostVerifyCodeAsync(NewIpv4(), email, DifferentCode(c1.Code));
+            using var r = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, DifferentCode(c1.Code));
         }
 
         // Sai thêm 4 lần (tổng 9) lúc 23:59:00, rồi gửi lại lúc 23:59:50 để mã còn sống qua mốc 24:00:00.
         host.Clock.SetUtcNow(c1.SentAt.AddHours(23).AddMinutes(59));
-        var c2 = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+        var c2 = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
         for (var i = 1; i <= 4; i++)
         {
-            using var r = await PostVerifyCodeAsync(NewIpv4(), email, DifferentCode(c2.Code));
+            using var r = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, DifferentCode(c2.Code));
             Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         }
 
         // Đúng mốc 24:00:00 từ lần sai đầu: RecordCodeFailureSql phải mở cửa sổ 24 giờ mới (code_fails_24h = 1).
         // code_attempts vẫn là 4 -> 5 nên chỉ khóa 15 phút (900s), KHÔNG khóa 24 giờ (86400s).
         host.Clock.SetUtcNow(c1.SentAt.AddHours(24));
-        using var atWindowEnd = await PostVerifyCodeAsync(NewIpv4(), email, DifferentCode(c2.Code));
+        using var atWindowEnd = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, DifferentCode(c2.Code));
         var err = await ProblemAssert.IsAsync(atWindowEnd, HttpStatusCode.Locked, "locked");
         Assert.Equal(900, err.GetProperty("retryAfterSeconds").GetInt32());
 
@@ -684,15 +684,15 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         var existingUser = await database.AddUserAsync(Ct);
         var newEmail = NewEmail();
 
-        await PostSignupAndDispatchAsync(existingUser.Email, NewIpv4());
-        await PostSignupAndDispatchAsync(newEmail, NewIpv4());
+        await PostSignupAndDispatchAsync(existingUser.Email, TestIpGenerator.NextIpv4());
+        await PostSignupAndDispatchAsync(newEmail, TestIpGenerator.NextIpv4());
 
         var existingResponses = new List<string>();
         var newResponses = new List<string>();
         for (var i = 0; i < 6; i++)
         {
-            using var r1 = await PostVerifyCodeAsync(NewIpv4(), existingUser.Email, "123456");
-            using var r2 = await PostVerifyCodeAsync(NewIpv4(), newEmail, "123456");
+            using var r1 = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), existingUser.Email, "123456");
+            using var r2 = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), newEmail, "123456");
             Assert.Equal(r2.StatusCode, r1.StatusCode);
             existingResponses.Add(StripTraceId(await r1.Content.ReadAsStringAsync(Ct)));
             newResponses.Add(StripTraceId(await r2.Content.ReadAsStringAsync(Ct)));
@@ -706,29 +706,29 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     {
         // a) Đúng mã ở phút 14:50, hoàn tất ở phút 20:00 -> 201.
         var e1 = NewEmail();
-        var c1 = await RequestAndDispatchAsync(e1, NewIpv4(), "vi");
+        var c1 = await RequestAndDispatchAsync(e1, TestIpGenerator.NextIpv4(), "vi");
         host.Clock.SetUtcNow(c1.SentAt.AddMinutes(14).AddSeconds(50));
         string ct1;
-        using (var v1 = await PostVerifyCodeAsync(NewIpv4(), e1, c1.Code))
+        using (var v1 = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), e1, c1.Code))
         {
             Assert.Equal(HttpStatusCode.OK, v1.StatusCode);
             ct1 = (await v1.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("completionToken").GetString()!;
         }
 
         host.Clock.SetUtcNow(c1.SentAt.AddMinutes(20));
-        using (var done1 = await PostCompleteAsync(NewIpv4(), completionToken: ct1, password: SafePassword))
+        using (var done1 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ct1, password: SafePassword))
         {
             Assert.Equal(HttpStatusCode.Created, done1.StatusCode);
         }
 
         // c) Gõ lại mã đã dùng -> 410.
-        using (var reuseCode = await PostVerifyCodeAsync(NewIpv4(), e1, c1.Code))
+        using (var reuseCode = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), e1, c1.Code))
         {
             await ProblemAssert.IsAsync(reuseCode, HttpStatusCode.Gone, "link_expired");
         }
 
         // d) Dùng lại vé đã tạo tài khoản -> 410.
-        using (var reuseTicket = await PostCompleteAsync(NewIpv4(), completionToken: ct1, password: SafePassword))
+        using (var reuseTicket = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ct1, password: SafePassword))
         {
             await ProblemAssert.IsAsync(reuseTicket, HttpStatusCode.Gone, "link_expired");
         }
@@ -743,27 +743,27 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
 
         // b) Biên hạn vé: t−1s (201), t (410), t+1s (410).
         var eBefore = NewEmail();
-        var cBefore = await RequestAndDispatchAsync(eBefore, NewIpv4(), "vi");
+        var cBefore = await RequestAndDispatchAsync(eBefore, TestIpGenerator.NextIpv4(), "vi");
         var verifiedAt = host.Clock.GetUtcNow();
         var ctBefore = await VerifyAndGetTokenAsync(eBefore, cBefore.Code);
         host.Clock.SetUtcNow(verifiedAt.AddMinutes(15).AddSeconds(-1));
-        using (var ok = await PostCompleteAsync(NewIpv4(), completionToken: ctBefore, password: SafePassword))
+        using (var ok = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ctBefore, password: SafePassword))
         {
             Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
         }
 
         var eExact = NewEmail();
-        var cExact = await RequestAndDispatchAsync(eExact, NewIpv4(), "vi");
+        var cExact = await RequestAndDispatchAsync(eExact, TestIpGenerator.NextIpv4(), "vi");
         var verifiedAt2 = host.Clock.GetUtcNow();
         var ctExact = await VerifyAndGetTokenAsync(eExact, cExact.Code);
         host.Clock.SetUtcNow(verifiedAt2.AddMinutes(15));
-        using (var atT = await PostCompleteAsync(NewIpv4(), completionToken: ctExact, password: SafePassword))
+        using (var atT = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ctExact, password: SafePassword))
         {
             await ProblemAssert.IsAsync(atT, HttpStatusCode.Gone, "link_expired");
         }
 
         host.Clock.SetUtcNow(verifiedAt2.AddMinutes(15).AddSeconds(1));
-        using (var afterT = await PostCompleteAsync(NewIpv4(), completionToken: ctExact, password: SafePassword))
+        using (var afterT = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ctExact, password: SafePassword))
         {
             await ProblemAssert.IsAsync(afterT, HttpStatusCode.Gone, "link_expired");
         }
@@ -773,11 +773,11 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Hai_request_go_dung_ma_cung_luc_chi_1_ve_200_ben_kia_410()
     {
         var email = NewEmail();
-        var creds = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+        var creds = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
 
         var responses = await Task.WhenAll(
-            PostVerifyCodeAsync(NewIpv4(), email, creds.Code),
-            PostVerifyCodeAsync(NewIpv4(), email, creds.Code));
+            PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, creds.Code),
+            PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, creds.Code));
 
         try
         {
@@ -798,29 +798,29 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC152_Mat_khau_7_129_bi_400_link_chua_dung_8_va_128_duoc_201()
     {
         var e1 = NewEmail();
-        var c1 = await RequestAndDispatchAsync(e1, NewIpv4(), "vi");
+        var c1 = await RequestAndDispatchAsync(e1, TestIpGenerator.NextIpv4(), "vi");
 
-        using (var tooShort = await PostCompleteAsync(NewIpv4(), linkToken: c1.Token, password: new string('a', 7)))
+        using (var tooShort = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: c1.Token, password: new string('a', 7)))
         {
             var err = await ProblemAssert.IsAsync(tooShort, HttpStatusCode.BadRequest, "validation_failed");
             Assert.True(err.GetProperty("errors").TryGetProperty("password", out _));
         }
 
-        using (var tooLong = await PostCompleteAsync(NewIpv4(), linkToken: c1.Token, password: new string('a', 129)))
+        using (var tooLong = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: c1.Token, password: new string('a', 129)))
         {
             var err = await ProblemAssert.IsAsync(tooLong, HttpStatusCode.BadRequest, "validation_failed");
             Assert.True(err.GetProperty("errors").TryGetProperty("password", out _));
         }
 
         // Link chưa bị tiêu thụ -> đặt 8 ký tự vẫn thành công.
-        using (var minOk = await PostCompleteAsync(NewIpv4(), linkToken: c1.Token, password: new string('a', 8)))
+        using (var minOk = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: c1.Token, password: new string('a', 8)))
         {
             Assert.Equal(HttpStatusCode.Created, minOk.StatusCode);
         }
 
         var e2 = NewEmail();
-        var c2 = await RequestAndDispatchAsync(e2, NewIpv4(), "vi");
-        using var maxOk = await PostCompleteAsync(NewIpv4(), linkToken: c2.Token, password: new string('b', 128));
+        var c2 = await RequestAndDispatchAsync(e2, TestIpGenerator.NextIpv4(), "vi");
+        using var maxOk = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: c2.Token, password: new string('b', 128));
         Assert.Equal(HttpStatusCode.Created, maxOk.StatusCode);
     }
 
@@ -831,7 +831,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     [InlineData("   ", null)]
     public async Task Gui_ca_hai_hoac_khong_gui_token_tra_400_validation_failed(string? linkToken, string? completionToken)
     {
-        using var res = await PostCompleteAsync(NewIpv4(), linkToken: linkToken, completionToken: completionToken, password: SafePassword);
+        using var res = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: linkToken, completionToken: completionToken, password: SafePassword);
         var err = await ProblemAssert.IsAsync(res, HttpStatusCode.BadRequest, "validation_failed");
         Assert.True(err.GetProperty("errors").TryGetProperty("linkToken", out _));
     }
@@ -845,9 +845,9 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Nhap_ma_sai_dang_tra_400_khong_tinh_lan_sai(string badCode)
     {
         var email = NewEmail();
-        await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+        await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
 
-        using var res = await PostVerifyCodeAsync(NewIpv4(), email, badCode);
+        using var res = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, badCode);
         var err = await ProblemAssert.IsAsync(res, HttpStatusCode.BadRequest, "validation_failed");
         Assert.True(err.GetProperty("errors").TryGetProperty("code", out _));
 
@@ -860,16 +860,16 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC04_Mat_khau_lo_tra_400_password_pwned_va_link_chua_bi_dung()
     {
         var email = NewEmail();
-        var creds = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+        var creds = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
         host.Hibp.SetPwned("Password123");
 
-        using (var pwnedRes = await PostCompleteAsync(NewIpv4(), linkToken: creds.Token, password: "Password123"))
+        using (var pwnedRes = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: creds.Token, password: "Password123"))
         {
             await ProblemAssert.IsAsync(pwnedRes, HttpStatusCode.BadRequest, "password_pwned");
         }
 
         host.Hibp.Reset();
-        using var okRes = await PostCompleteAsync(NewIpv4(), linkToken: creds.Token, password: SafePassword);
+        using var okRes = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: creds.Token, password: SafePassword);
         Assert.Equal(HttpStatusCode.Created, okRes.StatusCode);
     }
 
@@ -877,10 +877,10 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC04b_HIBP_loi_500_va_qua_3_giay_van_201_co_log_canh_bao()
     {
         var email1 = NewEmail();
-        var creds1 = await RequestAndDispatchAsync(email1, NewIpv4(), "vi");
+        var creds1 = await RequestAndDispatchAsync(email1, TestIpGenerator.NextIpv4(), "vi");
         host.Hibp.SetStatusCode(HttpStatusCode.InternalServerError);
 
-        using (var res1 = await PostCompleteAsync(NewIpv4(), linkToken: creds1.Token, password: SafePassword))
+        using (var res1 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: creds1.Token, password: SafePassword))
         {
             Assert.Equal(HttpStatusCode.Created, res1.StatusCode);
         }
@@ -888,10 +888,10 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         Assert.Contains(host.Logs.Lines, line => line.Contains("Warning", StringComparison.Ordinal) && line.Contains("HTTP 500", StringComparison.Ordinal));
 
         var email2 = NewEmail();
-        var creds2 = await RequestAndDispatchAsync(email2, NewIpv4(), "vi");
+        var creds2 = await RequestAndDispatchAsync(email2, TestIpGenerator.NextIpv4(), "vi");
         host.Hibp.SetHangForever();
 
-        using (var res2 = await PostCompleteAsync(NewIpv4(), linkToken: creds2.Token, password: SafePassword))
+        using (var res2 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: creds2.Token, password: SafePassword))
         {
             Assert.Equal(HttpStatusCode.Created, res2.StatusCode);
         }
@@ -961,13 +961,13 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
 
             var e1 = NewEmail();
             var e2 = NewEmail();
-            using var setupClient = api.CreateBffClient(clientIp: NewIpv4());
+            using var setupClient = api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
             using (var r1 = await setupClient.PostAsJsonAsync("/api/auth/signup", new { email = e1, turnstileToken = "ok", language = "vi" }, Ct))
             {
                 Assert.Equal(HttpStatusCode.Accepted, r1.StatusCode);
             }
 
-            using var setupClient2 = api.CreateBffClient(clientIp: NewIpv4());
+            using var setupClient2 = api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
             using (var r2 = await setupClient2.PostAsJsonAsync("/api/auth/signup", new { email = e2, turnstileToken = "ok", language = "vi" }, Ct))
             {
                 Assert.Equal(HttpStatusCode.Accepted, r2.StatusCode);
@@ -977,8 +977,8 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             var t1Token = ExtractToken(sender.Sent.Single(x => x.Message.To == e1).Message.Text);
             var t2Token = ExtractToken(sender.Sent.Single(x => x.Message.To == e2).Message.Text);
 
-            using var c1 = api.CreateBffClient(clientIp: NewIpv4());
-            using var c2 = api.CreateBffClient(clientIp: NewIpv4());
+            using var c1 = api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
+            using var c2 = api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
             interceptor.Armed = true;
             var responses = await Task.WhenAll(
                 c1.PostAsJsonAsync("/api/auth/signup/complete", new { linkToken = t1Token, password = SafePassword }, Ct),
@@ -1011,8 +1011,8 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     [Fact]
     public async Task TC151_Gioi_han_30_lan_phut_tron_3_API_lan_31_tra_429_IP_khac_binh_thuong()
     {
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
 
         for (var i = 0; i < 30; i++)
         {
@@ -1038,7 +1038,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task TC161_GET_link_log_che_token_thanh_sao_va_khong_lo_token_o_bat_ky_dong_nao()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var creds = await RequestAndDispatchAsync(email, ip, "vi");
 
         using var res = await GetLinkAsync(ip, creds.Token);
@@ -1068,7 +1068,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Complete_voi_IPv4_mapped_IPv6_luu_session_IPv4()
     {
         var email = NewEmail();
-        var ipv4 = NewIpv4();
+        var ipv4 = TestIpGenerator.NextIpv4();
         var creds = await RequestAndDispatchAsync(email, ipv4, "vi");
 
         using var res = await PostCompleteAsync($"::ffff:{ipv4}", linkToken: creds.Token, password: SafePassword);
@@ -1103,14 +1103,14 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
                 Assert.Equal(SignupLinkCheckFailureKind.LinkExpired, emptyResult.Failure);
             }
 
-            using (var ok200 = await GetLinkAsync(NewIpv4(), token200))
+            using (var ok200 = await GetLinkAsync(TestIpGenerator.NextIpv4(), token200))
             {
                 Assert.Equal(HttpStatusCode.OK, ok200.StatusCode);
                 var body = await ok200.Content.ReadFromJsonAsync<JsonElement>(Ct);
                 Assert.Equal(SignupCrypto.MaskEmail(email200), body.GetProperty("email").GetString());
             }
 
-            using (var gone201 = await GetLinkAsync(NewIpv4(), token201))
+            using (var gone201 = await GetLinkAsync(TestIpGenerator.NextIpv4(), token201))
             {
                 await ProblemAssert.IsAsync(gone201, HttpStatusCode.Gone, "link_expired");
             }
@@ -1144,16 +1144,16 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             await using (var scope = host.Api.Services.CreateAsyncScope())
             {
                 var service = scope.ServiceProvider.GetRequiredService<SignupCompleteService>();
-                var emptyResult = await service.CompleteAsync(null, "", SafePassword, null, IPAddress.Parse(NewIpv4()), Ct);
+                var emptyResult = await service.CompleteAsync(null, "", SafePassword, null, IPAddress.Parse(TestIpGenerator.NextIpv4()), Ct);
                 Assert.Equal(CompleteSignupFailureKind.LinkExpired, emptyResult.Failure);
             }
 
-            using (var gone201 = await PostCompleteAsync(NewIpv4(), linkToken: token201, password: SafePassword))
+            using (var gone201 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: token201, password: SafePassword))
             {
                 await ProblemAssert.IsAsync(gone201, HttpStatusCode.Gone, "link_expired");
             }
 
-            using (var ok200 = await PostCompleteAsync(NewIpv4(), linkToken: token200, password: SafePassword))
+            using (var ok200 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: token200, password: SafePassword))
             {
                 Assert.Equal(HttpStatusCode.Created, ok200.StatusCode);
             }
@@ -1172,7 +1172,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         await SeedSignupRequestAsync(id: GuidWithLeadingHex('1'), email: email, code: "111111", createdAt: BaseTime);
         await SeedSignupRequestAsync(id: GuidWithLeadingHex('f'), email: email, code: "222222", createdAt: BaseTime);
 
-        using var res = await PostVerifyCodeAsync(NewIpv4(), email, "222222");
+        using var res = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, "222222");
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
     }
 
@@ -1187,7 +1187,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             codeLockedUntil: BaseTime,
             codeAttempts: 0);
 
-        using (var wrongRes = await PostVerifyCodeAsync(NewIpv4(), emailWrong, "654321"))
+        using (var wrongRes = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), emailWrong, "654321"))
         {
             var err = await ProblemAssert.IsAsync(wrongRes, HttpStatusCode.BadRequest, "invalid_code");
             Assert.Equal(4, err.GetProperty("attemptsLeft").GetInt32());
@@ -1201,7 +1201,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             codeLockedUntil: BaseTime,
             codeAttempts: 0);
 
-        using var rightRes = await PostVerifyCodeAsync(NewIpv4(), emailRight, "123456");
+        using var rightRes = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), emailRight, "123456");
         Assert.Equal(HttpStatusCode.OK, rightRes.StatusCode);
         var body = await rightRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
         Assert.StartsWith("ct_", body.GetProperty("completionToken").GetString(), StringComparison.Ordinal);
@@ -1280,7 +1280,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Complete_chuan_hoa_IP_goi_service_truc_tiep_IPv4_mapped_va_giu_nguyen_IPv6_thuan()
     {
         var emailIpv6 = NewEmail();
-        var credsIpv6 = await RequestAndDispatchAsync(emailIpv6, NewIpv4(), "vi");
+        var credsIpv6 = await RequestAndDispatchAsync(emailIpv6, TestIpGenerator.NextIpv4(), "vi");
 
         using (var resIpv6 = await PostCompleteAsync("2001:db8::42", linkToken: credsIpv6.Token, password: SafePassword))
         {
@@ -1293,7 +1293,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
         }
 
         var emailMapped = NewEmail();
-        var credsMapped = await RequestAndDispatchAsync(emailMapped, NewIpv4(), "vi");
+        var credsMapped = await RequestAndDispatchAsync(emailMapped, TestIpGenerator.NextIpv4(), "vi");
 
         CompleteSignupResult mappedResult;
         await using (var scope = host.Api.Services.CreateAsyncScope())
@@ -1324,9 +1324,9 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
 
         // Link hết hạn đúng mốc now (== ExpiresAt) -> 410 trước khi gọi HIBP.
         var e1 = NewEmail();
-        var c1 = await RequestAndDispatchAsync(e1, NewIpv4(), "vi");
+        var c1 = await RequestAndDispatchAsync(e1, TestIpGenerator.NextIpv4(), "vi");
         host.Clock.SetUtcNow(c1.SentAt.AddHours(24));
-        using (var res1 = await PostCompleteAsync(NewIpv4(), linkToken: c1.Token, password: "Password123"))
+        using (var res1 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: c1.Token, password: "Password123"))
         {
             await ProblemAssert.IsAsync(res1, HttpStatusCode.Gone, "link_expired");
         }
@@ -1339,21 +1339,70 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             expiresAt: nowNull.AddHours(24),
             completionTokenHash: SignupCrypto.HashToken(ctNull),
             completionExpiresAt: null);
-        using (var resNull = await PostCompleteAsync(NewIpv4(), completionToken: ctNull, password: "Password123"))
+        using (var resNull = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ctNull, password: "Password123"))
         {
             await ProblemAssert.IsAsync(resNull, HttpStatusCode.Gone, "link_expired");
         }
 
         // Vé hết hạn đúng mốc now (== CompletionExpiresAt) khi link vẫn còn hạn -> 410 trước khi gọi HIBP.
         var e2 = NewEmail();
-        var c2 = await RequestAndDispatchAsync(e2, NewIpv4(), "vi");
+        var c2 = await RequestAndDispatchAsync(e2, TestIpGenerator.NextIpv4(), "vi");
         var verifiedAt = host.Clock.GetUtcNow();
         var ct2 = await VerifyAndGetTokenAsync(e2, c2.Code);
         host.Clock.SetUtcNow(verifiedAt.AddMinutes(15));
-        using (var res2 = await PostCompleteAsync(NewIpv4(), completionToken: ct2, password: "Password123"))
+        using (var res2 = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ct2, password: "Password123"))
         {
             await ProblemAssert.IsAsync(res2, HttpStatusCode.Gone, "link_expired");
         }
+    }
+
+    [Fact]
+    public async Task Complete_het_han_link_hoac_ve_trong_luc_goi_HIBP_tra_410_va_khong_tao_tai_khoan()
+    {
+        // Đổi txNow thành now trong ExecuteUpdateAsync đánh dấu used_at của SignupCompleteService.CompleteAsync thì đỏ.
+        // a) Đường link: đồng hồ nhảy chạm đúng expires_at trong lúc gọi HIBP.
+        var linkEmail = NewEmail();
+        var linkCreds = await RequestAndDispatchAsync(linkEmail, TestIpGenerator.NextIpv4(), "vi");
+        var linkExpiresAt = linkCreds.SentAt.AddHours(24);
+        host.Clock.SetUtcNow(linkExpiresAt.AddSeconds(-1));
+        var hibpBeforeLink = host.Hibp.CallCount;
+        try
+        {
+            host.Hibp.SetOnRequest(() => host.Clock.SetUtcNow(linkExpiresAt));
+            using var resLink = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: linkCreds.Token, password: SafePassword);
+            await ProblemAssert.IsAsync(resLink, HttpStatusCode.Gone, "link_expired");
+            Assert.Equal(hibpBeforeLink + 1, host.Hibp.CallCount);
+        }
+        finally
+        {
+            host.Hibp.Reset();
+        }
+
+        // b) Đường vé hoàn tất: đồng hồ nhảy chạm đúng completion_expires_at trong lúc gọi HIBP.
+        var ticketEmail = NewEmail();
+        var ticketCreds = await RequestAndDispatchAsync(ticketEmail, TestIpGenerator.NextIpv4(), "vi");
+        var verifiedAt = host.Clock.GetUtcNow();
+        var completionToken = await VerifyAndGetTokenAsync(ticketEmail, ticketCreds.Code);
+        var ticketExpiresAt = verifiedAt.AddMinutes(15);
+        host.Clock.SetUtcNow(ticketExpiresAt.AddSeconds(-1));
+        var hibpBeforeTicket = host.Hibp.CallCount;
+        try
+        {
+            host.Hibp.SetOnRequest(() => host.Clock.SetUtcNow(ticketExpiresAt));
+            using var resTicket = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: completionToken, password: SafePassword);
+            await ProblemAssert.IsAsync(resTicket, HttpStatusCode.Gone, "link_expired");
+            Assert.Equal(hibpBeforeTicket + 1, host.Hibp.CallCount);
+        }
+        finally
+        {
+            host.Hibp.Reset();
+        }
+
+        await using var db = database.CreateContext();
+        Assert.False(await db.Users.AsNoTracking().AnyAsync(u => u.Email == linkEmail, Ct));
+        Assert.False(await db.Users.AsNoTracking().AnyAsync(u => u.Email == ticketEmail, Ct));
+        Assert.Null((await db.SignupRequests.AsNoTracking().SingleAsync(x => x.Email == linkEmail, Ct)).UsedAt);
+        Assert.Null((await db.SignupRequests.AsNoTracking().SingleAsync(x => x.Email == ticketEmail, Ct)).UsedAt);
     }
 
     [Fact]
@@ -1367,7 +1416,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             completionTokenHash: SignupCrypto.HashToken(ct),
             completionExpiresAt: BaseTime.AddMinutes(15));
 
-        using var res = await PostCompleteAsync(NewIpv4(), completionToken: ct, password: SafePassword);
+        using var res = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ct, password: SafePassword);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
     }
 
@@ -1375,17 +1424,17 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Complete_bang_ve_khong_lam_hong_ve_cua_email_khac_va_khong_vo_hieu_ma_cua_email_khac()
     {
         var emailA = NewEmail();
-        var credsA = await RequestAndDispatchAsync(emailA, NewIpv4(), "vi");
+        var credsA = await RequestAndDispatchAsync(emailA, TestIpGenerator.NextIpv4(), "vi");
         var ctA = await VerifyAndGetTokenAsync(emailA, credsA.Code);
 
         var emailB = NewEmail();
-        var credsB = await RequestAndDispatchAsync(emailB, NewIpv4(), "vi");
+        var credsB = await RequestAndDispatchAsync(emailB, TestIpGenerator.NextIpv4(), "vi");
         var ctB = await VerifyAndGetTokenAsync(emailB, credsB.Code);
 
         var emailC = NewEmail();
-        var credsC = await RequestAndDispatchAsync(emailC, NewIpv4(), "vi");
+        var credsC = await RequestAndDispatchAsync(emailC, TestIpGenerator.NextIpv4(), "vi");
 
-        using (var completeA = await PostCompleteAsync(NewIpv4(), completionToken: ctA, password: SafePassword))
+        using (var completeA = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ctA, password: SafePassword))
         {
             Assert.Equal(HttpStatusCode.Created, completeA.StatusCode);
         }
@@ -1399,12 +1448,12 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             Assert.True(rowC.CodeExpiresAt > BaseTime);
         }
 
-        using (var completeB = await PostCompleteAsync(NewIpv4(), completionToken: ctB, password: SafePassword))
+        using (var completeB = await PostCompleteAsync(TestIpGenerator.NextIpv4(), completionToken: ctB, password: SafePassword))
         {
             Assert.Equal(HttpStatusCode.Created, completeB.StatusCode);
         }
 
-        using (var verifyC = await PostVerifyCodeAsync(NewIpv4(), emailC, credsC.Code))
+        using (var verifyC = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), emailC, credsC.Code))
         {
             Assert.Equal(HttpStatusCode.OK, verifyC.StatusCode);
         }
@@ -1414,9 +1463,9 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     public async Task Complete_mac_dinh_tai_khoan_moi_AiEnabled_Status_Theme_va_ngon_ngu_vi()
     {
         var email = NewEmail();
-        var creds = await RequestAndDispatchAsync(email, NewIpv4(), "vi");
+        var creds = await RequestAndDispatchAsync(email, TestIpGenerator.NextIpv4(), "vi");
 
-        using var res = await PostCompleteAsync(NewIpv4(), linkToken: creds.Token, password: SafePassword);
+        using var res = await PostCompleteAsync(TestIpGenerator.NextIpv4(), linkToken: creds.Token, password: SafePassword);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
 
         var body = await res.Content.ReadFromJsonAsync<JsonElement>(Ct);
@@ -1575,7 +1624,7 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
 
     private async Task<string> VerifyAndGetTokenAsync(string email, string code)
     {
-        using var res = await PostVerifyCodeAsync(NewIpv4(), email, code);
+        using var res = await PostVerifyCodeAsync(TestIpGenerator.NextIpv4(), email, code);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("completionToken").GetString()!;
     }
@@ -1678,17 +1727,6 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
     }
 
     private static string NewEmail() => $"sc-{Guid.NewGuid():N}@learnops.test";
-
-    private static int _ipCounter = 1;
-
-    private static string NewIpv4()
-    {
-        var n = Interlocked.Increment(ref _ipCounter);
-        var octet2 = ((n / 65025) % 250) + 1;
-        var octet3 = ((n / 255) % 250) + 1;
-        var octet4 = (n % 250) + 1;
-        return $"10.{octet2}.{octet3}.{octet4}";
-    }
 
     private sealed record IssuedCredentials(string Token, string Code, DateTimeOffset SentAt);
 
@@ -1798,9 +1836,19 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
 
     public sealed class FakeHibpHandler : HttpMessageHandler
     {
+        private int _callCount;
+        private Action? _onRequest;
         private Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _responder = EmptyOk;
 
-        public void Reset() => _responder = EmptyOk;
+        public int CallCount => Volatile.Read(ref _callCount);
+
+        public void Reset()
+        {
+            _onRequest = null;
+            _responder = EmptyOk;
+        }
+
+        public void SetOnRequest(Action onRequest) => _onRequest = onRequest;
 
         public void SetPwned(string password)
         {
@@ -1824,8 +1872,12 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
                 return new HttpResponseMessage(HttpStatusCode.OK);
             };
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            _responder(request, cancellationToken);
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _callCount);
+            _onRequest?.Invoke();
+            return _responder(request, cancellationToken);
+        }
 
         private static Task<HttpResponseMessage> EmptyOk(HttpRequestMessage _, CancellationToken __) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)

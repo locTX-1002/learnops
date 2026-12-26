@@ -231,12 +231,7 @@ public sealed class PasswordResetService(
             new LoginUserResponse(
                 row.UserId,
                 row.Email,
-                row.UiLanguage == UiLanguage.En ? "en" : "vi",
-                row.UiTheme switch
-                {
-                    UiTheme.Light => "light",
-                    UiTheme.Dark => "dark",
-                    _ => "system",
-                })));
+                UserPreferences.FormatLanguage(row.UiLanguage),
+                UserPreferences.FormatTheme(row.UiTheme))));
     }
 }
