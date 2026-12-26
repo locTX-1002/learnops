@@ -26,8 +26,8 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
             : new MeResponse(
                 user.Id,
                 user.Email,
-                MePreferenceValues.FormatLanguage(user.UiLanguage),
-                MePreferenceValues.FormatTheme(user.UiTheme),
+                UserPreferences.FormatLanguage(user.UiLanguage),
+                UserPreferences.FormatTheme(user.UiTheme),
                 user.CreatedAt);
     }
 

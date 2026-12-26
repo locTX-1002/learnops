@@ -102,12 +102,7 @@ public sealed class LoginService(
             new LoginUserResponse(
                 user.Id,
                 user.Email,
-                user.UiLanguage == UiLanguage.En ? "en" : "vi",
-                user.UiTheme switch
-                {
-                    UiTheme.Light => "light",
-                    UiTheme.Dark => "dark",
-                    _ => "system",
-                })));
+                UserPreferences.FormatLanguage(user.UiLanguage),
+                UserPreferences.FormatTheme(user.UiTheme))));
     }
 }

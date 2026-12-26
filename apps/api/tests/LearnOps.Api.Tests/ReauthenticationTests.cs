@@ -51,8 +51,8 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Dung_mat_khau_tra_204_cap_nhat_auth_time_phien_hien_tai_khong_doi_phien_khac()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip1 = NewIpv4();
-        var ip2 = NewIpv4();
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
 
         var session1 = await LoginAndGetTokensAsync(ip1, user.Email, CurrentPassword);
         var session2 = await LoginAndGetTokensAsync(ip2, user.Email, CurrentPassword);
@@ -90,7 +90,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Sai_mat_khau_tra_401_invalid_credentials_va_tang_bo_dem_len_1()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         using var res = await PostReauthAsync(ip, session.AccessToken, WrongPassword);
@@ -108,7 +108,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Sai_lan_5_tra_401_va_khoa_15_phut_lan_6_go_dung_tra_423_retryAfterSeconds_900()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
         var logsBefore = host.Logs.Lines.Count;
 
@@ -171,7 +171,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Bo_dem_chung_sai_3_lan_dang_nhap_va_2_lan_xac_thuc_lai_khoa_ca_dang_nhap()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         // 3 lần sai ở đăng nhập.
@@ -212,7 +212,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Bon_lan_sai_roi_go_dung_tra_204_reset_bo_dem_sai_tiep_khong_khoa()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         for (var i = 1; i <= 4; i++)
@@ -249,7 +249,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task TC149d_Het_khoa_dung_15_00_va_15_01_sai_1_lan_khong_khoa_lai_roi_go_dung_204()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         for (var i = 1; i <= 5; i++)
@@ -319,7 +319,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Thieu_password_hoac_qua_128_ky_tu_tra_400_validation_failed()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         foreach (var bad in new string?[] { null, "", new string('a', 129) })
@@ -337,7 +337,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Bien_do_dai_mat_khau_xac_thuc_lai_128_ky_tu_di_tiep_401_va_129_ky_tu_tra_400_khong_tang_bo_dem()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
         var tooLong = new string('a', SignupPolicy.MaxPasswordLength + 1);
         var atLimit = new string('a', SignupPolicy.MaxPasswordLength);
@@ -386,7 +386,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Phien_da_thu_hoi_hoac_thieu_token_tra_401_unauthenticated()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         using (var noAuth = host.Api.CreateBffClient(clientIp: ip))
@@ -412,7 +412,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Tai_khoan_khong_co_password_hash_tra_401_va_tang_bo_dem()
     {
         var user = await SeedUserWithoutPasswordAsync(NewEmail(), UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var tokens = await CreateSessionForUserAsync(user.Id, ip);
 
         using var res = await PostReauthAsync(ip, tokens.AccessToken, CurrentPassword);
@@ -427,7 +427,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Chuan_hoa_IPv4_va_IPv4_mapped_IPv6_chung_bo_dem_khoa()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var mappedIp = $"::ffff:{ip}";
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
@@ -463,7 +463,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Loi_khi_xoa_bo_dem_rollback_auth_time_va_giu_bo_dem()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         // Ghi 2 lần sai trước.
@@ -493,7 +493,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Tai_khoan_PendingDeletion_van_xac_thuc_lai_duoc_204()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi, AccountStatus.PendingDeletion);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         host.Clock.SetUtcNow(BaseTime.AddMinutes(2));
@@ -510,7 +510,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     {
         // Đổi nhánh user is null trong ReauthenticationService.ReauthenticateAsync thì đỏ.
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         host.Clock.SetUtcNow(BaseTime.AddMinutes(3));
@@ -536,7 +536,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     {
         // Đổi nhánh updated == 0 trong ReauthenticationService.ReauthenticateAsync thì đỏ.
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var session = await LoginAndGetTokensAsync(ip, user.Email, CurrentPassword);
 
         // Ghi trước 2 lần sai để khẳng định transaction rollback không làm mất bộ đếm khóa.
@@ -571,7 +571,7 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     public async Task Thieu_IP_tra_500_internal_error_khi_xac_thuc_lai()
     {
         var user = await SeedUserAsync(NewEmail(), CurrentPassword, UiLanguage.Vi);
-        var session = await LoginAndGetTokensAsync(NewIpv4(), user.Email, CurrentPassword);
+        var session = await LoginAndGetTokensAsync(TestIpGenerator.NextIpv4(), user.Email, CurrentPassword);
 
         using var client = host.Api.CreateBffClient(clientIp: null);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
@@ -711,17 +711,6 @@ public sealed class ReauthenticationTests : IClassFixture<ReauthenticationTests.
     }
 
     private static string NewEmail() => $"reauth-{Guid.NewGuid():N}@learnops.test";
-
-    private static int _ipCounter = 1;
-
-    private static string NewIpv4()
-    {
-        var n = Interlocked.Increment(ref _ipCounter);
-        var octet2 = ((n / 65025) % 250) + 1;
-        var octet3 = ((n / 255) % 250) + 1;
-        var octet4 = (n % 250) + 1;
-        return $"10.{octet2}.{octet3}.{octet4}";
-    }
 
     public sealed class ReauthHost(DatabaseFixture database) : IAsyncLifetime
     {

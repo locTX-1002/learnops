@@ -406,6 +406,7 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
             a2Pair.RefreshToken,
             bPair.AccessToken,
             bPair.RefreshToken);
+        await ExpireQueuedOutboxForUserAsync(user.Id);
     }
 
     [Fact]
@@ -431,6 +432,7 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         await using var db = database.CreateContext();
         Assert.Equal(1, await db.EmailOutbox.CountAsync(x => x.UserId == user.Id && x.Kind == EmailKind.TokenReuseAlert, Ct));
         AssertLogsDoNotContain(r1Pair.RefreshToken, r1Pair.AccessToken);
+        await ExpireQueuedOutboxForUserAsync(user.Id);
     }
 
     [Fact]
@@ -464,6 +466,7 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         Assert.Equal(SessionRevokeReason.TokenReuse, session.RevokeReason);
         Assert.Equal(1, await db.EmailOutbox.CountAsync(x => x.UserId == user.Id && x.Kind == EmailKind.TokenReuseAlert, Ct));
         AssertLogsDoNotContain(r1Pair.RefreshToken, r1Pair.AccessToken);
+        await ExpireQueuedOutboxForUserAsync(user.Id);
     }
 
     [Fact]
@@ -1124,6 +1127,15 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         await using var scope = _api.Services.CreateAsyncScope();
         var service = scope.ServiceProvider.GetRequiredService<SessionService>();
         return await service.CreateAsync(userId, userAgent, ip, Ct);
+    }
+
+    private async Task ExpireQueuedOutboxForUserAsync(Guid userId)
+    {
+        // Đánh dấu Expired để test khác dùng chung DB không gửi nhầm cảnh báo TokenReuseAlert của test này.
+        await using var db = database.CreateContext();
+        await db.EmailOutbox
+            .Where(x => x.UserId == userId && x.Status == EmailStatus.Queued)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, EmailStatus.Expired), Ct);
     }
 
     private HttpClient CreateBffClient(string? accessToken = null)

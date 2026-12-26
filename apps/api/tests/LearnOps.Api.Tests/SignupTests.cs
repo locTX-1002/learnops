@@ -34,12 +34,12 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     private const string PublicUrl = "https://learnops.test";
     private const string ValidTurnstileToken = "turnstile-ok-token";
 
-    private readonly DatabaseFixture database;
+    private readonly SignupDatabase database;
     private readonly SignupApiHost host;
 
-    public SignupTests(DatabaseFixture database, SignupApiHost host)
+    public SignupTests(SignupApiHost host)
     {
-        this.database = database;
+        this.database = host.Db;
         this.host = host;
         host.Clock.SetUtcNow(BaseTime);
         host.Turnstile.SetPassAll();
@@ -57,7 +57,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         {
             await using var sepHost = CreateCustomHost(sepConn);
             var victimEmail = NewEmail();
-            var attackerIp = NewIpv4();
+            var attackerIp = TestIpGenerator.NextIpv4();
 
             using var attackerClient = CreateBffClient(sepHost, attackerIp);
             using var signupRes = await attackerClient.PostAsJsonAsync(
@@ -136,7 +136,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     public async Task TC01_Email_moi_tra_202_dung_2_truong_xep_signup_link_va_chua_tao_user()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
 
         using var response = await PostSignupAsync(ip, email, ValidTurnstileToken, "vi");
 
@@ -157,13 +157,14 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         Assert.False(await db.Users.AsNoTracking().AnyAsync(u => u.Email == email, Ct));
 
         AssertLogsDoNotContain(email, ip, host.HmacKey);
+        await ExpireOutboxForEmailsAsync(email);
     }
 
     [Fact]
     public async Task TC106_Link_va_ma_chi_tao_luc_gui_DB_chi_luu_hash_va_han_tinh_tu_luc_gui()
     {
         var email = NewEmail();
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
 
         using var response = await PostSignupAsync(ip, email, ValidTurnstileToken, "vi");
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
@@ -225,16 +226,16 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         var newEmail = NewEmail();
         var existingLower = NewEmail().ToLowerInvariant();
         var existingUpper = existingLower.ToUpperInvariant();
-        var existingIp = NewIpv4();
+        var existingIp = TestIpGenerator.NextIpv4();
         var user = await AddUserAsync(existingLower);
 
         var existingLower2 = NewEmail().ToLowerInvariant();
         await AddUserAsync(existingLower2);
 
-        using var newResponse = await PostSignupAsync(NewIpv4(), newEmail, ValidTurnstileToken, "vi");
+        using var newResponse = await PostSignupAsync(TestIpGenerator.NextIpv4(), newEmail, ValidTurnstileToken, "vi");
         using var existingResponse = await PostSignupAsync(existingIp, existingUpper, ValidTurnstileToken, "vi");
         // Tài khoản thứ 2 để kiểm hash ngẫu nhiên khác nhau giữa 2 lần tạo dòng giả.
-        using var existingResponse2 = await PostSignupAsync(NewIpv4(), existingLower2, ValidTurnstileToken, "vi");
+        using var existingResponse2 = await PostSignupAsync(TestIpGenerator.NextIpv4(), existingLower2, ValidTurnstileToken, "vi");
 
         Assert.Equal(HttpStatusCode.Accepted, newResponse.StatusCode);
         Assert.Equal(HttpStatusCode.Accepted, existingResponse.StatusCode);
@@ -294,20 +295,21 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         for (var i = 0; i < 4; i++)
         {
             var emailVariant = i % 2 == 0 ? email.ToLowerInvariant() : email.ToUpperInvariant();
-            using var response = await PostSignupAsync(NewIpv4(), emailVariant, ValidTurnstileToken);
+            using var response = await PostSignupAsync(TestIpGenerator.NextIpv4(), emailVariant, ValidTurnstileToken);
             Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         }
 
         await using var db = database.CreateContext();
         var count = await db.EmailOutbox.AsNoTracking().CountAsync(x => x.ToEmail == email, Ct);
         Assert.Equal(3, count);
+        await ExpireOutboxForEmailsAsync(email);
     }
 
     [Fact]
     public async Task Hai_request_cung_email_song_song_khi_da_co_2_dong_chi_them_1_dong()
     {
         var email = NewEmail();
-        await SeedOutboxAsync(EmailKind.SignupLink, email, IPAddress.Parse(NewIpv4()), BaseTime.AddMinutes(-10), 2);
+        await SeedOutboxAsync(EmailKind.SignupLink, email, IPAddress.Parse(TestIpGenerator.NextIpv4()), BaseTime.AddMinutes(-10), 2);
 
         // Chặn tại câu COUNT(*) của email_outbox để ép 2 request đua nhau tất định (không sleep mù).
         var lockKey = SignupCrypto.AdvisoryLockKey(SignupService.OutboxLockScope, email);
@@ -316,8 +318,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             database.ApiConnectionString,
             configureDb: options => options.AddInterceptors(interceptor));
 
-        using var client1 = CreateBffClient(raceHost, NewIpv4());
-        using var client2 = CreateBffClient(raceHost, NewIpv4());
+        using var client1 = CreateBffClient(raceHost, TestIpGenerator.NextIpv4());
+        using var client2 = CreateBffClient(raceHost, TestIpGenerator.NextIpv4());
 
         var t1 = client1.PostAsJsonAsync("/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken }, Ct);
         var t2 = client2.PostAsJsonAsync("/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken }, Ct);
@@ -333,12 +335,13 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         var total = await db.EmailOutbox.AsNoTracking().CountAsync(x => x.ToEmail == email, Ct);
         Assert.Equal(3, total);
         Assert.True(interceptor.ObservedLockWait, "Kỳ vọng request thứ 2 phải chờ pg_advisory_xact_lock.");
+        await ExpireOutboxForEmailsAsync(email);
     }
 
     [Fact]
     public async Task TC05b_Da_co_10_dong_outbox_trong_gio_cung_IPv4_thi_202_nhung_khong_them_dong()
     {
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var parsedIp = IPAddress.Parse(ip);
         await SeedOutboxAsync(EmailKind.SignupLink, NewEmail(), parsedIp, BaseTime.AddMinutes(-20), 5);
         await SeedOutboxAsync(EmailKind.AlreadyRegistered, NewEmail(), parsedIp, BaseTime.AddMinutes(-15), 2);
@@ -375,17 +378,21 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         await using var db = database.CreateContext();
         Assert.False(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == blockedEmail, Ct));
         Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == allowedEmail, Ct));
+        await ExpireOutboxForEmailsAsync(blockedEmail, allowedEmail);
     }
 
     [Fact]
     public async Task TC108_Cung_IP_qua_5_lan_trong_1_gio_lan_6_tra_429_va_khong_ghi_outbox()
     {
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         var sixthEmail = NewEmail();
+        var emails = new List<string>();
 
         for (var i = 0; i < 5; i++)
         {
-            using var ok = await PostSignupAsync(ip, NewEmail(), ValidTurnstileToken);
+            var email = NewEmail();
+            emails.Add(email);
+            using var ok = await PostSignupAsync(ip, email, ValidTurnstileToken);
             Assert.Equal(HttpStatusCode.Accepted, ok.StatusCode);
         }
 
@@ -396,20 +403,25 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
         await using var db = database.CreateContext();
         Assert.False(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == sixthEmail, Ct));
+        await ExpireOutboxForEmailsAsync([.. emails]);
     }
 
     [Fact]
     public async Task TC108_IPv6_cung_dai_64_dung_chung_gioi_han_5_lan_moi_gio()
     {
         var prefix = $"2001:db8:{Random.Shared.Next(1, 60000):x}:{Random.Shared.Next(1, 60000):x}";
+        var emails = new List<string>();
         for (var i = 0; i < 5; i++)
         {
-            using var ok = await PostSignupAsync($"{prefix}::{i + 1:x}", NewEmail(), ValidTurnstileToken);
+            var email = NewEmail();
+            emails.Add(email);
+            using var ok = await PostSignupAsync($"{prefix}::{i + 1:x}", email, ValidTurnstileToken);
             Assert.Equal(HttpStatusCode.Accepted, ok.StatusCode);
         }
 
         using var rejected = await PostSignupAsync($"{prefix}::ffff", NewEmail(), ValidTurnstileToken);
         await ProblemAssert.IsAsync(rejected, HttpStatusCode.TooManyRequests, "rate_limited");
+        await ExpireOutboxForEmailsAsync([.. emails]);
     }
 
     [Theory]
@@ -425,7 +437,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             email = new string('a', 241) + "@learnops.test"; // 255 ký tự > 254, vẫn đúng dạng email
         }
 
-        var ip = NewIpv4();
+        var ip = TestIpGenerator.NextIpv4();
         using var response = await PostSignupAsync(ip, email, ValidTurnstileToken, language);
         var body = await ProblemAssert.IsAsync(response, HttpStatusCode.BadRequest, "validation_failed");
         Assert.True(body.GetProperty("errors").TryGetProperty(expectedField, out _), $"Thiếu lỗi trường {expectedField}: {body}");
@@ -444,21 +456,21 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
         // a) Token hợp lệ -> 202, có outbox.
         var okEmail = NewEmail();
-        using (var ok = await PostSignupAsync(NewIpv4(), okEmail, ValidTurnstileToken))
+        using (var ok = await PostSignupAsync(TestIpGenerator.NextIpv4(), okEmail, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, ok.StatusCode);
         }
 
         // b) Token trượt -> 403 turnstile_required, không outbox, không signup_requests.
         var badEmail = NewEmail();
-        using (var bad = await PostSignupAsync(NewIpv4(), badEmail, "wrong-token"))
+        using (var bad = await PostSignupAsync(TestIpGenerator.NextIpv4(), badEmail, "wrong-token"))
         {
             await ProblemAssert.IsAsync(bad, HttpStatusCode.Forbidden, "turnstile_required");
         }
 
         // c) Không token -> 403 turnstile_required, không outbox, không signup_requests.
         var missingEmail = NewEmail();
-        using (var missing = await PostSignupAsync(NewIpv4(), missingEmail, null))
+        using (var missing = await PostSignupAsync(TestIpGenerator.NextIpv4(), missingEmail, null))
         {
             await ProblemAssert.IsAsync(missing, HttpStatusCode.Forbidden, "turnstile_required");
         }
@@ -467,7 +479,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         var logsBefore = host.Logs.Lines.Count;
         host.Turnstile.SetHttpStatus(HttpStatusCode.ServiceUnavailable);
         var failOpenEmail = NewEmail();
-        using (var failOpen = await PostSignupAsync(NewIpv4(), failOpenEmail, "any-token"))
+        using (var failOpen = await PostSignupAsync(TestIpGenerator.NextIpv4(), failOpenEmail, "any-token"))
         {
             Assert.Equal(HttpStatusCode.Accepted, failOpen.StatusCode);
         }
@@ -483,6 +495,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         Assert.False(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == missingEmail, Ct));
         Assert.False(await db.SignupRequests.AsNoTracking().AnyAsync(x => x.Email == missingEmail, Ct));
         Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == failOpenEmail, Ct));
+        await ExpireOutboxForEmailsAsync(okEmail, failOpenEmail);
     }
 
     [Fact]
@@ -503,7 +516,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
                 await db.SaveChangesAsync(Ct);
             }
 
-            using var client = CreateBffClient(sepHost, NewIpv4());
+            using var client = CreateBffClient(sepHost, TestIpGenerator.NextIpv4());
             using var resNew = await client.PostAsJsonAsync(
                 "/api/auth/signup", new { email = NewEmail(), turnstileToken = ValidTurnstileToken }, Ct);
             using var resExisting = await client.PostAsJsonAsync(
@@ -535,7 +548,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
             var logsBefore = sepHost.Logs.Lines.Count;
             var email = NewEmail();
-            using var client = CreateBffClient(sepHost, NewIpv4());
+            using var client = CreateBffClient(sepHost, TestIpGenerator.NextIpv4());
             using var response = await client.PostAsJsonAsync(
                 "/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken }, Ct);
 
@@ -567,7 +580,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             await SeedSentAsync(sepConn, EmailKind.NewDevice, 100, BaseTime.AddHours(-1));
 
             var email = NewEmail();
-            using var client = CreateBffClient(sepHost, NewIpv4());
+            using var client = CreateBffClient(sepHost, TestIpGenerator.NextIpv4());
             using var response = await client.PostAsJsonAsync(
                 "/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken }, Ct);
 
@@ -594,7 +607,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             await using var sepHost = CreateCustomHost(sepConn);
             await SeedSentAsync(sepConn, EmailKind.NewDevice, 2_900, BaseTime.AddDays(-5));
 
-            using var client = CreateBffClient(sepHost, NewIpv4());
+            using var client = CreateBffClient(sepHost, TestIpGenerator.NextIpv4());
             using var response = await client.PostAsJsonAsync(
                 "/api/auth/signup", new { email = NewEmail(), turnstileToken = ValidTurnstileToken }, Ct);
 
@@ -617,7 +630,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         var dispatcher = host.Api.Services.GetRequiredService<EmailDispatcher>();
 
         // Lần 1 gửi lúc BaseTime.
-        using (var r1 = await PostSignupAsync(NewIpv4(), email, ValidTurnstileToken))
+        using (var r1 = await PostSignupAsync(TestIpGenerator.NextIpv4(), email, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, r1.StatusCode);
         }
@@ -643,7 +656,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         // Lần 2 gửi lúc BaseTime + 2 phút (khi khóa và cửa sổ 24h vẫn còn hạn).
         var secondTime = BaseTime.AddMinutes(2);
         host.Clock.SetUtcNow(secondTime);
-        using (var r2 = await PostSignupAsync(NewIpv4(), email, ValidTurnstileToken))
+        using (var r2 = await PostSignupAsync(TestIpGenerator.NextIpv4(), email, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, r2.StatusCode);
         }
@@ -695,7 +708,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         var email = NewEmail();
         var dispatcher = host.Api.Services.GetRequiredService<EmailDispatcher>();
 
-        using (var r1 = await PostSignupAsync(NewIpv4(), email, ValidTurnstileToken))
+        using (var r1 = await PostSignupAsync(TestIpGenerator.NextIpv4(), email, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, r1.StatusCode);
         }
@@ -714,7 +727,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
         // Tua tới sau thời điểm hết khóa 15 phút (và cửa sổ 24 giờ đã quá hạn).
         host.Clock.SetUtcNow(BaseTime.AddMinutes(16));
-        using (var r2 = await PostSignupAsync(NewIpv4(), email, ValidTurnstileToken))
+        using (var r2 = await PostSignupAsync(TestIpGenerator.NextIpv4(), email, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, r2.StatusCode);
         }
@@ -741,7 +754,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     {
         var email = NewEmail();
 
-        using var response = await PostSignupAsync(NewIpv4(), email, ValidTurnstileToken, "en");
+        using var response = await PostSignupAsync(TestIpGenerator.NextIpv4(), email, ValidTurnstileToken, "en");
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
         var dispatcher = host.Api.Services.GetRequiredService<EmailDispatcher>();
@@ -831,7 +844,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     public async Task IPv4_mapped_IPv6_qua_HTTP_va_service_luu_IPv4_va_dem_chung_BR24()
     {
         // a) Qua HTTP pipeline (InternalKeyMiddleware -> SignupService).
-        var ipv4 = NewIpv4();
+        var ipv4 = TestIpGenerator.NextIpv4();
         var mapped = $"::ffff:{ipv4}";
         await SeedOutboxAsync(EmailKind.SignupLink, NewEmail(), IPAddress.Parse(ipv4), BaseTime.AddMinutes(-10), 9);
 
@@ -856,7 +869,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         }
 
         // b) Gọi trực tiếp SignupService với IPv4-mapped IPv6 (bỏ qua InternalKeyMiddleware).
-        var ipv4Direct = NewIpv4();
+        var ipv4Direct = TestIpGenerator.NextIpv4();
         var mappedDirect = IPAddress.Parse($"::ffff:{ipv4Direct}");
         await SeedOutboxAsync(EmailKind.SignupLink, NewEmail(), IPAddress.Parse(ipv4Direct), BaseTime.AddMinutes(-10), 9);
 
@@ -878,6 +891,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             Assert.Equal(System.Net.Sockets.AddressFamily.InterNetwork, outboxDirect10.RequestIp!.AddressFamily);
             Assert.False(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == direct11, Ct));
         }
+
+        await ExpireOutboxForEmailsAsync(tenthEmail, direct10);
     }
 
     [Fact]
@@ -902,7 +917,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
                 CodeExpiresAt = BaseTime.AddMinutes(10),
                 ExpiresAt = BaseTime.AddHours(23),
                 Language = UiLanguage.Vi,
-                RequestIp = IPAddress.Parse(NewIpv4()),
+                RequestIp = IPAddress.Parse(TestIpGenerator.NextIpv4()),
                 CreatedAt = BaseTime.AddMinutes(-5),
             });
             await db.SaveChangesAsync(Ct);
@@ -949,8 +964,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             await db.SaveChangesAsync(Ct);
         }
 
-        var queued1 = new QueuedEmail(outbox1.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi, claimedUntil);
-        var queued2 = new QueuedEmail(outbox2.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi, claimedUntil);
+        var queued1 = new QueuedEmail(outbox1.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(TestIpGenerator.NextIpv4()), null, UiLanguage.Vi, claimedUntil);
+        var queued2 = new QueuedEmail(outbox2.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(TestIpGenerator.NextIpv4()), null, UiLanguage.Vi, claimedUntil);
 
         async Task RunComposeAsync(QueuedEmail queued)
         {
@@ -982,21 +997,22 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         }
 
         Assert.True(interceptor.ObservedLockWait, "Kỳ vọng composer thứ 2 phải chờ pg_advisory_xact_lock.");
+        await ExpireOutboxForEmailsAsync(email);
     }
 
     [Fact]
     public async Task BR24_email_bien_2_dong_trong_gio_va_3_dong_o_61_phut_truoc_van_xep_duoc()
     {
         var email2InWindow = NewEmail();
-        await SeedOutboxAsync(EmailKind.SignupLink, email2InWindow, IPAddress.Parse(NewIpv4()), BaseTime.AddMinutes(-59), 2);
-        using (var res = await PostSignupAsync(NewIpv4(), email2InWindow, ValidTurnstileToken))
+        await SeedOutboxAsync(EmailKind.SignupLink, email2InWindow, IPAddress.Parse(TestIpGenerator.NextIpv4()), BaseTime.AddMinutes(-59), 2);
+        using (var res = await PostSignupAsync(TestIpGenerator.NextIpv4(), email2InWindow, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
         }
 
         var email3Expired = NewEmail();
-        await SeedOutboxAsync(EmailKind.SignupLink, email3Expired, IPAddress.Parse(NewIpv4()), BaseTime.AddMinutes(-61), 3);
-        using (var res = await PostSignupAsync(NewIpv4(), email3Expired, ValidTurnstileToken))
+        await SeedOutboxAsync(EmailKind.SignupLink, email3Expired, IPAddress.Parse(TestIpGenerator.NextIpv4()), BaseTime.AddMinutes(-61), 3);
+        using (var res = await PostSignupAsync(TestIpGenerator.NextIpv4(), email3Expired, ValidTurnstileToken))
         {
             Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
         }
@@ -1004,12 +1020,13 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         await using var db = database.CreateContext();
         Assert.Equal(3, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.ToEmail == email2InWindow, Ct));
         Assert.Equal(4, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.ToEmail == email3Expired, Ct));
+        await ExpireOutboxForEmailsAsync(email2InWindow, email3Expired);
     }
 
     [Fact]
     public async Task BR24_IP_bien_9_dong_trong_gio_va_10_dong_o_61_phut_truoc_van_xep_duoc()
     {
-        var ip9 = NewIpv4();
+        var ip9 = TestIpGenerator.NextIpv4();
         await SeedOutboxAsync(EmailKind.SignupLink, NewEmail(), IPAddress.Parse(ip9), BaseTime.AddMinutes(-59), 9);
         var email9 = NewEmail();
         using (var res = await PostSignupAsync(ip9, email9, ValidTurnstileToken))
@@ -1017,7 +1034,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
         }
 
-        var ipExpired = NewIpv4();
+        var ipExpired = TestIpGenerator.NextIpv4();
         await SeedOutboxAsync(EmailKind.ResetPassword, NewEmail(), IPAddress.Parse(ipExpired), BaseTime.AddMinutes(-61), 10);
         var emailExpired = NewEmail();
         using (var res = await PostSignupAsync(ipExpired, emailExpired, ValidTurnstileToken))
@@ -1028,6 +1045,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         await using var db = database.CreateContext();
         Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == email9, Ct));
         Assert.True(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == emailExpired, Ct));
+        await ExpireOutboxForEmailsAsync(email9, emailExpired);
     }
 
     [Fact]
@@ -1045,7 +1063,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             }
 
             var email = NewEmail();
-            using var client = CreateBffClient(sepHost, NewIpv4());
+            using var client = CreateBffClient(sepHost, TestIpGenerator.NextIpv4());
             using var response = await client.PostAsJsonAsync(
                 "/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken }, Ct);
 
@@ -1080,7 +1098,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
             await using var customHost = CreateCustomHost(sepConn);
             var email = NewEmail();
-            using var client = CreateBffClient(customHost, NewIpv4());
+            using var client = CreateBffClient(customHost, TestIpGenerator.NextIpv4());
             using var response = await client.PostAsJsonAsync(
                 "/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken }, Ct);
 
@@ -1107,7 +1125,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             await SeedSentAsync(sepConn, EmailKind.SignupLink, 69, BaseTime.AddHours(-1));
 
             var allowedEmail = NewEmail();
-            using var client = CreateBffClient(sepHost, NewIpv4());
+            using var client = CreateBffClient(sepHost, TestIpGenerator.NextIpv4());
             using (var res69 = await client.PostAsJsonAsync(
                 "/api/auth/signup", new { email = allowedEmail, turnstileToken = ValidTurnstileToken }, Ct))
             {
@@ -1152,7 +1170,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
                 CodeExpiresAt = BaseTime.AddMinutes(10),
                 ExpiresAt = BaseTime.AddHours(23),
                 Language = UiLanguage.Vi,
-                RequestIp = IPAddress.Parse(NewIpv4()),
+                RequestIp = IPAddress.Parse(TestIpGenerator.NextIpv4()),
                 CreatedAt = BaseTime.AddMinutes(-5),
             });
             await db.SaveChangesAsync(Ct);
@@ -1182,7 +1200,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         await using (var scope = host.Api.Services.CreateAsyncScope())
         {
             var factory = scope.ServiceProvider.GetRequiredService<SignupRequestFactory>();
-            var queued = new QueuedEmail(outbox.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(NewIpv4()), null, UiLanguage.Vi, claimedUntil);
+            var queued = new QueuedEmail(outbox.Id, EmailKind.SignupLink, email, null, IPAddress.Parse(TestIpGenerator.NextIpv4()), null, UiLanguage.Vi, claimedUntil);
             await factory.CreateAsync(queued, isRealSignup: true, Ct);
         }
 
@@ -1198,6 +1216,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             Assert.Equal((short)0, newest.CodeFails24h);
             Assert.Null(newest.CodeFailsSince);
         }
+
+        await ExpireOutboxForEmailsAsync(email);
     }
 
     [Fact]
@@ -1271,6 +1291,20 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         await db.SaveChangesAsync(Ct);
     }
 
+    private async Task ExpireOutboxForEmailsAsync(params string[] emails)
+    {
+        if (emails.Length == 0)
+        {
+            return;
+        }
+
+        // Chuyển dòng Queued/Sending của test không gọi DispatchDueAsync sang Expired để test khác trong class không gửi nhầm.
+        await using var db = database.CreateContext();
+        await db.EmailOutbox
+            .Where(x => emails.Contains(x.ToEmail) && (x.Status == EmailStatus.Queued || x.Status == EmailStatus.Sending))
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, EmailStatus.Expired), Ct);
+    }
+
     private static async Task SeedSentAsync(string connectionString, EmailKind kind, int count, DateTimeOffset sentAt)
     {
         await using var db = DatabaseFixture.CreateContext(connectionString);
@@ -1315,7 +1349,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
         {
             var email = NewEmail();
             await using var sepHost = CreateCustomHost(sepConn);
-            using var client = CreateBffClient(sepHost, NewIpv4());
+            using var client = CreateBffClient(sepHost, TestIpGenerator.NextIpv4());
 
             using var signupResponse = await client.PostAsJsonAsync(
                 "/api/auth/signup", new { email, turnstileToken = ValidTurnstileToken, language = "vi" }, Ct);
@@ -1464,7 +1498,7 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
                     CodeExpiresAt = oldCodeExpiresAt,
                     ExpiresAt = BaseTime.AddHours(23),
                     Language = UiLanguage.Vi,
-                    RequestIp = IPAddress.Parse(NewIpv4()),
+                    RequestIp = IPAddress.Parse(TestIpGenerator.NextIpv4()),
                     CreatedAt = BaseTime.AddMinutes(-5),
                 });
                 db.EmailOutbox.Add(new OutboxEmail
@@ -1651,10 +1685,17 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
 
         public byte[] HmacKeyBytes => Convert.FromBase64String(HmacKey);
 
+        /// <summary>
+        /// DB riêng của class: worker gửi email của class khác không lấy mất email của class này,
+        /// và hạn mức email (BR-29) không cộng dồn với test khác.
+        /// </summary>
+        public SignupDatabase Db { get; private set; } = null!;
+
         public WebApplicationFactory<Program> Api { get; private set; } = null!;
 
-        public ValueTask InitializeAsync()
+        public async ValueTask InitializeAsync()
         {
+            Db = new SignupDatabase(database, await database.CreateSeparateDatabaseAsync());
             Api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
@@ -1663,8 +1704,8 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
                 builder.UseSetting(SignupOptions.CodeHmacKeyName, HmacKey);
                 builder.UseSetting(SignupOptions.PublicUrlName, PublicUrl);
                 builder.UseSetting("Turnstile:SecretKey", ApiFactory.TestTurnstileSecret);
-                builder.UseSetting("ConnectionStrings:Api", database.ApiConnectionString);
-                // DB dùng chung tích lũy users của mọi class test; test BR-37 dùng DB riêng với trần riêng.
+                builder.UseSetting("ConnectionStrings:Api", Db.ApiConnectionString);
+                // DB riêng của class vẫn tích lũy users giữa các test; test BR-37 dùng DB riêng với trần riêng.
                 builder.UseSetting(SignupOptions.MaxAccountsName, ApiFactory.SharedDbMaxAccounts);
                 builder.UseSetting("EMAIL_PROVIDER", "smtp");
                 builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
@@ -1689,10 +1730,13 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
             });
 
             Api.CreateClient().Dispose();
-            return ValueTask.CompletedTask;
         }
 
-        public async ValueTask DisposeAsync() => await Api.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            await Api.DisposeAsync();
+            DatabaseFixture.ReleasePool(Db.ApiConnectionString);
+        }
     }
 
     public sealed class RecordingEmailSender : IEmailSender
@@ -1854,17 +1898,6 @@ public sealed partial class SignupTests : IClassFixture<SignupTests.SignupApiHos
     }
 
     private static string NewEmail() => $"su-{Guid.NewGuid():N}@learnops.test";
-
-    private static int _ipCounter = 1;
-
-    private static string NewIpv4()
-    {
-        var n = Interlocked.Increment(ref _ipCounter);
-        var octet2 = ((n / 65025) % 250) + 1;
-        var octet3 = ((n / 255) % 250) + 1;
-        var octet4 = (n % 250) + 1;
-        return $"10.{octet2}.{octet3}.{octet4}";
-    }
 
     [GeneratedRegex(@"https://learnops\.test/signup/set-password\?token=(sg_[A-Za-z0-9_-]+)")]
     private static partial Regex SignupLinkRegex();

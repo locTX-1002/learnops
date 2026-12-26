@@ -199,13 +199,9 @@ public static class SignupEndpoints
         {
             language = UiLanguage.Vi;
         }
-        else if (string.Equals(rawLanguage, "vi", StringComparison.Ordinal))
+        else if (UserPreferences.TryParseLanguage(rawLanguage, out var parsedLanguage))
         {
-            language = UiLanguage.Vi;
-        }
-        else if (string.Equals(rawLanguage, "en", StringComparison.Ordinal))
-        {
-            language = UiLanguage.En;
+            language = parsedLanguage;
         }
         else
         {
