@@ -234,4 +234,7 @@
   <data name="item.fields_required" xml:space="preserve">
     <value>Cần gửi ít nhất một trường cần sửa.</value>
   </data>
+  <data name="roadmap.template_id_required" xml:space="preserve">
+    <value>Chưa chọn mẫu.</value>
+  </data>
 </root>

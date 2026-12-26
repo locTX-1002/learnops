@@ -1,0 +1,252 @@
+{
+  "items": [
+    {
+      "id": "fullstack-dotnet",
+      "title": "Fullstack .NET",
+      "description": "Từ thiết kế, API .NET, giao diện Next.js tới đưa app lên mạng.",
+      "weeks": [
+        {
+          "name": "Đặc tả và thiết kế",
+          "items": [
+            { "title": "Viết user story kèm tiêu chí chấp nhận", "resourceUrl": null },
+            { "title": "Vẽ ERD cho app của mình", "resourceUrl": null },
+            { "title": "Vẽ C4 mức 1 và 2", "resourceUrl": null },
+            { "title": "Viết ADR đầu tiên", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "API .NET đầu tiên",
+          "items": [
+            { "title": "Tạo CRUD bằng ASP.NET Core", "resourceUrl": null },
+            { "title": "Lưu dữ liệu bằng EF Core và migration", "resourceUrl": null },
+            { "title": "Trả lỗi theo ProblemDetails", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Viết test cho API",
+          "items": [
+            { "title": "Unit test bằng xUnit", "resourceUrl": null },
+            { "title": "Integration test với Testcontainers", "resourceUrl": null },
+            { "title": "Test người này không đọc được dữ liệu người kia", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "TypeScript và React",
+          "items": [
+            { "title": "Kiểu, union và generic trong TypeScript", "resourceUrl": null },
+            { "title": "Component, props và state", "resourceUrl": null },
+            { "title": "Làm form có kiểm dữ liệu", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Next.js gọi API thật",
+          "items": [
+            { "title": "Trang danh sách và chi tiết", "resourceUrl": null },
+            { "title": "Đủ 4 trạng thái: đang tải, rỗng, lỗi, có dữ liệu", "resourceUrl": null },
+            { "title": "Test giao diện bằng Playwright", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Đăng nhập và phân quyền",
+          "items": [
+            { "title": "Phân biệt phiên và token", "resourceUrl": null },
+            { "title": "Đăng nhập bằng cookie HttpOnly", "resourceUrl": null },
+            { "title": "Chống CSRF và giới hạn số lần thử", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Docker",
+          "items": [
+            { "title": "Viết Dockerfile nhiều giai đoạn", "resourceUrl": "https://docs.docker.com/get-started/" },
+            { "title": "Dựng web, API và DB bằng docker compose", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "CI với GitHub Actions",
+          "items": [
+            { "title": "Build và test trên mỗi pull request", "resourceUrl": "https://docs.github.com/actions" },
+            { "title": "Quét lỗ hổng trong thư viện", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Đưa app lên mạng",
+          "items": [
+            { "title": "Deploy bản chạy có HTTPS", "resourceUrl": null },
+            { "title": "Quản lý secret ngoài mã nguồn", "resourceUrl": null },
+            { "title": "Chạy migration an toàn khi phát hành", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Vận hành",
+          "items": [
+            { "title": "Log có cấu trúc và mã tra cứu", "resourceUrl": null },
+            { "title": "Cảnh báo khi app lỗi", "resourceUrl": null },
+            { "title": "Sao lưu và khôi phục thử DB", "resourceUrl": null }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "devops",
+      "title": "DevOps",
+      "description": "Từ Docker tới giám sát hệ thống chạy thật.",
+      "weeks": [
+        {
+          "name": "Linux và mạng cơ bản",
+          "items": [
+            { "title": "Dùng dòng lệnh, quyền file, tiến trình", "resourceUrl": null },
+            { "title": "Hiểu DNS, cổng, HTTP và TLS", "resourceUrl": null },
+            { "title": "Viết một shell script tự động hóa", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Docker cơ bản",
+          "items": [
+            { "title": "Viết Dockerfile cho một API", "resourceUrl": "https://docs.docker.com/get-started/" },
+            { "title": "Dựng nhiều container bằng docker compose", "resourceUrl": null },
+            { "title": "Giảm kích thước image", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "CI",
+          "items": [
+            { "title": "Chạy build và test trên mỗi pull request", "resourceUrl": "https://docs.github.com/actions" },
+            { "title": "Lưu cache để CI nhanh hơn", "resourceUrl": null },
+            { "title": "Đẩy image lên registry", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "CD",
+          "items": [
+            { "title": "Deploy tự động lên môi trường thử", "resourceUrl": null },
+            { "title": "Quay lại bản trước khi bản mới lỗi", "resourceUrl": null },
+            { "title": "Chạy migration trước khi đổi bản", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Cloud",
+          "items": [
+            { "title": "Dựng máy chủ, DB và tên miền có HTTPS", "resourceUrl": null },
+            { "title": "Phân quyền tối thiểu cho tài khoản cloud", "resourceUrl": null },
+            { "title": "Theo dõi chi phí", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Hạ tầng bằng mã",
+          "items": [
+            { "title": "Dựng lại hạ tầng bằng Terraform", "resourceUrl": "https://developer.hashicorp.com/terraform/tutorials" },
+            { "title": "Quản lý file state an toàn", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Reverse proxy",
+          "items": [
+            { "title": "Đặt 2 bản app sau Nginx", "resourceUrl": "https://nginx.org/en/docs/beginners_guide.html" },
+            { "title": "Bật TLS và chuyển hướng HTTPS", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Kubernetes",
+          "items": [
+            { "title": "Hiểu pod, deployment, service", "resourceUrl": "https://kubernetes.io/docs/tutorials/" },
+            { "title": "Cấu hình health check và giới hạn tài nguyên", "resourceUrl": null },
+            { "title": "Cập nhật app không gián đoạn", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Giám sát",
+          "items": [
+            { "title": "Thu số liệu bằng Prometheus", "resourceUrl": "https://prometheus.io/docs/introduction/overview/" },
+            { "title": "Dựng dashboard Grafana", "resourceUrl": "https://grafana.com/tutorials/" },
+            { "title": "Đặt mục tiêu dịch vụ và cảnh báo", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Bảo mật và độ tin cậy",
+          "items": [
+            { "title": "Quét image và thư viện", "resourceUrl": "https://trivy.dev" },
+            { "title": "Diễn tập khôi phục DB", "resourceUrl": null },
+            { "title": "Viết báo cáo sau sự cố", "resourceUrl": null }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-engineer",
+      "title": "AI Engineer",
+      "description": "Xây sản phẩm dùng mô hình ngôn ngữ có sẵn, từ Python tới đánh giá và vận hành.",
+      "weeks": [
+        {
+          "name": "Python",
+          "items": [
+            { "title": "Cú pháp, kiểu dữ liệu và hàm", "resourceUrl": "https://docs.python.org/3/tutorial/" },
+            { "title": "Môi trường ảo và quản lý thư viện", "resourceUrl": null },
+            { "title": "Viết một API nhỏ bằng FastAPI", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Dữ liệu và ML cơ bản",
+          "items": [
+            { "title": "Phân tích một bộ dữ liệu bằng Pandas", "resourceUrl": "https://www.kaggle.com/learn" },
+            { "title": "Huấn luyện mô hình phân loại", "resourceUrl": "https://developers.google.com/machine-learning/crash-course" },
+            { "title": "Hiểu tập train, test và quá khớp", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Mô hình ngôn ngữ chạy thế nào",
+          "items": [
+            { "title": "Token, ngữ cảnh và nhiệt độ", "resourceUrl": null },
+            { "title": "Ý tưởng chính của Transformer", "resourceUrl": "https://huggingface.co/learn/llm-course" }
+          ]
+        },
+        {
+          "name": "Gọi LLM qua API",
+          "items": [
+            { "title": "Viết prompt có ví dụ và ràng buộc", "resourceUrl": "https://www.promptingguide.ai" },
+            { "title": "Nhận kết quả JSON đúng schema", "resourceUrl": null },
+            { "title": "Xử lý lỗi, hết hạn mức và chi phí", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Tool use",
+          "items": [
+            { "title": "Cho mô hình gọi một hàm của mình", "resourceUrl": null },
+            { "title": "Kiểm dữ liệu trước khi chạy hàm", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "RAG",
+          "items": [
+            { "title": "Chia tài liệu và tạo embedding", "resourceUrl": null },
+            { "title": "Tìm theo ý nghĩa bằng pgvector", "resourceUrl": "https://github.com/pgvector/pgvector" },
+            { "title": "Trả lời kèm trích dẫn nguồn", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Agent và MCP",
+          "items": [
+            { "title": "Các mẫu thiết kế agent", "resourceUrl": "https://www.anthropic.com/engineering/building-effective-agents" },
+            { "title": "Viết một MCP server nhỏ", "resourceUrl": "https://modelcontextprotocol.io" },
+            { "title": "Giới hạn quyền của agent", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Đánh giá",
+          "items": [
+            { "title": "Soạn bộ 20 câu hỏi có đáp án mẫu", "resourceUrl": null },
+            { "title": "Chạy đánh giá mỗi khi đổi prompt", "resourceUrl": null },
+            { "title": "So sánh hai mô hình trên cùng bộ câu hỏi", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Vận hành và bảo mật",
+          "items": [
+            { "title": "Theo dõi chi phí và độ trễ", "resourceUrl": null },
+            { "title": "Chống prompt injection", "resourceUrl": null },
+            { "title": "Có phương án dự phòng khi nhà cung cấp lỗi", "resourceUrl": null }
+          ]
+        }
+      ]
+    }
+  ]
+}
