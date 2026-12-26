@@ -32,7 +32,7 @@ public static class PasswordResetEndpoints
             var errors = ValidateEmail(email, texts);
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             var result = await resetService.RequestResetAsync(
@@ -52,7 +52,8 @@ public static class PasswordResetEndpoints
                         result.RetryAfterSeconds!.Value.ToString(CultureInfo.InvariantCulture);
                     return ApiProblemWriter.ToResult(ApiError.EmailQuotaExhausted, retryAfterSeconds: result.RetryAfterSeconds);
             }
-        });
+        })
+        .Describe(ApiGroup.Password, "RequestPasswordReset", "Gửi link đặt lại khi quên mật khẩu.");
 
         endpoints.MapGet("/api/auth/password-reset/links/{token}", async (
             string token,
@@ -78,6 +79,7 @@ public static class PasswordResetEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.LinkExpired),
             };
         })
+        .Describe(ApiGroup.Password, "CheckPasswordResetLink", "Kiểm link đặt lại còn hạn, không dùng mất link.")
         .RequireRateLimiting(WriteRateLimit.LinkIpPolicy);
 
         endpoints.MapPost("/api/auth/password-reset/complete", async (
@@ -100,7 +102,7 @@ public static class PasswordResetEndpoints
             var errors = ValidateComplete(token, request.Password, texts);
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             var result = await resetService.CompleteAsync(
@@ -117,14 +119,9 @@ public static class PasswordResetEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.LinkExpired),
             };
         })
+        .Describe(ApiGroup.Password, "CompletePasswordReset", "Đặt mật khẩu mới bằng link, thu hồi mọi phiên cũ.")
         .RequireRateLimiting(WriteRateLimit.LinkIpPolicy);
     }
-
-    private static IResult ValidationResult(Dictionary<string, string[]> errors) =>
-        Results.ValidationProblem(
-            errors,
-            statusCode: ApiError.ValidationFailed.Status,
-            extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
 
     private static Dictionary<string, string[]> ValidateEmail(string trimmedEmail, IStringLocalizer<ErrorTexts> texts)
     {

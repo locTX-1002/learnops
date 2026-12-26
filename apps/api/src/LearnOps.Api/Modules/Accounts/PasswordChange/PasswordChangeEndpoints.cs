@@ -1,4 +1,5 @@
 using LearnOps.Api.Common.Errors;
+using LearnOps.Api.Common.Http;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
 using Microsoft.Extensions.Localization;
@@ -42,9 +43,9 @@ public static class PasswordChangeEndpoints
             {
                 PasswordChangeFailureKind.None => Results.NoContent(),
                 PasswordChangeFailureKind.ReauthRequired => ApiProblemWriter.ToResult(ApiError.ReauthRequired),
-                PasswordChangeFailureKind.ValidationFailed => ValidationResult(BuildValidationErrors(result.Validation!, texts)),
+                PasswordChangeFailureKind.ValidationFailed => ApiProblemWriter.ToValidationResult(BuildValidationErrors(result.Validation!, texts)),
                 PasswordChangeFailureKind.Locked => ApiProblemWriter.ToResult(ApiError.Locked, retryAfterSeconds: result.RetryAfterSeconds),
-                PasswordChangeFailureKind.CurrentPasswordIncorrect => ValidationResult(new Dictionary<string, string[]>
+                PasswordChangeFailureKind.CurrentPasswordIncorrect => ApiProblemWriter.ToValidationResult(new Dictionary<string, string[]>
                 {
                     ["currentPassword"] = [texts["password_change.current_password_incorrect"]],
                 }),
@@ -52,14 +53,9 @@ public static class PasswordChangeEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.Unauthenticated),
             };
         })
+        .Describe(ApiGroup.Password, "ChangePassword", "Đổi mật khẩu khi đang đăng nhập và còn nhớ mật khẩu cũ.")
         .RequireAuthorization();
     }
-
-    private static IResult ValidationResult(Dictionary<string, string[]> errors) =>
-        Results.ValidationProblem(
-            errors,
-            statusCode: ApiError.ValidationFailed.Status,
-            extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
 
     private static Dictionary<string, string[]> BuildValidationErrors(
         PasswordChangeValidation validation, IStringLocalizer<ErrorTexts> texts)

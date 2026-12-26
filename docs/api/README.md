@@ -67,7 +67,7 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 429 | `email_quota_exhausted` | Hết hạn mức email toàn hệ thống (BR-29), kèm `Retry-After` |
 | 500 | `internal_error` | Lỗi không lường trước; chỉ trả `traceId`, không lộ chi tiết |
 
-**Ở BFF (trình duyệt nhận):** 403 `origin_rejected` khi header `Origin` sai; 502/504 khi API đang được Render đánh thức hoặc quá giờ: trình duyệt coi như mất mạng, giữ nháp và thử lại (BR-43).
+**Ở BFF (trình duyệt nhận):** 403 `origin_rejected` khi header `Origin` sai; 502/503 khi API đang được Render đánh thức hoặc quá giờ: trình duyệt coi như mất mạng, giữ nháp và thử lại (BR-43).
 
 ## Lỗi chung của mọi API
 
@@ -94,7 +94,7 @@ sequenceDiagram
     A-->>F: 429 + Retry-After
     F-->>B: 429, báo thử lại sau N giây
   else API đang ngủ hoặc quá giờ
-    F-->>B: 504, trình duyệt giữ nháp và thử lại
+    F-->>B: 503, trình duyệt giữ nháp và thử lại
   else Lỗi máy chủ
     A-->>F: 500 + traceId
     F-->>B: 500, báo lỗi kèm mã tra cứu
@@ -105,54 +105,130 @@ sequenceDiagram
 
 Trạng thái: **Mẫu, đã duyệt** = Lộc duyệt định dạng 18/12; **Đã duyệt** = Lộc duyệt nội dung (#1–12 ngày 20/12, #13, 14, 16–19, 21, 22, 25–27, 36–40 ngày 25/12); **Đã viết** = viết theo đúng định dạng mẫu, chờ Lộc review nội dung.
 
-| # | API | Mô tả | Trạng thái |
-|---|---|---|---|
-| 1 | `POST /api/auth/signup` | [Nhập email đăng ký, gửi link + mã (kể cả gửi lại)](xac-thuc/dang-ky.md) | Đã duyệt |
-| 2 | `GET /api/auth/signup/links/{token}` | [Kiểm link còn hạn, không tiêu thụ](xac-thuc/kiem-link-dang-ky.md) | Đã duyệt |
-| 3 | `POST /api/auth/signup/verify-code` | [Kiểm mã 6 số, trả vé đặt mật khẩu](xac-thuc/nhap-ma-dang-ky.md) | Đã duyệt |
-| 4 | `POST /api/auth/signup/complete` | [Đặt mật khẩu, tạo tài khoản, đăng nhập](xac-thuc/hoan-tat-dang-ky.md) | Đã duyệt |
-| 5 | `POST /api/auth/login` | [Đăng nhập](xac-thuc/dang-nhap.md) | Mẫu, đã duyệt |
-| 6 | `POST /api/auth/refresh` | [Làm mới token, xoay vòng refresh token](xac-thuc/lam-moi-token.md) | Đã duyệt |
-| 7 | `POST /api/auth/logout` | [Thu hồi phiên hiện tại](xac-thuc/dang-xuat.md) | Đã duyệt |
-| 8 | `POST /api/auth/password-reset` | [Yêu cầu link đặt lại mật khẩu](xac-thuc/quen-mat-khau.md) | Đã duyệt |
-| 9 | `GET /api/auth/password-reset/links/{token}` | [Kiểm link đặt lại còn hạn](xac-thuc/kiem-link-dat-lai.md) | Đã duyệt |
-| 10 | `POST /api/auth/password-reset/complete` | [Đặt mật khẩu mới, thu hồi mọi phiên](xac-thuc/dat-lai-mat-khau.md) | Đã duyệt |
-| 11 | `POST /api/auth/password/change` | [Đổi mật khẩu khi đang đăng nhập](xac-thuc/doi-mat-khau.md) | Đã duyệt |
-| 12 | `POST /api/auth/reauthenticate` | [Xác thực lại trước thao tác nhạy cảm](xac-thuc/xac-thuc-lai.md) | Đã duyệt |
-| 13 | `GET /api/me` | [Thông tin tài khoản, ngôn ngữ, giao diện](tai-khoan/thong-tin.md) | Đã duyệt |
-| 14 | `PATCH /api/me/preferences` | [Đổi ngôn ngữ, sáng/tối](tai-khoan/doi-cai-dat.md) | Đã duyệt |
-| 15 | `GET /api/dashboard` | [Mục tuần hiện tại, % từng lộ trình, số lỗi 7 ngày](tong-quan/tong-quan.md) | Đã viết |
-| 16 | `GET /api/roadmaps` | [Danh sách lộ trình kèm %](lo-trinh/danh-sach.md) | Đã duyệt |
-| 17 | `POST /api/roadmaps` | [Tạo lộ trình](lo-trinh/tao.md) | Đã duyệt |
-| 18 | `GET /api/roadmaps/{id}` | [Lộ trình kèm tuần, mục học, %](lo-trinh/chi-tiet.md) | Đã duyệt |
-| 19 | `PATCH /api/roadmaps/{id}` | [Đổi tên lộ trình](lo-trinh/doi-ten.md) | Đã duyệt |
-| 20 | `DELETE /api/roadmaps/{id}` | [Cho lộ trình vào thùng rác](lo-trinh/xoa.md) | Đã viết |
-| 21 | `POST /api/roadmaps/{id}/weeks` | [Thêm/chèn tuần](lo-trinh/them-tuan.md) | Đã duyệt |
-| 22 | `PATCH /api/weeks/{id}` | [Đổi tên tuần](lo-trinh/doi-ten-tuan.md) | Đã duyệt |
-| 23 | `POST /api/weeks/{id}/move` | [Đổi thứ tự tuần](lo-trinh/doi-thu-tu-tuan.md) | Đã viết |
-| 24 | `DELETE /api/weeks/{id}` | [Xóa tuần, chuyển mục hoặc cho vào thùng rác](lo-trinh/xoa-tuan.md) | Đã viết |
-| 25 | `POST /api/weeks/{id}/items` | [Thêm mục học](lo-trinh/them-muc.md) | Đã duyệt |
-| 26 | `GET /api/items/{id}` | [Mục học kèm ghi chú, lỗi gắn vào](lo-trinh/chi-tiet-muc.md) | Đã duyệt |
-| 27 | `PATCH /api/items/{id}` | [Sửa tên, mô tả, link, trạng thái](lo-trinh/sua-muc.md) | Đã duyệt |
-| 28 | `POST /api/items/{id}/move` | [Chuyển tuần, đổi thứ tự](lo-trinh/chuyen-muc.md) | Đã viết |
-| 29 | `DELETE /api/items/{id}` | [Cho mục học vào thùng rác](lo-trinh/xoa-muc.md) | Đã viết |
-| 30 | `GET /api/error-logs` | [Tìm, lọc bản ghi lỗi](nhat-ky-loi/danh-sach.md) | Đã viết |
-| 31 | `POST /api/error-logs` | [Tạo bản ghi lỗi](nhat-ky-loi/tao.md) | Đã viết |
-| 32 | `GET /api/error-logs/{id}` | [Xem bản ghi lỗi](nhat-ky-loi/chi-tiet.md) | Đã viết |
-| 33 | `PUT /api/error-logs/{id}` | [Sửa/tự lưu bản ghi lỗi](nhat-ky-loi/tu-luu.md) | Đã viết |
-| 34 | `DELETE /api/error-logs/{id}` | [Cho bản ghi lỗi vào thùng rác](nhat-ky-loi/xoa.md) | Đã viết |
-| 35 | `GET /api/tags` | [Gợi ý tag đã dùng](nhat-ky-loi/goi-y-tag.md) | Đã viết |
-| 36 | `GET /api/notes` | [Tìm, lọc ghi chú](ghi-chu/danh-sach.md) | Đã duyệt |
-| 37 | `POST /api/notes` | [Tạo ghi chú](ghi-chu/tao.md) | Đã duyệt |
-| 38 | `GET /api/notes/{id}` | [Xem ghi chú](ghi-chu/chi-tiet.md) | Đã duyệt |
-| 39 | `PUT /api/notes/{id}` | [Tự lưu ghi chú](ghi-chu/tu-luu.md) | Mẫu, đã duyệt |
-| 40 | `DELETE /api/notes/{id}` | [Cho ghi chú vào thùng rác](ghi-chu/xoa.md) | Đã duyệt |
-| 41 | `POST /api/trash/batches/{batchId}/undo` | [Hoàn tác trong 10 giây](thung-rac/hoan-tac.md) | Đã viết |
-| 42 | `GET /api/trash` | [Danh sách thùng rác](thung-rac/danh-sach.md) | Đã viết |
-| 43 | `POST /api/trash/{type}/{id}/restore` | [Khôi phục](thung-rac/khoi-phuc.md) | Đã viết |
-| 44 | `DELETE /api/trash/{type}/{id}` | [Xóa vĩnh viễn](thung-rac/xoa-vinh-vien.md) | Đã viết |
-| 45 | `GET /api/roadmap-templates` | [Danh sách lộ trình mẫu, xem trước](lo-trinh/mau-danh-sach.md) | Đã viết |
-| 46 | `POST /api/roadmaps/from-template` | [Tạo lộ trình từ mẫu](lo-trinh/mau-su-dung.md) | Đã viết |
+Bảng chia theo chức năng, trùng với nhóm khai báo trong code (`ApiGroup.cs`). Số thứ tự giữ nguyên từ bản đầu để các tài liệu khác trích dẫn không bị lệch.
+
+### Đăng nhập và phiên
+
+Vào, giữ và kết thúc phiên.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 5 | `POST /api/auth/login` | `Login` | [Đăng nhập](xac-thuc/dang-nhap.md) | Mẫu, đã duyệt |
+| 6 | `POST /api/auth/refresh` | `RefreshSession` | [Làm mới token, xoay vòng refresh token](xac-thuc/lam-moi-token.md) | Đã duyệt |
+| 7 | `POST /api/auth/logout` | `Logout` | [Thu hồi phiên hiện tại](xac-thuc/dang-xuat.md) | Đã duyệt |
+| 12 | `POST /api/auth/reauthenticate` | `Reauthenticate` | [Xác thực lại trước thao tác nhạy cảm](xac-thuc/xac-thuc-lai.md) | Đã duyệt |
+
+### Đăng ký
+
+Tạo tài khoản mới bằng link hoặc mã 6 số.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 1 | `POST /api/auth/signup` | `RequestSignup` | [Nhập email đăng ký, gửi link + mã (kể cả gửi lại)](xac-thuc/dang-ky.md) | Đã duyệt |
+| 2 | `GET /api/auth/signup/links/{token}` | `CheckSignupLink` | [Kiểm link còn hạn, không tiêu thụ](xac-thuc/kiem-link-dang-ky.md) | Đã duyệt |
+| 3 | `POST /api/auth/signup/verify-code` | `VerifySignupCode` | [Kiểm mã 6 số, trả vé đặt mật khẩu](xac-thuc/nhap-ma-dang-ky.md) | Đã duyệt |
+| 4 | `POST /api/auth/signup/complete` | `CompleteSignup` | [Đặt mật khẩu, tạo tài khoản, đăng nhập](xac-thuc/hoan-tat-dang-ky.md) | Đã duyệt |
+
+### Mật khẩu
+
+`password-reset` dành cho người quên mật khẩu và chưa đăng nhập. `password/change` dành cho người đang đăng nhập và còn nhớ mật khẩu cũ.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 8 | `POST /api/auth/password-reset` | `RequestPasswordReset` | [Yêu cầu link đặt lại mật khẩu](xac-thuc/quen-mat-khau.md) | Đã duyệt |
+| 9 | `GET /api/auth/password-reset/links/{token}` | `CheckPasswordResetLink` | [Kiểm link đặt lại còn hạn](xac-thuc/kiem-link-dat-lai.md) | Đã duyệt |
+| 10 | `POST /api/auth/password-reset/complete` | `CompletePasswordReset` | [Đặt mật khẩu mới, thu hồi mọi phiên](xac-thuc/dat-lai-mat-khau.md) | Đã duyệt |
+| 11 | `POST /api/auth/password/change` | `ChangePassword` | [Đổi mật khẩu khi đang đăng nhập](xac-thuc/doi-mat-khau.md) | Đã duyệt |
+
+### Tài khoản của tôi
+
+Thông tin và cài đặt của chính người đang đăng nhập.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 13 | `GET /api/me` | `GetMyAccount` | [Thông tin tài khoản, ngôn ngữ, giao diện](tai-khoan/thong-tin.md) | Đã duyệt |
+| 14 | `PATCH /api/me/preferences` | `UpdateMyPreferences` | [Đổi ngôn ngữ, sáng/tối](tai-khoan/doi-cai-dat.md) | Đã duyệt |
+
+### Tổng quan
+
+Dữ liệu gộp cho trang đầu tiên sau khi đăng nhập.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 15 | `GET /api/dashboard` | `GetDashboard` | [Mục tuần hiện tại, % từng lộ trình, số lỗi 7 ngày](tong-quan/tong-quan.md) | Đã viết |
+
+### Lộ trình
+
+Tạo, xem, đổi tên, xóa lộ trình và dùng lộ trình mẫu.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 16 | `GET /api/roadmaps` | `ListRoadmaps` | [Danh sách lộ trình kèm %](lo-trinh/danh-sach.md) | Đã duyệt |
+| 17 | `POST /api/roadmaps` | `CreateRoadmap` | [Tạo lộ trình](lo-trinh/tao.md) | Đã duyệt |
+| 18 | `GET /api/roadmaps/{id}` | `GetRoadmap` | [Lộ trình kèm tuần, mục học, %](lo-trinh/chi-tiet.md) | Đã duyệt |
+| 19 | `PATCH /api/roadmaps/{id}` | `RenameRoadmap` | [Đổi tên lộ trình](lo-trinh/doi-ten.md) | Đã duyệt |
+| 20 | `DELETE /api/roadmaps/{id}` | `TrashRoadmap` | [Cho lộ trình vào thùng rác](lo-trinh/xoa.md) | Đã viết |
+| 45 | `GET /api/roadmap-templates` | `ListRoadmapTemplates` | [Danh sách lộ trình mẫu, xem trước](lo-trinh/mau-danh-sach.md) | Đã viết |
+| 46 | `POST /api/roadmaps/from-template` | `CreateRoadmapFromTemplate` | [Tạo lộ trình từ mẫu](lo-trinh/mau-su-dung.md) | Đã viết |
+
+### Tuần
+
+Tuần thuộc một lộ trình. Thêm tuần thì gọi qua lộ trình; các thao tác khác gọi thẳng bằng id của tuần.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 21 | `POST /api/roadmaps/{id}/weeks` | `AddWeek` | [Thêm/chèn tuần](lo-trinh/them-tuan.md) | Đã duyệt |
+| 22 | `PATCH /api/weeks/{id}` | `RenameWeek` | [Đổi tên tuần](lo-trinh/doi-ten-tuan.md) | Đã duyệt |
+| 23 | `POST /api/weeks/{id}/move` | `MoveWeek` | [Đổi thứ tự tuần](lo-trinh/doi-thu-tu-tuan.md) | Đã viết |
+| 24 | `DELETE /api/weeks/{id}` | `TrashWeek` | [Xóa tuần, chuyển mục hoặc cho vào thùng rác](lo-trinh/xoa-tuan.md) | Đã viết |
+
+### Mục học
+
+Mục học thuộc một tuần. Thêm mục thì gọi qua tuần; các thao tác khác gọi thẳng bằng id của mục.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 25 | `POST /api/weeks/{id}/items` | `AddItem` | [Thêm mục học](lo-trinh/them-muc.md) | Đã duyệt |
+| 26 | `GET /api/items/{id}` | `GetItem` | [Mục học kèm ghi chú, lỗi gắn vào](lo-trinh/chi-tiet-muc.md) | Đã duyệt |
+| 27 | `PATCH /api/items/{id}` | `UpdateItem` | [Sửa tên, mô tả, link, trạng thái](lo-trinh/sua-muc.md) | Đã duyệt |
+| 28 | `POST /api/items/{id}/move` | `MoveItem` | [Chuyển tuần, đổi thứ tự](lo-trinh/chuyen-muc.md) | Đã viết |
+| 29 | `DELETE /api/items/{id}` | `TrashItem` | [Cho mục học vào thùng rác](lo-trinh/xoa-muc.md) | Đã viết |
+
+### Ghi chú
+
+Ghi chú markdown, có thể gắn vào mục học.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 36 | `GET /api/notes` | `ListNotes` | [Tìm, lọc ghi chú](ghi-chu/danh-sach.md) | Đã duyệt |
+| 37 | `POST /api/notes` | `CreateNote` | [Tạo ghi chú](ghi-chu/tao.md) | Đã duyệt |
+| 38 | `GET /api/notes/{id}` | `GetNote` | [Xem ghi chú](ghi-chu/chi-tiet.md) | Đã duyệt |
+| 39 | `PUT /api/notes/{id}` | `SaveNote` | [Tự lưu ghi chú](ghi-chu/tu-luu.md) | Mẫu, đã duyệt |
+| 40 | `DELETE /api/notes/{id}` | `TrashNote` | [Cho ghi chú vào thùng rác](ghi-chu/xoa.md) | Đã duyệt |
+
+### Nhật ký lỗi
+
+Lỗi đã gặp, nguyên nhân và cách sửa, kèm tag.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 30 | `GET /api/error-logs` | `ListErrorLogs` | [Tìm, lọc bản ghi lỗi](nhat-ky-loi/danh-sach.md) | Đã viết |
+| 31 | `POST /api/error-logs` | `CreateErrorLog` | [Tạo bản ghi lỗi](nhat-ky-loi/tao.md) | Đã viết |
+| 32 | `GET /api/error-logs/{id}` | `GetErrorLog` | [Xem bản ghi lỗi](nhat-ky-loi/chi-tiet.md) | Đã viết |
+| 33 | `PUT /api/error-logs/{id}` | `SaveErrorLog` | [Sửa/tự lưu bản ghi lỗi](nhat-ky-loi/tu-luu.md) | Đã viết |
+| 34 | `DELETE /api/error-logs/{id}` | `TrashErrorLog` | [Cho bản ghi lỗi vào thùng rác](nhat-ky-loi/xoa.md) | Đã viết |
+| 35 | `GET /api/tags` | `SuggestErrorLogTags` | [Gợi ý tag đã dùng](nhat-ky-loi/goi-y-tag.md) | Đã viết |
+
+### Thùng rác
+
+Hoàn tác, khôi phục và xóa vĩnh viễn, dùng chung cho mọi loại dữ liệu.
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 42 | `GET /api/trash` | `ListTrash` | [Danh sách thùng rác](thung-rac/danh-sach.md) | Đã viết |
+| 41 | `POST /api/trash/batches/{batchId}/undo` | `UndoTrash` | [Hoàn tác trong 10 giây](thung-rac/hoan-tac.md) | Đã viết |
+| 43 | `POST /api/trash/{type}/{id}/restore` | `RestoreFromTrash` | [Khôi phục](thung-rac/khoi-phuc.md) | Đã viết |
+| 44 | `DELETE /api/trash/{type}/{id}` | `PurgeFromTrash` | [Xóa vĩnh viễn](thung-rac/xoa-vinh-vien.md) | Đã viết |
 
 `GET /health` (đã có) không cần khóa nội bộ, Render dùng để kiểm sống.
 

@@ -64,9 +64,10 @@ public static class TrashEndpoints
             }
 
             return errors.Count > 0
-                ? ValidationResult(errors)
+                ? ApiProblemWriter.ToValidationResult(errors)
                 : Results.Ok(await service.ListAsync(userId, type, limit, cursor, cancellationToken));
         })
+        .Describe(ApiGroup.Trash, "ListTrash", "Danh sách thùng rác.")
         .RequireAuthorization();
 
         endpoints.MapPost("/api/trash/batches/{batchId:guid}/undo", async (
@@ -88,6 +89,7 @@ public static class TrashEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.NotFound),
             };
         })
+        .Describe(ApiGroup.Trash, "UndoTrash", "Hoàn tác lần xóa vừa rồi trong 10 giây.")
         .RequireAuthorization();
 
         endpoints.MapPost("/api/trash/{type}/{id:guid}/restore", async (
@@ -119,6 +121,7 @@ public static class TrashEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.NotFound),
             };
         })
+        .Describe(ApiGroup.Trash, "RestoreFromTrash", "Khôi phục một mục từ thùng rác.")
         .RequireAuthorization();
 
         endpoints.MapDelete("/api/trash/{type}/{id:guid}", async (
@@ -143,12 +146,10 @@ public static class TrashEndpoints
                 ? Results.NoContent()
                 : ApiProblemWriter.ToResult(ApiError.NotFound);
         })
+        .Describe(ApiGroup.Trash, "PurgeFromTrash", "Xóa vĩnh viễn, không lấy lại được.")
         .RequireAuthorization();
     }
 
     private static IResult InvalidType(IStringLocalizer<ErrorTexts> texts) =>
-        ValidationResult(new Dictionary<string, string[]> { ["type"] = [texts["trash.type_invalid"]] });
-
-    private static IResult ValidationResult(Dictionary<string, string[]> errors) =>
-        Results.ValidationProblem(errors, extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
+        ApiProblemWriter.ToValidationResult(new Dictionary<string, string[]> { ["type"] = [texts["trash.type_invalid"]] });
 }

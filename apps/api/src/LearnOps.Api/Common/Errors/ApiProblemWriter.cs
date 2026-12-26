@@ -144,4 +144,11 @@ public sealed class ApiProblemWriter(IStringLocalizer<ErrorTexts> texts) : IProb
             extensions[ParentKey] = parent;
         }
     }
+
+    /// <summary>400 kèm lỗi theo từng trường.</summary>
+    public static IResult ToValidationResult(IDictionary<string, string[]> errors) =>
+        Results.ValidationProblem(
+            errors,
+            statusCode: ApiError.ValidationFailed.Status,
+            extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
 }

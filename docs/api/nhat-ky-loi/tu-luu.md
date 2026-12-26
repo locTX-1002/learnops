@@ -229,5 +229,5 @@ sequenceDiagram
       F-->>B: Báo vừa thay đổi ở nơi khác, nút Tải lại, giữ phần đang nhập
     end
   end
-  Note over B,F: Mất mạng hoặc BFF trả 504 (API ngủ): trình duyệt giữ nháp, thử lại sau
+  Note over B,F: Mất mạng hoặc BFF trả 503 (API ngủ): trình duyệt giữ nháp, thử lại sau
 ```

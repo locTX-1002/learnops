@@ -78,11 +78,12 @@ public static class ErrorLogEndpoints
 
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             return Results.Ok(await service.ListAsync(userId, normalizedQ, normalizedTag, itemId, limit, cursor, cancellationToken));
         })
+        .Describe(ApiGroup.ErrorLogs, "ListErrorLogs", "Tìm và lọc bản ghi lỗi.")
         .RequireAuthorization();
 
         endpoints.MapPost("/api/error-logs", async (
@@ -138,7 +139,7 @@ public static class ErrorLogEndpoints
 
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             // Kiểm 200 KB UTF-8 trước khi mở transaction hay đọc DB.
@@ -152,9 +153,10 @@ public static class ErrorLogEndpoints
             return result switch
             {
                 CreateErrorLogResult.Created created => Results.Created($"/api/error-logs/{created.Response.Id}", created.Response),
-                _ => ValidationResult(new Dictionary<string, string[]> { ["itemId"] = [texts["error_log.item_not_found"]] }),
+                _ => ApiProblemWriter.ToValidationResult(new Dictionary<string, string[]> { ["itemId"] = [texts["error_log.item_not_found"]] }),
             };
         })
+        .Describe(ApiGroup.ErrorLogs, "CreateErrorLog", "Tạo bản ghi lỗi.")
         .RequireAuthorization();
 
         endpoints.MapGet("/api/error-logs/{id:guid}", async (
@@ -171,6 +173,7 @@ public static class ErrorLogEndpoints
             var detail = await service.GetAsync(userId, id, cancellationToken);
             return detail is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(detail);
         })
+        .Describe(ApiGroup.ErrorLogs, "GetErrorLog", "Xem bản ghi lỗi.")
         .RequireAuthorization();
 
         endpoints.MapPut("/api/error-logs/{id:guid}", async (
@@ -242,7 +245,7 @@ public static class ErrorLogEndpoints
 
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             if (ErrorLogPolicy.GetTotalUtf8Bytes(normalizedSymptom!, rootCauseMd, fixMd) > ErrorLogPolicy.MaxContentBytes)
@@ -263,6 +266,7 @@ public static class ErrorLogEndpoints
                 _ => ApiProblemWriter.ToResult(ApiError.NotFound),
             };
         })
+        .Describe(ApiGroup.ErrorLogs, "SaveErrorLog", "Tự lưu bản ghi lỗi; bản đang giữ đã cũ thì trả 409.")
         .RequireAuthorization();
 
         endpoints.MapDelete("/api/error-logs/{id:guid}", async (
@@ -279,6 +283,7 @@ public static class ErrorLogEndpoints
             var deleted = await service.DeleteAsync(userId, id, cancellationToken);
             return deleted is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(deleted);
         })
+        .Describe(ApiGroup.ErrorLogs, "TrashErrorLog", "Cho bản ghi lỗi vào thùng rác.")
         .RequireAuthorization();
 
         endpoints.MapGet("/api/tags", async (
@@ -315,17 +320,12 @@ public static class ErrorLogEndpoints
 
             if (errors.Count > 0)
             {
-                return ValidationResult(errors);
+                return ApiProblemWriter.ToValidationResult(errors);
             }
 
             return Results.Ok(await service.SuggestTagsAsync(userId, normalizedPrefix, limit, cancellationToken));
         })
+        .Describe(ApiGroup.ErrorLogs, "SuggestErrorLogTags", "Gợi ý tag đã dùng trong nhật ký lỗi.")
         .RequireAuthorization();
     }
-
-    private static IResult ValidationResult(IDictionary<string, string[]> errors) =>
-        Results.ValidationProblem(
-            errors,
-            statusCode: ApiError.ValidationFailed.Status,
-            extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
 }
