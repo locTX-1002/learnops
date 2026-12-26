@@ -95,4 +95,20 @@ public static class ErrorLogPolicy
             .Replace(@"\", @"\\", StringComparison.Ordinal)
             .Replace("%", @"\%", StringComparison.Ordinal)
             .Replace("_", @"\_", StringComparison.Ordinal);
+
+    // So theo tập hợp (StringComparer.Ordinal), không phụ thuộc thứ tự collation DB trả ra; cả hai bên đã chuẩn hóa và không trùng.
+    public static bool HasSameTags(IReadOnlyList<string> currentTags, IReadOnlyList<string> incomingTags)
+    {
+        if (currentTags.Count != incomingTags.Count)
+        {
+            return false;
+        }
+
+        if (currentTags.Count == 0)
+        {
+            return true;
+        }
+
+        return new HashSet<string>(currentTags, StringComparer.Ordinal).SetEquals(incomingTags);
+    }
 }

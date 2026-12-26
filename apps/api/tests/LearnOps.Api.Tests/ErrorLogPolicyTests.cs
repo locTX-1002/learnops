@@ -127,4 +127,15 @@ public sealed class ErrorLogPolicyTests
     {
         Assert.Equal(expected, ErrorLogPolicy.EscapeLikePrefix(input));
     }
+
+    [Fact]
+    public void HasSameTags_so_theo_tap_hop_khong_phu_thuoc_thu_tu()
+    {
+        // Collation en-x-icu của Postgres 18 xếp ef_a, ef-core, efa; Ordinal của C# xếp ef-core, ef_a, efa.
+        Assert.True(ErrorLogPolicy.HasSameTags(["ef_a", "ef-core", "efa"], ["ef-core", "ef_a", "efa"]));
+        Assert.False(ErrorLogPolicy.HasSameTags(["ef_a", "ef-core", "efa"], ["ef-core", "ef_a"]));
+        Assert.False(ErrorLogPolicy.HasSameTags(["ef_a", "ef-core"], ["ef-core", "ef_a", "efa"]));
+        Assert.False(ErrorLogPolicy.HasSameTags(["ef_a", "ef-core", "efa"], ["ef-core", "ef_a", "efb"]));
+        Assert.True(ErrorLogPolicy.HasSameTags([], []));
+    }
 }

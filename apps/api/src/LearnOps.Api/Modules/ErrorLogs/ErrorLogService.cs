@@ -546,7 +546,7 @@ public sealed class ErrorLogService(
         && string.Equals(current.RootCauseMd, incomingRootCauseMd, StringComparison.Ordinal)
         && string.Equals(current.FixMd, incomingFixMd, StringComparison.Ordinal)
         && current.ItemId == incomingItemId
-        && currentTagNames.AsSpan().SequenceEqual([.. incomingSortedTags], StringComparer.Ordinal);
+        && ErrorLogPolicy.HasSameTags(currentTagNames, incomingSortedTags);
 
     private sealed record ErrorLogListRow(Guid Id, string Symptom, Guid? ItemId, DateTimeOffset UpdatedAt);
 
