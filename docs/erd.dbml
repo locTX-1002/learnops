@@ -1,4 +1,4 @@
-// ERD LearnOps – bản 0.14 (26/12/2026), dựa trên SRS v1.17
+// ERD LearnOps – bản 0.14 (26/12/2026), dựa trên SRS v1.18
 // Người duyệt: Lộc · Trạng thái: 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
@@ -467,7 +467,7 @@ Table email_outbox {
     (request_ip, created_at)
     user_id
   }
-  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Khi chưa gửi lần nào chỉ giữ payload, không lưu token gốc: email có link (signup_link: tạo signup_requests kèm mã 6 số; reset_password: tạo one_time_tokens) dựng ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Ngoại lệ duy nhất (ADR-0008): content_sealed giữ bản mã hóa AES-256-GCM của nội dung đã dựng trong lúc gửi lại để đảm bảo lần thử lại gửi đúng nội dung cũ cùng Idempotency-Key; khóa EMAIL_CONTENT_KEY nằm ngoài DB và cột bị xóa về null khi dòng sang sent, failed hoặc expired. Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng xong (sent, failed, expired) quá 30 ngày kể từ created_at thì job xóa cứng (BR-36).'
+  Note: 'Đợt 1 (outbox pattern: lưu trong cùng transaction, worker gửi). Khi chưa gửi lần nào chỉ giữ payload, không lưu token gốc: email có link (signup_link: tạo signup_requests kèm mã 6 số; reset_password: tạo one_time_tokens) dựng ngay lúc gửi, hạn token tính từ lúc gửi (BR-29). Ngoại lệ duy nhất (ADR-0008): content_sealed giữ bản mã hóa AES-256-GCM của nội dung đã dựng trong lúc gửi lại để đảm bảo lần thử lại gửi đúng nội dung cũ cùng Idempotency-Key; khóa EMAIL_CONTENT_KEY nằm ngoài DB và cột bị xóa về null khi dòng sang sent, failed hoặc expired. Hạn mức 100/ngày đếm từ các dòng sent trong ngày UTC. Log hệ thống không ghi email (NFR-07); dòng xong (sent, failed, expired) quá 32 ngày kể từ created_at thì job xóa cứng (BR-36).'
 }
 
 // ───────────── Nhật ký hoạt động, xuất dữ liệu ─────────────

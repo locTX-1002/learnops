@@ -212,3 +212,7 @@ Soát 18 spec còn lại (cấu trúc lộ trình, nhật ký lỗi, thùng rác
 - Tuần đứng sau tuần hiện tại mà đã xong hết thì hiện là đã xong.
 - Hoàn tác xóa tuần khi vài mục đã bị sửa ở tab khác: hoàn tác phần còn hợp lệ, giữ các mục đã sửa.
 - Xóa tuần chuyển mục sang tuần khác, hoặc hoàn tác việc đó: tăng phiên bản của mục. Tab đang sửa mục bị báo xung đột dù nội dung chưa đổi, đổi lại người dùng biết mục đã sang tuần khác.
+
+## Vòng 26 (26/12/2026)
+
+Làm job dọn dữ liệu, Lộc chốt 1 câu → **v1.18**: giữ nhật ký gửi email 32 ngày thay vì 30. Hạn mức 3.000 email mỗi tháng đếm từ bảng này, nên giữ 30 ngày thì ngày 31 đếm thiếu email của ngày mùng 1.

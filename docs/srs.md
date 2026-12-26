@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.17 · Ngày: 26/12/2026 · Người viết: Lộc · Trạng thái: **v1.17 Đã duyệt** (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
+Phiên bản: 1.18 · Ngày: 26/12/2026 · Người viết: Lộc · Trạng thái: **v1.18 Đã duyệt** (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
 
 > Viết từ các quyết định chốt ngày 16/12/2026 và các vòng hỏi đáp sau đó. Lộc duyệt bản 1.0 sau 6 vòng. Mỗi thay đổi về sau tăng phiên bản và được ghi ở [nhật ký quyết định](nhat-ky-quyet-dinh.md).
 
@@ -483,7 +483,7 @@ App chỉ public sau khi xong đợt 2.
   - BR-27 nhật ký xóa và lịch sử lộ trình (FR-14) dùng chung một bảng nhật ký hoạt động; lịch sử lộ trình là bộ lọc theo lộ trình trên bảng này.
   - BR-36 dữ liệu hệ thống (không phải nội dung người dùng) xóa cứng bằng job, chạy lặp an toàn: tag không còn bản ghi lỗi nào dùng (kể cả lỗi trong thùng rác) xóa ngay (bỏ qua tag đang bị khóa);
     - liên kết ghi chú/lỗi chờ hoàn tác (`unlinked_batch_id`, `prev_item_id`, `unlinked_at`) xóa trắng khi quá hạn hoàn tác hoặc khi mục cũ đã bị xóa cứng;
-    - dòng email đã xong (`sent`, `failed`, `expired`, kèm địa chỉ và `payload`) xóa sau 30 ngày kể từ lúc tạo;
+    - dòng email đã xong (`sent`, `failed`, `expired`, kèm địa chỉ và `payload`) xóa sau 32 ngày kể từ lúc tạo, dài hơn một tháng để đếm đủ hạn mức email của tháng;
     - token một lần đã dùng hoặc hết hạn xóa sau 1 ngày;
     - phiên đã thu hồi hoặc hết hạn (kèm refresh token) xóa sau 30 ngày để trang thiết bị còn xem được lịch sử gần đây;
     - dòng token của BFF xóa ngay khi đăng xuất hoặc refresh bị từ chối, sót lại quá 30 ngày thì job xóa.
@@ -517,7 +517,7 @@ App chỉ public sau khi xong đợt 2.
   - Given đang đăng nhập, When bấm "Tải toàn bộ dữ liệu" trong Cài đặt, Then nhận file .zip gồm ghi chú (.md), file đính kèm, lộ trình, lỗi, câu hỏi (JSON); không gồm dữ liệu người khác và dữ liệu trong thùng rác.
   - Given đã tải trong hôm nay, When bấm lần nữa, Then báo lần tải tiếp theo được phép lúc nào.
   - Given khách hoặc người dùng, When mở trang Chính sách quyền riêng tư (song ngữ), Then thấy các thời hạn: thùng rác 30 ngày, chờ xóa tài khoản 7 ngày, bản sao lưu 7 ngày, dữ liệu gửi cho nhà cung cấp LLM và việc nhà cung cấp có thể dùng dữ liệu đó (BR-32).
-  - Given khách, When đọc chính sách quyền riêng tư, Then thấy cả thời hạn giữ email của người đăng ký nhưng chưa tạo tài khoản: yêu cầu đăng ký xóa sau khi hết hạn 1 ngày (BR-36), nhật ký gửi email (địa chỉ nhận, loại email, thông tin hiển thị như tên trình duyệt và thời điểm) giữ 30 ngày, kể cả email gửi lỗi.
+  - Given khách, When đọc chính sách quyền riêng tư, Then thấy cả thời hạn giữ email của người đăng ký nhưng chưa tạo tài khoản: yêu cầu đăng ký xóa sau khi hết hạn 1 ngày (BR-36), nhật ký gửi email (địa chỉ nhận, loại email, thông tin hiển thị như tên trình duyệt và thời điểm) giữ 32 ngày, kể cả email gửi lỗi.
   - Given khách, When đọc chính sách quyền riêng tư, Then thấy nháp chưa lưu nằm trong trình duyệt tối đa 7 ngày khi phiên hết hạn, và lời khuyên bấm Đăng xuất trên máy dùng chung (BR-43).
   - Given khách, When đọc chính sách quyền riêng tư, Then thấy Cloudflare Turnstile được dùng để chống bot ở đăng ký, quên mật khẩu và đăng nhập (Cloudflare nhận IP và thông tin trình duyệt).
 - **Business rule:** BR-28 mỗi người xuất toàn bộ dữ liệu tối đa 1 lần/ngày (đặt lại 0:00 UTC+7); file .zip tạo theo kiểu streaming, không dựng cả file trong RAM.

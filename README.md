@@ -25,7 +25,7 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Dashboard (current week, progress per week, errors in 7 days) | Merged |
 | Move, reorder and delete in roadmaps (deletes go to the trash) | Merged |
 | Undo, trash list, restore and permanent delete | Merged |
-| Cleanup job (30-day trash, expired tokens, sessions and emails) | In review |
+| Cleanup job (30-day trash, expired tokens, sessions and emails) | Merged |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture
@@ -86,8 +86,8 @@ All documents are in Vietnamese.
 
 | Document | Version |
 |---|---|
-| [Software requirements (SRS)](docs/srs.md) | v1.17 approved (26/12/2026) |
-| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.17: rounds 24 and 25 awaiting review |
+| [Software requirements (SRS)](docs/srs.md) | v1.18 approved (26/12/2026) |
+| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.18: rounds 24 and 25 awaiting review |
 | [ERD](docs/erd.dbml) | 0.14 approved (26/12/2026) |
 | [C4 architecture](docs/kien-truc/c4.md) | 0.4 approved (21/12/2026) |
 | [API design, phase 1](docs/api/README.md) | 0.8: 28 of 46 APIs approved |

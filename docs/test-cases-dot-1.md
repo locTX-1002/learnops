@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.17 · Ngày: 26/12/2026 · Dựa trên: SRS v1.17 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem
+Phiên bản: 0.18 · Ngày: 26/12/2026 · Dựa trên: SRS v1.18 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -118,7 +118,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-65b | I | A xóa ghi chú tên "Docker", tạo ghi chú mới tên "Docker" | Lưu | Thành công (tên ghi chú được trùng) |
 | TC-65c | I | A có tag `docker` (id T1) chỉ còn trên 1 lỗi đã vào thùng rác | Tạo lỗi mới với tag `docker` | Thành công; lỗi mới gắn **đúng tag T1** (dùng lại), bảng tag của A vẫn chỉ có 1 dòng `docker` (BR-20) |
 | TC-65d | I | Như TC-65c, rồi xóa vĩnh viễn lỗi cũ và chạy job dọn (tag T1 mồ côi bị xóa, BR-36) | Tạo lỗi mới với tag `docker` | Thành công; tạo tag mới (id khác T1) |
-| TC-93 | I | Giả lập đồng hồ. Có: tag `cors` không còn lỗi nào; tag `ef` chỉ còn trên 1 lỗi trong thùng rác; email đã gửi 31 ngày và 29 ngày; token hết hạn 25 giờ và 23 giờ; phiên thu hồi 31 ngày và 29 ngày | Chạy job dọn 2 lần | Lần 1 xóa: tag `cors`, email 31 ngày, token 25 giờ, phiên 31 ngày (kèm refresh token). Giữ: tag `ef` và mọi dòng còn hạn. Lần 2 không lỗi, không xóa thêm (BR-36) |
+| TC-93 | I | Giả lập đồng hồ. Có: tag `cors` không còn lỗi nào; tag `ef` chỉ còn trên 1 lỗi trong thùng rác; email đã gửi 33 ngày và 31 ngày; token hết hạn 25 giờ và 23 giờ; phiên thu hồi 31 ngày và 29 ngày | Chạy job dọn 2 lần | Lần 1 xóa: tag `cors`, email 33 ngày, token 25 giờ, phiên 31 ngày (kèm refresh token). Giữ: tag `ef` và mọi dòng còn hạn. Lần 2 không lỗi, không xóa thêm (BR-36) |
 | TC-88 | I | Lộ trình L còn sống; mục M của tuần 2 bị xóa riêng, sau đó tuần 2 bị xóa; L có tuần 1, 3 | Khôi phục riêng M; rồi xóa L và thử khôi phục một mục khác của L | M về cuối **tuần 1** (tuần liền trước gần nhất còn tồn tại; chỉ khi không có tuần trước mới lấy tuần liền sau); lần sau báo "khôi phục lộ trình trước" |
 
 ## Câu hỏi đã nảy ra khi viết bản 0.1 (đã chốt ở vòng 8)
@@ -213,7 +213,7 @@ Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128
 | TC-141 | I | Dòng `new_device` đến hạn; giả lập Resend lỗi 3 lần liên tiếp | Chạy API worker/job theo thời gian giả lập | Sau lần 1: `queued`, `scheduled_for` +1 phút, `attempts` = 1; sau lần 2: +5 phút, `attempts` = 2; sau lần 3: `failed`, không nhận lại nữa (ADR-0006) |
 | TC-142 | I | a) Dòng `new_device` đã quá `expires_at`, đang `queued` b) Dòng `new_device` có `payload` | a) Chạy job b) Gửi 1 lần bằng API worker, 1 lần bằng job (2 dòng giống nhau) c) Dòng `sending` quá `claimed_until`, `attempts` = 3; chạy job | a) Không nhận, không gửi; job chuyển `expired` b) Hai email có tiêu đề và nội dung giống hệt nhau c) Chuyển `failed`, không gửi lại (ADR-0006) |
 | TC-143 | I | API nhận dòng D (`sending`, `claimed_until` = t); giả lập API treo quá t; job nhận lại D với `claimed_until` = t2 | API ghi kết quả `sent` cho D | Câu ghi của API cập nhật 0 dòng (điều kiện `claimed_until` = t không còn khớp); trạng thái D do job quyết (ADR-0006) |
-| TC-144 | I | `email_outbox` có dòng `sent`, `failed`, `expired` tạo cách đây 31 ngày và 1 dòng `failed` tạo cách đây 29 ngày | Chạy job dọn 2 lần | 3 dòng quá 30 ngày bị xóa; dòng 29 ngày còn; lần 2 không xóa thêm (BR-36) |
+| TC-144 | I | `email_outbox` có dòng `sent`, `failed`, `expired` tạo cách đây 33 ngày và 1 dòng `failed` tạo cách đây 31 ngày | Chạy job dọn 2 lần | 3 dòng quá 32 ngày bị xóa; dòng 31 ngày còn; lần 2 không xóa thêm (BR-36) |
 
 ## Vòng 16: nguồn IP trên Render và đổi tên miền email (ADR-0004, ADR-0007)
 
