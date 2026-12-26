@@ -18,6 +18,7 @@ public static class RoadmapsSetup
         });
 
         services.AddScoped<RoadmapService>();
+        services.AddScoped<DashboardService>();
         services.AddScoped<RoadmapTemplateService>();
         services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
         services.AddScoped<ItemDetailService>();

@@ -479,6 +479,9 @@ namespace LearnOps.Api.Data.Migrations
                     b.HasIndex("UserId", "DeletedAt", "CreatedAt")
                         .HasDatabaseName("ix_error_logs_user_id_deleted_at_created_at");
 
+                    b.HasIndex("UserId", "DeletedAt", "UpdatedAt")
+                        .HasDatabaseName("ix_error_logs_user_id_deleted_at_updated_at");
+
                     b.HasIndex(new[] { "DeletedAt" }, "error_logs_trash_ix")
                         .HasDatabaseName("ix_error_logs_deleted_at")
                         .HasFilter("deleted_at IS NOT NULL");

@@ -20,6 +20,7 @@ public sealed class ContentConfiguration :
             "to_tsvector('simple', immutable_unaccent(symptom || ' ' || coalesce(root_cause_md, '') || ' ' || coalesce(fix_md, '')))",
             stored: true);
         builder.HasIndex(x => new { x.UserId, x.DeletedAt, x.CreatedAt });
+        builder.HasIndex(x => new { x.UserId, x.DeletedAt, x.UpdatedAt });
         builder.HasIndex(x => x.ItemId);
         builder.HasIndex(x => x.PrevItemId);
         builder.HasIndex(x => x.SearchVector).HasMethod("gin");

@@ -20,6 +20,8 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Roadmaps (create, list with progress, open, rename) | Merged |
 | Weeks and learning items (add, rename, edit, progress) | Merged |
 | Notes (full-text search, autosave with conflict check, soft delete) | Merged |
+| Error log (search, tags, autosave with conflict check, soft delete) | Merged |
+| Roadmap templates (3 templates, Vietnamese and English) | Merged |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture

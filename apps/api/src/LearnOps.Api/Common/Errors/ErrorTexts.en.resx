@@ -252,4 +252,43 @@
   <data name="item.fields_required" xml:space="preserve">
     <value>Provide at least one field to update.</value>
   </data>
+  <data name="error_log.symptom_required" xml:space="preserve">
+    <value>Symptom is required.</value>
+  </data>
+  <data name="error_log.content_nul_not_allowed" xml:space="preserve">
+    <value>Content must not contain NUL characters.</value>
+  </data>
+  <data name="error_log.tags_required" xml:space="preserve">
+    <value>Tags list is required.</value>
+  </data>
+  <data name="error_log.tags_invalid" xml:space="preserve">
+    <value>At most 10 tags, each at most 30 characters.</value>
+  </data>
+  <data name="error_log.item_not_found" xml:space="preserve">
+    <value>Learning item not found.</value>
+  </data>
+  <data name="error_log.version_invalid" xml:space="preserve">
+    <value>Version is invalid.</value>
+  </data>
+  <data name="error_log.limit_range" xml:space="preserve">
+    <value>limit must be between 1 and 50.</value>
+  </data>
+  <data name="error_log.cursor_invalid" xml:space="preserve">
+    <value>Pagination cursor is invalid.</value>
+  </data>
+  <data name="error_log.item_id_invalid" xml:space="preserve">
+    <value>itemId is invalid.</value>
+  </data>
+  <data name="error_log.query_max_length" xml:space="preserve">
+    <value>Search query must be at most {0} characters.</value>
+  </data>
+  <data name="error_log.tag_max_length" xml:space="preserve">
+    <value>Tag must be at most {0} characters.</value>
+  </data>
+  <data name="tag.prefix_max_length" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="tag.limit_range" xml:space="preserve">
+    <value>limit must be between 1 and 20.</value>
+  </data>
 </root>

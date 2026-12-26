@@ -6,8 +6,10 @@ public static class ErrorLogsSetup
 {
     public static void AddErrorLogsModule(this IServiceCollection services)
     {
+        services.AddScoped<IErrorLogRecentCounter, ErrorLogRecentCounter>();
         services.AddScoped<IErrorLogItemCounter, ErrorLogItemCounter>();
         services.AddScoped<IErrorLogItemUnlinker, ErrorLogItemUnlinker>();
         services.AddScoped<IItemErrorLogsReader, ItemErrorLogsReader>();
+        services.AddScoped<ErrorLogService>();
     }
 }
