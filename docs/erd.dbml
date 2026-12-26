@@ -217,7 +217,7 @@ Table roadmaps {
   id uuid [pk]
   user_id uuid [not null]
   title varchar(200) [not null, note: 'được trùng tên (BR-20)']
-  structure_version int [not null, default: 0, note: 'BR-23: tăng khi thêm/xóa/đổi thứ tự tuần']
+  structure_version int [not null, default: 0, note: 'BR-23: tăng khi thêm/xóa/đổi thứ tự/khôi phục/hoàn tác xóa tuần']
   deleted_at timestamptz
   deleted_batch_id uuid [note: 'gom các dòng bị xóa cùng một thao tác để khôi phục cùng nhau']
   created_at timestamptz [not null]

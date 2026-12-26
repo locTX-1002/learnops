@@ -5,10 +5,11 @@
 ---
 ## Overview
 
-Khôi phục một dòng từ thùng rác. Lộ trình: khôi phục cả tuần và mục cùng lô; liên kết ghi chú/lỗi đã gỡ **không** tự gắn lại. Mục học mà tuần cũng trong thùng rác: đưa về cuối tuần liền trước gần nhất còn tồn tại (không có thì tuần liền sau gần nhất); lộ trình không còn tuần nào thì từ chối (409 `week_required`), không tự tạo tuần; lộ trình cũng trong thùng rác thì báo "khôi phục lộ trình trước". Khóa dòng tuần nhận mục để không đưa mục vào tuần đang bị xóa (BR-23, TC-162). Liên quan: FR-13, FR-14, TC-18b, TC-62, TC-88, TC-193, TC-195.
+Khôi phục một dòng đang hiện trong Thùng rác (dòng gốc của lô xóa). Tuần, mục đi cùng lô của lộ trình hoặc tuần không khôi phục riêng được (404), giống [Xóa vĩnh viễn](xoa-vinh-vien.md). Lộ trình: khôi phục cả tuần và mục cùng lô; liên kết ghi chú/lỗi đã gỡ **không** tự gắn lại. Mục học mà tuần cũng trong thùng rác: đưa về cuối tuần liền trước gần nhất còn tồn tại (không có thì tuần liền sau gần nhất); lộ trình không còn tuần nào thì từ chối (409 `week_required`), không tự tạo tuần; lộ trình cũng trong thùng rác thì báo "khôi phục lộ trình trước". Khóa dòng tuần nhận mục để không đưa mục vào tuần đang bị xóa (BR-23, TC-162). Liên quan: FR-13, FR-14, TC-18b, TC-62, TC-88, TC-193, TC-195.
 
 - Thứ tự khóa (BR-23, tính cả dòng đã xóa mềm): lộ trình → tuần → mục. Chỉ bỏ `deleted_at`, `deleted_batch_id` của các dòng cùng lô với dòng được khôi phục.
 - Tuần: khôi phục cả các mục vào thùng rác cùng nó (TC-18b), tăng `structure_version`; mục đã chuyển sang tuần khác lúc xóa thì ở lại tuần mới.
+- Chọn tuần nhận mục sau khi khóa lộ trình: tuần chưa xóa có `position` lớn nhất trong số **nhỏ hơn** `position` của tuần đã xóa; không có thì tuần chưa xóa có `position` nhỏ nhất. Không dùng `<=` vì xóa tuần xong các tuần sau dồn lên, tuần liền sau mang đúng số của tuần đã xóa.
 - Vị trí: tuần đứng cuối lộ trình, mục đứng cuối tuần nhận nó (vòng 25). Chỉ Hoàn tác trong hạn mới trả về vị trí cũ. Mục khôi phục cùng tuần giữ thứ tự với nhau.
 - Khôi phục tuần hoặc mục đổi `updated_at` của lộ trình (BR-21).
 - Ghi chú, bản ghi lỗi còn gắn mục học thì khóa dòng mục trước (`FOR SHARE OF items`; mục, tuần và lộ trình chứa nó đều của mình, chưa xóa); không khóa được thì bỏ liên kết (TC-165).
@@ -71,7 +72,7 @@ Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log
         </tr>
         <tr>
             <td>404</td>
-            <td>Không có trong thùng rác (đã khôi phục, đã xóa hẳn) hoặc của người khác</td>
+            <td>Không có trong thùng rác (đã khôi phục, đã xóa hẳn), không phải dòng gốc của lô xóa, hoặc của người khác</td>
 <td>
 
 ```json
@@ -131,17 +132,15 @@ Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log
 flowchart TD
   s([Bắt đầu]) --> t{"type hợp lệ?"}
   t -- Không --> f400["Trả 400"] --> k([Kết thúc])
-  t -- Có --> c0
-  c0{"Có trong thùng rác, của mình?"}
-  c0 -- Không --> f0["Trả 404"] --> k([Kết thúc])
-  c0 -- Có --> c1
-  c1{"Lộ trình cha còn trong thùng rác?"}
-  c1 -- Có --> f1["Trả 409 parent_in_trash"] --> k([Kết thúc])
+  t -- Có --> lk["Transaction: khóa lộ trình → tuần → mục;<br/>ghi chú, lỗi: khóa mục đang gắn rồi khóa dòng"] --> c0{"Đang hiện trong Thùng rác<br/>(dòng gốc của lô), của mình?"}
+  c0 -- Không --> f0["Hủy transaction, trả 404"] --> k
+  c0 -- Có --> n{"Là ghi chú, lỗi?"}
+  n -- Có --> n1["Bỏ deleted_at;<br/>mục không dùng được thì bỏ liên kết"] --> ok1
+  n -- Không --> c1{"Lộ trình cha còn trong thùng rác?"}
+  c1 -- Có --> f1["Hủy transaction, trả 409 parent_in_trash"] --> k
   c1 -- Không --> c2{"Là mục mà lộ trình<br/>không còn tuần nào?"}
-  c2 -- Có --> f2["Trả 409 week_required"] --> k
-  c2 -- Không --> ok0
-  ok0["Transaction: khóa lộ trình → tuần → mục, bỏ deleted_at cùng lô,<br/>đặt tuần hoặc mục về cuối, đổi updated_at lộ trình"] --> ok1
-  ok1["Ghi nhật ký, trả 200"] --> k
+  c2 -- Có --> f2["Hủy transaction, trả 409 week_required"] --> k
+  c2 -- Không --> ok0["Bỏ deleted_at cùng lô, đặt tuần hoặc mục về cuối,<br/>đổi updated_at lộ trình nếu là tuần, mục"] --> ok1["Ghi nhật ký, COMMIT, trả 200"] --> k
 ```
 
 ## Sequence Diagram
@@ -160,18 +159,24 @@ sequenceDiagram
   alt type sai
     A-->>F: 400
     F-->>B: Báo lỗi
-  else Không có
-    A-->>F: 404
-    F-->>B: Báo không tìm thấy, tải lại danh sách
-  else Lộ trình cha còn trong thùng rác
-    A-->>F: 409 parent_in_trash
-    F-->>B: Báo khôi phục lộ trình trước, chỉ tới dòng đó
-  else Là mục mà lộ trình không còn tuần nào
-    A-->>F: 409 week_required
-    F-->>B: Báo thêm hoặc khôi phục một tuần trước
-  else Hợp lệ
-    A->>D: BEGIN, khóa theo thứ tự chung, kiểm lại các điều kiện trên, bỏ deleted_at cùng lô, đặt tuần hoặc mục về cuối, ghi nhật ký, COMMIT
-    A-->>F: 200
-    F-->>B: Bỏ dòng khỏi thùng rác, báo đã khôi phục
+  else type đúng
+    A->>D: BEGIN, khóa theo thứ tự chung (ghi chú, lỗi: khóa mục đang gắn FOR SHARE trước), đọc lại dòng
+    alt Không có trong Thùng rác hoặc không phải dòng gốc của lô
+      A->>D: ROLLBACK
+      A-->>F: 404
+      F-->>B: Báo không tìm thấy, tải lại danh sách
+    else Lộ trình cha còn trong thùng rác
+      A->>D: ROLLBACK
+      A-->>F: 409 parent_in_trash
+      F-->>B: Báo khôi phục lộ trình trước, chỉ tới dòng đó
+    else Là mục mà lộ trình không còn tuần nào
+      A->>D: ROLLBACK
+      A-->>F: 409 week_required
+      F-->>B: Báo thêm hoặc khôi phục một tuần trước
+    else Hợp lệ
+      A->>D: Bỏ deleted_at cùng lô, đặt tuần hoặc mục về cuối, bỏ liên kết nếu mục đã xóa, ghi nhật ký, COMMIT
+      A-->>F: 200
+      F-->>B: Bỏ dòng khỏi thùng rác, báo đã khôi phục
+    end
   end
 ```

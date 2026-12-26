@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên còn mục chưa xong) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên" cạnh nút "Chọn lộ trình mẫu" (FR-16). Liên quan: FR-03, FR-16, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123, TC-188, TC-196, TC-197.
+Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên còn mục chưa xong) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên" cạnh nút "Chọn lộ trình mẫu" (FR-16). Liên quan: FR-03, FR-16, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123, TC-188, TC-196, TC-197, TC-201.
 
 ## API Specification
 
@@ -109,13 +109,9 @@ Không có body.
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
-  c0{"Có lộ trình?"}
-  c0 -- Không --> f0["Trả 200, roadmaps rỗng"] --> k([Kết thúc])
-  c0 -- Có --> ok0
-  ok0["Tính % từng lộ trình, tìm tuần hiện tại,<br/>trạng thái từng tuần"] --> ok1
-  ok1["Đếm lỗi 7 ngày"] --> ok2
-  ok2["Trả 200"] --> k
+  s([Bắt đầu]) --> d["Đếm lỗi 7 ngày"] --> c0{"Có lộ trình?"}
+  c0 -- Không --> f0["Trả 200, roadmaps rỗng,<br/>vẫn có số lỗi"] --> k([Kết thúc])
+  c0 -- Có --> ok0["Tính % từng lộ trình, tìm tuần hiện tại,<br/>trạng thái từng tuần"] --> ok2["Trả 200"] --> k
 ```
 
 ## Sequence Diagram
@@ -131,13 +127,12 @@ sequenceDiagram
   N->>B: Mở Tổng quan
   B->>F: GET /
   F->>A: GET /api/dashboard
+  A->>D: Đếm error_logs 7 ngày
+  A->>D: Đọc roadmaps, weeks, items chưa xóa
   alt Chưa có lộ trình
-    A->>D: Đọc roadmaps
-    A-->>F: 200, roadmaps rỗng
-    F-->>B: Lời dẫn + nút Tạo lộ trình đầu tiên
+    A-->>F: 200, roadmaps rỗng + số lỗi 7 ngày
+    F-->>B: Lời dẫn + nút Tạo lộ trình đầu tiên, Chọn lộ trình mẫu
   else Có lộ trình
-    A->>D: Đọc roadmaps, weeks, items chưa xóa
-    A->>D: Đếm error_logs 7 ngày
     A-->>F: 200 + dữ liệu
     F-->>B: Danh sách việc tuần này, % từng lộ trình
   end

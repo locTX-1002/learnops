@@ -81,12 +81,9 @@ Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log
 flowchart TD
   s([Bắt đầu]) --> t{"type hợp lệ?"}
   t -- Không --> f400["Trả 400"] --> k([Kết thúc])
-  t -- Có --> c0
-  c0{"Đang hiện trong Thùng rác<br/>(dòng gốc của lô), của mình?"}
-  c0 -- Không --> f0["Trả 404"] --> k([Kết thúc])
-  c0 -- Có --> ok0
-  ok0["Xóa cứng (kèm con và lịch sử nếu là lộ trình)"] --> ok1
-  ok1["Ghi nhật ký (loại, id, thời điểm), trả 204"] --> k
+  t -- Có --> lk["Transaction: khóa theo thứ tự chung"] --> c0{"Đang hiện trong Thùng rác<br/>(dòng gốc của lô), của mình?"}
+  c0 -- Không --> f0["Hủy transaction, trả 404"] --> k
+  c0 -- Có --> ok0["Lộ trình: xóa lịch sử của nó trước.<br/>Xóa cứng dòng và các con"] --> ok1["Ghi nhật ký purged (loại, id, thời điểm;<br/>roadmap_id trống nếu là lộ trình), COMMIT, trả 204"] --> k
 ```
 
 ## Sequence Diagram
@@ -105,12 +102,16 @@ sequenceDiagram
   alt type sai
     A-->>F: 400
     F-->>B: Báo lỗi
-  else Không có trong Thùng rác hoặc không phải dòng gốc của lô
-    A-->>F: 404
-    F-->>B: Báo không tìm thấy
-  else Có
-    A->>D: BEGIN, khóa theo thứ tự chung, kiểm lại là dòng gốc của lô, DELETE ... WHERE deleted_at IS NOT NULL, ghi nhật ký purged, COMMIT
-    A-->>F: 204
-    F-->>B: Bỏ dòng khỏi danh sách
+  else type đúng
+    A->>D: BEGIN, khóa theo thứ tự chung, đọc lại dòng
+    alt Không có trong Thùng rác hoặc không phải dòng gốc của lô
+      A->>D: ROLLBACK
+      A-->>F: 404
+      F-->>B: Báo không tìm thấy
+    else Hợp lệ
+      A->>D: Xóa lịch sử (nếu là lộ trình), DELETE ... WHERE deleted_at IS NOT NULL, ghi nhật ký purged, COMMIT
+      A-->>F: 204
+      F-->>B: Bỏ dòng khỏi danh sách
+    end
   end
 ```

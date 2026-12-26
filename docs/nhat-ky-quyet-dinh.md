@@ -197,7 +197,7 @@ Soát 10 spec tuần, mục học và ghi chú trước khi code, Lộc duyệt 
 
 ## Vòng 25 (26/12/2026)
 
-Soát 17 spec còn lại (cấu trúc lộ trình, nhật ký lỗi, thùng rác, tổng quan), Lộc chốt 12 câu → **v1.17**, ERD 0.14:
+Soát 18 spec còn lại (cấu trúc lộ trình, nhật ký lỗi, thùng rác, tổng quan), Lộc chốt 12 câu → **v1.17**, ERD 0.14:
 
 - Tự lưu bản ghi lỗi khi mục học đã xóa: vẫn lưu và bỏ liên kết, giống ghi chú.
 - Lưu bản ghi lỗi, chuyển mục hoặc tuần mà không đổi gì: báo thành công, không ghi DB.

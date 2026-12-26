@@ -14,7 +14,7 @@ Xóa một tuần. Tuần còn mục thì giao diện hỏi trước: chuyển c
 - Chuyển mục: nối vào cuối tuần đích theo thứ tự cũ, `version` + 1, đổi `updated_at`; không gỡ liên kết nên `unlinkedNotes`, `unlinkedErrorLogs` bằng 0.
 - Bỏ mục vào thùng rác: xóa trắng `moved_batch_id`, `prev_week_id`, `prev_position`, không tăng `version`.
 
-Mục bị xóa mềm theo tuần cũng gỡ liên kết ghi chú/lỗi như xóa mục: lưu `prev_item_id`, `unlinked_batch_id` để Hoàn tác gắn lại (TC-163).
+Mục bị xóa mềm theo tuần cũng gỡ liên kết ghi chú/lỗi như xóa mục: lưu `prev_item_id`, `unlinked_batch_id`, `unlinked_at` để Hoàn tác gắn lại (TC-163).
 
 ## API Specification
 
@@ -132,10 +132,10 @@ flowchart TD
   c2 -- Không --> f404["Trả 404"] --> k
   c2 -- Có --> f409["Trả 409"] --> k
   c1 -- Có --> lk["Khóa FOR UPDATE tuần bị xóa và tuần đích<br/>theo id tăng dần"] --> c5{"Tuần bị xóa còn?"}
-  c5 -- Không --> f404
+  c5 -- Không --> f5["Hủy transaction, trả 404"] --> k
   c5 -- Có --> c3{"Còn mục thì có itemsAction;<br/>tuần đích cùng lộ trình, chưa xóa?"}
   c3 -- Không --> f3["Hủy transaction, trả 400"] --> k
-  c3 -- Có --> ok0["Xóa mềm tuần; chuyển mục (row_version + 1, lưu tuần và vị trí cũ)<br/>hoặc xóa mềm mục rồi gỡ liên kết ghi chú/lỗi, cùng lô"] --> ok1["Đánh số lại, tính lại %, ghi nhật ký"] --> ok2["Trả 200 + lô"] --> k
+  c3 -- Có --> ok0["Khóa mục chưa xóa (id tăng dần);<br/>xóa mềm tuần; chuyển mục (row_version + 1, lưu tuần và vị trí cũ)<br/>hoặc xóa mềm mục rồi gỡ liên kết ghi chú/lỗi, cùng lô"] --> ok1["Đánh số lại, tính lại %, ghi nhật ký"] --> ok2["Trả 200 + lô"] --> k
 ```
 
 ## Sequence Diagram

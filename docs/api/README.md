@@ -27,6 +27,10 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 - **Thiếu `version` hoặc `structureVersion`, hay gửi số âm:** 400 `validation_failed`, không ngầm hiểu là 0.
 - **Chữ gửi lên:** tên, tiêu đề, link và từ khóa được cắt khoảng trắng hai đầu và bỏ ký tự NUL (`\u0000`) trước khi kiểm độ dài; trường tùy chọn còn rỗng thì lưu `null`. Nội dung markdown giữ nguyên, có ký tự NUL thì trả 400 vì PostgreSQL không lưu được.
 - **Lưu mà không đổi gì** (tuần, mục, ghi chú, bản ghi lỗi; chuyển mục hoặc tuần về đúng chỗ đang đứng): giá trị gửi lên sau chuẩn hóa giống hệt bản đang lưu thì trả 200 với `version` hiện tại, kể cả khi `version` (hoặc `structureVersion`) gửi lên đã cũ. Không ghi DB, không ghi nhật ký, không đổi `updated_at` (BR-23).
+- **Nhật ký xóa, khôi phục:** `activity_logs.after` của mọi loại dữ liệu theo một mẫu, không chứa nội dung:
+  - xóa: `action = deleted`, `{ "batchId": "..." }`; xóa tuần thêm `"structureVersion": 6` (số sau khi xóa);
+  - hoàn tác: `action = restored`, `{ "batchId": "...", "via": "undo" }`;
+  - khôi phục từ Thùng rác: `action = restored`, `{ "batchId": "...", "via": "trash" }`.
 - **Sửa bên trong lộ trình** (thêm tuần, đổi tên tuần, thêm mục, sửa mục): mỗi lần sửa là một transaction gồm dữ liệu, `roadmaps.updated_at` (BR-21) và nhật ký. Khóa dòng lộ trình trước (`FOR NO KEY UPDATE`, hoặc bằng chính câu UPDATE lộ trình), rồi mới tới tuần và mục (BR-23). Không khóa `FOR SHARE` rồi nâng khóa vì hai request cùng lúc sẽ kẹt chéo. Chỉ thêm tuần mới tăng `structureVersion`.
 
 `code` là mã cố định cho BFF xử lý; `title`/`detail` theo ngôn ngữ của người dùng. Lỗi theo trường thêm `errors: { "email": ["..."] }`.
@@ -50,7 +54,7 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 403 | `signup_closed` | Đủ số tài khoản tối đa (BR-37), cùng một câu cho mọi email |
 | 404 | `not_found` | Không có, đã ở thùng rác, hoặc **của người khác** (không lộ tồn tại) |
 | 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm `currentVersion`; riêng tự lưu ghi chú kèm cả bản trên máy chủ (`server`) |
-| 409 | `parent_in_trash` | Khôi phục mục khi lộ trình chứa nó còn trong thùng rác |
+| 409 | `parent_in_trash` | Khôi phục tuần hoặc mục khi lộ trình chứa nó còn trong thùng rác |
 | 409 | `week_required` | Khôi phục mục khi lộ trình không còn tuần nào |
 | 409 | `undo_conflict` | Không hoàn tác được vì lộ trình hoặc tuần đã đổi sau khi xóa; dữ liệu vẫn ở thùng rác |
 | 409 | `already_registered` | Link đăng ký khác của cùng email khi tài khoản đã được tạo (cả lúc kiểm link và lúc đặt mật khẩu) |

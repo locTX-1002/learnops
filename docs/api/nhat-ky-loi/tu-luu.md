@@ -13,7 +13,8 @@ Trình duyệt gọi sau 2 giây ngừng gõ, như ghi chú. Gửi toàn bộ tr
 - Thiếu hẳn `tags` hoặc gửi `null` thì trả 400, để một lỗi ở giao diện không xóa mất tag. Muốn bỏ hết tag thì gửi `[]`.
 - Kiểm kích thước trước khi đọc DB.
 - Có `itemId` thì trong transaction khóa dòng mục (`FOR SHARE OF items`; mục, tuần và lộ trình chứa nó đều của mình, chưa xóa), nên không gắn được vào mục đang bị xóa (BR-23, TC-165).
-- Không khóa được (mục đã xóa ở tab khác, không có, hoặc của người khác) thì vẫn lưu nội dung, coi `itemId` là `null` và trả `itemId: null` để giao diện bỏ liên kết (BR-23, TC-189); ba trường hợp trả lời như nhau nên không lộ mục của người khác.
+- Dòng mục đang ở thùng rác vẫn phải khóa rồi mới kiểm đã xóa hay chưa bằng một câu đọc riêng. Lọc `deleted_at` ngay trong câu khóa thì không giữ được khóa nào, và Hoàn tác xóa mục chạy xen giữa sẽ bị lần lưu này gỡ mất liên kết vừa gắn lại (TC-200).
+- Mục không dùng được (đã xóa ở tab khác, không có, hoặc của người khác) thì vẫn lưu nội dung, coi `itemId` là `null` và trả `itemId: null` để giao diện bỏ liên kết (BR-23, TC-189); ba trường hợp trả lời như nhau nên không lộ mục của người khác.
 - Sau khi khóa mục, khóa bản ghi lỗi bằng `FOR NO KEY UPDATE` rồi đọc tag trong cùng transaction, nên nội dung và tag so sánh luôn cùng một thời điểm. Không còn thì 404.
 - Giống hệt bản đang lưu (không đổi gì, hoặc gửi lại sau khi mất phản hồi) thì trả 200 với phiên bản hiện tại, không ghi DB, kể cả khi phiên bản gửi lên đã cũ (TC-164, TC-190). So `symptom`, `rootCauseMd`, `fixMd`, `itemId` sau bước trên và tập tag đã chuẩn hóa, không tính thứ tự.
 - Có thay đổi thì phiên bản phải khớp, lệch thì 409.
@@ -175,7 +176,7 @@ flowchart TD
   c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
   c0 -- Có --> c1{"Tổng nội dung ≤ 200 KB?"}
   c1 -- Không --> f1["Trả 413"] --> k
-  c1 -- Có --> c2{"Có itemId mà không khóa được mục<br/>(FOR SHARE, của mình, chưa xóa)?"}
+  c1 -- Có --> c2{"Có itemId: khóa mục FOR SHARE rồi kiểm.<br/>Mục không dùng được?"}
   c2 -- Có --> bo["Coi itemId là null"] --> u
   c2 -- Không --> u["Khóa bản ghi FOR NO KEY UPDATE<br/>(id, user_id, chưa xóa), đọc tag"]
   u --> c4{"Còn, chưa xóa?"}
@@ -208,7 +209,7 @@ sequenceDiagram
     F-->>B: Báo quá dài, giữ nháp
   else Đúng dạng
     A->>D: BEGIN, SELECT items ... FOR SHARE (nếu có itemId)
-    Note over A,D: Không khóa được mục thì coi itemId là null và lưu tiếp
+    Note over A,D: Khóa xong mới kiểm, mục không dùng được thì coi itemId là null và lưu tiếp
     A->>D: SELECT error_logs ... FOR NO KEY UPDATE, đọc tag
     alt Không có, đã xóa hoặc của người khác
       A->>D: ROLLBACK
