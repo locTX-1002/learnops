@@ -24,7 +24,7 @@ describe("TC-55 session-cookie", () => {
     expect(hash.toString("utf8")).not.toBe(c1);
   });
 
-  it("đặt đúng thuộc tính __Host-learnops_session, HttpOnly, Secure, SameSite=Lax, Path=/ và không Domain", () => {
+  it("đặt đúng thuộc tính __Host-sid, HttpOnly, Secure, SameSite=Lax, Path=/ và không Domain", () => {
     const value = generateSessionCookie();
     const header = serializeSessionCookie(value, 600);
 

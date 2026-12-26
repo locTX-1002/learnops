@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 
-export const SESSION_COOKIE_NAME = "__Host-learnops_session";
+export const SESSION_COOKIE_NAME = "__Host-sid";
 export const SESSION_COOKIE_BYTES = 32;
 const VALID_COOKIE_REGEX = /^[A-Za-z0-9_-]{43}$/;
 
