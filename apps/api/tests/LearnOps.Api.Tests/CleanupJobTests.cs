@@ -533,7 +533,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
     private IHost BuildJob(Action<HostApplicationBuilder>? configure = null) =>
         JobHost.Build([], builder =>
         {
-            builder.Configuration.AddInMemoryCollection([new("ConnectionStrings:Job", database.For("learnops_job"))]);
+            builder.Configuration.AddInMemoryCollection(JobSettings.For(database.For("learnops_job")));
             builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
             configure?.Invoke(builder);
         });
