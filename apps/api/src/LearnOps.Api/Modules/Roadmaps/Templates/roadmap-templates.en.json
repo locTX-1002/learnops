@@ -1,0 +1,252 @@
+{
+  "items": [
+    {
+      "id": "fullstack-dotnet",
+      "title": "Fullstack .NET",
+      "description": "From design, .NET APIs, and Next.js UIs to shipping an app online.",
+      "weeks": [
+        {
+          "name": "Specs and design",
+          "items": [
+            { "title": "Write user stories with acceptance criteria", "resourceUrl": null },
+            { "title": "Draw an ERD for your app", "resourceUrl": null },
+            { "title": "Draw C4 level 1 and 2 diagrams", "resourceUrl": null },
+            { "title": "Write your first ADR", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "First .NET API",
+          "items": [
+            { "title": "Build CRUD endpoints with ASP.NET Core", "resourceUrl": null },
+            { "title": "Persist data with EF Core and migrations", "resourceUrl": null },
+            { "title": "Return errors using ProblemDetails", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "API testing",
+          "items": [
+            { "title": "Write unit tests with xUnit", "resourceUrl": null },
+            { "title": "Write integration tests with Testcontainers", "resourceUrl": null },
+            { "title": "Test that one user cannot read another user's data", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "TypeScript and React",
+          "items": [
+            { "title": "Types, unions, and generics in TypeScript", "resourceUrl": null },
+            { "title": "Components, props, and state", "resourceUrl": null },
+            { "title": "Build a form with validation", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Next.js with a real API",
+          "items": [
+            { "title": "List and detail pages", "resourceUrl": null },
+            { "title": "Handle all 4 states: loading, empty, error, data", "resourceUrl": null },
+            { "title": "Test UI flows with Playwright", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Authentication and authorization",
+          "items": [
+            { "title": "Understand sessions versus tokens", "resourceUrl": null },
+            { "title": "Sign in with HttpOnly cookies", "resourceUrl": null },
+            { "title": "Prevent CSRF and rate limit attempts", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Docker",
+          "items": [
+            { "title": "Write a multi-stage Dockerfile", "resourceUrl": "https://docs.docker.com/get-started/" },
+            { "title": "Run web, API, and DB with docker compose", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "CI with GitHub Actions",
+          "items": [
+            { "title": "Build and test on every pull request", "resourceUrl": "https://docs.github.com/actions" },
+            { "title": "Scan dependencies for vulnerabilities", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Deploying online",
+          "items": [
+            { "title": "Deploy the live app over HTTPS", "resourceUrl": null },
+            { "title": "Manage secrets outside source control", "resourceUrl": null },
+            { "title": "Run database migrations safely on release", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Operations",
+          "items": [
+            { "title": "Structured logging with trace IDs", "resourceUrl": null },
+            { "title": "Set up error alerts", "resourceUrl": null },
+            { "title": "Back up and test restoring the DB", "resourceUrl": null }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "devops",
+      "title": "DevOps",
+      "description": "From Docker to monitoring production systems.",
+      "weeks": [
+        {
+          "name": "Linux and networking basics",
+          "items": [
+            { "title": "Use the CLI, file permissions, and processes", "resourceUrl": null },
+            { "title": "Understand DNS, ports, HTTP, and TLS", "resourceUrl": null },
+            { "title": "Write an automation shell script", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Docker basics",
+          "items": [
+            { "title": "Write a Dockerfile for an API", "resourceUrl": "https://docs.docker.com/get-started/" },
+            { "title": "Run multiple containers with docker compose", "resourceUrl": null },
+            { "title": "Reduce image size", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "CI",
+          "items": [
+            { "title": "Run build and tests on every pull request", "resourceUrl": "https://docs.github.com/actions" },
+            { "title": "Use caching to speed up CI", "resourceUrl": null },
+            { "title": "Push container images to a registry", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "CD",
+          "items": [
+            { "title": "Deploy automatically to staging", "resourceUrl": null },
+            { "title": "Roll back when a new release fails", "resourceUrl": null },
+            { "title": "Run migrations before switching releases", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Cloud",
+          "items": [
+            { "title": "Provision server, DB, and domain with HTTPS", "resourceUrl": null },
+            { "title": "Apply least privilege to cloud accounts", "resourceUrl": null },
+            { "title": "Monitor cloud costs", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Infrastructure as Code",
+          "items": [
+            { "title": "Recreate infrastructure with Terraform", "resourceUrl": "https://developer.hashicorp.com/terraform/tutorials" },
+            { "title": "Manage state files securely", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Reverse proxy",
+          "items": [
+            { "title": "Run 2 app instances behind Nginx", "resourceUrl": "https://nginx.org/en/docs/beginners_guide.html" },
+            { "title": "Enable TLS and HTTPS redirects", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Kubernetes",
+          "items": [
+            { "title": "Understand pods, deployments, and services", "resourceUrl": "https://kubernetes.io/docs/tutorials/" },
+            { "title": "Configure health checks and resource limits", "resourceUrl": null },
+            { "title": "Update apps with zero downtime", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Monitoring",
+          "items": [
+            { "title": "Collect metrics with Prometheus", "resourceUrl": "https://prometheus.io/docs/introduction/overview/" },
+            { "title": "Build Grafana dashboards", "resourceUrl": "https://grafana.com/tutorials/" },
+            { "title": "Define service objectives and alerts", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Security and reliability",
+          "items": [
+            { "title": "Scan images and dependencies", "resourceUrl": "https://trivy.dev" },
+            { "title": "Practice database recovery drills", "resourceUrl": null },
+            { "title": "Write a post-incident report", "resourceUrl": null }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-engineer",
+      "title": "AI Engineer",
+      "description": "Build products on top of existing language models, from Python to evaluation and operations.",
+      "weeks": [
+        {
+          "name": "Python",
+          "items": [
+            { "title": "Syntax, data types, and functions", "resourceUrl": "https://docs.python.org/3/tutorial/" },
+            { "title": "Virtual environments and dependency management", "resourceUrl": null },
+            { "title": "Build a small API with FastAPI", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Data and ML basics",
+          "items": [
+            { "title": "Analyze a dataset with Pandas", "resourceUrl": "https://www.kaggle.com/learn" },
+            { "title": "Train a classification model", "resourceUrl": "https://developers.google.com/machine-learning/crash-course" },
+            { "title": "Understand train/test splits and overfitting", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "How language models work",
+          "items": [
+            { "title": "Tokens, context windows, and temperature", "resourceUrl": null },
+            { "title": "Core ideas of the Transformer", "resourceUrl": "https://huggingface.co/learn/llm-course" }
+          ]
+        },
+        {
+          "name": "Calling LLMs via API",
+          "items": [
+            { "title": "Write prompts with examples and constraints", "resourceUrl": "https://www.promptingguide.ai" },
+            { "title": "Get JSON responses matching a schema", "resourceUrl": null },
+            { "title": "Handle errors, rate limits, and costs", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Tool use",
+          "items": [
+            { "title": "Let the model call one of your functions", "resourceUrl": null },
+            { "title": "Validate inputs before running the function", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "RAG",
+          "items": [
+            { "title": "Chunk documents and create embeddings", "resourceUrl": null },
+            { "title": "Search semantically with pgvector", "resourceUrl": "https://github.com/pgvector/pgvector" },
+            { "title": "Answer with source citations", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Agents and MCP",
+          "items": [
+            { "title": "Agent design patterns", "resourceUrl": "https://www.anthropic.com/engineering/building-effective-agents" },
+            { "title": "Write a small MCP server", "resourceUrl": "https://modelcontextprotocol.io" },
+            { "title": "Restrict agent permissions", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Evaluation",
+          "items": [
+            { "title": "Prepare 20 questions with reference answers", "resourceUrl": null },
+            { "title": "Run evaluations whenever a prompt changes", "resourceUrl": null },
+            { "title": "Compare two models on the same dataset", "resourceUrl": null }
+          ]
+        },
+        {
+          "name": "Operations and security",
+          "items": [
+            { "title": "Monitor cost and latency", "resourceUrl": null },
+            { "title": "Defend against prompt injection", "resourceUrl": null },
+            { "title": "Add a fallback when a provider fails", "resourceUrl": null }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -7,4 +7,9 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Remove="Modules\Roadmaps\Templates\*.json" />
+    <EmbeddedResource Include="Modules\Roadmaps\Templates\roadmap-templates.vi.json" WithCulture="false" LogicalName="LearnOps.Api.Modules.Roadmaps.Templates.roadmap-templates.vi.json" />
+    <EmbeddedResource Include="Modules\Roadmaps\Templates\roadmap-templates.en.json" WithCulture="false" LogicalName="LearnOps.Api.Modules.Roadmaps.Templates.roadmap-templates.en.json" />
+  </ItemGroup>
 </Project>

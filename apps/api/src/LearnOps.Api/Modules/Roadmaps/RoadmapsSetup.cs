@@ -1,4 +1,5 @@
 using LearnOps.Api.Modules.Roadmaps.Contracts;
+using Microsoft.Extensions.Options;
 
 namespace LearnOps.Api.Modules.Roadmaps;
 
@@ -6,7 +7,18 @@ public static class RoadmapsSetup
 {
     public static void AddRoadmapsModule(this IServiceCollection services)
     {
+        services.AddOptions<RoadmapTemplateOptions>().ValidateOnStart();
+        services.AddSingleton<RoadmapTemplateStore>();
+        services.AddSingleton<IValidateOptions<RoadmapTemplateOptions>, RoadmapTemplateOptionsValidator>();
+        services.AddSingleton(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<RoadmapTemplateOptions>>().Value;
+            var (catalog, errors) = sp.GetRequiredService<RoadmapTemplateStore>().LoadOnce(options);
+            return catalog ?? throw new OptionsValidationException(nameof(RoadmapTemplateOptions), typeof(RoadmapTemplateOptions), errors);
+        });
+
         services.AddScoped<RoadmapService>();
+        services.AddScoped<RoadmapTemplateService>();
         services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
         services.AddScoped<ItemDetailService>();
         services.AddScoped<WeekService>();

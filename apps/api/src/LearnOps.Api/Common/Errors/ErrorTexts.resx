@@ -156,6 +156,9 @@
   <data name="roadmap.title_max_length" xml:space="preserve">
     <value>Tên tối đa {0} ký tự.</value>
   </data>
+  <data name="roadmap.template_id_required" xml:space="preserve">
+    <value>Chưa chọn mẫu.</value>
+  </data>
   <data name="me.ui_language_invalid" xml:space="preserve">
     <value>Chỉ nhận vi hoặc en.</value>
   </data>
