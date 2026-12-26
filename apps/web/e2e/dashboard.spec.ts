@@ -1,0 +1,142 @@
+import type { Page } from "@playwright/test";
+import { expect, expectNoAxeViolations, expectNoSidewaysScroll, problem, test, type Reply } from "./support";
+
+const item = (id: string, title: string, status: string, facts: object = {}) => ({
+  id,
+  title,
+  status,
+  version: 1,
+  noteCount: 0,
+  errorLogCount: 0,
+  ...facts,
+});
+const week = (position: number, name: string | null, state: string, doneCount: number, totalCount: number) => ({
+  id: `w${position}`,
+  position,
+  name,
+  state,
+  percent: totalCount === 0 ? null : Math.floor((100 * doneCount) / totalCount),
+  doneCount,
+  totalCount,
+});
+const overview = {
+  errorLogsLast7Days: 5,
+  roadmaps: [
+    {
+      id: "r1",
+      title: "Fullstack .NET",
+      percent: 50,
+      doneCount: 3,
+      totalCount: 6,
+      currentWeek: {
+        id: "w2",
+        position: 2,
+        name: "EF Core",
+        items: [
+          item("i1", "Quan hệ một-nhiều", "done", { noteCount: 2, errorLogCount: 1 }),
+          item("i2", "Truy vấn N+1", "in_progress"),
+        ],
+      },
+      weeks: [week(1, "Nền tảng", "done", 2, 2), week(2, "EF Core", "current", 1, 2), week(3, null, "todo", 0, 2), week(4, null, "empty", 0, 0)],
+    },
+  ],
+};
+
+/** WebKit không nhận cookie Secure qua http, nên gửi cookie phiên bằng header. */
+async function openDashboard(page: Page, overviews: Reply[]) {
+  let loads = 0;
+  await page.setExtraHTTPHeaders({ cookie: "__Host-sid=phien-gia" });
+  await page.route("**/bff/api/me", (route) => route.fulfill({ json: { displayName: "Minh Thư" } }));
+  await page.route("**/bff/api/dashboard", (route) => {
+    const reply = overviews[Math.min(loads++, overviews.length - 1)]!;
+    return route.fulfill({ status: reply.status, json: reply.body ?? {} });
+  });
+  await page.goto("/dashboard");
+}
+
+async function mockItem(page: Page, reply: Reply) {
+  const sent: unknown[] = [];
+  await page.route("**/bff/api/items/*", async (route) => {
+    sent.push([route.request().method(), route.request().postDataJSON()]);
+    await route.fulfill({ status: reply.status, json: reply.body ?? {} });
+  });
+  return sent;
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`TC-13, TC-94 Tổng quan ${colorScheme}: đủ phần trăm, tuần, số lỗi; axe sạch, không cuộn ngang`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openDashboard(page, [{ status: 200, body: overview }]);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Minh Thư");
+    await expect(page.getByText("7 ngày qua bạn ghi 5 lỗi.")).toBeVisible();
+    await expect(page.getByText("50% 3/6 mục xong")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Các tuần" }).getByRole("listitem")).toHaveText([
+      "Tuần 1: Nền tảngđã xong",
+      "Tuần 2: EF Core50%",
+      "Tuần 30%",
+      "Tuần 4chưa có mục",
+    ]);
+    await expect(page.getByText("2 ghi chú, 1 lỗi")).toBeVisible();
+    await expect(page.locator("[data-piece] path").first()).toHaveAttribute("d", /^M[\d. ]+L/);
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+  });
+}
+
+test("TC-12 tích mục cuối: phần trăm đổi ngay, tuần xong vẫn bỏ tích được rồi mới sang tuần sau", async ({ page }) => {
+  await openDashboard(page, [
+    { status: 200, body: overview },
+    { status: 200, body: { ...overview, roadmaps: [{ ...overview.roadmaps[0], currentWeek: { id: "w3", position: 3, name: "Xác thực", items: [] } }] } },
+  ]);
+  const sent = await mockItem(page, {
+    status: 200,
+    body: { id: "i2", status: "done", version: 2, weekPercent: 100, roadmapPercent: 66 },
+  });
+  await page.getByRole("checkbox", { name: "Truy vấn N+1" }).click();
+  await expect(page.getByText("66% 4/6 mục xong")).toBeVisible();
+  await expect(page.getByText("Tuần này đã gỡ xong.")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Truy vấn N+1" })).toBeChecked();
+  expect(sent).toEqual([["PATCH", { status: "done", version: 1 }]]);
+  await page.getByRole("button", { name: "Sang tuần sau" }).click();
+  await expect(page.getByRole("heading", { name: "Tuần 3: Xác thực" })).toBeVisible();
+});
+
+test("mục vừa bị sửa ở tab khác: báo rõ, tải bản mới và không giữ dấu tích sai", async ({ page }) => {
+  await openDashboard(page, [{ status: 200, body: overview }]);
+  await mockItem(page, problem(409, "version_conflict", { currentVersion: 4 }));
+  await page.getByRole("checkbox", { name: "Truy vấn N+1" }).click();
+  await expect(page.getByText("Mục này vừa được sửa ở nơi khác.")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Truy vấn N+1" })).not.toBeChecked();
+});
+
+test("TC-116 chưa có lộ trình: lời dẫn, kiểm tên, tạo xong thì hiện lộ trình", async ({ page }) => {
+  await openDashboard(page, [{ status: 200, body: { roadmaps: [], errorLogsLast7Days: 0 } }, { status: 200, body: overview }]);
+  const sent: unknown[] = [];
+  await page.route("**/bff/api/roadmaps", async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, json: { id: "r1" } });
+  });
+  const create = page.getByRole("button", { name: "Tạo lộ trình đầu tiên" });
+  await create.click();
+  await expect(page.getByText("Nhập tên từ 1 đến 200 ký tự.")).toBeVisible();
+  expect(sent).toEqual([]);
+  await page.getByLabel("Tên lộ trình").fill("  Fullstack .NET ");
+  await expectNoAxeViolations(page);
+  await create.click();
+  await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
+  expect(sent).toEqual([{ title: "Fullstack .NET" }]);
+});
+
+test("API chưa trả lời thì báo và tải lại được; hết phiên thì về đăng nhập", async ({ page }) => {
+  await openDashboard(page, [problem(503, "api_unavailable"), { status: 200, body: overview }, problem(401, "unauthenticated")]);
+  await expect(page.getByRole("alert").filter({ hasText: "Chưa kết nối được máy chủ" })).toBeVisible();
+  await page.getByRole("button", { name: "Tải lại" }).click();
+  await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);
+});
+
+test("chưa có cookie phiên thì vào thẳng trang đăng nhập", async ({ page }) => {
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login\?returnTo=\/dashboard$/);
+});
