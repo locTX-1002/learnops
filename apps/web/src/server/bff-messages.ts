@@ -6,6 +6,8 @@ export type BffErrorCode =
   | "validation_failed"
   | "origin_rejected"
   | "payload_too_large"
+  | "not_found"
+  | "unauthenticated"
   | "api_unavailable";
 
 interface LocalizedText {
@@ -43,6 +45,14 @@ const MESSAGES: Record<BffErrorCode, Record<BffLanguage, LocalizedText>> = {
       title: "Content is too large",
       detail: "Shorten the content and try again.",
     },
+  },
+  not_found: {
+    vi: { title: "Không tìm thấy", detail: "Đường dẫn không có hoặc đã bị xóa." },
+    en: { title: "Not found", detail: "This address does not exist or was deleted." },
+  },
+  unauthenticated: {
+    vi: { title: "Phiên đã hết hạn", detail: "Đăng nhập lại để tiếp tục." },
+    en: { title: "Session expired", detail: "Sign in again to continue." },
   },
   api_unavailable: {
     vi: {

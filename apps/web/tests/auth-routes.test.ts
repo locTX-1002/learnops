@@ -5,6 +5,9 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
 import * as loginRoute from "@/app/bff/auth/login/route";
 import * as logoutRoute from "@/app/bff/auth/logout/route";
+import * as passwordResetCompleteRoute from "@/app/bff/auth/password-reset/complete/route";
+import * as passwordResetLinkRoute from "@/app/bff/auth/password-reset/link/route";
+import * as passwordResetRoute from "@/app/bff/auth/password-reset/route";
 import * as signupCompleteRoute from "@/app/bff/auth/signup/complete/route";
 import * as signupLinkRoute from "@/app/bff/auth/signup/link/route";
 import * as signupRoute from "@/app/bff/auth/signup/route";
@@ -111,22 +114,30 @@ const INTERNAL_KEY = "k".repeat(40);
 const BASE_TIME = new Date("2026-12-26T10:00:00.000Z");
 
 const ALL_ROUTES = [
-  { name: "signup", path: "/bff/auth/signup", mod: signupRoute, isSignup: true },
-  { name: "signup/link", path: "/bff/auth/signup/link", mod: signupLinkRoute, isSignup: true },
+  { name: "signup", path: "/bff/auth/signup", mod: signupRoute, noReferrer: true },
+  { name: "signup/link", path: "/bff/auth/signup/link", mod: signupLinkRoute, noReferrer: true },
   {
     name: "signup/verify-code",
     path: "/bff/auth/signup/verify-code",
     mod: signupVerifyCodeRoute,
-    isSignup: true,
+    noReferrer: true,
   },
   {
     name: "signup/complete",
     path: "/bff/auth/signup/complete",
     mod: signupCompleteRoute,
-    isSignup: true,
+    noReferrer: true,
   },
-  { name: "login", path: "/bff/auth/login", mod: loginRoute, isSignup: false },
-  { name: "logout", path: "/bff/auth/logout", mod: logoutRoute, isSignup: false },
+  { name: "password-reset", path: "/bff/auth/password-reset", mod: passwordResetRoute, noReferrer: true },
+  { name: "password-reset/link", path: "/bff/auth/password-reset/link", mod: passwordResetLinkRoute, noReferrer: true },
+  {
+    name: "password-reset/complete",
+    path: "/bff/auth/password-reset/complete",
+    mod: passwordResetCompleteRoute,
+    noReferrer: true,
+  },
+  { name: "login", path: "/bff/auth/login", mod: loginRoute, noReferrer: false },
+  { name: "logout", path: "/bff/auth/logout", mod: logoutRoute, noReferrer: false },
 ] as const;
 
 function makePostRequest(
@@ -294,7 +305,7 @@ describe("10b2 BFF auth routes", () => {
     configureRuntime();
   });
 
-  it("tất cả 6 route export runtime = 'nodejs' và dynamic = 'force-dynamic'", () => {
+  it("tất cả route export runtime = 'nodejs' và dynamic = 'force-dynamic'", () => {
     for (const route of ALL_ROUTES) {
       expect(route.mod.runtime).toBe("nodejs");
       expect(route.mod.dynamic).toBe("force-dynamic");
@@ -543,6 +554,55 @@ describe("10b2 BFF auth routes", () => {
     });
   });
 
+  it("TC-47, TC-48 đặt lại mật khẩu: token chỉ trong body, đổi xong có cookie phiên mới, không trả token", async () => {
+    const payload = sampleApiLoginPayload();
+    apiHandler = (req, res) => {
+      if (req.url === "/api/auth/password-reset") {
+        res.writeHead(202);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify(
+          req.method === "GET" ? { email: "lo***@example.com", expiresAt: "2026-12-26T10:30:00Z" } : payload,
+        ),
+      );
+    };
+
+    const asked = await passwordResetRoute.POST(
+      makePostRequest("/bff/auth/password-reset", { email: "loc@example.com", turnstileToken: "0.ts", extra: "bo" }),
+    );
+    expect(asked.status).toBe(202);
+    expect(await asked.json()).toEqual({});
+    expect(JSON.parse(recorded[0]!.bodyText)).toEqual({ email: "loc@example.com", turnstileToken: "0.ts" });
+
+    const link = await passwordResetLinkRoute.POST(
+      makePostRequest("/bff/auth/password-reset/link", { token: "pr_abc+123" }),
+    );
+    expect(await link.json()).toEqual({ email: "lo***@example.com", expiresAt: "2026-12-26T10:30:00Z" });
+    expect(recorded[1]).toMatchObject({ method: "GET", url: "/api/auth/password-reset/links/pr_abc%2B123" });
+
+    const done = await passwordResetCompleteRoute.POST(
+      makePostRequest("/bff/auth/password-reset/complete", {
+        token: "pr_abc+123",
+        password: "mat-khau-moi-cua-loc",
+        userAgent: "gia-mao",
+      }),
+    );
+    expect(done.status).toBe(200);
+    expect(await done.json()).toEqual({ user: payload.user });
+    expect(readSessionCookieFromHeader(done.headers.get("set-cookie"))).toBeTruthy();
+    expect(JSON.parse(recorded[2]!.bodyText)).toEqual({
+      token: "pr_abc+123",
+      password: "mat-khau-moi-cua-loc",
+      userAgent: "LearnOpsBrowser/1.0",
+    });
+    assertLogsHaveNoSecrets(logEntries, {
+      secrets: ["loc@example.com", "pr_abc", "mat-khau-moi-cua-loc", payload.accessToken, payload.refreshToken, "0.ts"],
+    });
+  });
+
   it("TC-56 đăng xuất thu hồi phiên, xóa dòng DB, xóa cookie; dùng lại cookie cũ coi như hết phiên", async () => {
     const payload = sampleApiLoginPayload();
     apiHandler = (req, res) => {
@@ -741,7 +801,7 @@ describe("10b2 BFF auth routes", () => {
     expect(recorded).toHaveLength(0);
   });
 
-  it("TC-100 từ chối Origin sai, đuôi giả, thiếu hoặc null trên cả sáu route với 403 và không gọi API", async () => {
+  it("TC-100 từ chối Origin sai, đuôi giả, thiếu hoặc null trên mọi route với 403 và không gọi API", async () => {
     const badOrigins: Array<{ label: string; value?: string }> = [
       { label: "sai origin", value: "https://evil.test" },
       { label: "đuôi giả", value: "https://learnops.test.evil.test" },
@@ -768,7 +828,7 @@ describe("10b2 BFF auth routes", () => {
           const json = (await res.json()) as { status: number; code: string; title: string };
           expect(res.status, `${route.name} - ${bad.label}`).toBe(403);
           expect(res.headers.get("cache-control")).toBe("no-store");
-          if (route.isSignup) {
+          if (route.noReferrer) {
             expect(res.headers.get("referrer-policy")).toBe("no-referrer");
           }
           expect(json.code).toBe("origin_rejected");
@@ -780,7 +840,7 @@ describe("10b2 BFF auth routes", () => {
         const json = (await res.json()) as { status: number; code: string; title: string };
         expect(res.status, `${route.name} - ${bad.label}`).toBe(403);
         expect(res.headers.get("cache-control")).toBe("no-store");
-        if (route.isSignup) {
+        if (route.noReferrer) {
           expect(res.headers.get("referrer-policy")).toBe("no-referrer");
         }
         expect(json.code).toBe("origin_rejected");
@@ -1372,9 +1432,9 @@ describe("10b2 BFF auth routes", () => {
     });
   });
 
-  it("TC-130 cả 4 route signup/* trả Referrer-Policy: no-referrer cả khi lỗi", async () => {
-    const signupRoutes = ALL_ROUTES.filter((r) => r.isSignup);
-    for (const route of signupRoutes) {
+  it("TC-130 mọi route signup/* và password-reset/* trả Referrer-Policy: no-referrer cả khi lỗi", async () => {
+    const emailRoutes = ALL_ROUTES.filter((r) => r.noReferrer);
+    for (const route of emailRoutes) {
       const res = await route.mod.POST(
         makePostRequest(route.path, "not-json-object", { origin: "https://evil.test" }),
       );

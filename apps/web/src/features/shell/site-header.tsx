@@ -2,24 +2,37 @@
 
 import { usePathname } from "next/navigation";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { saveToAccount } from "@/features/preferences/save-to-account";
 import { SceneLink } from "./scene-link";
 
-export function DisplayControls() {
+export function DisplayControls({ signedIn }: { signedIn: boolean }) {
   const { t, locale, isDark, setLocale, setTheme } = usePreferences();
   const next = locale === "vi" ? "en" : "vi";
+
+  function changeLanguage() {
+    setLocale(next);
+    if (signedIn) saveToAccount({ uiLanguage: next });
+  }
+
+  function changeTheme() {
+    const theme = isDark ? "light" : "dark";
+    setTheme(theme);
+    if (signedIn) saveToAccount({ uiTheme: theme });
+  }
+
   return (
     <div className="controls" role="group" aria-label={t("common.controls")}>
-      <button type="button" className="quiet" aria-label={t("common.languageLabel")} onClick={() => setLocale(next)}>
+      <button type="button" className="quiet" aria-label={t("common.languageLabel")} onClick={changeLanguage}>
         {next === "en" ? "English" : "Tiếng Việt"}
       </button>
-      <button type="button" className="quiet" onClick={() => setTheme(isDark ? "light" : "dark")}>
+      <button type="button" className="quiet" onClick={changeTheme}>
         {t(isDark ? "common.themeLight" : "common.themeDark")}
       </button>
     </div>
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   const { t } = usePreferences();
   const pathname = usePathname();
   return (
@@ -31,7 +44,7 @@ export function SiteHeader() {
         LearnOps
       </SceneLink>
       <div className="site-tools">
-        <DisplayControls />
+        <DisplayControls signedIn={signedIn} />
         {pathname === "/" && <SceneLink href="/login">{t("nav.login")}</SceneLink>}
       </div>
     </header>
