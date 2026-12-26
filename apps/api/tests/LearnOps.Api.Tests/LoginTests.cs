@@ -985,16 +985,8 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
     private static bool HasTurnstileRequiredTrue(JsonElement body) =>
         body.TryGetProperty("turnstileRequired", out var prop) && prop.ValueKind == JsonValueKind.True;
 
-    private void AssertLogsDoNotContain(params string[] secrets)
-    {
-        foreach (var line in host.Logs.Lines)
-        {
-            foreach (var secret in secrets)
-            {
-                Assert.DoesNotContain(secret, line, StringComparison.Ordinal);
-            }
-        }
-    }
+    private void AssertLogsDoNotContain(params string[] secrets) =>
+        LogCollector.AssertDoesNotContain(host.Logs.Lines, StringComparison.Ordinal, secrets);
 
     private static string NewEmail() => $"u-{Guid.NewGuid():N}@learnops.test";
 

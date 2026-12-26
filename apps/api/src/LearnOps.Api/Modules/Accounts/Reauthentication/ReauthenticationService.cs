@@ -22,8 +22,6 @@ public sealed class ReauthenticationService(
         IPAddress clientIp,
         CancellationToken cancellationToken = default)
     {
-        var normalizedIp = clientIp.IsIPv4MappedToIPv6 ? clientIp.MapToIPv4() : clientIp;
-
         var user = await db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
             .FirstOrDefaultAsync(cancellationToken);
@@ -33,7 +31,7 @@ public sealed class ReauthenticationService(
             return ReauthenticateResult.Unauthenticated();
         }
 
-        var lockout = await lockouts.GetStateAsync(user.Email, normalizedIp, cancellationToken);
+        var lockout = await lockouts.GetStateAsync(user.Email, clientIp, cancellationToken);
         if (lockout.IsLocked)
         {
             logger.LogWarning("Từ chối xác thực lại vì cặp email + IP đang tạm khóa (chờ {RetryAfterSeconds} giây)", lockout.RetryAfterSeconds!.Value);
@@ -44,14 +42,14 @@ public sealed class ReauthenticationService(
         {
             // Băm giả để thời gian phản hồi không lộ việc tài khoản chưa có mật khẩu (đợt 2).
             _ = passwordHasher.VerifyHashedPassword(DummyPasswordHash.PlaceholderUser, dummyPasswordHash.Value, password);
-            await RecordFailureAsync(user.Email, normalizedIp, cancellationToken);
+            await RecordFailureAsync(user.Email, clientIp, cancellationToken);
             return ReauthenticateResult.InvalidCredentials();
         }
 
         var verification = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
         if (verification == PasswordVerificationResult.Failed)
         {
-            await RecordFailureAsync(user.Email, normalizedIp, cancellationToken);
+            await RecordFailureAsync(user.Email, clientIp, cancellationToken);
             return ReauthenticateResult.InvalidCredentials();
         }
 
@@ -68,7 +66,7 @@ public sealed class ReauthenticationService(
             return ReauthenticateResult.Unauthenticated();
         }
 
-        await lockouts.ResetAsync(user.Email, normalizedIp, cancellationToken);
+        await lockouts.ResetAsync(user.Email, clientIp, cancellationToken);
         await tx.CommitAsync(cancellationToken);
         return ReauthenticateResult.Ok();
     }

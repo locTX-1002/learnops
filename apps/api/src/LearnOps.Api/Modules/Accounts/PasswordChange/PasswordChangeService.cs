@@ -32,7 +32,6 @@ public sealed class PasswordChangeService(
         IPAddress clientIp,
         CancellationToken cancellationToken = default)
     {
-        var normalizedIp = clientIp.IsIPv4MappedToIPv6 ? clientIp.MapToIPv4() : clientIp;
         var now = time.GetUtcNow();
 
         // Đọc auth_time từ DB trước mọi kiểm tra khác để xác thực lại có hiệu lực ngay mà không cần cấp JWT mới.
@@ -62,7 +61,7 @@ public sealed class PasswordChangeService(
             return PasswordChangeResult.Unauthenticated();
         }
 
-        var lockout = await lockouts.GetStateAsync(user.Email, normalizedIp, cancellationToken);
+        var lockout = await lockouts.GetStateAsync(user.Email, clientIp, cancellationToken);
         if (lockout.IsLocked)
         {
             logger.LogWarning("Từ chối đổi mật khẩu vì cặp email + IP đang tạm khóa (chờ {RetryAfterSeconds} giây)", lockout.RetryAfterSeconds!.Value);
@@ -73,14 +72,14 @@ public sealed class PasswordChangeService(
         {
             // Băm giả để thời gian phản hồi không lộ việc tài khoản chưa có mật khẩu (đợt 2).
             _ = passwordHasher.VerifyHashedPassword(DummyPasswordHash.PlaceholderUser, dummyPasswordHash.Value, currentPassword!);
-            await RecordFailureAsync(user.Email, normalizedIp, cancellationToken);
+            await RecordFailureAsync(user.Email, clientIp, cancellationToken);
             return PasswordChangeResult.CurrentPasswordIncorrect();
         }
 
         var verification = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, currentPassword!);
         if (verification == PasswordVerificationResult.Failed)
         {
-            await RecordFailureAsync(user.Email, normalizedIp, cancellationToken);
+            await RecordFailureAsync(user.Email, clientIp, cancellationToken);
             return PasswordChangeResult.CurrentPasswordIncorrect();
         }
 
@@ -147,7 +146,7 @@ public sealed class PasswordChangeService(
                 && db.Sessions.Any(s => s.Id == t.SessionId && s.UserId == userId && s.Id != sessionId))
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, txNow), cancellationToken);
 
-        await lockouts.ResetAsync(user.Email, normalizedIp, cancellationToken);
+        await lockouts.ResetAsync(user.Email, clientIp, cancellationToken);
 
         // Hủy email đặt lại còn chờ gửi để không phát hành link mới sau khi mật khẩu đã đổi.
         await emailOutbox.CancelPendingAsync(userId, EmailKind.ResetPassword, cancellationToken);

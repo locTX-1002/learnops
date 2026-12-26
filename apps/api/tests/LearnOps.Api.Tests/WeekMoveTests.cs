@@ -301,6 +301,32 @@ public sealed class WeekMoveTests : IClassFixture<WeekMoveTests.WeekMoveHost>
         }
     }
 
+    [Fact]
+    public async Task Vi_tri_tuan_sai_tra_cau_bao_ve_tuan_ca_tieng_Viet_va_tieng_Anh()
+    {
+        // Đổi khóa lỗi từ week.position_invalid về item.position_invalid ở /api/weeks/{id}/move thì đỏ.
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var r = await SeedRoadmapAsync(user.Id, "Câu báo vị trí tuần", BaseTime, structureVersion: 0);
+        var w1 = await SeedWeekAsync(user.Id, r, position: 1, name: "Tuần 1");
+        await SeedWeekAsync(user.Id, r, position: 2, name: "Tuần 2");
+
+        foreach (var badPosition in new[] { 0, 3 })
+        {
+            using (var viRes = await PostMoveWeekAsync(token, w1, new { position = badPosition, structureVersion = 0 }, acceptLanguage: "vi"))
+            {
+                var viBody = await ProblemAssert.IsAsync(viRes, HttpStatusCode.BadRequest, "validation_failed");
+                Assert.Equal("Vị trí tuần không hợp lệ.", viBody.GetProperty("errors").GetProperty("position")[0].GetString());
+            }
+
+            using (var enRes = await PostMoveWeekAsync(token, w1, new { position = badPosition, structureVersion = 0 }, acceptLanguage: "en"))
+            {
+                var enBody = await ProblemAssert.IsAsync(enRes, HttpStatusCode.BadRequest, "validation_failed");
+                Assert.Equal("Week position is invalid.", enBody.GetProperty("errors").GetProperty("position")[0].GetString());
+            }
+        }
+    }
+
     private static void AssertSameProblemExceptTraceId(JsonElement expected, JsonElement actual)
     {
         Assert.Equal(expected.GetProperty("status").GetInt32(), actual.GetProperty("status").GetInt32());
@@ -353,10 +379,15 @@ public sealed class WeekMoveTests : IClassFixture<WeekMoveTests.WeekMoveHost>
         return tokens.AccessToken;
     }
 
-    private async Task<HttpResponseMessage> PostMoveWeekAsync(string token, Guid weekId, object payload)
+    private async Task<HttpResponseMessage> PostMoveWeekAsync(string token, Guid weekId, object payload, string? acceptLanguage = null)
     {
         using var client = host.Api.CreateBffClient(clientIp: "10.22.8.1");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (acceptLanguage is not null)
+        {
+            client.DefaultRequestHeaders.Add("Accept-Language", acceptLanguage);
+        }
+
         return await client.PostAsJsonAsync($"/api/weeks/{weekId}/move", payload, Ct);
     }
 

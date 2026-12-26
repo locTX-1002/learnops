@@ -98,7 +98,7 @@ public sealed class ItemService(
                 item.Title,
                 RoadmapPolicy.FormatItemStatus(item.Status),
                 item.ResourceUrl,
-                HasDescription: descriptionMd is not null),
+                HasDescription: !string.IsNullOrEmpty(descriptionMd)),
             OccurredAt: now));
 
         await db.SaveChangesAsync(cancellationToken);

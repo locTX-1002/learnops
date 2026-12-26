@@ -1867,16 +1867,8 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
     private static string TokenSnapshot(OneTimeToken row) =>
         $"{row.Id}|{row.UserId}|{row.Purpose}|{Convert.ToHexString(row.TokenHash)}|{row.ExpiresAt:O}|{row.UsedAt:O}|{row.CreatedAt:O}";
 
-    private void AssertLogsDoNotContain(params string[] secrets)
-    {
-        foreach (var line in host.Logs.Lines)
-        {
-            foreach (var secret in secrets)
-            {
-                Assert.DoesNotContain(secret, line, StringComparison.Ordinal);
-            }
-        }
-    }
+    private void AssertLogsDoNotContain(params string[] secrets) =>
+        LogCollector.AssertDoesNotContain(host.Logs.Lines, StringComparison.Ordinal, secrets);
 
     private WebApplicationFactory<Program> CreateCustomHost(
         string connectionString,

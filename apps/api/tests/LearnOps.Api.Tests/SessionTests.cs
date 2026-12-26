@@ -1161,14 +1161,8 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<SessionTokens>(Ct))!;
     }
 
-    private void AssertLogsDoNotContain(params string[] secrets)
-    {
-        var lines = _logs.Lines.ToList();
-        foreach (var secret in secrets)
-        {
-            Assert.DoesNotContain(lines, line => line.Contains(secret, StringComparison.Ordinal));
-        }
-    }
+    private void AssertLogsDoNotContain(params string[] secrets) =>
+        LogCollector.AssertDoesNotContain(_logs.Lines.ToList(), StringComparison.Ordinal, secrets);
 
     private static string SignJwtWithOtherKey(Guid userId, Guid sessionId, DateTimeOffset authTime, DateTimeOffset expiresAt)
     {

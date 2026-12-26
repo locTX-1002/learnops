@@ -237,7 +237,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         await using var customApi = CreateCustomHost(gate);
 
         // Thứ tự 2 cho POST: POST khóa FOR SHARE trước -> xóa mục phải chờ -> thả POST -> xóa mục gỡ liên kết.
-        using (var client = customApi.CreateBffClient(clientIp: "10.11.0.1"))
+        using (var client = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             gate.Arm();
@@ -258,7 +258,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         }
 
         // Thứ tự 2 cho PUT: PUT khóa FOR SHARE trước -> xóa mục phải chờ -> thả PUT -> xóa mục gỡ liên kết.
-        using (var client = customApi.CreateBffClient(clientIp: "10.11.0.2"))
+        using (var client = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             gate.Arm();
@@ -573,7 +573,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         using var del = await DeleteNoteAsync(token, noteId);
         await ProblemAssert.IsAsync(del, HttpStatusCode.NotFound, "not_found");
 
-        using (var client = host.Api.CreateBffClient(clientIp: "10.11.1.1"))
+        using (var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var list = await (await client.GetAsync("/api/notes", Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
@@ -633,7 +633,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         // Ghi activity_logs lỗi phải rollback cả cập nhật ghi đè và xóa mềm.
         var failLog = new FailActivityLogInsertInterceptor();
         await using var failingApi = CreateCustomHost(failLog);
-        using (var client = failingApi.CreateBffClient(clientIp: "10.11.2.1"))
+        using (var client = failingApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             failLog.Reset();
@@ -755,7 +755,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
     {
         // Đổi bỏ RequireAuthorization ở bất kỳ API nào trong 6 API thì đỏ.
         var id = Guid.CreateVersion7();
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.3.1");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
 
         await ProblemAssert.IsAsync(await client.GetAsync("/api/notes", Ct), HttpStatusCode.Unauthorized, "unauthenticated");
         await ProblemAssert.IsAsync(await client.PostAsJsonAsync("/api/notes", new { contentMd = "" }, Ct), HttpStatusCode.Unauthorized, "unauthenticated");
@@ -856,7 +856,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         // TestServer không tự ném 413 khi đọc luồng như Kestrel, nên giả lập luồng ném đúng ngoại lệ để phủ nhánh catch.
         var streamThrowCount = 0;
         await using var throwingHost = CreateThrowingBodyHost(() => Interlocked.Increment(ref streamThrowCount));
-        using (var client = throwingHost.CreateBffClient(clientIp: "10.11.8.6"))
+        using (var client = throwingHost.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -961,7 +961,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
         var itemId = await SeedItemAsync(user.Id, "Mục liên kết");
         var noteId = await SeedNoteAsync(user.Id, "Tiêu đề 7", "Nội dung 7", itemId, rowVersion: 7, updatedAt: BaseTime);
 
-        using var client = customApi.CreateBffClient(clientIp: "10.11.8.7");
+        using var client = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         spy.Reset();
 
@@ -1113,20 +1113,20 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
     {
         using var scope = host.Api.Services.CreateScope();
         var sessions = scope.ServiceProvider.GetRequiredService<SessionService>();
-        var tokens = await sessions.CreateAsync(userId, "NoteTest/1.0", IPAddress.Parse("10.11.9.1"), Ct);
+        var tokens = await sessions.CreateAsync(userId, "NoteTest/1.0", IPAddress.Parse(TestIpGenerator.NextIpv4()), Ct);
         return tokens.AccessToken;
     }
 
     private async Task<HttpResponseMessage> PostNoteAsync(string token, string? title, string? contentMd, Guid? itemId)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.1");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.PostAsJsonAsync("/api/notes", new { title, contentMd, itemId }, Ct);
     }
 
     private async Task<HttpResponseMessage> GetNoteAsync(string token, Guid id, string? acceptLanguage = null)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.2");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (acceptLanguage is not null)
         {
@@ -1139,21 +1139,21 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
     private async Task<HttpResponseMessage> PutNoteAsync(
         string token, Guid id, string? title, string contentMd, Guid? itemId, int version, bool overwrite = false)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.3");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.PutAsJsonAsync($"/api/notes/{id}", new { title, contentMd, itemId, version, overwrite }, Ct);
     }
 
     private async Task<HttpResponseMessage> DeleteNoteAsync(string token, Guid id)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.4");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.DeleteAsync($"/api/notes/{id}", Ct);
     }
 
     private async Task<HttpResponseMessage> SendRawJsonAsync(HttpMethod method, string path, string token, string json)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.5");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         using var request = new HttpRequestMessage(method, path)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json"),
@@ -1164,7 +1164,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
 
     private async Task<HttpResponseMessage> SendChunkedJsonAsync(HttpMethod method, string path, string token, string json)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.11.8.5");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         var content = new ChunkedUtf8JsonContent(json);
         Assert.Null(content.Headers.ContentLength);
         using var request = new HttpRequestMessage(method, path) { Content = content };

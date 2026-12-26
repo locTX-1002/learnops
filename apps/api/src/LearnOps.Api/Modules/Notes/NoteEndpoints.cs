@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Common.Http;
 using Microsoft.Extensions.Localization;
@@ -16,7 +15,7 @@ public static class NoteEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -85,7 +84,7 @@ public static class NoteEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -142,7 +141,7 @@ public static class NoteEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -159,7 +158,7 @@ public static class NoteEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -236,7 +235,7 @@ public static class NoteEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -245,14 +244,6 @@ public static class NoteEndpoints
             return deleted is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(deleted);
         })
         .RequireAuthorization();
-    }
-
-    // Tự đọc claim sub/sid để giữ ranh giới module (ADR-0001), không phụ thuộc phần trong của Accounts.
-    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId)
-    {
-        userId = Guid.Empty;
-        return Guid.TryParse(principal.FindFirst("sub")?.Value, out userId)
-            && Guid.TryParse(principal.FindFirst("sid")?.Value, out _);
     }
 
     private static IResult ValidationResult(IDictionary<string, string[]> errors) =>

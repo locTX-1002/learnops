@@ -1691,16 +1691,39 @@ public sealed partial class SignupCompleteTests : IClassFixture<SignupCompleteTe
             });
         });
 
-    private void AssertLogsDoNotContain(params string[] secrets)
+    [Fact]
+    public void Kiem_log_ma_so_ngan_bo_qua_traceId_hex_nhung_bat_dung_khi_lo()
     {
-        foreach (var line in host.Logs.Lines)
+        const string code = "189214";
+
+        // Mã nằm giữa, đầu hoặc cuối chuỗi hex 32 ký tự (như traceId) không bị báo nhầm.
+        Assert.False(LogCollector.ContainsSecret("""{"traceId":"4bf92f35189214a3ce929d0e0e4736ab","message":"ok"}""", code));
+        Assert.False(LogCollector.ContainsSecret("""{"traceId":"1892143577b34da6a3ce929d0e0e4736","message":"ok"}""", code));
+        Assert.False(LogCollector.ContainsSecret("""{"traceId":"4bf92f3577b34da6a3ce929d0e189214","message":"ok"}""", code));
+        LogCollector.AssertDoesNotContain(
+            ["""{"traceId":"4bf92f35189214a3ce929d0e0e4736ab","message":"ok"}"""],
+            StringComparison.OrdinalIgnoreCase,
+            code);
+
+        // Mã đứng riêng, trong JSON hoặc sau dấu = vẫn bị bắt.
+        var leakedLines = new[]
         {
-            foreach (var secret in secrets)
-            {
-                Assert.DoesNotContain(secret, line, StringComparison.OrdinalIgnoreCase);
-            }
+            "Mã xác nhận 189214 đã gửi",
+            """{"code":"189214"}""",
+            """{"code":189214}""",
+            "GET /verify?code=189214&x=1",
+            "code=189214",
+        };
+        foreach (var line in leakedLines)
+        {
+            Assert.True(LogCollector.ContainsSecret(line, code), $"Phải bắt được mã bị lộ trong dòng: {line}");
+            Assert.ThrowsAny<Exception>(() =>
+                LogCollector.AssertDoesNotContain([line], StringComparison.OrdinalIgnoreCase, code));
         }
     }
+
+    private void AssertLogsDoNotContain(params string[] secrets) =>
+        LogCollector.AssertDoesNotContain(host.Logs.Lines, StringComparison.OrdinalIgnoreCase, secrets);
 
     private static string ExtractToken(string text)
     {

@@ -516,7 +516,7 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
         });
 
         await using (var customApi = CreateCustomHost(deleteWeekInterceptor))
-        using (var client = customApi.CreateBffClient(clientIp: "10.10.1.1"))
+        using (var client = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             host.Clock.SetUtcNow(BaseTime.AddMinutes(3));
@@ -538,7 +538,7 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
         });
 
         await using (var customApi = CreateCustomHost(deleteRoadmapInterceptor))
-        using (var client = customApi.CreateBffClient(clientIp: "10.10.1.2"))
+        using (var client = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             host.Clock.SetUtcNow(BaseTime.AddMinutes(4));
@@ -613,8 +613,8 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
 
         var pause = new PauseFirstInsertInterceptor("weeks");
         await using (var customApi = CreateCustomHost(pause))
-        using (var client1 = customApi.CreateBffClient(clientIp: "10.10.4.1"))
-        using (var client2 = host.Api.CreateBffClient(clientIp: "10.10.4.2"))
+        using (var client1 = customApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
+        using (var client2 = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client1.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             client2.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -664,7 +664,7 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
         var interceptor = new FailActivityLogInsertInterceptor();
         await using var failingApi = CreateCustomHost(interceptor);
 
-        using (var client = failingApi.CreateBffClient(clientIp: "10.10.2.1"))
+        using (var client = failingApi.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -697,7 +697,7 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
     {
         // Đổi bỏ RequireAuthorization hoặc để body sai kiểu trả 500 thì đỏ.
         var id = Guid.CreateVersion7();
-        using (var unauth = host.Api.CreateBffClient(clientIp: "10.10.3.1"))
+        using (var unauth = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4()))
         {
             using var post = await unauth.PostAsJsonAsync($"/api/roadmaps/{id}/weeks", new { name = "T", structureVersion = 0 }, Ct);
             await ProblemAssert.IsAsync(post, HttpStatusCode.Unauthorized, "unauthenticated");
@@ -770,13 +770,13 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
     {
         using var scope = host.Api.Services.CreateScope();
         var sessions = scope.ServiceProvider.GetRequiredService<SessionService>();
-        var tokens = await sessions.CreateAsync(userId, "WeekTest/1.0", IPAddress.Parse("10.10.9.1"), Ct);
+        var tokens = await sessions.CreateAsync(userId, "WeekTest/1.0", IPAddress.Parse(TestIpGenerator.NextIpv4()), Ct);
         return tokens.AccessToken;
     }
 
     private async Task<HttpResponseMessage> PostWeekAsync(string token, Guid roadmapId, object payload, string? acceptLanguage = null)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.10.8.1");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (acceptLanguage is not null)
         {
@@ -788,14 +788,14 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
 
     private async Task<HttpResponseMessage> PostWeekJsonAsync(string token, Guid roadmapId, string rawJson)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.10.8.2");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.PostAsync($"/api/roadmaps/{roadmapId}/weeks", new StringContent(rawJson, Encoding.UTF8, "application/json"), Ct);
     }
 
     private async Task<HttpResponseMessage> PatchWeekAsync(string token, Guid weekId, object payload, string? acceptLanguage = null)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.10.8.3");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (acceptLanguage is not null)
         {
@@ -807,7 +807,7 @@ public sealed class WeekTests : IClassFixture<WeekTests.WeekHost>
 
     private async Task<HttpResponseMessage> PatchWeekJsonAsync(string token, Guid weekId, string rawJson)
     {
-        using var client = host.Api.CreateBffClient(clientIp: "10.10.8.4");
+        using var client = host.Api.CreateBffClient(clientIp: TestIpGenerator.NextIpv4());
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.PatchAsync($"/api/weeks/{weekId}", new StringContent(rawJson, Encoding.UTF8, "application/json"), Ct);
     }

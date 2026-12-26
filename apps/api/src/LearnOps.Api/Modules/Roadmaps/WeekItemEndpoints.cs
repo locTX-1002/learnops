@@ -1,6 +1,6 @@
 using System.Globalization;
-using System.Security.Claims;
 using LearnOps.Api.Common.Errors;
+using LearnOps.Api.Common.Http;
 using Microsoft.Extensions.Localization;
 
 namespace LearnOps.Api.Modules.Roadmaps;
@@ -17,7 +17,7 @@ public static class WeekItemEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -73,7 +73,7 @@ public static class WeekItemEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -123,7 +123,7 @@ public static class WeekItemEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -161,7 +161,7 @@ public static class WeekItemEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -247,7 +247,7 @@ public static class WeekItemEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -255,7 +255,7 @@ public static class WeekItemEndpoints
             var errors = new Dictionary<string, string[]>();
             if (request.Position is null or < 1)
             {
-                errors["position"] = [texts["item.position_invalid"]];
+                errors["position"] = [texts["week.position_invalid"]];
             }
 
             if (request.StructureVersion is null or < 0)
@@ -281,7 +281,7 @@ public static class WeekItemEndpoints
                 MutationStatus.Conflict => VersionConflictResult(result.CurrentVersion!.Value),
                 MutationStatus.PositionOutOfRange => ValidationResult(new Dictionary<string, string[]>
                 {
-                    ["position"] = [texts["item.position_invalid"]],
+                    ["position"] = [texts["week.position_invalid"]],
                 }),
                 _ => Results.Ok(result.Move),
             };
@@ -295,7 +295,7 @@ public static class WeekItemEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -386,7 +386,7 @@ public static class WeekItemEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -451,7 +451,7 @@ public static class WeekItemEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!TryGetUserId(http.User, out var userId))
+            if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
@@ -460,13 +460,6 @@ public static class WeekItemEndpoints
             return deleted is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(deleted);
         })
         .RequireAuthorization();
-    }
-
-    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId)
-    {
-        userId = Guid.Empty;
-        return Guid.TryParse(principal.FindFirst("sub")?.Value, out userId)
-            && Guid.TryParse(principal.FindFirst("sid")?.Value, out _);
     }
 
     private static void ValidateItemTitle(
