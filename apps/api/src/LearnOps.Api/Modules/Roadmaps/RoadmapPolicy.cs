@@ -6,6 +6,7 @@ public static class RoadmapPolicy
     public const int MaxWeekNameLength = 100;
     public const int MaxItemDescriptionLength = 10_000;
     public const int MaxResourceUrlLength = 2_000;
+    public const int UndoWindowSeconds = 10;
 
     // Bỏ byte NUL (\0) vì cột varchar của PostgreSQL từ chối ký tự này (lỗi 22021).
     public static string NormalizeTitle(string? title) =>

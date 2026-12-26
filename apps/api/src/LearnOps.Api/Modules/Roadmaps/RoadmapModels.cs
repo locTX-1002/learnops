@@ -51,4 +51,12 @@ public sealed record RenameRoadmapResponse(
     string Title,
     DateTimeOffset UpdatedAt);
 
+public sealed record DeleteRoadmapResponse(
+    Guid BatchId,
+    DateTimeOffset UndoExpiresAt,
+    int UnlinkedNotes,
+    int UnlinkedErrorLogs);
+
 internal sealed record RoadmapTitleSnapshot(string Title);
+
+internal sealed record DeleteBatchSnapshot(Guid BatchId);

@@ -210,6 +210,15 @@
   <data name="week.position_invalid" xml:space="preserve">
     <value>Week position is invalid.</value>
   </data>
+  <data name="week.items_action_required" xml:space="preserve">
+    <value>This week still has items: choose to move them or send them to trash.</value>
+  </data>
+  <data name="week.items_action_invalid" xml:space="preserve">
+    <value>Item action must be move or trash.</value>
+  </data>
+  <data name="week.target_week_invalid" xml:space="preserve">
+    <value>Target week must be another week in the same roadmap.</value>
+  </data>
   <data name="version.invalid" xml:space="preserve">
     <value>Version must be a non-negative integer.</value>
   </data>
@@ -233,6 +242,12 @@
   </data>
   <data name="item.status_invalid" xml:space="preserve">
     <value>Status is invalid.</value>
+  </data>
+  <data name="item.position_invalid" xml:space="preserve">
+    <value>Position is out of range.</value>
+  </data>
+  <data name="item.target_week_invalid" xml:space="preserve">
+    <value>Target week must belong to the same roadmap.</value>
   </data>
   <data name="item.fields_required" xml:space="preserve">
     <value>Provide at least one field to update.</value>

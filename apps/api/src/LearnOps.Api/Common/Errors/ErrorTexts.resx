@@ -210,6 +210,15 @@
   <data name="week.position_invalid" xml:space="preserve">
     <value>Vị trí tuần không hợp lệ.</value>
   </data>
+  <data name="week.items_action_required" xml:space="preserve">
+    <value>Tuần còn mục: chọn chuyển hoặc cho vào thùng rác.</value>
+  </data>
+  <data name="week.items_action_invalid" xml:space="preserve">
+    <value>Cách xử lý mục chỉ nhận move hoặc trash.</value>
+  </data>
+  <data name="week.target_week_invalid" xml:space="preserve">
+    <value>Tuần đích phải là một tuần khác trong cùng lộ trình.</value>
+  </data>
   <data name="version.invalid" xml:space="preserve">
     <value>Phiên bản phải là số nguyên không âm.</value>
   </data>
@@ -233,6 +242,12 @@
   </data>
   <data name="item.status_invalid" xml:space="preserve">
     <value>Trạng thái không hợp lệ.</value>
+  </data>
+  <data name="item.position_invalid" xml:space="preserve">
+    <value>Vị trí ngoài khoảng.</value>
+  </data>
+  <data name="item.target_week_invalid" xml:space="preserve">
+    <value>Tuần đích phải cùng lộ trình.</value>
   </data>
   <data name="item.fields_required" xml:space="preserve">
     <value>Cần gửi ít nhất một trường cần sửa.</value>

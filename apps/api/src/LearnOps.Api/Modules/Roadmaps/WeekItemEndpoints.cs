@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using LearnOps.Api.Common.Errors;
 using Microsoft.Extensions.Localization;
@@ -235,6 +236,228 @@ public static class WeekItemEndpoints
                 MutationStatus.Conflict => VersionConflictResult(result.CurrentVersion!.Value),
                 _ => Results.Ok(result.Item),
             };
+        })
+        .RequireAuthorization();
+
+        endpoints.MapPost("/api/weeks/{id:guid}/move", async (
+            Guid id,
+            MoveWeekRequest request,
+            WeekService service,
+            IStringLocalizer<ErrorTexts> texts,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryGetUserId(http.User, out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var errors = new Dictionary<string, string[]>();
+            if (request.Position is null or < 1)
+            {
+                errors["position"] = [texts["item.position_invalid"]];
+            }
+
+            if (request.StructureVersion is null or < 0)
+            {
+                errors["structureVersion"] = [texts["version.invalid"]];
+            }
+
+            if (errors.Count > 0)
+            {
+                return ValidationResult(errors);
+            }
+
+            var result = await service.MoveAsync(
+                userId,
+                id,
+                request.Position!.Value,
+                request.StructureVersion!.Value,
+                cancellationToken);
+
+            return result.Status switch
+            {
+                MutationStatus.NotFound => ApiProblemWriter.ToResult(ApiError.NotFound),
+                MutationStatus.Conflict => VersionConflictResult(result.CurrentVersion!.Value),
+                MutationStatus.PositionOutOfRange => ValidationResult(new Dictionary<string, string[]>
+                {
+                    ["position"] = [texts["item.position_invalid"]],
+                }),
+                _ => Results.Ok(result.Move),
+            };
+        })
+        .RequireAuthorization();
+
+        endpoints.MapDelete("/api/weeks/{id:guid}", async (
+            Guid id,
+            WeekService service,
+            IStringLocalizer<ErrorTexts> texts,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryGetUserId(http.User, out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var query = http.Request.Query;
+            var errors = new Dictionary<string, string[]>();
+
+            int? structureVersion = null;
+            var rawVersion = query["structureVersion"].FirstOrDefault();
+            if (string.IsNullOrEmpty(rawVersion)
+                || !int.TryParse(rawVersion, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedVersion)
+                || parsedVersion < 0)
+            {
+                errors["structureVersion"] = [texts["version.invalid"]];
+            }
+            else
+            {
+                structureVersion = parsedVersion;
+            }
+
+            WeekItemsAction? itemsAction = null;
+            var rawAction = query["itemsAction"].FirstOrDefault();
+            if (!string.IsNullOrEmpty(rawAction))
+            {
+                if (rawAction == "move")
+                {
+                    itemsAction = WeekItemsAction.Move;
+                }
+                else if (rawAction == "trash")
+                {
+                    itemsAction = WeekItemsAction.Trash;
+                }
+                else
+                {
+                    errors["itemsAction"] = [texts["week.items_action_invalid"]];
+                }
+            }
+
+            Guid? targetWeekId = null;
+            var rawTargetWeekId = query["targetWeekId"].FirstOrDefault();
+            if (!string.IsNullOrEmpty(rawTargetWeekId))
+            {
+                if (Guid.TryParse(rawTargetWeekId, out var parsedTargetId))
+                {
+                    targetWeekId = parsedTargetId;
+                }
+                else
+                {
+                    errors["targetWeekId"] = [texts["week.target_week_invalid"]];
+                }
+            }
+
+            if (errors.Count > 0)
+            {
+                return ValidationResult(errors);
+            }
+
+            var result = await service.DeleteAsync(
+                userId,
+                id,
+                itemsAction,
+                targetWeekId,
+                structureVersion!.Value,
+                cancellationToken);
+
+            return result.Status switch
+            {
+                MutationStatus.NotFound => ApiProblemWriter.ToResult(ApiError.NotFound),
+                MutationStatus.Conflict => VersionConflictResult(result.CurrentVersion!.Value),
+                MutationStatus.ItemsActionRequired => ValidationResult(new Dictionary<string, string[]>
+                {
+                    ["itemsAction"] = [texts["week.items_action_required"]],
+                }),
+                MutationStatus.InvalidTargetWeek => ValidationResult(new Dictionary<string, string[]>
+                {
+                    ["targetWeekId"] = [texts["week.target_week_invalid"]],
+                }),
+                _ => Results.Ok(result.Deleted),
+            };
+        })
+        .RequireAuthorization();
+
+        endpoints.MapPost("/api/items/{id:guid}/move", async (
+            Guid id,
+            MoveItemRequest request,
+            ItemService service,
+            IStringLocalizer<ErrorTexts> texts,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryGetUserId(http.User, out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var errors = new Dictionary<string, string[]>();
+            Guid? targetWeekId = null;
+            if (request.TargetWeekId is not null)
+            {
+                if (Guid.TryParse(request.TargetWeekId, out var parsedTargetWeekId))
+                {
+                    targetWeekId = parsedTargetWeekId;
+                }
+                else
+                {
+                    errors["targetWeekId"] = [texts["item.target_week_invalid"]];
+                }
+            }
+
+            if (request.Position is null or < 1)
+            {
+                errors["position"] = [texts["item.position_invalid"]];
+            }
+
+            if (request.Version is null or < 0)
+            {
+                errors["version"] = [texts["version.invalid"]];
+            }
+
+            if (errors.Count > 0)
+            {
+                return ValidationResult(errors);
+            }
+
+            var result = await service.MoveAsync(
+                userId,
+                id,
+                targetWeekId,
+                request.Position!.Value,
+                request.Version!.Value,
+                cancellationToken);
+
+            return result.Status switch
+            {
+                MutationStatus.NotFound => ApiProblemWriter.ToResult(ApiError.NotFound),
+                MutationStatus.Conflict => VersionConflictResult(result.CurrentVersion!.Value),
+                MutationStatus.InvalidTargetWeek => ValidationResult(new Dictionary<string, string[]>
+                {
+                    ["targetWeekId"] = [texts["item.target_week_invalid"]],
+                }),
+                MutationStatus.PositionOutOfRange => ValidationResult(new Dictionary<string, string[]>
+                {
+                    ["position"] = [texts["item.position_invalid"]],
+                }),
+                _ => Results.Ok(result.Move),
+            };
+        })
+        .RequireAuthorization();
+
+        endpoints.MapDelete("/api/items/{id:guid}", async (
+            Guid id,
+            ItemService service,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryGetUserId(http.User, out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var deleted = await service.DeleteAsync(userId, id, cancellationToken);
+            return deleted is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(deleted);
         })
         .RequireAuthorization();
     }
