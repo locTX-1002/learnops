@@ -13,7 +13,10 @@ export interface RopeShape {
 }
 
 export function slotsPerWeek(weekCount: number, width: number): number {
-  return Math.max(1, Math.min(6, Math.floor((width - 2 * EDGE) / Math.max(1, weekCount) / 22)));
+  const weeks = Math.max(1, weekCount);
+  // Ít tuần thì mỗi tuần cần nhiều vòng hơn, nếu không dây chỉ còn vài nhịp cong, không ra rối.
+  const wanted = Math.max(6, Math.ceil(24 / weeks));
+  return Math.max(1, Math.min(wanted, Math.floor((width - 2 * EDGE) / weeks / 22)));
 }
 
 /** Việc còn lại của tuần nằm ở cuối đoạn, nên xong tới đâu dây thẳng tới đó. Tuần chưa có mục thì không có gì để gỡ. */
@@ -23,13 +26,15 @@ export function ropeShape(
   slots: number,
 ): RopeShape {
   const curls: number[] = [];
-  let train = weeks.length * slots;
+  // Chưa có mục nào thì tàu chưa đi đâu cả, dù dây không có gì để gỡ.
+  const empty = weeks.every((week) => week.totalCount === 0);
+  let train = empty ? 0 : weeks.length * slots;
   weeks.forEach(({ id, doneCount, totalCount }, week) => {
     const left = totalCount === 0 ? 0 : ((totalCount - doneCount) / totalCount) * slots;
     for (let slot = 0; slot < slots; slot++) {
       curls.push(Math.max(0, Math.min(1, left - (slots - 1 - slot))));
     }
-    if (id === currentWeekId) train = week * slots + slots - left;
+    if (id === currentWeekId && totalCount > 0) train = week * slots + slots - left;
   });
   return { curls, train };
 }
