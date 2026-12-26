@@ -14,8 +14,10 @@ public sealed class EmailDispatcher(
     IServiceScopeFactory scopes, IEmailSender sender, EmailContentSealer sealer, TimeProvider time, ILogger<EmailDispatcher> logger)
 {
     public const string ContentUnreadableError = "content_unreadable";
+
+    /// <param name="dueBefore">Bỏ qua email hẹn sau mốc này; để trống thì tính theo giờ hiện tại.</param>
     /// <returns>Lúc cần kiểm hàng đợi lần nữa, hoặc null nếu không còn gì chờ.</returns>
-    public async Task<DateTimeOffset?> DispatchDueAsync(CancellationToken cancellationToken)
+    public async Task<DateTimeOffset?> DispatchDueAsync(CancellationToken cancellationToken, DateTimeOffset? dueBefore = null)
     {
         await using (var initScope = scopes.CreateAsyncScope())
         {
@@ -29,7 +31,7 @@ public sealed class EmailDispatcher(
             await using var emailScope = scopes.CreateAsyncScope();
             var db = emailScope.ServiceProvider.GetRequiredService<LearnOpsDbContext>();
             var composers = emailScope.ServiceProvider.GetServices<IEmailComposer>().ToDictionary(composer => composer.Kind);
-            var email = await ClaimNextAsync(db, composers.Keys, cancellationToken);
+            var email = await ClaimNextAsync(db, composers.Keys, dueBefore, cancellationToken);
             if (email is null)
             {
                 return await FindNextCheckAsync(db, cancellationToken);
@@ -72,7 +74,7 @@ public sealed class EmailDispatcher(
     private const long QuotaLockKey = 0x4C4F_454D_4149_4C51; // "LOEMAILQ"
 
     private async Task<OutboxEmail?> ClaimNextAsync(
-        LearnOpsDbContext db, IEnumerable<EmailKind> supportedKinds, CancellationToken cancellationToken)
+        LearnOpsDbContext db, IEnumerable<EmailKind> supportedKinds, DateTimeOffset? dueBefore, CancellationToken cancellationToken)
     {
         // Đếm và nhận trong cùng một transaction có khóa: hai bên không thể cùng thấy 99 rồi cùng gửi.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -81,6 +83,7 @@ public sealed class EmailDispatcher(
         var blockedKinds = await FindKindsOverQuotaAsync(db, now, cancellationToken);
         var kinds = supportedKinds.Except(blockedKinds).Select(SnakeCaseEnumConverter<EmailKind>.ToText).ToArray();
         var claimedUntil = now + EmailPolicy.ClaimDuration;
+        var dueAt = dueBefore < now ? dueBefore.Value : now;
 
         // SKIP LOCKED: API và job chạy cùng lúc thì mỗi email chỉ một bên nhận được.
         var claimed = await db.EmailOutbox.FromSql(
@@ -89,7 +92,7 @@ public sealed class EmailDispatcher(
             WHERE id = (
               SELECT id FROM email_outbox
               WHERE kind = ANY ({kinds}) AND expires_at > {now} AND attempts < {EmailPolicy.MaxAttempts}
-                AND ((status IN ('queued', 'deferred') AND scheduled_for <= {now})
+                AND ((status IN ('queued', 'deferred') AND scheduled_for <= {dueAt})
                   OR (status = 'sending' AND claimed_until < {now}))
               ORDER BY priority, scheduled_for
               LIMIT 1

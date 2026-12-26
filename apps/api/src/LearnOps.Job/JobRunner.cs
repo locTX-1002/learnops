@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace LearnOps.Job;
 
 /// <summary>Một lần chạy của job nền: xử lý email đến hạn, rồi dọn dữ liệu quá hạn (ADR-0006, BR-36).</summary>
-public sealed class JobRunner(EmailDispatcher emails, CleanupRunner cleanup, ILogger<JobRunner> logger)
+public sealed class JobRunner(EmailDispatcher emails, CleanupRunner cleanup, TimeProvider time, ILogger<JobRunner> logger)
 {
     /// <returns>false nếu có phần lỗi, để lần chạy báo đỏ.</returns>
     public async Task<bool> RunAsync(CancellationToken cancellationToken = default)
@@ -14,7 +14,8 @@ public sealed class JobRunner(EmailDispatcher emails, CleanupRunner cleanup, ILo
         try
         {
             // Chạy trước phần dọn để email vừa đánh dấu hết hạn được xóa ngay nếu đã quá thời hạn giữ.
-            await emails.DispatchDueAsync(cancellationToken);
+            // Chốt mốc lúc bắt đầu: nhà cung cấp treo lâu thì email lỗi vẫn chờ lần chạy sau, không đốt hết 3 lượt.
+            await emails.DispatchDueAsync(cancellationToken, dueBefore: time.GetUtcNow());
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {

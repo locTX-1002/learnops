@@ -92,8 +92,7 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
         var openTransactions = -1L;
         _apiSender.BeforeSend = async () =>
         {
-            openTransactions = await ScalarAsync(
-                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND xact_start IS NOT NULL");
+            openTransactions = await CountOpenTransactionsAsync("learnops_api");
             Assert.True(await RunJobAsync());
         };
 
@@ -103,6 +102,61 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
         Assert.Equal($"outbox/{id}", Assert.Single(_apiSender.Sent).Key);
         Assert.Empty(_jobSender.Sent);
         Assert.Equal(1, (await FindAsync(id)).Attempts);
+    }
+
+    [Fact]
+    public async Task Job_khong_giu_transaction_luc_gui()
+    {
+        await AddEmailAsync(EmailKind.TokenReuseAlert);
+        var openTransactions = -1L;
+        _jobSender.BeforeSend = async () => openTransactions = await CountOpenTransactionsAsync("learnops_job");
+
+        Assert.True(await RunJobAsync());
+
+        Assert.Equal(0, openTransactions);
+    }
+
+    [Fact]
+    public async Task Cau_dem_transaction_thay_duoc_transaction_dang_mo()
+    {
+        await using var source = NpgsqlDataSource.Create(database.For("learnops_api"));
+        await using var connection = await source.OpenConnectionAsync(Ct);
+        await using var transaction = await connection.BeginTransactionAsync(Ct);
+        await using var command = new NpgsqlCommand("SELECT 1", connection, transaction);
+        await command.ExecuteScalarAsync(Ct);
+
+        Assert.Equal(1, await CountOpenTransactionsAsync("learnops_api"));
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    [InlineData(-1, true)]
+    public async Task Chi_gui_email_da_toi_gio_hen(int secondsUntilDue, bool sent)
+    {
+        var id = await AddEmailAsync(EmailKind.TokenReuseAlert, e => e.ScheduledFor = Now.AddSeconds(secondsUntilDue));
+
+        Assert.True(await RunJobAsync());
+
+        Assert.Equal(sent ? (EmailStatus.Sent, 1) : (EmailStatus.Queued, 0), await StateAsync(id));
+    }
+
+    [Fact]
+    public async Task Nha_cung_cap_treo_lau_thi_mot_lan_chay_chi_thu_moi_email_mot_luot()
+    {
+        var first = await AddEmailAsync(EmailKind.TokenReuseAlert);
+        var second = await AddEmailAsync(EmailKind.TokenReuseAlert);
+        _jobSender.Fail = true;
+        _jobSender.BeforeSend = () =>
+        {
+            _time.Now += TimeSpan.FromMinutes(2);
+            return Task.CompletedTask;
+        };
+
+        Assert.True(await RunJobAsync());
+
+        Assert.Equal((EmailStatus.Queued, 1), await StateAsync(first));
+        Assert.Equal((EmailStatus.Queued, 1), await StateAsync(second));
     }
 
     [Fact]
@@ -181,9 +235,9 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
     }
 
     [Theory]
-    [InlineData(UiLanguage.Vi)]
-    [InlineData(UiLanguage.En)]
-    public async Task TC142b_API_va_job_gui_ra_cung_mot_noi_dung(UiLanguage language)
+    [InlineData(UiLanguage.Vi, "LearnOps đã đăng xuất một thiết bị của bạn")]
+    [InlineData(UiLanguage.En, "LearnOps signed out one of your devices")]
+    public async Task TC142b_API_va_job_gui_ra_cung_mot_noi_dung(UiLanguage language, string subject)
     {
         await AddEmailAsync(EmailKind.TokenReuseAlert, language: language);
         await RunApiAsync();
@@ -193,6 +247,7 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
         var byApi = Assert.Single(_apiSender.Sent).Message;
         var byJob = Assert.Single(_jobSender.Sent).Message;
         Assert.Equal(byApi, byJob);
+        Assert.Equal(subject, byJob.Subject);
         Assert.Contains("Firefox", JsonSerializer.Serialize(byJob), StringComparison.Ordinal);
 
         // Khóa dịch bị thiếu thì IStringLocalizer trả về chính tên khóa.
@@ -311,7 +366,14 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
 
         Assert.Contains(_logs.Lines, line => line.Contains("Đã gửi email", StringComparison.Ordinal));
         Assert.Contains(_logs.Lines, line => line.Contains("lỗi lần 1", StringComparison.Ordinal));
-        LogCollector.AssertDoesNotContain(_logs.Lines, StringComparison.Ordinal, "bi-mat", "Firefox");
+
+        // Lỗi lạ của máy chủ mail hay kèm địa chỉ người nhận trong câu báo lỗi.
+        _jobSender.Error = new InvalidOperationException("rejected bi-mat@learnops.test");
+        await AddEmailAsync(EmailKind.TokenReuseAlert);
+        await RunJobAsync();
+
+        Assert.Contains(_logs.Lines, line => line.Contains(nameof(InvalidOperationException), StringComparison.Ordinal));
+        LogCollector.AssertDoesNotContain(_logs.Lines, StringComparison.OrdinalIgnoreCase, "bi-mat", "Firefox");
     }
 
     private IHost BuildJob(Action<HostApplicationBuilder>? configure = null) =>
@@ -419,9 +481,13 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
         await command.ExecuteNonQueryAsync(Ct);
     }
 
-    private async Task<long> ScalarAsync(string sql)
+    /// <summary>Phải hỏi bằng đúng role đang xét: role thường không thấy xact_start của role khác.</summary>
+    private Task<long> CountOpenTransactionsAsync(string role) => ScalarAsync(
+        "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND xact_start IS NOT NULL", role);
+
+    private async Task<long> ScalarAsync(string sql, string role = "learnops_job")
     {
-        await using var source = NpgsqlDataSource.Create(database.For("learnops_job"));
+        await using var source = NpgsqlDataSource.Create(database.For(role));
         await using var command = source.CreateCommand(sql);
         return (long)(await command.ExecuteScalarAsync(Ct))!;
     }
@@ -449,6 +515,8 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
 
         public bool Fail { get; set; }
 
+        public Exception? Error { get; set; }
+
         public Func<Task>? BeforeSend { get; set; }
 
         public async Task SendAsync(EmailMessage message, string idempotencyKey, CancellationToken cancellationToken)
@@ -456,6 +524,11 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
             if (BeforeSend is not null)
             {
                 await BeforeSend();
+            }
+
+            if (Error is not null)
+            {
+                throw Error;
             }
 
             if (Fail)

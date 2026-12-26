@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace LearnOps.Job;
 
@@ -19,6 +21,21 @@ internal static class EntryPoint
             stop.Cancel();
         };
 
-        return await host.Services.GetRequiredService<JobRunner>().RunAsync(stop.Token) ? 0 : 1;
+        // GitHub Actions và Docker dừng bằng SIGTERM: hủy êm để email chưa gửi được trả về hàng đợi.
+        using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+        {
+            context.Cancel = true;
+            stop.Cancel();
+        });
+
+        try
+        {
+            return await host.Services.GetRequiredService<JobRunner>().RunAsync(stop.Token) ? 0 : 1;
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            host.Services.GetRequiredService<ILogger<JobRunner>>().LogWarning("Job bị dừng giữa chừng");
+            return 1;
+        }
     }
 }
