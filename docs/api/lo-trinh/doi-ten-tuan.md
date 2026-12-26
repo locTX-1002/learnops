@@ -25,7 +25,7 @@
 
 | Field   | Description                       | Data Type | Examples           |
 | ------- | --------------------------------- | --------- | ------------------ |
-| name    | Tên mới, ≤ 100 ký tự sau khi cắt khoảng trắng hai đầu; rỗng thì lưu `null` | string?   | `EF Core nâng cao` |
+| name    | Tên mới, ≤ 100 ký tự sau khi cắt khoảng trắng hai đầu; bắt buộc có trường này, gửi rỗng hoặc `null` thì xóa tên | string?   | `EF Core nâng cao` |
 | version | Phiên bản tuần đang giữ           | int       | `4`                |
 
 ## Response sample
@@ -49,7 +49,7 @@
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tên quá 100 ký tự, thiếu <code>version</code> hoặc số âm</td>
+            <td>Thiếu hẳn trường <code>name</code>, tên quá 100 ký tự, thiếu <code>version</code> hoặc số âm</td>
 <td>
 
 ```json
