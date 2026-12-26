@@ -32,7 +32,7 @@ builder.Logging.AddSafeJsonConsole();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApiErrors();
 builder.Services.AddInternalKey(builder.Configuration);
-builder.Services.AddWriteRateLimit();
+builder.Services.AddWriteRateLimit(builder.Configuration);
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddPlatformModule(builder.Configuration);
@@ -63,5 +63,6 @@ app.MapReauthenticationEndpoints();
 app.MapPasswordChangeEndpoints();
 app.MapRoadmapEndpoints();
 app.MapMeEndpoints();
+app.MapWeekItemEndpoints();
 
 app.Run();

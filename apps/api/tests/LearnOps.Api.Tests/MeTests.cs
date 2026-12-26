@@ -42,6 +42,19 @@ public sealed class MeTests : IClassFixture<MeTests.MeHost>
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    [Fact]
+    public void UserPreferences_dinh_dang_du_gia_tri_enum_va_chan_gia_tri_ngoai_pham_vi()
+    {
+        Assert.Equal("vi", UserPreferences.FormatLanguage(UiLanguage.Vi));
+        Assert.Equal("en", UserPreferences.FormatLanguage(UiLanguage.En));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UserPreferences.FormatLanguage((UiLanguage)99));
+
+        Assert.Equal("light", UserPreferences.FormatTheme(UiTheme.Light));
+        Assert.Equal("dark", UserPreferences.FormatTheme(UiTheme.Dark));
+        Assert.Equal("system", UserPreferences.FormatTheme(UiTheme.System));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UserPreferences.FormatTheme((UiTheme)99));
+    }
+
     // Đổi trường trả về của GET /api/me (thiếu/thừa trường, sai chữ thường, lộ user khác) thì đỏ.
     [Fact]
     public async Task Get_me_tra_200_du_va_chi_5_truong_theo_spec_dung_du_lieu_cua_A()
@@ -469,7 +482,7 @@ public sealed class MeTests : IClassFixture<MeTests.MeHost>
         using (var wrongKeyClient = _host.Api.CreateClient())
         {
             wrongKeyClient.DefaultRequestHeaders.Add(InternalKeyMiddleware.KeyHeader, "sai-khoa");
-            wrongKeyClient.DefaultRequestHeaders.Add(InternalKeyMiddleware.ClientIpHeader, NewIpv4());
+            wrongKeyClient.DefaultRequestHeaders.Add(InternalKeyMiddleware.ClientIpHeader, TestIpGenerator.NextIpv4());
             wrongKeyClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session1.AccessToken);
             await ProblemAssert.IsAsync(await wrongKeyClient.GetAsync("/api/me", Ct), HttpStatusCode.Unauthorized, "internal_key_invalid");
             await ProblemAssert.IsAsync(
@@ -646,7 +659,7 @@ public sealed class MeTests : IClassFixture<MeTests.MeHost>
     {
         var client = api.CreateClient();
         client.DefaultRequestHeaders.Add(InternalKeyMiddleware.KeyHeader, ApiFactory.CurrentKey);
-        client.DefaultRequestHeaders.Add(InternalKeyMiddleware.ClientIpHeader, NewIpv4());
+        client.DefaultRequestHeaders.Add(InternalKeyMiddleware.ClientIpHeader, TestIpGenerator.NextIpv4());
         if (accessToken is not null)
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
@@ -700,17 +713,6 @@ public sealed class MeTests : IClassFixture<MeTests.MeHost>
     }
 
     private static string NewEmail() => $"me-{Guid.NewGuid():N}@learnops.test";
-
-    private static int _ipCounter = 1;
-
-    private static string NewIpv4()
-    {
-        var n = Interlocked.Increment(ref _ipCounter);
-        var octet2 = ((n / 65025) % 250) + 1;
-        var octet3 = ((n / 255) % 250) + 1;
-        var octet4 = (n % 250) + 1;
-        return $"10.{octet2}.{octet3}.{octet4}";
-    }
 
     public sealed class MeHost(DatabaseFixture database) : IAsyncLifetime
     {
