@@ -106,7 +106,7 @@ public sealed class TrashService(
                 .SingleAsync(cancellationToken);
         }
 
-        var result = await SourceOf(type).PurgeAsync(userId, type, id, cancellationToken);
+        var result = await SourceOf(type).PurgeAsync(userId, type, id, cancellationToken: cancellationToken);
         if (result.Status != TrashStatus.Ok)
         {
             await tx.RollbackAsync(cancellationToken);

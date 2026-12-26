@@ -56,13 +56,22 @@ public sealed class ErrorLogTrashSource(LearnOpsDbContext db, IItemReferenceLook
         BringBackAsync(userId, id, expectedBatchId: null, cancellationToken);
 
     public async Task<TrashResult> PurgeAsync(
-        Guid userId, ActivityEntityType type, Guid id, CancellationToken cancellationToken = default)
+        Guid userId, ActivityEntityType type, Guid id, DateTimeOffset? deletedBefore = null, CancellationToken cancellationToken = default)
     {
         var deleted = await db.ErrorLogs.IgnoreQueryFilters()
-            .Where(e => e.Id == id && e.UserId == userId && e.DeletedAt != null)
+            .Where(e => e.Id == id && e.UserId == userId && e.DeletedAt != null
+                && (deletedBefore == null || e.DeletedAt < deletedBefore))
             .ExecuteDeleteAsync(cancellationToken);
         return deleted == 0 ? TrashResult.Gone : new TrashResult(TrashStatus.Ok);
     }
+
+    public async Task<IReadOnlyList<ExpiredTrash>> ListExpiredAsync(
+        DateTimeOffset deletedBefore, CancellationToken cancellationToken = default) =>
+        await db.ErrorLogs.IgnoreQueryFilters().AsNoTracking()
+            .Where(e => e.DeletedAt < deletedBefore)
+            .OrderBy(e => e.DeletedAt)
+            .Select(e => new ExpiredTrash(e.UserId, ActivityEntityType.ErrorLog, e.Id))
+            .ToListAsync(cancellationToken);
 
     private async Task<TrashResult> BringBackAsync(
         Guid userId, Guid id, Guid? expectedBatchId, CancellationToken cancellationToken)
