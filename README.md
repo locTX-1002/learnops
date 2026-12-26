@@ -26,6 +26,7 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Move, reorder and delete in roadmaps (deletes go to the trash) | Merged |
 | Undo, trash list, restore and permanent delete | Merged |
 | Cleanup job (30-day trash, expired tokens, sessions and emails) | Merged |
+| Email in the job (sends due notices without links, closes expired emails) | In review |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture
@@ -64,7 +65,7 @@ cd apps/api
 dotnet test
 ```
 
-Run the cleanup job by hand. It needs `ConnectionStrings__Job` and exits with a non-zero code when any step fails:
+Run the background job by hand. It sends due notice emails, then deletes expired data. It needs `ConnectionStrings__Job` and the same email variables as the API, including the same `EMAIL_CONTENT_KEY`. It exits with a non-zero code when any step fails:
 
 ```bash
 cd apps/api

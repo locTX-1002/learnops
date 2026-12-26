@@ -1,5 +1,4 @@
 using System.Text;
-using LearnOps.Api.Modules.Platform.Cleanup;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LearnOps.Job;
@@ -20,6 +19,6 @@ internal static class EntryPoint
             stop.Cancel();
         };
 
-        return await host.Services.GetRequiredService<CleanupRunner>().RunAsync(stop.Token) ? 0 : 1;
+        return await host.Services.GetRequiredService<JobRunner>().RunAsync(stop.Token) ? 0 : 1;
     }
 }

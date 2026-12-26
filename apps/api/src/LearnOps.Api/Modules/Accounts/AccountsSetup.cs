@@ -17,7 +17,7 @@ public static class AccountsSetup
 {
     public static void AddAccountsModule(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<IEmailComposer, TokenReuseAlertEmail>();
+        services.AddAccountsNoticeEmails();
         services.AddSessionAuth(configuration);
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddSingleton<DummyPasswordHash>();
@@ -47,6 +47,12 @@ public static class AccountsSetup
         services.AddScoped<ReauthenticationService>();
         services.AddScoped<PasswordChangeService>();
         services.AddScoped<MeService>();
+    }
+
+    /// <summary>Email thông báo không chứa link hay mã; job nền chỉ được đăng ký nhóm này (ADR-0006).</summary>
+    public static void AddAccountsNoticeEmails(this IServiceCollection services)
+    {
+        services.AddScoped<IEmailComposer, TokenReuseAlertEmail>();
     }
 
     private sealed class SignupOptionsValidator(IHostEnvironment environment) : IValidateOptions<SignupOptions>
