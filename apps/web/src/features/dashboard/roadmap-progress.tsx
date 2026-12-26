@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { useWeekTitle } from "@/features/roadmaps/use-week-title";
 import type { DashboardItem, DashboardRoadmap } from "./dashboard-data";
 import { RoadmapRope } from "./roadmap-rope";
 
@@ -19,17 +21,16 @@ export function RoadmapProgress({
 }) {
   const { t } = usePreferences();
   const { currentWeek, weeks } = roadmap;
-  const weekTitle = (week: { position: number; name: string | null }) =>
-    week.name
-      ? t("dashboard.weekNamed", { position: week.position, name: week.name })
-      : t("dashboard.week", { position: week.position });
+  const weekTitle = useWeekTitle();
   const finished = roadmap.totalCount > 0 && roadmap.doneCount === roadmap.totalCount;
   const weekDone = currentWeek !== null && weeks.find((week) => week.id === currentWeek.id)?.state === "done";
 
   return (
     <section className="roadmap" aria-labelledby={`roadmap-${roadmap.id}`}>
       <div className="roadmap-title">
-        <h2 id={`roadmap-${roadmap.id}`}>{roadmap.title}</h2>
+        <h2 id={`roadmap-${roadmap.id}`}>
+          <Link href={`/roadmaps/${roadmap.id}`}>{roadmap.title}</Link>
+        </h2>
         {roadmap.percent !== null && (
           <p>
             <strong>{roadmap.percent}%</strong>{" "}
