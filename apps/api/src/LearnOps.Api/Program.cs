@@ -56,20 +56,26 @@ app.UseRateLimiter();
 
 // Render gọi /health để biết API đã sẵn sàng (ADR-0006); không cần khóa nội bộ (ADR-0004), không chạm DB.
 app.MapHealthChecks(InternalKeyMiddleware.HealthPath);
-app.MapSessionEndpoints();
+
+// Đăng nhập, đăng ký, mật khẩu, tài khoản.
 app.MapLoginEndpoints();
+app.MapSessionEndpoints();
+app.MapReauthenticationEndpoints();
 app.MapSignupEndpoints();
 app.MapPasswordResetEndpoints();
-app.MapReauthenticationEndpoints();
 app.MapPasswordChangeEndpoints();
+app.MapMeEndpoints();
+
+// Học tập.
+app.MapDashboardEndpoints();
 app.MapRoadmapEndpoints();
 app.MapRoadmapTemplateEndpoints();
-app.MapItemDetailEndpoints();
+app.MapWeekEndpoints();
+app.MapItemEndpoints();
 app.MapNoteEndpoints();
 app.MapErrorLogEndpoints();
-app.MapMeEndpoints();
-app.MapWeekItemEndpoints();
-app.MapDashboardEndpoints();
+
+// Dùng chung cho mọi loại dữ liệu.
 app.MapTrashEndpoints();
 
 app.Run();

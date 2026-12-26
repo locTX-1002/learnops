@@ -1,4 +1,5 @@
 using LearnOps.Api.Common.Errors;
+using LearnOps.Api.Common.Http;
 
 namespace LearnOps.Api.Modules.Accounts.Sessions;
 
@@ -18,7 +19,8 @@ public static class SessionEndpoints
             return result.Succeeded
                 ? Results.Ok(result.Tokens)
                 : ApiProblemWriter.ToResult(ApiError.Unauthenticated, result.FailureReason);
-        });
+        })
+        .Describe(ApiGroup.SignIn, "RefreshSession", "Đổi refresh token lấy cặp token mới; token cũ hết dùng được.");
 
         endpoints.MapPost("/api/auth/logout", async (
             SessionService sessions,
@@ -33,6 +35,7 @@ public static class SessionEndpoints
             await sessions.LogoutAsync(userId, sessionId, cancellationToken);
             return Results.NoContent();
         })
+        .Describe(ApiGroup.SignIn, "Logout", "Thu hồi phiên hiện tại.")
         .RequireAuthorization(SessionAuthentication.LogoutPolicy)
         .WithMetadata(new AllowRevokedSessionMetadata());
     }

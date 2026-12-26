@@ -1,5 +1,6 @@
 using LearnOps.Api.Common;
 using LearnOps.Api.Common.Errors;
+using LearnOps.Api.Common.Http;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using Microsoft.Extensions.Localization;
 
@@ -24,6 +25,7 @@ public static class MeEndpoints
                 ? ApiProblemWriter.ToResult(ApiError.Unauthenticated)
                 : Results.Ok(me);
         })
+        .Describe(ApiGroup.Account, "GetMyAccount", "Xem thông tin và cài đặt của tài khoản đang đăng nhập.")
         .RequireAuthorization();
 
         endpoints.MapPatch("/api/me/preferences", async (
@@ -52,6 +54,7 @@ public static class MeEndpoints
                 ? Results.NoContent()
                 : ApiProblemWriter.ToResult(ApiError.Unauthenticated);
         })
+        .Describe(ApiGroup.Account, "UpdateMyPreferences", "Đổi ngôn ngữ, nền sáng hoặc tối.")
         .RequireAuthorization();
     }
 
