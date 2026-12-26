@@ -115,6 +115,7 @@ describe("TC-115 đường dẫn quay lại sau đăng nhập", () => {
     "javascript:alert(1)",
     "/bff/auth/logout",
     "/x/../bff/auth/logout",
+    "//[",
   ])("bỏ %j", (value) => {
     expect(safeReturnTo(value)).toBe("/dashboard");
   });
