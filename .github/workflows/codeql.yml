@@ -1,0 +1,43 @@
+# CodeQL: tìm lỗ hổng trong code C#, TypeScript và chính các workflow. Kết quả nằm ở tab Security.
+name: codeql
+on:
+  pull_request:
+    paths: ['apps/**', '.github/workflows/**']
+  push:
+    branches: [main]
+    paths: ['apps/**', '.github/workflows/**']
+  schedule:
+    # Quét lại hằng tuần vì bộ luật được cập nhật dù code không đổi.
+    - cron: '23 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [csharp, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}

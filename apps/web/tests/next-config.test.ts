@@ -13,6 +13,7 @@ describe("next.config security headers", () => {
     const byKey = new Map(globalRule!.headers.map((h) => [h.key.toLowerCase(), h.value]));
     expect(byKey.get("x-content-type-options")).toBe("nosniff");
     expect(byKey.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    expect(byKey.get("strict-transport-security")).toBe("max-age=31536000");
     expect(byKey.get("content-security-policy")).toContain("frame-ancestors 'none'");
   });
 

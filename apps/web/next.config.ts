@@ -6,6 +6,11 @@ const securityHeaders = [
     value: "nosniff",
   },
   {
+    // Trình duyệt chỉ nghe header này khi trang chạy https, nên bật luôn không ảnh hưởng localhost.
+    key: "Strict-Transport-Security",
+    value: "max-age=31536000",
+  },
+  {
     key: "Referrer-Policy",
     value: "strict-origin-when-cross-origin",
   },

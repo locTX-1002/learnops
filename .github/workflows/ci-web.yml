@@ -64,7 +64,19 @@ jobs:
 
       # Docker có sẵn trên runner ubuntu nên Testcontainers chạy được.
       - name: Test
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test -- --coverage | tee "$RUNNER_TEMP/test.log"
+
+      - name: Tóm tắt độ bao phủ
+        if: always()
+        run: |
+          {
+            echo '### Độ bao phủ của BFF'
+            echo '```'
+            sed -n '/% Stmts/,$p' "$RUNNER_TEMP/test.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build
         run: npm run build
@@ -114,3 +126,19 @@ jobs:
           name: playwright-${{ matrix.browser }}
           path: apps/web/test-results
           retention-days: 7
+
+  # Ruleset chỉ cần bắt buộc một check này. Job ma trận bị bỏ qua thì không có tên từng trình duyệt để bắt buộc.
+  web-ok:
+    needs: [changes, build-test, browser-test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - working-directory: .
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done
