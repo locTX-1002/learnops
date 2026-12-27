@@ -1,4 +1,4 @@
-// Sinh khóa, mật khẩu và chuỗi kết nối cho lần deploy đầu tiên, ghi ra 4 file để dán vào Neon, Render và GitHub.
+// Sinh khóa, mật khẩu và chuỗi kết nối cho lần deploy đầu tiên, ghi ra 5 file để dán vào Neon, Render và GitHub.
 //   node scripts/trien-khai/tao-cau-hinh.mjs <thư mục mới, ngoài repo>
 // Script hỏi chuỗi kết nối chủ DB của Neon, không gửi gì ra mạng và không in bí mật ra màn hình.
 import { execFileSync } from "node:child_process";
@@ -56,6 +56,8 @@ const signingKey = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
   .privateKey.export({ type: "pkcs8", format: "pem" })
   .trim()
   .replaceAll("\n", "\\n");
+// Chủ DB sửa được mọi bảng, nên luôn kiểm chứng chỉ máy chủ, dù chuỗi Neon đưa chỉ ghi sslmode=require.
+const ownerUri = `postgresql://${owner.username}:${owner.password}@${owner.host}${owner.pathname}?sslmode=verify-full&sslrootcert=system`;
 const lines = (values) => Object.entries(values).map(([name, value]) => `${name}=${value}\n`).join("");
 
 const files = {
@@ -95,8 +97,14 @@ const files = {
     BACKUP_S3_SECRET_ACCESS_KEY: FILL,
     HEALTHCHECKS_BACKUP_URL: FILL,
   }),
+  // Để riêng: các giá trị này nằm trong environment "production", chỉ nhánh main dùng được.
+  "5-github-production.env": lines({
+    OWNER_DATABASE: ownerUri,
+    RENDER_API_DEPLOY_HOOK: FILL,
+    RENDER_WEB_DEPLOY_HOOK: FILL,
+  }),
 };
 
 mkdirSync(target, { mode: 0o700 });
 for (const [name, content] of Object.entries(files)) writeFileSync(join(target, name), content, { mode: 0o600, flag: "wx" });
-console.log(`Đã tạo 4 file trong ${target}. Chỗ ghi ${FILL} thì điền theo hướng dẫn. Giữ thư mục này ở nơi an toàn, không gửi cho ai.`);
+console.log(`Đã tạo 5 file trong ${target}. Chỗ ghi ${FILL} thì điền theo hướng dẫn. Giữ thư mục này ở nơi an toàn, không gửi cho ai.`);

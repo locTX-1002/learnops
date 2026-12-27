@@ -6,9 +6,10 @@ set -Eeuo pipefail
 bundle=${1:?Thiếu đường dẫn efbundle}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 
-roles() { psql "$OWNER_DATABASE" -X -q -v ON_ERROR_STOP=1 -f "$root/db/roles.sql"; }
+# Chuỗi kết nối đi qua biến môi trường, không qua tham số, để mật khẩu không hiện trong danh sách tiến trình.
+roles() { PGDATABASE="$OWNER_DATABASE" python3 "$root/scripts/trien-khai/psql-kin.py" -X -q -v ON_ERROR_STOP=1 -f "$root/db/roles.sql"; }
 
-# Npgsql không đọc được dạng postgresql://, nên đổi sang dạng khóa=giá trị. Truyền bằng biến môi trường để không lộ trong danh sách tiến trình.
+# Npgsql không đọc được dạng postgresql://, nên đổi sang dạng khóa=giá trị.
 ConnectionStrings__Owner=$(python3 - <<'PY'
 import os
 from urllib.parse import parse_qs, unquote, urlsplit
