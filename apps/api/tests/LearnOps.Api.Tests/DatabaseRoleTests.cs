@@ -9,12 +9,20 @@ public sealed class DatabaseRoleTests(DatabaseFixture database)
         "INSERT INTO bff.sessions (id, cookie_hash, api_session_id, access_token_enc, access_expires_at, refresh_token_enc, created_at, last_seen_at) "
         + "VALUES (gen_random_uuid(), gen_random_uuid()::text::bytea, gen_random_uuid(), '', now(), '', now(), now())";
 
+    private const string InsertOldJobRun =
+        "INSERT INTO job_runs (id, job, started_at, finished_at, succeeded) "
+        + "VALUES (gen_random_uuid(), 'cleanup', '2020-01-01', '2020-01-01', true)";
+
     [Theory]
     [InlineData("learnops_api", "SELECT count(*) FROM users")]
     [InlineData("learnops_job", "SELECT count(*) FROM users")]
     [InlineData("learnops_job", "DELETE FROM bff.sessions WHERE last_seen_at < now() - interval '30 days'")]
     [InlineData("learnops_job", "DELETE FROM activity_logs WHERE occurred_at < now() - interval '90 days'")]
     [InlineData("learnops_job", "DELETE FROM email_outbox WHERE created_at < now() - interval '30 days'")]
+    [InlineData("learnops_api", "SELECT count(*) FROM job_runs")]
+    [InlineData("learnops_job", InsertOldJobRun)]
+    [InlineData("learnops_job", "DELETE FROM job_runs WHERE finished_at < '2021-01-01'")]
+    [InlineData("learnops_job", "SELECT pg_database_size(current_database())")]
     [InlineData("learnops_bff", InsertBffSession)]
     [InlineData("learnops_bff", "UPDATE bff.sessions SET token_version = token_version")]
     public async Task Lam_duoc_viec_cua_minh(string role, string sql) => await ExecuteAsync(role, sql);
@@ -26,6 +34,10 @@ public sealed class DatabaseRoleTests(DatabaseFixture database)
     [InlineData("learnops_api", "SELECT count(*) FROM migrations.history")]
     [InlineData("learnops_api", "DELETE FROM activity_logs")]
     [InlineData("learnops_api", "DELETE FROM email_outbox")]
+    [InlineData("learnops_api", InsertOldJobRun)]
+    [InlineData("learnops_api", "UPDATE job_runs SET succeeded = true")]
+    [InlineData("learnops_api", "DELETE FROM job_runs")]
+    [InlineData("learnops_job", "UPDATE job_runs SET succeeded = true")]
     [InlineData("learnops_job", InsertBffSession)]
     [InlineData("learnops_job", "UPDATE bff.sessions SET token_version = 1")]
     [InlineData("learnops_job", "TRUNCATE users CASCADE")]

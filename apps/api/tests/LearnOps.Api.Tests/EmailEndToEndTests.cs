@@ -43,6 +43,7 @@ public sealed class EmailEndToEndTests(DatabaseFixture database) : IAsyncLifetim
             builder.UseSetting("ConnectionStrings:Api", connectionString);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+            builder.UseSetting("OPS_ALERT_EMAIL", "van-hanh@learnops.test");
             builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
             builder.UseSetting("SMTP_HOST", _mailpit.Hostname);
             builder.UseSetting("SMTP_PORT", _mailpit.GetMappedPublicPort(1025).ToString(System.Globalization.CultureInfo.InvariantCulture));

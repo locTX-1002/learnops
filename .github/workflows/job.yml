@@ -1,0 +1,82 @@
+# Job nền mỗi giờ: gửi email thông báo đến hạn, dọn dữ liệu quá hạn, kiểm tra vận hành (ADR-0006, NFR-10).
+# Chưa khai báo secret thì bỏ qua, không đỏ, để workflow nằm sẵn trên main trước khi có hạ tầng.
+name: job
+on:
+  schedule:
+    # Phút 17: đầu giờ là lúc GitHub hay trễ hoặc bỏ lịch.
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Lần sau chờ lần trước xong; không hủy giữa chừng khi đang gửi email.
+concurrency:
+  group: job
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - name: Đã khai báo secret chưa
+        id: config
+        env:
+          JOB_DATABASE: ${{ secrets.JOB_DATABASE }}
+        run: |
+          if [ -n "$JOB_DATABASE" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Chưa có secret JOB_DATABASE nên job không chạy."
+          fi
+
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: apps/api/global.json
+
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('apps/api/**/*.csproj', 'apps/api/Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # Build riêng, không kèm secret, để gói NuGet không đọc được chúng lúc build.
+      - name: Build
+        if: steps.config.outputs.ready == 'true'
+        working-directory: apps/api
+        run: dotnet build src/LearnOps.Job -c Release
+
+      - name: Chạy job
+        id: job
+        if: steps.config.outputs.ready == 'true'
+        working-directory: apps/api
+        env:
+          ConnectionStrings__Job: ${{ secrets.JOB_DATABASE }}
+          EMAIL_PROVIDER: resend
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_CONTENT_KEY: ${{ secrets.EMAIL_CONTENT_KEY }}
+          OPS_ALERT_EMAIL: ${{ secrets.OPS_ALERT_EMAIL }}
+        run: dotnet run --project src/LearnOps.Job -c Release --no-build
+
+      # Báo "đã chạy xong" kể cả khi job lỗi: Healthchecks.io chỉ canh việc job ngừng chạy, lỗi 2 lần thì job tự gửi email.
+      - name: Báo Healthchecks.io
+        if: always() && (steps.job.outcome == 'success' || steps.job.outcome == 'failure')
+        env:
+          PING_URL: ${{ secrets.HEALTHCHECKS_JOB_URL }}
+        run: |
+          if [ -z "$PING_URL" ]; then echo "::warning::Chưa có secret HEALTHCHECKS_JOB_URL"; exit 0; fi
+          curl -fsS -m 10 --retry 3 -o /dev/null "$PING_URL"

@@ -23,6 +23,8 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
     private static readonly DateTimeOffset Now = new(2026, 12, 26, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Tomorrow = new(2026, 12, 27, 0, 0, 0, TimeSpan.Zero);
 
+    private const string OpsRecipient = "van-hanh@learnops.test";
+
     private readonly MutableTime _time = new() { Now = Now };
     private readonly RecordingSender _jobSender = new();
     private readonly RecordingSender _apiSender = new();
@@ -31,7 +33,7 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     // Hạn mức và hàng đợi tính trên cả bảng, nên mỗi ca bắt đầu từ bảng trống.
-    public async ValueTask InitializeAsync() => await ExecuteAsync("DELETE FROM email_outbox");
+    public async ValueTask InitializeAsync() => await ExecuteAsync("DELETE FROM email_outbox; DELETE FROM job_runs");
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -211,7 +213,9 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
         _jobSender.Fail = false;
         _time.Now = Now.AddHours(1);
         await RunJobAsync();
-        Assert.Empty(_jobSender.Sent);
+
+        // Email hết lượt không gửi lại; chỉ có email báo cho người vận hành (NFR-10).
+        Assert.Equal(OpsRecipient, Assert.Single(_jobSender.Sent).Message.To);
 
         async Task AssertQueuedAsync(int attempts, DateTimeOffset scheduledFor)
         {
@@ -264,7 +268,9 @@ public sealed class JobEmailTests(CleanupJobTests.JobDatabase database) : IClass
         Assert.True(await RunJobAsync());
 
         Assert.Equal((expected, 3), await StateAsync(id));
-        Assert.Equal(expected == EmailStatus.Sent ? 1 : 0, _jobSender.Sent.Count);
+
+        // Gửi được thì tới người nhận; hết lượt thì chỉ người vận hành nhận email báo (NFR-10).
+        Assert.Equal(expected == EmailStatus.Sent ? "bi-mat@learnops.test" : OpsRecipient, Assert.Single(_jobSender.Sent).Message.To);
     }
 
     [Fact]

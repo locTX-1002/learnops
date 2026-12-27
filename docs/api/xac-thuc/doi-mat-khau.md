@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. Lần xác thực gần nhất quá 10 phút thì phải xác thực lại trước (hộp thoại tại chỗ, không mất dữ liệu đã nhập). Đổi xong thì **thu hồi mọi phiên khác, giữ phiên hiện tại**, đồng thời vô hiệu link đặt lại mật khẩu còn hạn và hủy email đặt lại đang chờ gửi (người đã chủ động đổi mật khẩu không cần link cũ nữa). Sai mật khẩu hiện tại tính chung bộ đếm khóa với đăng nhập (cặp email + IP), để người chiếm được phiên không thử mật khẩu vô hạn; đổi được thì bộ đếm về 0. Liên quan: FR-10, UC-03 A1, FR-12, TC-50, TC-60, TC-127, TC-149, TC-152.
+Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. Lần xác thực gần nhất quá 10 phút thì phải xác thực lại trước: trình duyệt tự gọi API xác thực lại bằng mật khẩu hiện tại vừa gõ rồi gửi lại, người dùng không phải gõ lần nữa. Đổi xong thì **thu hồi mọi phiên khác, giữ phiên hiện tại**, đồng thời vô hiệu link đặt lại mật khẩu còn hạn và hủy email đặt lại đang chờ gửi (người đã chủ động đổi mật khẩu không cần link cũ nữa). Sai mật khẩu hiện tại tính chung bộ đếm khóa với đăng nhập (cặp email + IP), để người chiếm được phiên không thử mật khẩu vô hạn; đổi được thì bộ đếm về 0. Liên quan: FR-10, UC-03 A1, FR-12, TC-50, TC-60, TC-127, TC-149, TC-152.
 
 ## API Specification
 
@@ -96,7 +96,7 @@ Người dùng đang đăng nhập đổi mật khẩu bằng mật khẩu cũ. 
         </tr>
         <tr>
             <td>403</td>
-            <td>Lần xác thực gần nhất quá 10 phút: trình duyệt mở hộp thoại xác thực lại rồi gửi lại</td>
+            <td>Lần xác thực gần nhất quá 10 phút: trình duyệt tự xác thực lại bằng mật khẩu vừa gõ rồi gửi lại một lần</td>
 <td>
 
 ```json
@@ -170,7 +170,7 @@ sequenceDiagram
   F->>A: POST /api/auth/password/change
   alt Quá 10 phút chưa xác thực lại
     A-->>F: 403 reauth_required
-    F-->>B: Hộp thoại xác thực lại, giữ dữ liệu đã nhập
+    F-->>B: Xác thực lại bằng mật khẩu vừa gõ, rồi gửi lại
   else Đang bị khóa
     A-->>F: 423 + retryAfterSeconds
     F-->>B: Báo thời gian chờ

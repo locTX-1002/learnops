@@ -541,7 +541,7 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
     private async Task<bool> RunJobAsync(Action<HostApplicationBuilder>? configure = null)
     {
         using var host = BuildJob(configure);
-        return await host.Services.GetRequiredService<CleanupRunner>().RunAsync(Ct);
+        return await host.Services.GetRequiredService<CleanupRunner>().RunAsync(Ct) is [];
     }
 
     private async Task<Guid> AddUserAsync()

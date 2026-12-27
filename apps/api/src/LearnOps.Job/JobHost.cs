@@ -8,6 +8,7 @@ using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Cleanup;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
+using LearnOps.Api.Modules.Platform.Ops;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,7 @@ public static class JobHost
         builder.Services.AddLocalization();
         builder.Services.AddEmailSending(builder.Configuration);
         builder.Services.AddAccountsNoticeEmails();
+        builder.Services.AddOpsAlerts(builder.Configuration);
         builder.Services.AddSingleton<JobRunner>();
         builder.Services.AddPlatformCleanup();
         builder.Services.AddErrorLogsCleanup();

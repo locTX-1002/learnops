@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
+using LearnOps.Api.Modules.Platform.Ops;
 using LearnOps.Api.Modules.Platform.Passwords;
 using LearnOps.Api.Modules.Platform.Trash;
 using LearnOps.Api.Modules.Platform.Turnstile;
@@ -21,6 +22,8 @@ public static class PlatformSetup
         services.AddScoped<IActivityLog, ActivityLogWriter>();
         services.AddScoped<TrashService>();
         services.AddHostedService<EmailWorker>();
+        services.AddOpsAlerts(configuration);
+        services.AddOpsChecks();
 
         services.AddOptions<TurnstileOptions>()
             .Configure(options => options.SecretKey = configuration[TurnstileOptions.SecretKeyName])
