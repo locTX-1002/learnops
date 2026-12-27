@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { postAuth } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
@@ -10,6 +10,7 @@ import { DisplayControls } from "./site-header";
 export function AppHeader() {
   const { t, locale } = usePreferences();
   const router = useRouter();
+  const pathname = usePathname();
   const [failed, setFailed] = useState(false);
 
   async function logout() {
@@ -26,6 +27,13 @@ export function AppHeader() {
       <Link className="brand" href="/dashboard">
         LearnOps
       </Link>
+      <nav aria-label={t("nav.main")}>
+        {(["dashboard", "roadmaps"] as const).map((page) => (
+          <Link key={page} href={`/${page}`} aria-current={pathname.startsWith(`/${page}`) ? "page" : undefined}>
+            {t(`nav.${page}`)}
+          </Link>
+        ))}
+      </nav>
       <div className="site-tools">
         <DisplayControls signedIn />
         <button type="button" className="quiet" onClick={logout}>

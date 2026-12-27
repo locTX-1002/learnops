@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { ropeColor } from "@/features/roadmaps/roadmap-data";
 import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem } from "./dashboard-data";
 import { FirstRoadmap } from "./first-roadmap";
 import { RoadmapProgress } from "./roadmap-progress";
@@ -59,8 +60,7 @@ export function Dashboard() {
     });
   }
 
-  // Màu dây theo thứ tự tạo, để tích một mục làm danh sách đảo chỗ thì mỗi lộ trình vẫn giữ màu của mình.
-  const byAge = data?.roadmaps.map((roadmap) => roadmap.id).sort() ?? [];
+  const ids = data?.roadmaps.map((roadmap) => roadmap.id) ?? [];
 
   return (
     <div className="dashboard">
@@ -98,7 +98,7 @@ export function Dashboard() {
         <RoadmapProgress
           key={roadmap.id}
           roadmap={roadmap}
-          color={byAge.indexOf(roadmap.id) % 4}
+          color={ropeColor(ids, roadmap.id)}
           saving={saving}
           onToggle={toggle}
           onNextWeek={load}

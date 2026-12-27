@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applySavedItem, type DashboardData } from "@/features/dashboard/dashboard-data";
+import { ropeColor, toRope } from "@/features/roadmaps/roadmap-data";
 import { ropePieces, ropeShape, slotsPerWeek } from "@/features/dashboard/rope-path";
 
 const week = (id: string, doneCount: number, totalCount: number) => ({ id, doneCount, totalCount });
@@ -15,6 +16,10 @@ describe("dây tiến độ", () => {
     const total = (done: number) => ropeShape([week("a", done, 20)], "a", 3).curls.reduce((sum, curl) => sum + curl, 0);
     for (let done = 0; done < 20; done++) expect(total(done + 1)).toBeLessThan(total(done));
     expect(total(20)).toBe(0);
+  });
+
+  it("lộ trình chưa có mục nào thì tàu đứng ở đầu, không giống đã học xong", () => {
+    expect(ropeShape([week("a", 0, 0)], "a", 4)).toEqual({ curls: [0, 0, 0, 0], train: 0 });
   });
 
   it("học xong hết thì tàu ở cuối; chưa có tuần nào thì không vẽ gì và không chia cho 0", () => {
@@ -65,5 +70,47 @@ describe("applySavedItem", () => {
 
   it("mục không có trên màn hình thì giữ nguyên dữ liệu", () => {
     expect(applySavedItem(data, saved("khac", "done", 100, 100)).roadmaps[0]).toBe(data.roadmaps[0]);
+  });
+});
+
+describe("dữ liệu trang Lộ trình", () => {
+  const roadmapWeek = (id: string, position: number, statuses: ("todo" | "in_progress" | "done")[]) => ({
+    id,
+    position,
+    name: null,
+    version: 1,
+    percent: null,
+    items: statuses.map((status, i) => ({
+      id: `${id}${i}`,
+      position: i + 1,
+      title: "",
+      status,
+      version: 1,
+      noteCount: 0,
+      errorLogCount: 0,
+    })),
+  });
+
+  it("tuần hiện tại là tuần đầu tiên còn mục chưa xong; tuần sau xong trước vẫn là đã xong", () => {
+    const rope = toRope([
+      roadmapWeek("a", 1, []),
+      roadmapWeek("b", 2, ["done", "in_progress"]),
+      roadmapWeek("c", 3, ["done"]),
+      roadmapWeek("d", 4, ["todo"]),
+    ]);
+    expect(rope.currentWeekId).toBe("b");
+    expect(rope.weeks.map((entry) => [entry.state, entry.doneCount])).toEqual([
+      ["empty", 0],
+      ["current", 1],
+      ["done", 1],
+      ["todo", 0],
+    ]);
+  });
+
+  it("màu dây theo thứ tự tạo, không theo thứ tự hiển thị; không thấy thì lấy màu đầu", () => {
+    expect(ropeColor(["03", "01", "02"], "02")).toBe(1);
+    expect(ropeColor(["02", "03", "01"], "02")).toBe(1);
+    expect(ropeColor(["1", "2", "3", "4", "5"], "5")).toBe(0);
+    expect(ropeColor([], "x")).toBe(0);
   });
 });

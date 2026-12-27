@@ -1,0 +1,407 @@
+import type { Page } from "@playwright/test";
+import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
+
+interface Item {
+  id: string;
+  title: string;
+  status: string;
+  version: number;
+  noteCount: number;
+  errorLogCount: number;
+}
+interface Week {
+  id: string;
+  name: string | null;
+  version: number;
+  items: Item[];
+}
+
+const item = (id: string, title: string, status = "todo", noteCount = 0, errorLogCount = 0): Item => ({
+  id,
+  title,
+  status,
+  version: 1,
+  noteCount,
+  errorLogCount,
+});
+
+/** API giả có trạng thái: giữ thứ tự, phiên bản và từ chối phiên bản cũ như API thật. */
+async function fakeRoadmap(page: Page, weeks: Week[]) {
+  const server = {
+    weeks,
+    title: "Fullstack .NET",
+    structureVersion: 1,
+    calls: [] as string[],
+    /** Đặt trước phản hồi cho lệnh ghi kế tiếp. */
+    next: null as Reply | null,
+    beforeUndo: null as Week[] | null,
+    /** Mạng chậm, để lộ lỗi khi thao tác liền nhau. */
+    writeDelayMs: 0,
+  };
+  const percentOf = (items: Item[]) =>
+    items.length === 0 ? null : Math.floor((100 * items.filter((entry) => entry.status === "done").length) / items.length);
+  const detail = () => {
+    const all = server.weeks.flatMap((week) => week.items);
+    return {
+      id: "r1",
+      title: server.title,
+      structureVersion: server.structureVersion,
+      percent: percentOf(all),
+      doneCount: all.filter((entry) => entry.status === "done").length,
+      totalCount: all.length,
+      weeks: server.weeks.map((week, i) => ({
+        ...week,
+        position: i + 1,
+        percent: percentOf(week.items),
+        items: week.items.map((entry, j) => ({ ...entry, position: j + 1 })),
+      })),
+    };
+  };
+  const summary = () => ({ ...detail(), weeks: undefined, updatedAt: "2026-12-26T00:00:00Z" });
+  const trashed = (facts: object = {}): Reply => ({
+    status: 200,
+    body: { batchId: "b1", undoExpiresAt: "2026-12-26T00:00:10Z", unlinkedNotes: 0, unlinkedErrorLogs: 0, ...facts },
+  });
+
+  function handle(method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): Reply {
+    const [resource, id, action] = path.split("/");
+    const conflict = (sent: unknown, now: number) => (Number(sent) === now ? null : problem(409, "version_conflict"));
+    if (method === "GET") return { status: 200, body: path === "roadmaps" ? { items: [summary()] } : detail() };
+    if (server.next) {
+      const reply = server.next;
+      server.next = null;
+      return reply;
+    }
+    if (resource === "trash") {
+      server.weeks = server.beforeUndo!;
+      return { status: 204 };
+    }
+    if (method === "DELETE") server.beforeUndo = structuredClone(server.weeks);
+    if (path === "roadmaps/r1") {
+      if (method === "DELETE") return trashed();
+      server.title = body.title as string;
+      return { status: 200, body: {} };
+    }
+    if (path === "roadmaps/r1/weeks") {
+      const rejected = conflict(body.structureVersion, server.structureVersion);
+      if (rejected) return rejected;
+      server.weeks.push({ id: `w${Date.now()}`, name: body.name as string | null, version: 0, items: [] });
+      server.structureVersion++;
+      return { status: 201, body: {} };
+    }
+    if (resource === "weeks") {
+      const week = server.weeks.find((entry) => entry.id === id)!;
+      if (action === "items") {
+        week.items.push(item(`i${Date.now()}${week.items.length}`, body.title as string));
+        return { status: 201, body: {} };
+      }
+      if (method === "PATCH") {
+        const rejected = conflict(body.version, week.version);
+        if (rejected) return rejected;
+        week.name = body.name as string | null;
+        week.version++;
+        return { status: 200, body: {} };
+      }
+      const rejected = conflict(body.structureVersion ?? query.get("structureVersion"), server.structureVersion);
+      if (rejected) return rejected;
+      server.structureVersion++;
+      server.weeks = server.weeks.filter((entry) => entry !== week);
+      if (action === "move") {
+        server.weeks.splice((body.position as number) - 1, 0, week);
+        return { status: 200, body: {} };
+      }
+      if (query.get("itemsAction") === "move") {
+        server.weeks.find((entry) => entry.id === query.get("targetWeekId"))!.items.push(...week.items);
+      }
+      return trashed();
+    }
+    const from = server.weeks.find((week) => week.items.some((entry) => entry.id === id))!;
+    const target = from.items.find((entry) => entry.id === id)!;
+    if (method === "DELETE") {
+      from.items = from.items.filter((entry) => entry !== target);
+      return trashed({ unlinkedNotes: target.noteCount, unlinkedErrorLogs: target.errorLogCount });
+    }
+    const rejected = conflict(body.version, target.version);
+    if (rejected) return rejected;
+    target.version++;
+    if (action === "move") {
+      from.items = from.items.filter((entry) => entry !== target);
+      server.weeks.find((week) => week.id === body.targetWeekId)!.items.splice((body.position as number) - 1, 0, target);
+    } else {
+      Object.assign(target, body, { version: target.version });
+    }
+    return { status: 200, body: {} };
+  }
+
+  await fakeSession(page);
+  await page.route("**/bff/api/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname.replace("/bff/api/", "");
+    const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
+    if (request.method() !== "GET") server.calls.push(`${request.method()} ${path}${url.search}`);
+    if (request.method() !== "GET") await new Promise((done) => setTimeout(done, server.writeDelayMs));
+    const reply = handle(request.method(), path, url.searchParams, body);
+    await route.fulfill(reply.status === 204 ? { status: 204 } : { status: reply.status, json: reply.body ?? {} });
+  });
+  return server;
+}
+
+const twoWeeks = (): Week[] => [
+  { id: "w1", name: "Nền tảng", version: 1, items: [item("i1", "Migration", "done"), item("i2", "Quan hệ", "in_progress", 2, 1)] },
+  { id: "w2", name: null, version: 1, items: [] },
+];
+const weekItems = (page: Page, week: string) => page.locator(`#week-${week}`).getByRole("listitem").locator("label > span");
+const openActions = (page: Page, name: string) => page.getByRole("button", { name: `Thao tác với ${name}`, exact: true }).click();
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`trang lộ trình ${colorScheme}: đủ tuần, mục, phần trăm; menu và hộp thoại sạch axe, không cuộn ngang`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await fakeRoadmap(page, twoWeeks());
+    await page.goto("/roadmaps/r1");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fullstack .NET");
+    await expect(page.getByText("50% 1/2 mục xong")).toBeVisible();
+    await expect(page.getByText("đang làm, 2 ghi chú, 1 lỗi")).toBeVisible();
+    await expect(page.getByText("Chưa có mục học, chưa tính vào phần trăm.")).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await openActions(page, "Quan hệ");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Thao tác với Quan hệ" })).toBeFocused();
+    await openActions(page, "Tuần 1: Nền tảng");
+    await page.getByRole("button", { name: "Xóa", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+}
+
+test("TC-125 thêm tuần, gõ hai mục liên tiếp bằng Enter: lưu ngay, tải lại vẫn còn, không có nút Lưu", async ({ page }) => {
+  const server = await fakeRoadmap(page, []);
+  server.writeDelayMs = 400;
+  await page.goto("/roadmaps/r1");
+  await page.getByLabel("Tên tuần mới").fill("Docker");
+  await page.getByRole("button", { name: "Thêm tuần" }).click();
+  const add = page.getByLabel("Thêm mục học vào Tuần 1: Docker");
+  await add.fill("Dockerfile");
+  await add.press("Enter");
+  await add.fill("Compose");
+  await add.press("Enter");
+  await add.fill("đang gõ dở");
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await expect(add).toHaveValue("đang gõ dở");
+  await expect(page.getByRole("button", { name: /^Lưu/ })).toHaveCount(0);
+  // Tải lại trang cũng là rời ô, Firefox sẽ lưu luôn chữ gõ dở.
+  await add.fill("");
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Compose" })).toBeVisible();
+  expect(server.weeks[0]!.items.map((entry) => entry.title)).toEqual(["Dockerfile", "Compose"]);
+});
+
+test("rời ô cũng lưu; tên quá dài báo lỗi và không gửi", async ({ page }) => {
+  const server = await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  const add = page.getByLabel("Thêm mục học vào Tuần 2");
+  await add.fill("Rời ô");
+  await add.blur();
+  await expect(weekItems(page, "w2")).toHaveText(["Rời ô"]);
+  await add.fill("x".repeat(201));
+  await add.press("Enter");
+  await expect(page.getByText("Nhập tên từ 1 đến 200 ký tự.")).toBeVisible();
+  expect(server.calls).toEqual(["POST weeks/w2/items"]);
+});
+
+test("TC-17 chỉ dùng bàn phím: đổi thứ tự rồi chuyển mục sang tuần 2, bàn phím vẫn đứng ở mục đó", async ({ page }) => {
+  await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  const actions = page.getByRole("button", { name: "Thao tác với Quan hệ" });
+  await actions.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Chuyển lên" }).press("Enter");
+  await expect(weekItems(page, "w1")).toHaveText(["Quan hệ", "Migration"]);
+  await expect(actions).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.getByRole("combobox", { name: "Chuyển sang tuần" }).selectOption({ label: "Tuần 2" });
+  await expect(weekItems(page, "w2")).toHaveText(["Quan hệ"]);
+  await expect(weekItems(page, "w1")).toHaveText(["Migration"]);
+  await expect(actions).toBeFocused();
+});
+
+test("tích xong, đánh dấu đang làm, đổi tên mục, tuần và lộ trình", async ({ page }) => {
+  const server = await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  await page.getByRole("checkbox", { name: "Quan hệ" }).click();
+  await expect(page.getByText("100% 2/2 mục xong")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Migration" }).click();
+  await expect(page.getByText("50% 1/2 mục xong")).toBeVisible();
+  await openActions(page, "Migration");
+  await page.getByRole("button", { name: "Đánh dấu đang làm" }).click();
+  await expect(page.getByText("đang làm", { exact: true })).toBeVisible();
+  for (const [name, field, value] of [
+    ["Migration", "Tên mục học", "Migration đầu tiên"],
+    ["Tuần 1: Nền tảng", "Tên tuần, để trống cũng được", ""],
+    ["Fullstack .NET", "Tên lộ trình", "Fullstack 2027"],
+  ] as const) {
+    await openActions(page, name);
+    await page.getByRole("button", { name: "Đổi tên" }).click();
+    await page.getByLabel(field).fill(value);
+    await page.getByLabel(field).press("Enter");
+    await expect(page.getByLabel(field)).toHaveCount(0);
+  }
+  expect([server.title, server.weeks[0]!.name, server.weeks[0]!.items[0]!.title]).toEqual([
+    "Fullstack 2027",
+    null,
+    "Migration đầu tiên",
+  ]);
+});
+
+test("BR-42 lộ trình vừa đổi ở nơi khác: báo, giữ chữ đang gõ, bấm Tải lại thì hết lỗi", async ({ page }) => {
+  const server = await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  await page.getByLabel("Tên tuần mới").fill("Tuần của tôi");
+  server.structureVersion = 9;
+  server.weeks.push({ id: "w3", name: "Từ tab khác", version: 0, items: [] });
+  await page.getByRole("button", { name: "Thêm tuần" }).click();
+  await expect(page.getByText("Lộ trình vừa thay đổi ở nơi khác")).toBeVisible();
+  await expect(page.getByLabel("Tên tuần mới")).toHaveValue("Tuần của tôi");
+  await page.getByRole("button", { name: "Tải lại" }).click();
+  await expect(page.getByRole("heading", { name: "Tuần 3: Từ tab khác" })).toBeVisible();
+  await expect(page.getByText("Lộ trình vừa thay đổi ở nơi khác")).toHaveCount(0);
+  await expect(page.getByLabel("Tên tuần mới")).toHaveValue("Tuần của tôi");
+});
+
+test("lưu mục hỏng thì chữ vừa gõ quay lại ô", async ({ page }) => {
+  const server = await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  server.next = problem(503, "api_unavailable");
+  const add = page.getByLabel("Thêm mục học vào Tuần 2");
+  await add.fill("Đừng mất chữ");
+  await add.press("Enter");
+  await expect(page.getByText("Chưa kết nối được máy chủ")).toBeVisible();
+  await expect(add).toHaveValue("Đừng mất chữ");
+});
+
+test("TC-14 xóa mục: không hỏi, báo số liên kết đã gỡ, Hoàn tác đưa về", async ({ page }) => {
+  await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  await openActions(page, "Quan hệ");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect(page.getByText("Đã cho Quan hệ vào thùng rác. Đã gỡ liên kết 2 ghi chú, 1 lỗi.")).toBeVisible();
+  await expect(weekItems(page, "w1")).toHaveText(["Migration"]);
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Hoàn tác" }).click();
+  await expect(weekItems(page, "w1")).toHaveText(["Migration", "Quan hệ"]);
+  await expect(page.getByRole("button", { name: "Hoàn tác" })).toHaveCount(0);
+});
+
+test("thông báo Hoàn tác tự tắt sau 10 giây nhưng dừng đếm khi đang đứng trên nó; quá hạn thì chỉ sang thùng rác", async ({ page }) => {
+  await page.clock.install();
+  const server = await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  await openActions(page, "Migration");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  const undo = page.getByRole("button", { name: "Hoàn tác" });
+  await undo.focus();
+  await page.clock.runFor(30_000);
+  await expect(undo).toBeVisible();
+  server.next = problem(410, "undo_expired");
+  await undo.press("Enter");
+  await expect(page.getByText("Không hoàn tác được nữa.")).toBeVisible();
+  await page.getByRole("button", { name: "Đóng" }).click();
+  await openActions(page, "Quan hệ");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect(undo).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(10_500);
+  await expect(undo).toHaveCount(0);
+});
+
+test("TC-18 xóa tuần còn mục: mặc định chuyển sang tuần trước, hoặc vào thùng rác cùng tuần; tuần trống xóa luôn", async ({ page }) => {
+  const server = await fakeRoadmap(page, [...twoWeeks(), { id: "w3", name: "Docker", version: 1, items: [item("i3", "Compose")] }]);
+  await page.goto("/roadmaps/r1");
+  await openActions(page, "Tuần 3: Docker");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect(page.getByLabel("Tuần nhận các mục")).toHaveValue("w2");
+  await page.getByRole("button", { name: "Xóa tuần" }).click();
+  await expect(weekItems(page, "w2")).toHaveText(["Compose"]);
+  await openActions(page, "Tuần 2");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await page.getByLabel("Vào thùng rác cùng tuần").check();
+  await page.getByRole("button", { name: "Xóa tuần" }).click();
+  await expect(page.locator(".week")).toHaveCount(1);
+  await page.getByRole("button", { name: "Thêm tuần" }).click();
+  await expect(page.locator(".week")).toHaveCount(2);
+  await openActions(page, "Tuần 2");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect(page.locator(".week")).toHaveCount(1);
+  expect(server.calls.filter((call) => call.startsWith("DELETE")).map((call) => call.split("?")[1])).toEqual([
+    "structureVersion=1&itemsAction=move&targetWeekId=w2",
+    "structureVersion=2&itemsAction=trash",
+    "structureVersion=4",
+  ]);
+});
+
+test("xóa lộ trình: về danh sách, nút Hoàn tác vẫn còn", async ({ page }) => {
+  const server = await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  await openActions(page, "Fullstack .NET");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect(page).toHaveURL(/\/roadmaps$/);
+  await page.getByRole("button", { name: "Hoàn tác" }).click();
+  await expect(page.getByRole("button", { name: "Hoàn tác" })).toHaveCount(0);
+  expect(server.calls).toEqual(["DELETE roadmaps/r1", "POST trash/batches/b1/undo"]);
+});
+
+test("danh sách lộ trình: mở được từ menu trang, axe sạch; lộ trình không có thì báo rõ", async ({ page }) => {
+  await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps");
+  await expect(page.getByRole("link", { name: "Lộ trình", exact: true })).toHaveAttribute("aria-current", "page");
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("link", { name: "Fullstack .NET" }).click();
+  await expect(page).toHaveURL(/\/roadmaps\/r1$/);
+  await page.route("**/bff/api/roadmaps/khong-co", (route) => route.fulfill({ status: 404, json: problem(404, "not_found").body }));
+  await page.goto("/roadmaps/khong-co");
+  await expect(page.getByText("Không tìm thấy, có thể đã bị xóa ở nơi khác.")).toBeVisible();
+});
+
+test("TC-158 từ Tổng quan trống tới lộ trình mẫu: xem trước, bấm đúp chỉ tạo một lộ trình", async ({ page }) => {
+  await fakeRoadmap(page, twoWeeks());
+  await page.route("**/bff/api/me", (route) => route.fulfill({ json: { displayName: "Minh Thư" } }));
+  await page.route("**/bff/api/dashboard", (route) => route.fulfill({ json: { roadmaps: [], errorLogsLast7Days: 0 } }));
+  await page.route("**/bff/api/roadmap-templates", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: "devops",
+            title: "DevOps",
+            description: "Từ Docker tới giám sát hệ thống chạy thật.",
+            weekCount: 1,
+            itemCount: 1,
+            weeks: [{ name: "Linux", items: [{ title: "Dòng lệnh", resourceUrl: null }] }],
+          },
+        ],
+      },
+    }),
+  );
+  const created: unknown[] = [];
+  await page.route("**/bff/api/roadmaps/from-template", async (route) => {
+    created.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, json: { id: "r1" } });
+  });
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Chọn lộ trình mẫu" }).click();
+  await page.getByText("Xem trước 1 tuần").click();
+  await expect(page.getByText("Dòng lệnh")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Dùng mẫu này" }).dblclick();
+  await expect(page).toHaveURL(/\/roadmaps\/r1$/);
+  expect(created).toEqual([{ templateId: "devops" }]);
+});
+
+test("chưa đăng nhập thì sau khi đăng nhập quay lại đúng lộ trình", async ({ page }) => {
+  await page.goto("/roadmaps/r1?a=1");
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Froadmaps%2Fr1%3Fa%3D1$/);
+});

@@ -137,5 +137,5 @@ test("API chưa trả lời thì báo và tải lại được; hết phiên th�
 
 test("chưa có cookie phiên thì vào thẳng trang đăng nhập", async ({ page }) => {
   await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\/login\?returnTo=\/dashboard$/);
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);
 });
