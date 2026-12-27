@@ -1,0 +1,121 @@
+@media (max-width: 899px) {
+  .note-bar {
+    flex-wrap: wrap;
+  }
+  .note-title {
+    flex-basis: calc(100% - 4rem);
+  }
+  .note-bar .note {
+    order: 1;
+    width: 100%;
+  }
+  .note-views {
+    display: flex;
+    gap: 1.4rem;
+    margin-top: 1rem;
+  }
+  .note-views button {
+    border: 0;
+    background: none;
+    padding: 0.5rem 0;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+  .note-views [aria-pressed="true"] {
+    box-shadow: 0 2px 0 var(--accent);
+    color: var(--ink);
+  }
+  .note-panes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.4rem;
+    margin-top: 0.8rem;
+  }
+  .note-panes[data-view="write"] .note-preview,
+  .note-panes[data-view="preview"] .note-write {
+    display: none;
+  }
+  .note-panes[data-view="both"] textarea {
+    min-height: 14rem;
+  }
+  .hero {
+    top: 5.2rem;
+    max-width: none;
+    translate: none;
+  }
+  .roadmap-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .week-links {
+    display: none;
+  }
+  .app-header {
+    padding-top: 0.6rem;
+    font-size: 0.85rem;
+  }
+  .app-header nav {
+    order: 1;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 26rem;
+    margin: 0;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .week .checklist li {
+    flex-wrap: wrap;
+  }
+  .week .checklist li > .note {
+    order: 1;
+    width: 100%;
+    max-width: none;
+    padding-left: 1.9rem;
+  }
+  .app-header .site-tools {
+    font-size: inherit;
+  }
+  .app-header .controls {
+    gap: 0;
+  }
+  .site-tools {
+    font-size: 0.9rem;
+  }
+  .brand {
+    font-size: 1.15rem;
+  }
+  .site-tools .quiet,
+  .site-tools a {
+    padding-inline: 0.35rem;
+  }
+  .public main:not(:has(.story)) {
+    align-content: start;
+    min-height: calc(100dvh - 4rem);
+    padding: 31vh 1.25rem 3rem;
+  }
+  .public main:not(:has(.story)) + .motion-toggle {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    display: block;
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
+[data-motion="off"] *,
+[data-motion="off"] ::before {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+}

@@ -1,4 +1,4 @@
-import { handleSignupVerifyCode } from "@/server/auth-routes";
+import { handleSignupVerifyCode } from "@/server/signup-routes";
 import { getBffRuntime } from "@/server/bff-runtime";
 
 export const runtime = "nodejs";

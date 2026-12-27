@@ -1,0 +1,255 @@
+/* Danh sách ghi chú và nhật ký lỗi. */
+.records {
+  max-width: 48rem;
+}
+.records-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.records h1,
+.settings h1 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
+.records-tools {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  margin: 1.8rem 0 1.6rem;
+}
+.records-tools form {
+  width: 100%;
+}
+.records-tools label {
+  font-weight: 600;
+}
+.records-tools input {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-top: 0.4rem;
+  padding: 0.5rem 0.8rem;
+}
+.records li {
+  padding: 1rem 0;
+  overflow-wrap: anywhere;
+}
+.records li > a {
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.records li > a:hover {
+  text-decoration: underline;
+}
+.records li > a[data-untitled="true"] {
+  color: var(--ink-soft);
+}
+.records li > p:not(.note) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.records li > .note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2rem;
+}
+.records li strong {
+  color: var(--bad);
+}
+
+.note-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+.note-title {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--line);
+  border-radius: 0;
+  background: none;
+  padding: 0.3rem 0;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.note-title::placeholder {
+  color: var(--ink-soft);
+  font-weight: 600;
+  opacity: 1;
+}
+.note-bar .note {
+  flex: none;
+}
+.note-bar h1 {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+}
+.attached-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.2rem;
+  margin-top: 0.6rem;
+  overflow-wrap: anywhere;
+}
+.note-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2.5rem;
+  margin-top: 1.4rem;
+}
+.note-panes textarea {
+  display: block;
+  width: 100%;
+  min-height: max(20rem, calc(100dvh - 24rem));
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 1rem;
+  color: var(--ink);
+  font: 0.95rem/1.6 "JetBrains Mono", monospace;
+  resize: vertical;
+}
+.note-panes textarea[readonly] {
+  border-color: var(--line);
+}
+.note-panes h2 {
+  margin-bottom: 0.6rem;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+.note-preview {
+  padding-top: 1rem;
+}
+.note-server > p {
+  margin: 0.4rem 0;
+  overflow-wrap: anywhere;
+}
+.note-conflict {
+  border: 1.5px solid var(--bad);
+  border-radius: var(--radius);
+  margin-top: 1.2rem;
+  padding: 1rem 1.2rem;
+}
+.note-conflict > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.4rem;
+  margin-top: 0.8rem;
+}
+.note-views {
+  display: none;
+}
+.error-fields {
+  display: grid;
+  gap: 1.2rem;
+  align-content: start;
+}
+.error-fields label {
+  font-weight: 600;
+}
+.note-panes .error-fields textarea {
+  min-height: 0;
+  margin-top: 0.4rem;
+}
+.note-panes .error-fields .symptom {
+  font: inherit;
+  font-weight: 400;
+}
+.typed-before textarea {
+  display: block;
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin: 0.6rem 0;
+  padding: 0.8rem;
+  color: var(--ink);
+  font: 0.95rem/1.6 "JetBrains Mono", monospace;
+}
+.typed-before h2,
+.unfinished h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+.error-preview h2 {
+  margin-top: 1.6rem;
+}
+.error-symptom {
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.tag-input {
+  display: grid;
+  gap: 0.6rem;
+}
+.tag-input ul,
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tag-input li,
+.tags button {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+.tag-input li {
+  padding-left: 0.7rem;
+  overflow-wrap: anywhere;
+}
+.tag-input li button {
+  min-width: 2.2rem;
+  min-height: 2.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1.15rem;
+}
+.tags button {
+  min-height: 2.2rem;
+  padding: 0 0.7rem;
+}
+.tags button:hover {
+  border-color: var(--accent);
+}
+.tag-input input {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-top: 0.4rem;
+  padding: 0.5rem 0.8rem;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.tags [aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}

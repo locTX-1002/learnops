@@ -1,4 +1,4 @@
-import { handlePasswordReset } from "@/server/auth-routes";
+import { handlePasswordReset } from "@/server/password-reset-routes";
 import { getBffRuntime } from "@/server/bff-runtime";
 
 export const runtime = "nodejs";

@@ -1,0 +1,207 @@
+/* Đăng nhập, đăng ký */
+.public main:not(:has(.story)) {
+  display: grid;
+  align-content: center;
+  min-height: 100dvh;
+  padding: 6rem var(--gutter);
+}
+.auth-form,
+.challenge {
+  width: min(25rem, 100%);
+}
+.challenge:not(:empty) {
+  margin-block: 1rem;
+}
+.auth-form h1 {
+  margin-bottom: 1.6rem;
+  font-size: clamp(2rem, 2.9vw, 2.6rem);
+}
+.auth-form h1 + p {
+  max-width: 40ch;
+  margin: -0.8rem 0 1.6rem;
+  overflow-wrap: anywhere;
+}
+.field {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1.1rem;
+}
+.field label {
+  font-weight: 600;
+}
+.field input {
+  width: 100%;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.8rem 0.9rem;
+}
+.field input[aria-invalid] {
+  border-color: var(--bad);
+}
+.field-error {
+  color: var(--bad);
+  font-weight: 600;
+}
+.field-error:empty,
+.note:empty {
+  display: none;
+}
+.input-with-action {
+  position: relative;
+}
+.input-with-action input {
+  padding-right: 4.8rem;
+}
+.input-with-action input::-ms-reveal {
+  display: none;
+}
+.reveal {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  translate: 0 -50%;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  padding: 0.45rem 0.6rem;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.field .code-input {
+  font: 600 1.6rem/1.2 "JetBrains Mono", monospace;
+  letter-spacing: 0.4em;
+}
+.form-message {
+  margin-bottom: 1rem;
+  color: var(--bad);
+  font-weight: 600;
+}
+.form-message a,
+.text-link,
+.form-links a {
+  border: 0;
+  background: none;
+  padding: 0.3rem 0;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text-link:disabled {
+  color: var(--ink-soft);
+  text-decoration: none;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+.form-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  margin-top: 1rem;
+}
+.auth-form .button {
+  width: 100%;
+}
+.note {
+  color: var(--ink-soft);
+  font-size: 0.925rem;
+}
+.note[data-tone="good"] {
+  color: var(--good);
+  font-weight: 600;
+}
+.note[data-tone="bad"] {
+  color: var(--bad);
+  font-weight: 600;
+}
+.button + .note {
+  margin-top: 0.8rem;
+}
+
+/* Độ mạnh mật khẩu */
+.advice {
+  display: grid;
+  gap: 0.4rem;
+}
+.strength {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font-size: 0.925rem;
+  font-weight: 600;
+}
+.bars {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+.bars i {
+  height: 0.5rem;
+  border-radius: 99px;
+  background: var(--line);
+  transition: background-color 0.2s;
+}
+[data-level="1"] i:nth-child(-n + 1) {
+  background: var(--level-1);
+}
+[data-level="2"] i:nth-child(-n + 2) {
+  background: var(--level-2);
+}
+[data-level="3"] i:nth-child(-n + 3) {
+  background: var(--level-3);
+}
+[data-level="4"] i {
+  background: var(--level-4);
+}
+.rules {
+  display: grid;
+  grid-template-columns: 5.6rem 1fr;
+  gap: 0.6rem;
+  font-size: 0.925rem;
+}
+.rules > p {
+  font-weight: 600;
+}
+.rules li {
+  display: flex;
+  align-items: center;
+  color: var(--ink-soft);
+}
+.rules li::before {
+  content: "";
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-right: 0.5rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 50%;
+  transition:
+    background-color 0.16s,
+    border-width 0.16s;
+}
+.rules li[data-met="true"] {
+  color: var(--ink);
+}
+.rules li[data-met="true"]::before {
+  border: 0.3rem solid var(--good);
+}
+
+.plain {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 6rem var(--gutter);
+}
+.plain h1 {
+  max-width: 100%;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  overflow-wrap: anywhere;
+}
