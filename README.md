@@ -104,14 +104,15 @@ npm run dev   # http://localhost:3000
 
 - [`render.yaml`](render.yaml) describes the two free Render services and the settings each one needs.
 - `node scripts/trien-khai/tao-cau-hinh.mjs <new-folder>` generates every key, password and connection string for the first deployment. The folder must be outside the repository.
-- To roll back, use **Rollback** on the service's Deploys page in Render. Migrations must only add things, so the previous version still works with the newer database.
+- To roll back, use **Rollback** on the service's Deploys page in Render. Migrations must only add things, so the previous version still works with the newer database. `MigrationSafetyTests` fails when a new migration drops, renames or tightens a column.
 
 ## Quality checks
 
 Every pull request runs these GitHub Actions workflows:
 
 - **ci-api:** `dotnet format` check, build with warnings as errors, the full test suite on PostgreSQL 18, a pending-migration check and a vulnerable-package scan.
-- **ci-web:** lint, type check, unit and integration tests, build, package audit, and browser tests with accessibility checks on Chromium, Firefox and WebKit.
+- **ci-web:** lint, type check, unit and integration tests with a coverage floor for the BFF, build, package audit, and browser tests with accessibility checks on Chromium, Firefox and WebKit.
+- **codeql:** scans the C#, TypeScript and workflow code for vulnerabilities, on every change and once a week.
 - **ci-docker:** builds both production images and starts them with 512 MB of memory.
 - **ci-docs:** cross-checks documents against each other (requirement IDs, test cases, API specs, error codes, links) and validates the ERD.
 
