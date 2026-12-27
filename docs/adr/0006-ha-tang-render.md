@@ -46,6 +46,7 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn Render 
   - Cập nhật 25/12/2026: repo đã public từ 22/12/2026 nên GitHub Actions không còn tính phút với máy chạy chuẩn. Con số ở trên là lý do lúc chọn; lịch mỗi giờ vẫn giữ.
   - Cập nhật 27/12/2026: vì không tính phút, workflow job build thẳng từ mã nguồn trên `main`, không cần image trên GitHub Container Registry; bỏ cảnh báo phút Actions.
 - Deploy: tắt auto-deploy của Render; workflow trên `main` chạy CI, rồi migration, rồi mới gọi deploy hook để Render build từ Dockerfile; lỗi thì rollback về bản deploy trước trên Render.
+  - Cập nhật 27/12/2026: `deploy.yml` gọi deploy hook kèm đúng commit (`ref`), API trước rồi tới web, và chờ tới khi địa chỉ thật trả đúng commit đó ở header `X-LearnOps-Version`. Render giữ bản cũ khi bản mới hỏng, nên chỉ xem "200" thì không biết deploy đã thất bại. Migration chỉ được thêm, không xóa hay đổi tên, để bản cũ vẫn chạy khi rollback.
 
 ## Ước lượng giờ chạy
 | Giả định | Web + BFF | API | Tổng/tháng |

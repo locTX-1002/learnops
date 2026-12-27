@@ -1,0 +1,32 @@
+# Hai image Render sẽ build: PR đụng tới app thì build thử và mở được trang, để lỗi Dockerfile không lộ ra lúc deploy.
+name: ci-docker
+on:
+  pull_request:
+    paths: ['apps/api/**', 'apps/web/**', '!apps/api/tests/**', '!apps/web/e2e/**', '!apps/web/tests/**', 'scripts/trien-khai/**', '.github/workflows/ci-docker.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, web]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: docker build -t "learnops-${{ matrix.app }}" "apps/${{ matrix.app }}"
+
+      # Khóa sinh tại chỗ, chỉ sống trong lượt chạy này.
+      - name: Chạy thử
+        run: bash scripts/trien-khai/thu-image.sh "${{ matrix.app }}" "learnops-${{ matrix.app }}"

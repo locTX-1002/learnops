@@ -1,0 +1,103 @@
+# Deploy bản trên main: CI -> migration -> Render -> chờ bản mới chạy thật (ADR-0006). Bước nào hỏng thì dừng, bản cũ vẫn chạy.
+# Quay lại bản trước: Render > service > Deploys > Rollback. Migration chỉ được thêm, không xóa, để bản cũ vẫn chạy với DB mới.
+# Chưa khai báo secret thì chỉ chạy CI, không đỏ.
+name: deploy
+on:
+  push:
+    branches: [main]
+    paths: ['apps/**', 'db/**', 'scripts/trien-khai/**', '.github/workflows/ci-api.yml', '.github/workflows/ci-web.yml', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Hai lần merge sát nhau thì lần sau chờ; không hủy giữa chừng khi đang chạy migration.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  api:
+    uses: ./.github/workflows/ci-api.yml
+  web:
+    uses: ./.github/workflows/ci-web.yml
+
+  database:
+    needs: [api, web]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    outputs:
+      ready: ${{ steps.config.outputs.ready }}
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - name: Đã khai báo secret chưa
+        id: config
+        env:
+          OWNER_DATABASE: ${{ secrets.OWNER_DATABASE }}
+        run: |
+          if [ -n "$OWNER_DATABASE" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Chưa có secret OWNER_DATABASE nên không deploy."
+          fi
+
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: apps/api/global.json
+
+      # Đóng gói riêng, không kèm secret, để gói NuGet không đọc được chuỗi kết nối chủ DB lúc build.
+      - name: Đóng gói migration
+        if: steps.config.outputs.ready == 'true'
+        working-directory: apps/api
+        run: |
+          dotnet tool restore
+          dotnet restore src/LearnOps.Api
+          dotnet ef migrations bundle --project src/LearnOps.Api --configuration Release -o "$RUNNER_TEMP/efbundle"
+
+      - name: Cập nhật DB
+        if: steps.config.outputs.ready == 'true'
+        env:
+          OWNER_DATABASE: ${{ secrets.OWNER_DATABASE }}
+        run: bash scripts/trien-khai/cap-nhat-db.sh "$RUNNER_TEMP/efbundle"
+
+  render:
+    needs: database
+    if: needs.database.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # API trước, web sau: web mới có thể gọi API mới, còn API mới luôn phục vụ được web cũ.
+      - name: Deploy API
+        id: api
+        env:
+          HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+          URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::notice::Chưa có secret RENDER_API_DEPLOY_HOOK, chỉ cập nhật DB."; exit 0; fi
+          curl -fsS -m 60 -o /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"
+          bash scripts/trien-khai/cho-ban-moi.sh "$URL/health" "$GITHUB_SHA"
+
+      - name: Deploy web
+        env:
+          HOOK: ${{ secrets.RENDER_WEB_DEPLOY_HOOK }}
+          URL: ${{ vars.WEB_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::notice::Chưa có secret RENDER_WEB_DEPLOY_HOOK, chỉ cập nhật DB."; exit 0; fi
+          curl -fsS -m 60 -o /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"
+          bash scripts/trien-khai/cho-ban-moi.sh "$URL/login" "$GITHUB_SHA"

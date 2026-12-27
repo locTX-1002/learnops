@@ -25,6 +25,8 @@ const noReferrerHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Chỉ Dockerfile bật, vì "next start" (test trình duyệt) không chạy được với bản standalone.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   async headers() {
     return [
