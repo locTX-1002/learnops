@@ -7,7 +7,6 @@ import { Field, FormMessage, RevealButton, SubmitButton } from "@/features/auth/
 import { NewPasswordFields, useNewPassword } from "@/features/auth/new-password";
 import { MAX_PASSWORD_LENGTH } from "@/features/auth/password";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { ReauthDialog } from "./reauth-dialog";
 
 export function ChangePassword({ email }: { email: string }) {
   const { t, locale } = usePreferences();
@@ -19,7 +18,6 @@ export function ChangePassword({ email }: { email: string }) {
   const [currentError, setCurrentError] = useState<"error.passwordRequired" | "settings.currentWrong" | null>(null);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
 
@@ -42,12 +40,19 @@ export function ChangePassword({ email }: { email: string }) {
     void send();
   }
 
+  async function requestChange() {
+    const change = () =>
+      callApi("POST", "auth/password/change", locale, { currentPassword: current, newPassword: secret.password });
+    const first = await change();
+    if (first.ok || first.problem.code !== "reauth_required") return first;
+    // Đăng nhập quá 10 phút: người dùng vừa gõ mật khẩu hiện tại nên dùng luôn, không hỏi lần nữa (FR-12, TC-60).
+    const confirmed = await callApi("POST", "auth/reauthenticate", locale, { password: current });
+    return confirmed.ok ? change() : confirmed;
+  }
+
   async function send() {
     setBusy(true);
-    const result = await callApi("POST", "auth/password/change", locale, {
-      currentPassword: current,
-      newPassword: secret.password,
-    });
+    const result = await requestChange();
     setBusy(false);
     if (result.ok) {
       setCurrent("");
@@ -57,57 +62,43 @@ export function ChangePassword({ email }: { email: string }) {
       return;
     }
     const { code, errors } = result.problem;
-    // Giữ nguyên các ô đã nhập, xác thực xong thì gửi lại đúng thao tác này (FR-12).
-    if (code === "reauth_required") setAsking(true);
-    else if (code === "password_pwned") secret.markLeaked();
-    else if (errors.currentPassword) {
+    if (code === "password_pwned") secret.markLeaked();
+    else if (errors.currentPassword || code === "invalid_credentials") {
       setCurrentError("settings.currentWrong");
       currentRef.current?.focus();
     } else setProblem(result.problem);
   }
 
   return (
-    <>
-      <form className="auth-form" noValidate onSubmit={submit}>
-        {/* Để trình quản lý mật khẩu cập nhật đúng tài khoản. */}
-        <input type="text" autoComplete="username" value={email} readOnly hidden />
-        <Field
-          id="current-password"
-          label={t("settings.currentPassword")}
-          type={shown ? "text" : "password"}
-          autoComplete="current-password"
-          required
-          maxLength={MAX_PASSWORD_LENGTH}
-          inputRef={currentRef}
-          value={current}
-          onValue={(value) => {
-            setCurrent(value);
-            setCurrentError(null);
-          }}
-          error={currentError && t(currentError)}
-          action={<RevealButton controls="current-password" shown={shown} onToggle={() => setShown(!shown)} />}
-        />
-        <NewPasswordFields state={secret} checked={checked} label={t("settings.newPassword")} />
-        {problem && (
-          <FormMessage>{t(problemKey(problem), problemParams(problem, locale, t("error.later")))}</FormMessage>
-        )}
-        <SubmitButton busy={busy} disabled={!secret.longEnough}>
-          {t("settings.changePassword")}
-        </SubmitButton>
-        <p ref={doneRef} className="note" role="status" tabIndex={-1} data-tone="good">
-          {done && t("settings.passwordChanged")}
-        </p>
-      </form>
-      {asking && (
-        <ReauthDialog
-          email={email}
-          onDone={() => {
-            setAsking(false);
-            void send();
-          }}
-          onClose={() => setAsking(false)}
-        />
+    <form className="auth-form" noValidate onSubmit={submit}>
+      {/* Để trình quản lý mật khẩu cập nhật đúng tài khoản. */}
+      <input type="text" autoComplete="username" value={email} readOnly hidden />
+      <Field
+        id="current-password"
+        label={t("settings.currentPassword")}
+        type={shown ? "text" : "password"}
+        autoComplete="current-password"
+        required
+        maxLength={MAX_PASSWORD_LENGTH}
+        inputRef={currentRef}
+        value={current}
+        onValue={(value) => {
+          setCurrent(value);
+          setCurrentError(null);
+        }}
+        error={currentError && t(currentError)}
+        action={<RevealButton controls="current-password" shown={shown} onToggle={() => setShown(!shown)} />}
+      />
+      <NewPasswordFields state={secret} checked={checked} label={t("settings.newPassword")} />
+      {problem && (
+        <FormMessage>{t(problemKey(problem), problemParams(problem, locale, t("error.later")))}</FormMessage>
       )}
-    </>
+      <SubmitButton busy={busy} disabled={!secret.longEnough}>
+        {t("settings.changePassword")}
+      </SubmitButton>
+      <p ref={doneRef} className="note" role="status" tabIndex={-1} data-tone="good">
+        {done && t("settings.passwordChanged")}
+      </p>
+    </form>
   );
 }

@@ -26,16 +26,16 @@ async function fillPasswords(page: Page) {
 const change = (page: Page) => page.getByRole("button", { name: "Đổi mật khẩu" }).click();
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`cài đặt ${colorScheme}: axe sạch, không cuộn ngang, kể cả lúc hỏi lại mật khẩu`, async ({ page }) => {
+  test(`cài đặt ${colorScheme}: axe sạch, không cuộn ngang, kể cả lúc báo lỗi`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await fakeAccount(page, { "auth/password/change": [problem(403, "reauth_required")] });
+    await fakeAccount(page, { "auth/password/change": [problem(423, "locked", { retryAfterSeconds: 812 })] });
     await page.goto("/settings");
     await expect(page.getByText(`Đang đăng nhập bằng ${user.email}.`)).toBeVisible();
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
     await fillPasswords(page);
     await change(page);
-    await expect(page.getByRole("dialog", { name: "Xác nhận đây là bạn" })).toBeVisible();
+    await expect(page.getByText("Thử lại sau 14 phút.")).toBeVisible();
     await expectNoAxeViolations(page);
   });
 }
@@ -91,58 +91,47 @@ test("TC-50 đổi mật khẩu: sai mật khẩu cũ báo tại ô, đúng thì
   });
 });
 
-test("TC-60, TC-127 đăng nhập quá 10 phút: hỏi lại mật khẩu, đúng thì tự gửi tiếp, không phải nhập lại", async ({ page }) => {
+test("TC-60 đăng nhập quá 10 phút: tự xác thực lại bằng mật khẩu vừa gõ, chỉ gõ một lần", async ({ page }) => {
+  const calls = await fakeAccount(page, { "auth/password/change": [problem(403, "reauth_required")] });
+  await page.goto("/settings");
+  await fillPasswords(page);
+  await change(page);
+  await expect(page.getByText("Đã đổi mật khẩu.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const body = { currentPassword: "mat-khau-cu", newPassword: NEW_PASSWORD };
+  expect(calls).toEqual([
+    { line: "auth/password/change", body },
+    { line: "auth/reauthenticate", body: { password: "mat-khau-cu" } },
+    { line: "auth/password/change", body },
+  ]);
+});
+
+test("TC-60, TC-127 xác thực lại không được thì báo ngay tại trang, giữ các ô và không gửi lệnh đổi lần nữa", async ({ page }) => {
+  const expired = () => problem(403, "reauth_required");
   const calls = await fakeAccount(page, {
-    "auth/password/change": [problem(403, "reauth_required")],
+    "auth/password/change": [expired(), expired(), expired(), expired()],
     "auth/reauthenticate": [problem(401, "invalid_credentials"), problem(423, "locked", { retryAfterSeconds: 812 })],
   });
   await page.goto("/settings");
   await fillPasswords(page);
   await change(page);
-  const dialog = page.getByRole("dialog", { name: "Xác nhận đây là bạn" });
-  const password = dialog.getByLabel("Mật khẩu");
-  await expect(password).toBeFocused();
-  await password.fill("sai");
-  await password.press("Enter");
-  await expect(dialog.getByText("Mật khẩu hiện tại không đúng.")).toBeVisible();
-  await password.press("Enter");
-  await expect(dialog.getByText("Thử lại sau 14 phút.")).toBeVisible();
-  await expect(page).toHaveURL(/\/settings$/);
-  await password.fill("mat-khau-cu");
-  await password.press("Enter");
-  await expect(page.getByText("Đã đổi mật khẩu.")).toBeVisible();
-  await expect(dialog).toHaveCount(0);
-  expect(calls.map((call) => call.line)).toEqual([
-    "auth/password/change",
-    "auth/reauthenticate",
-    "auth/reauthenticate",
-    "auth/reauthenticate",
-    "auth/password/change",
-  ]);
-});
-
-test("hủy hộp hỏi lại mật khẩu khi đang chờ thì không đổi mật khẩu, các ô còn nguyên", async ({ page }) => {
-  const calls = await fakeAccount(page, { "auth/password/change": [problem(403, "reauth_required")] });
-  let release = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/bff/api/auth/reauthenticate", async (route) => {
-    await held;
-    await route.fulfill({ status: 204 });
-  });
-  await page.goto("/settings");
-  await fillPasswords(page);
+  await expect(page.getByText("Mật khẩu hiện tại không đúng.")).toBeVisible();
+  await expect(current(page)).toBeFocused();
   await change(page);
-  const dialog = page.getByRole("dialog", { name: "Xác nhận đây là bạn" });
-  await dialog.getByLabel("Mật khẩu").fill("mat-khau-cu");
-  await dialog.getByRole("button", { name: "Tiếp tục" }).click();
-  await dialog.getByRole("button", { name: "Hủy" }).click();
-  await expect(dialog).toHaveCount(0);
-  const answered = page.waitForResponse("**/bff/api/auth/reauthenticate");
-  release();
-  await answered;
+  await expect(page.getByText("Thử lại sau 14 phút.")).toBeVisible();
   await expect(page.getByLabel("Mật khẩu mới")).toHaveValue(NEW_PASSWORD);
-  await page.waitForTimeout(300);
-  expect(calls.map((call) => call.line)).toEqual(["auth/password/change"]);
+  await expect(page).toHaveURL(/\/settings$/);
+  const step = ["auth/password/change", "auth/reauthenticate"];
+  expect(calls.map((call) => call.line)).toEqual([...step, ...step]);
+
+  // Máy chủ vẫn đòi xác thực sau khi đã xác thực: báo lỗi rồi dừng, không lặp mãi.
+  await change(page);
+  await expect
+    .poll(() => calls.map((call) => call.line))
+    .toEqual([...step, ...step, ...step, "auth/password/change"]);
+  await expect(page.getByRole("button", { name: "Đổi mật khẩu" })).toBeEnabled();
+  await expect(page.getByText("Có lỗi")).toBeVisible();
+  expect(calls).toHaveLength(7);
 });
 
 test("mật khẩu mới đã bị lộ hoặc chưa đủ 8 ký tự thì báo tại ô mật khẩu mới", async ({ page }) => {

@@ -375,10 +375,6 @@ export const en: Record<MessageKey, string> = {
   "settings.changePassword": "Change password",
   "settings.currentWrong": "The current password is not correct.",
   "settings.passwordChanged": "Password changed. Your other devices have been signed out.",
-  "reauth.title": "Confirm it is you",
-  "reauth.body": "You signed in a while ago. Enter your current password to continue. What you typed is still here.",
-  "reauth.submit": "Continue",
-  "reauth.cancel": "Cancel",
 
   "picker.roadmap": "Roadmap",
   "picker.item": "Item",

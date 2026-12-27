@@ -373,10 +373,6 @@ export const vi = {
   "settings.changePassword": "Đổi mật khẩu",
   "settings.currentWrong": "Mật khẩu hiện tại không đúng.",
   "settings.passwordChanged": "Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất.",
-  "reauth.title": "Xác nhận đây là bạn",
-  "reauth.body": "Bạn đăng nhập đã lâu. Nhập mật khẩu hiện tại để tiếp tục, phần đang nhập vẫn còn nguyên.",
-  "reauth.submit": "Tiếp tục",
-  "reauth.cancel": "Hủy",
 
   "picker.roadmap": "Lộ trình",
   "picker.item": "Mục học",
