@@ -8,6 +8,7 @@ internal static class JobSettings
         ["ConnectionStrings:Job"] = connectionString,
         ["EMAIL_PROVIDER"] = "smtp",
         ["EMAIL_FROM"] = "LearnOps <no-reply@learnops.test>",
+        ["OPS_ALERT_EMAIL"] = "van-hanh@learnops.test",
         ["SMTP_HOST"] = "localhost",
         ["SMTP_PORT"] = "1",
         ["SMTP_SECURITY"] = "none",

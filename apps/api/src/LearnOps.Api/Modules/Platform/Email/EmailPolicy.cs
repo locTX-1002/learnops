@@ -38,12 +38,12 @@ public static class EmailPolicy
 
     /// <summary>Email không chứa link hay mã, nên được dời sang ngày sau khi hết hạn mức.</summary>
     public static readonly EmailKind[] DeferrableKinds =
-        [EmailKind.NewDevice, EmailKind.TokenReuseAlert, EmailKind.DeletionScheduled];
+        [EmailKind.NewDevice, EmailKind.TokenReuseAlert, EmailKind.DeletionScheduled, EmailKind.OpsAlert];
 
     public static short Priority(EmailKind kind) => kind switch
     {
         EmailKind.SignupLink or EmailKind.ResetPassword or EmailKind.AlreadyRegistered => 1,
-        EmailKind.NewDevice or EmailKind.TokenReuseAlert => 2,
+        EmailKind.NewDevice or EmailKind.TokenReuseAlert or EmailKind.OpsAlert => 2,
         _ => 3,
     };
 
