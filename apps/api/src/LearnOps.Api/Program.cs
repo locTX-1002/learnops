@@ -18,6 +18,7 @@ using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Ops;
 using LearnOps.Api.Modules.Platform.Trash;
 using LearnOps.Api.Modules.Roadmaps;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 // Windows mặc định không in được tiếng Việt ra console; Linux đã là UTF-8.
 Console.OutputEncoding = Encoding.UTF8;
@@ -57,7 +58,16 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 // Render gọi /health để biết API đã sẵn sàng (ADR-0006); không cần khóa nội bộ (ADR-0004), không chạm DB.
-app.MapHealthChecks(InternalKeyMiddleware.HealthPath);
+// Kèm mã commit đang chạy để bước deploy biết bản mới đã lên thật (Render tự đặt RENDER_GIT_COMMIT).
+var version = builder.Configuration["RENDER_GIT_COMMIT"] ?? "local";
+app.MapHealthChecks(InternalKeyMiddleware.HealthPath, new HealthCheckOptions
+{
+    ResponseWriter = (context, report) =>
+    {
+        context.Response.Headers["X-LearnOps-Version"] = version;
+        return context.Response.WriteAsync(report.Status.ToString());
+    },
+});
 
 // Đăng nhập, đăng ký, mật khẩu, tài khoản.
 app.MapLoginEndpoints();

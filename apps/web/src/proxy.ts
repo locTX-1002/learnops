@@ -17,6 +17,8 @@ export function proxy(request: NextRequest) {
   headers.set(RETURN_TO_HEADER, request.nextUrl.pathname + request.nextUrl.search);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set(CSP_HEADER, policy);
+  // Bước deploy đọc mã commit này để biết bản mới đã lên thật (Render tự đặt RENDER_GIT_COMMIT).
+  response.headers.set("X-LearnOps-Version", process.env.RENDER_GIT_COMMIT ?? "local");
   return response;
 }
 

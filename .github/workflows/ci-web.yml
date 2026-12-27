@@ -2,9 +2,8 @@
 name: ci-web
 on:
   pull_request:
-  push:
-    branches: [main]
-    paths: ['apps/web/**', 'db/**', '.github/workflows/ci-web.yml']
+  # Trên main, deploy.yml gọi workflow này rồi mới deploy.
+  workflow_call:
 
 permissions:
   contents: read

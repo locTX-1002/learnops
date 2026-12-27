@@ -1,0 +1,62 @@
+# Hai web service free trên Render, vùng Singapore cho gần Neon (ADR-0006). Mỗi service chỉ chạy 1 bản (BR-47, ADR-0003).
+# "sync: false" nghĩa là giá trị nhập trên Render, không nằm trong repo.
+# Render không tự deploy: .github/workflows/deploy.yml gọi deploy hook sau khi CI xanh và migration xong.
+services:
+  - type: web
+    name: learnops-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: apps/api
+    autoDeployTrigger: 'off'
+    healthCheckPath: /health
+    envVars:
+      - key: ConnectionStrings__Api
+        sync: false
+      - key: INTERNAL_API_KEY
+        sync: false
+      - key: Auth__JwtSigningKey
+        sync: false
+      - key: Auth__CodeHmacKey
+        sync: false
+      - key: EMAIL_CONTENT_KEY
+        sync: false
+      - key: Turnstile__SecretKey
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: EMAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: OPS_ALERT_EMAIL
+        sync: false
+      - key: App__PublicUrl
+        sync: false
+
+  - type: web
+    name: learnops-web
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: apps/web
+    autoDeployTrigger: 'off'
+    healthCheckPath: /login
+    envVars:
+      - key: BFF_DATABASE_URL
+        sync: false
+      - key: BFF_SESSION_KEY
+        sync: false
+      - key: INTERNAL_API_KEY
+        sync: false
+      - key: API_BASE_URL
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: TURNSTILE_SITE_KEY
+        sync: false
+      # Chưa đo trên Render thật, kiểm bằng TC-145 rồi chỉnh (ADR-0004).
+      - key: TRUSTED_PROXY_HOPS
+        value: '1'

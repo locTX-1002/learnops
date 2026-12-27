@@ -13,5 +13,6 @@ public sealed class HealthEndpointTests(ApiFactory factory) : IClassFixture<ApiF
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(["local"], response.Headers.GetValues("X-LearnOps-Version"));
     }
 }
