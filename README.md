@@ -28,8 +28,9 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Cleanup job (30-day trash, expired tokens, sessions and emails) | Merged |
 | Email in the job (sends due notices without links, closes expired emails) | Merged |
 | Hourly schedule and operations alerts (failed or stopped job, free plan limits) | Merged, waiting for GitHub secrets |
-| Web app (sign-in, dashboard, roadmaps, notes, error log, trash, settings) | In review |
-| Backups and deployment | Not started |
+| Web app (sign-in, dashboard, roadmaps, notes, error log, trash, settings) | Merged |
+| Daily encrypted backups | Merged, waiting for GitHub secrets |
+| Deployment to Render (images, migrations, version check) | In review |
 | AI question generation (FastAPI) | Not started |
 
 ## Architecture
@@ -97,11 +98,21 @@ npm run lint && npm run typecheck && npm test && npm run build
 npm run dev   # http://localhost:3000
 ```
 
+## Deployment
+
+[`deploy.yml`](.github/workflows/deploy.yml) runs on every push to `main` that touches the apps. It runs the full CI, updates the database, asks Render to build that exact commit, then waits until the live site reports it. If a step fails, the previous version keeps running. Until its secrets are set it only runs CI.
+
+- [`render.yaml`](render.yaml) describes the two free Render services and the settings each one needs.
+- `node scripts/trien-khai/tao-cau-hinh.mjs <new-folder>` generates every key, password and connection string for the first deployment. The folder must be outside the repository.
+- To roll back, use **Rollback** on the service's Deploys page in Render. Migrations must only add things, so the previous version still works with the newer database.
+
 ## Quality checks
 
 Every pull request runs these GitHub Actions workflows:
 
 - **ci-api:** `dotnet format` check, build with warnings as errors, the full test suite on PostgreSQL 18, a pending-migration check and a vulnerable-package scan.
+- **ci-web:** lint, type check, unit and integration tests, build, package audit, and browser tests with accessibility checks on Chromium, Firefox and WebKit.
+- **ci-docker:** builds both production images and starts them with 512 MB of memory.
 - **ci-docs:** cross-checks documents against each other (requirement IDs, test cases, API specs, error codes, links) and validates the ERD.
 
 The repository also has secret scanning with push protection, Dependabot alerts and updates, and a ruleset that keeps `main` behind pull requests.
