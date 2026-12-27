@@ -163,3 +163,15 @@ test("chưa có cookie phiên thì vào thẳng trang đăng nhập", async ({ p
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);
 });
+
+test("bấm menu thì chuyển trang ngay cả khi máy chủ web chưa kịp trả lời", async ({ page }) => {
+  await openDashboard(page, [{ status: 200, body: overview }]);
+  await page.route("**/bff/api/notes*", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  // Từ đây mọi lần xin khung trang đều treo, như lúc máy chủ đang bận.
+  await page.route(/[?&]_rsc=/, () => {});
+  await page.getByRole("navigation").getByRole("link", { name: "Ghi chú" }).click();
+  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page.getByRole("link", { name: "Ghi chú" })).toHaveAttribute("aria-current", "page");
+});

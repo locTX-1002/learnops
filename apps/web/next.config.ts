@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   // Chỉ Dockerfile bật, vì "next start" (test trình duyệt) không chạy được với bản standalone.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
+  // Trang không chứa dữ liệu người dùng (trình duyệt tự gọi API), nên giữ khung trang đã mở để quay lại là hiện ngay.
+  experimental: { staleTimes: { dynamic: 300 } },
   async headers() {
     return [
       {
