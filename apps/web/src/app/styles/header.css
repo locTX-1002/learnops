@@ -1,0 +1,62 @@
+/* Thanh đầu trang */
+.site-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 4.5rem;
+  padding: 0 var(--gutter);
+}
+.brand {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+.site-tools,
+.controls {
+  display: flex;
+  align-items: center;
+  gap: clamp(0rem, 1vw, 0.75rem);
+}
+/* Nền đặc để chữ không chìm khi dây chạy phía sau. */
+.public .brand,
+.public .site-tools {
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 0.15rem 0.5rem;
+  margin-inline: -0.5rem;
+  transition: background-color 0.4s var(--ease);
+}
+.site-tools a {
+  padding: 0.4rem 0.5rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: 0.75rem;
+  z-index: 1;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+.motion-toggle {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.875rem;
+}

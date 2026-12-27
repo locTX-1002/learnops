@@ -1,4 +1,4 @@
-import { handleLogin } from "@/server/auth-routes";
+import { handleLogin } from "@/server/login-routes";
 import { getBffRuntime } from "@/server/bff-runtime";
 
 export const runtime = "nodejs";

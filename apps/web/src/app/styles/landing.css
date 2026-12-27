@@ -1,0 +1,99 @@
+/* Giới thiệu: cuộn để gỡ dây, chữ hiện theo tiến độ cuộn. */
+.story {
+  height: 620vh;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: clip;
+}
+.scene {
+  position: absolute;
+  inset: clamp(5rem, 11vh, 7.5rem) var(--gutter) auto;
+  opacity: 0;
+  visibility: hidden;
+}
+.scene h2 {
+  max-width: 18ch;
+  font-size: clamp(2rem, 4.3vw, 4.2rem);
+}
+.scene p:not(.visually-hidden) {
+  max-width: 36ch;
+  margin-top: 1rem;
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+.scene .button {
+  margin-top: 1.7rem;
+}
+.hero {
+  top: 50%;
+  max-width: 42vw;
+  translate: 0 -50%;
+  opacity: 1;
+  visibility: visible;
+}
+.hero h1 {
+  font-size: clamp(3rem, 6.6vw, 7rem);
+}
+.stop-labels {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  font-size: clamp(0.8rem, 1.15vw, 1.1rem);
+  font-weight: 600;
+}
+.stop-labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+
+/* Không có WebGL hoặc JavaScript: bốn khối chữ xếp dọc bình thường. */
+[data-ropes="off"] .ropes,
+[data-ropes="off"] .stop-labels,
+[data-ropes="off"] .motion-toggle {
+  display: none;
+}
+[data-ropes="off"] .story {
+  height: auto;
+}
+[data-ropes="off"] .stage {
+  position: static;
+  height: auto;
+  padding: 7rem 0 3rem;
+}
+[data-ropes="off"] .scene {
+  position: static;
+  max-width: none;
+  margin: 0 var(--gutter) 5rem;
+  translate: none;
+  opacity: 1;
+  visibility: visible;
+}
+@media (scripting: none) {
+  .ropes,
+  .stop-labels,
+  .motion-toggle {
+    display: none;
+  }
+  .story,
+  .stage {
+    position: static;
+    height: auto;
+  }
+  .stage {
+    padding: 7rem 0 3rem;
+  }
+  .scene {
+    position: static;
+    max-width: none;
+    margin: 0 var(--gutter) 5rem;
+    translate: none;
+    opacity: 1;
+    visibility: visible;
+  }
+}

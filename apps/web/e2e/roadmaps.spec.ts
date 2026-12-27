@@ -321,6 +321,8 @@ test("TC-117 rê chuột thì dừng đếm, rời ra đếm tiếp phần còn 
   await fakeRoadmap(page, twoWeeks());
   await page.goto("/roadmaps/r1");
   await openActions(page, "Migration");
+  // Đồng hồ giả vẫn trôi theo giờ thật: dừng hẳn, để máy chậm không ăn vào 10 giây đang đếm.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
   const undo = page.getByRole("button", { name: "Hoàn tác" });
   await expect(undo).toBeVisible();
