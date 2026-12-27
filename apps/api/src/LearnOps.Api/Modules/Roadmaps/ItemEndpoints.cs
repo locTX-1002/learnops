@@ -155,7 +155,7 @@ public static class ItemEndpoints
         endpoints.MapPost("/api/items/{id:guid}/move", async (
             Guid id,
             MoveItemRequest request,
-            ItemService service,
+            ItemMoveService service,
             IStringLocalizer<ErrorTexts> texts,
             HttpContext http,
             CancellationToken cancellationToken) =>
@@ -222,7 +222,7 @@ public static class ItemEndpoints
 
         endpoints.MapDelete("/api/items/{id:guid}", async (
             Guid id,
-            ItemService service,
+            ItemDeleteService service,
             HttpContext http,
             CancellationToken cancellationToken) =>
         {

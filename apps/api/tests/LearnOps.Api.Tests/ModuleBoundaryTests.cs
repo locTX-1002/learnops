@@ -23,7 +23,25 @@ public sealed partial class ModuleBoundaryTests
         Assert.Empty(violations);
     }
 
+    // BR-23: thứ tự khóa lộ trình → tuần → mục chỉ giữ được khi mọi câu khóa nằm chung một chỗ để đọc và so.
+    [Fact]
+    public void Cau_khoa_cua_lo_trinh_chi_nam_trong_file_khoa()
+    {
+        string[] allowed = ["RoadmapLocks.cs", "RoadmapTrashLocks.cs", "ItemReferenceLookup.cs", "MovedItemCleanup.cs"];
+        var roadmaps = Path.Combine(ProjectDirectory(), "..", "..", "src", "LearnOps.Api", "Modules", "Roadmaps");
+        var withLocks = Directory.GetFiles(roadmaps, "*.cs", SearchOption.AllDirectories)
+            .Where(file => RowLock().IsMatch(File.ReadAllText(file)))
+            .Select(file => Path.GetFileName(file)!)
+            .ToList();
+
+        Assert.Contains("RoadmapLocks.cs", withLocks);
+        Assert.Empty(withLocks.Except(allowed));
+    }
+
     private static string ProjectDirectory([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
+
+    [GeneratedRegex(@"\bFOR\s+(NO\s+KEY\s+)?UPDATE\b|\bFOR\s+(KEY\s+)?SHARE\b")]
+    private static partial Regex RowLock();
 
     [GeneratedRegex(@"LearnOps\.Api\.Modules\.(?<module>\w+)(?<rest>\.\w+)?")]
     private static partial Regex ModuleReference();

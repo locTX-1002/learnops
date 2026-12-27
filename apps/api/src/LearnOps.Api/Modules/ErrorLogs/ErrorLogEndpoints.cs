@@ -11,7 +11,7 @@ public static class ErrorLogEndpoints
     public static void MapErrorLogEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/error-logs", async (
-            ErrorLogService service,
+            ErrorLogReader reader,
             IStringLocalizer<ErrorTexts> texts,
             HttpContext http,
             CancellationToken cancellationToken) =>
@@ -81,7 +81,7 @@ public static class ErrorLogEndpoints
                 return ApiProblemWriter.ToValidationResult(errors);
             }
 
-            return Results.Ok(await service.ListAsync(userId, normalizedQ, normalizedTag, itemId, limit, cursor, cancellationToken));
+            return Results.Ok(await reader.ListAsync(userId, normalizedQ, normalizedTag, itemId, limit, cursor, cancellationToken));
         })
         .Describe(ApiGroup.ErrorLogs, "ListErrorLogs", "Tìm và lọc bản ghi lỗi.")
         .RequireAuthorization();
@@ -161,7 +161,7 @@ public static class ErrorLogEndpoints
 
         endpoints.MapGet("/api/error-logs/{id:guid}", async (
             Guid id,
-            ErrorLogService service,
+            ErrorLogReader reader,
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
@@ -170,7 +170,7 @@ public static class ErrorLogEndpoints
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
 
-            var detail = await service.GetAsync(userId, id, cancellationToken);
+            var detail = await reader.GetAsync(userId, id, cancellationToken);
             return detail is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(detail);
         })
         .Describe(ApiGroup.ErrorLogs, "GetErrorLog", "Xem bản ghi lỗi.")
@@ -287,7 +287,7 @@ public static class ErrorLogEndpoints
         .RequireAuthorization();
 
         endpoints.MapGet("/api/tags", async (
-            ErrorLogService service,
+            ErrorLogReader reader,
             IStringLocalizer<ErrorTexts> texts,
             HttpContext http,
             CancellationToken cancellationToken) =>
@@ -323,7 +323,7 @@ public static class ErrorLogEndpoints
                 return ApiProblemWriter.ToValidationResult(errors);
             }
 
-            return Results.Ok(await service.SuggestTagsAsync(userId, normalizedPrefix, limit, cancellationToken));
+            return Results.Ok(await reader.SuggestTagsAsync(userId, normalizedPrefix, limit, cancellationToken));
         })
         .Describe(ApiGroup.ErrorLogs, "SuggestErrorLogTags", "Gợi ý tag đã dùng trong nhật ký lỗi.")
         .RequireAuthorization();

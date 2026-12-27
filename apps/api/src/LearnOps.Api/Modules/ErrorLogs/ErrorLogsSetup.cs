@@ -13,5 +13,6 @@ public static class ErrorLogsSetup
         services.AddScoped<ITrashSource, ErrorLogTrashSource>();
         services.AddScoped<IItemErrorLogsReader, ItemErrorLogsReader>();
         services.AddScoped<ErrorLogService>();
+        services.AddScoped<ErrorLogReader>();
     }
 }
