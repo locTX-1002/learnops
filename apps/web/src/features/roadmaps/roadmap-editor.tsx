@@ -1,0 +1,258 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { callApi } from "@/features/api/api-client";
+import { RoadmapRope } from "@/features/dashboard/roadmap-rope";
+import { usePreferences } from "@/features/preferences/preferences-provider";
+import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
+import { ActionsMenu } from "./actions-menu";
+import { DeleteWeekDialog } from "./delete-week-dialog";
+import { InlineEdit } from "./inline-edit";
+import { ProblemMessage } from "./problem-message";
+import {
+  findItem,
+  MAX_TITLE_LENGTH,
+  MAX_WEEK_NAME_LENGTH,
+  ropeColor,
+  toRope,
+  type RoadmapSummary,
+  type RoadmapWeek,
+} from "./roadmap-data";
+import { useRoadmap } from "./use-roadmap";
+import { useWeekTitle } from "./use-week-title";
+import { WeekSection, type WeekActions } from "./week-section";
+
+export function RoadmapEditor({ id }: { id: string }) {
+  const { t, locale } = usePreferences();
+  const router = useRouter();
+  const weekTitle = useWeekTitle();
+  const { offerUndo } = useUndo();
+  const { roadmap, problem, reload, change } = useRoadmap(id);
+  const [ids, setIds] = useState<string[]>([]);
+  const [renaming, setRenaming] = useState(false);
+  const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
+
+  // Chỉ để chọn màu dây, nên hỏng thì thôi.
+  useEffect(() => {
+    void callApi<{ items: RoadmapSummary[] }>("GET", "roadmaps", "vi").then((result) => {
+      if (result.ok) setIds(result.data.items.map((item) => item.id));
+    });
+  }, []);
+
+  async function trashWeek(week: RoadmapWeek, itemsAction?: { targetWeekId: string | null }) {
+    setDeleting(null);
+    const trashed = await change((latest) => {
+      const query = new URLSearchParams({ structureVersion: String(latest.structureVersion) });
+      if (itemsAction) query.set("itemsAction", itemsAction.targetWeekId ? "move" : "trash");
+      if (itemsAction?.targetWeekId) query.set("targetWeekId", itemsAction.targetWeekId);
+      return callApi<TrashedBatch>("DELETE", `weeks/${week.id}?${query}`, locale);
+    });
+    if (!trashed) return;
+    offerUndo(weekTitle(week), trashed);
+    document.getElementById("roadmap-title")?.focus();
+  }
+
+  const actions: WeekActions = {
+    renameWeek: async (week, name) =>
+      (await change((latest) => {
+        const current = latest.weeks.find((entry) => entry.id === week.id);
+        return current
+          ? callApi<object>("PATCH", `weeks/${week.id}`, locale, { name: name || null, version: current.version })
+          : null;
+      })) !== null,
+    moveWeek: (week, step) =>
+      void change((latest) => {
+        const current = latest.weeks.find((entry) => entry.id === week.id);
+        const position = (current?.position ?? 0) + step;
+        if (!current || position < 1 || position > latest.weeks.length) return null;
+        return callApi<object>("POST", `weeks/${week.id}/move`, locale, {
+          position,
+          structureVersion: latest.structureVersion,
+        });
+      }).then(() => document.getElementById(`menu-${week.id}`)?.focus()),
+    deleteWeek: (week) => (week.items.length > 0 ? setDeleting(week) : void trashWeek(week)),
+    addItem: async (week, title) =>
+      (await change(() => callApi<object>("POST", `weeks/${week.id}/items`, locale, { title }))) !== null,
+    renameItem: async (item, title) =>
+      (await change((latest) => {
+        const current = findItem(latest, item.id);
+        return current && callApi<object>("PATCH", `items/${item.id}`, locale, { title, version: current.version });
+      })) !== null,
+    setStatus: (item, status) =>
+      void change((latest) => {
+        const current = findItem(latest, item.id);
+        return current && callApi<object>("PATCH", `items/${item.id}`, locale, { status, version: current.version });
+      }),
+    moveItem: (item, target, position) =>
+      void change((latest) => {
+        const current = findItem(latest, item.id);
+        return (
+          current &&
+          callApi<object>("POST", `items/${item.id}/move`, locale, {
+            targetWeekId: target.id,
+            position,
+            version: current.version,
+          })
+        );
+        // Mục được vẽ lại ở chỗ mới: trả bàn phím về đúng mục đó, không rơi về đầu trang.
+      }).then(() => document.getElementById(`menu-${item.id}`)?.focus()),
+    deleteItem: async (item, week) => {
+      const trashed = await change(() => callApi<TrashedBatch>("DELETE", `items/${item.id}`, locale));
+      if (!trashed) return;
+      offerUndo(item.title, trashed);
+      document.getElementById(`week-title-${week.id}`)?.focus();
+    },
+  };
+
+  async function trashRoadmap(title: string) {
+    const result = await callApi<TrashedBatch>("DELETE", `roadmaps/${id}`, locale);
+    if (!result.ok) return void reload();
+    offerUndo(title, result.data);
+    router.push("/roadmaps");
+  }
+
+  if (!roadmap) {
+    return problem ? (
+      <>
+        <ProblemMessage problem={problem} onReload={problem.code === "not_found" ? undefined : reload} />
+        <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
+      </>
+    ) : (
+      <div className="roadmap-loading" role="status">
+        <span className="visually-hidden">{t("roadmap.loading")}</span>
+      </div>
+    );
+  }
+
+  const rope = toRope(roadmap.weeks);
+  return (
+    <div className="roadmap">
+      <title>{`${roadmap.title}, LearnOps`}</title>
+      <div className="roadmap-title">
+        <h1 id="roadmap-title" tabIndex={-1}>
+          {roadmap.title}
+        </h1>
+        {roadmap.percent !== null && (
+          <p>
+            <strong>{roadmap.percent}%</strong>{" "}
+            {t("dashboard.itemsDone", { done: roadmap.doneCount, total: roadmap.totalCount })}
+          </p>
+        )}
+        <ActionsMenu
+          id="menu-roadmap"
+          label={t("roadmap.actionsFor", { name: roadmap.title })}
+        >
+          <button type="button" onClick={() => setRenaming(true)}>
+            {t("roadmap.rename")}
+          </button>
+          <button type="button" onClick={() => void trashRoadmap(roadmap.title)}>
+            {t("roadmap.delete")}
+          </button>
+        </ActionsMenu>
+      </div>
+      {renaming && (
+        <InlineEdit
+          label={t("dashboard.roadmapTitle")}
+          initial={roadmap.title}
+          maxLength={MAX_TITLE_LENGTH}
+          wrong={t("roadmap.titleWrong")}
+          onSave={async (title) => {
+            const saved = await change(() => callApi<object>("PATCH", `roadmaps/${id}`, locale, { title }));
+            if (saved) setRenaming(false);
+            return saved !== null;
+          }}
+          onCancel={() => setRenaming(false)}
+        />
+      )}
+      {roadmap.weeks.length > 0 && <RoadmapRope {...rope} color={ropeColor(ids, id)} />}
+      {problem && (
+        <div className="problem-bar">
+          <ProblemMessage problem={problem} onReload={reload} />
+        </div>
+      )}
+      <div className="editor">
+        <nav className="week-links" aria-label={t("dashboard.weeks")}>
+          <ol className="weeks">
+            {rope.weeks.map((week) => (
+              <li key={week.id} aria-current={week.id === rope.currentWeekId ? "step" : undefined}>
+                <a href={`#week-${week.id}`}>{weekTitle(week)}</a>
+                <span>
+                  {week.percent === null
+                    ? t("dashboard.weekEmpty")
+                    : week.state === "done"
+                      ? t("dashboard.weekFinished")
+                      : `${week.percent}%`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div>
+          {roadmap.weeks.length === 0 && <p>{t("roadmap.noWeeks")}</p>}
+          {roadmap.weeks.map((week) => (
+            <WeekSection key={week.id} week={week} weeks={roadmap.weeks} actions={actions} />
+          ))}
+          <AddWeek
+            onAdd={async (name) =>
+              (await change((latest) =>
+                callApi<object>("POST", `roadmaps/${id}/weeks`, locale, {
+                  name: name || null,
+                  structureVersion: latest.structureVersion,
+                }),
+              )) !== null
+            }
+          />
+        </div>
+      </div>
+      {deleting && (
+        <DeleteWeekDialog
+          week={deleting}
+          otherWeeks={roadmap.weeks.filter((week) => week.id !== deleting.id)}
+          onConfirm={(targetWeekId) => void trashWeek(deleting, { targetWeekId })}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Tên tuần không bắt buộc, nên cần nút bấm chứ không chỉ Enter trên ô trống. */
+function AddWeek({ onAdd }: { onAdd: (name: string) => Promise<boolean> }) {
+  const { t } = usePreferences();
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const tooLong = name.trim().length > MAX_WEEK_NAME_LENGTH;
+  return (
+    <form
+      className="add-week"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (busy || tooLong) return;
+        setBusy(true);
+        if (await onAdd(name.trim())) setName("");
+        setBusy(false);
+      }}
+    >
+      <label htmlFor="new-week">{t("roadmap.newWeekName")}</label>
+      <div>
+        <input
+          id="new-week"
+          type="text"
+          autoComplete="off"
+          value={name}
+          aria-invalid={tooLong || undefined}
+          aria-describedby="new-week-error"
+          onChange={(event) => setName(event.target.value)}
+        />
+        <button className="button" aria-disabled={busy || tooLong}>
+          {t("roadmap.addWeek")}
+        </button>
+      </div>
+      <p id="new-week-error" role="alert" className="field-error">
+        {tooLong ? t("roadmap.weekNameWrong") : ""}
+      </p>
+    </form>
+  );
+}
