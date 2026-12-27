@@ -151,7 +151,7 @@ const twoWeeks = (): Week[] => [
   { id: "w1", name: "Nền tảng", version: 1, items: [item("i1", "Migration", "done"), item("i2", "Quan hệ", "in_progress", 2, 1)] },
   { id: "w2", name: null, version: 1, items: [] },
 ];
-const weekItems = (page: Page, week: string) => page.locator(`#week-${week}`).getByRole("listitem").locator("label > span");
+const weekItems = (page: Page, week: string) => page.locator(`#week-${week}`).locator(".checklist li > a");
 const openActions = (page: Page, name: string) => page.getByRole("button", { name: `Thao tác với ${name}`, exact: true }).click();
 
 for (const colorScheme of ["light", "dark"] as const) {

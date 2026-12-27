@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "./actions-menu";
@@ -125,14 +126,13 @@ function ItemRow({
   }
   return (
     <li>
-      <label>
-        <input
-          type="checkbox"
-          checked={item.status === "done"}
-          onChange={() => actions.setStatus(item, item.status === "done" ? "todo" : "done")}
-        />
-        <span>{item.title}</span>
-      </label>
+      <input
+        type="checkbox"
+        aria-label={item.title}
+        checked={item.status === "done"}
+        onChange={() => actions.setStatus(item, item.status === "done" ? "todo" : "done")}
+      />
+      <Link href={`/items/${item.id}`}>{item.title}</Link>
       {facts.length > 0 && <span className="note">{facts.join(", ")}</span>}
       <ActionsMenu id={`menu-${item.id}`} label={t("roadmap.actionsFor", { name: item.title })}>
         <button type="button" onClick={() => setRenaming(true)}>

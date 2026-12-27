@@ -14,6 +14,7 @@ export function InlineEdit({
   maxLength,
   allowEmpty = false,
   wrong,
+  isValid = () => true,
   onSave,
   onCancel,
 }: {
@@ -23,6 +24,7 @@ export function InlineEdit({
   maxLength: number;
   allowEmpty?: boolean;
   wrong: string;
+  isValid?: (value: string) => boolean;
   onSave: (value: string) => Promise<boolean>;
   onCancel?: () => void;
 }) {
@@ -44,7 +46,7 @@ export function InlineEdit({
     }
     // Ô thêm mới để trống rồi đi chỗ khác là chuyện bình thường, không phải lỗi.
     if (text === "" && !onCancel && !byEnter) return;
-    if (text.length > maxLength || (text === "" && !allowEmpty)) {
+    if (text.length > maxLength || (text === "" && !allowEmpty) || !isValid(text)) {
       setInvalid(true);
       return;
     }

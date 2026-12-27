@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { callApi } from "@/features/api/api-client";
+import { useEditable } from "@/features/api/use-editable";
 import { RoadmapRope } from "@/features/dashboard/roadmap-rope";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
@@ -17,10 +18,10 @@ import {
   MAX_WEEK_NAME_LENGTH,
   ropeColor,
   toRope,
+  type RoadmapDetail,
   type RoadmapSummary,
   type RoadmapWeek,
 } from "./roadmap-data";
-import { useRoadmap } from "./use-roadmap";
 import { useWeekTitle } from "./use-week-title";
 import { WeekSection, type WeekActions } from "./week-section";
 
@@ -29,7 +30,7 @@ export function RoadmapEditor({ id }: { id: string }) {
   const router = useRouter();
   const weekTitle = useWeekTitle();
   const { offerUndo } = useUndo();
-  const { roadmap, problem, reload, change } = useRoadmap(id);
+  const { data: roadmap, problem, reload, change } = useEditable<RoadmapDetail>(`roadmaps/${id}`);
   const [ids, setIds] = useState<string[]>([]);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
