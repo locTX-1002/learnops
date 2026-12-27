@@ -169,6 +169,7 @@ public sealed class EmailContentSealerTests
             {
                 ["EMAIL_PROVIDER"] = "smtp",
                 ["EMAIL_FROM"] = "LearnOps <no-reply@learnops.test>",
+                ["OPS_ALERT_EMAIL"] = "van-hanh@learnops.test",
                 ["SMTP_HOST"] = "127.0.0.1",
                 ["SMTP_PORT"] = "1",
                 ["SMTP_SECURITY"] = "none",

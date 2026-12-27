@@ -13,10 +13,11 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc duyệt 17/12/
 3. **Job nền của Container Apps chạy `pg_dump`** (nền tảng cũ, đã đổi sang Render ở ADR-0006): không cần thêm nơi chạy, nhưng tốn vCPU của gói free và job lỗi cùng lúc app lỗi thì mất cả sao lưu.
 
 ## Quyết định
-- GitHub Actions chạy lúc 02:00 giờ Việt Nam mỗi ngày (cron theo UTC: `0 19 * * *`): `pg_dump --format=custom` bằng một user DB chỉ đọc, bản `pg_dump` cùng major version với Neon.
+- GitHub Actions chạy lúc 02:00 giờ Việt Nam mỗi ngày (cron theo UTC: `0 19 * * *`): `pg_dump --format=custom` bằng một user DB chỉ đọc dữ liệu, thêm đúng quyền `INSERT` vào `job_runs` để ghi kết quả, bản `pg_dump` cùng major version với Neon.
 - Mã hóa file bằng khóa công khai (`age`) trước khi tải lên; khóa bí mật chỉ Lộc giữ, không nằm trên GitHub. Secret của workflow: chuỗi kết nối chỉ đọc và khóa ghi R2.
 - Lưu vào bucket R2 riêng cho sao lưu, quy tắc vòng đời tự xóa bản quá 7 ngày; workflow kiểm có đủ 7 bản gần nhất.
-- Workflow lỗi 2 lần liên tiếp thì gửi cảnh báo (NFR-10). GitHub tắt workflow theo lịch của repo public sau 60 ngày không có hoạt động, và workflow bị tắt thì không tự báo được; vì vậy workflow sao lưu ping Healthchecks.io mỗi lần xong (thiếu ping 36 giờ thì Healthchecks.io gửi email), và API kiểm thêm bản sao lưu mới nhất trên R2 khi có request (tối đa 1 lần/giờ), cũ hơn 36 giờ thì cảnh báo (job nền cũng chạy trên GitHub Actions nên không dùng job để kiểm, ADR-0006). Neon 6 giờ vẫn dùng cho khôi phục nhanh lỗi vừa xảy ra.
+- Workflow lỗi 2 lần liên tiếp thì gửi cảnh báo (NFR-10). GitHub tắt workflow theo lịch của repo public sau 60 ngày không có hoạt động, và workflow bị tắt thì không tự báo được; vì vậy workflow sao lưu ping Healthchecks.io mỗi lần xong (thiếu ping 36 giờ thì Healthchecks.io gửi email), và API kiểm thêm lần sao lưu thành công gần nhất trong `job_runs` khi có request (tối đa 1 lần/giờ), cũ hơn 36 giờ thì cảnh báo (job nền cũng chạy trên GitHub Actions nên không dùng job để kiểm, ADR-0006). Neon 6 giờ vẫn dùng cho khôi phục nhanh lỗi vừa xảy ra.
+  - Cập nhật 27/12/2026 (vòng 28): API đọc `job_runs` thay vì đọc R2, để Render không phải giữ khóa R2. Workflow chỉ ghi "thành công" sau khi kiểm file đã có trên R2. Đánh đổi: file bị xóa trên R2 sau đó thì API không biết; bước kiểm đủ 7 bản của workflow sẽ thấy ở lần chạy kế tiếp.
 - Diễn tập khôi phục (`pg_restore` vào Postgres Docker local, chạy test đọc dữ liệu mẫu) 1 lần trước khi public và sau mỗi lần đổi major version Postgres.
 
 ## Hệ quả

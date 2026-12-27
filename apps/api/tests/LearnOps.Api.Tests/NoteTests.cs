@@ -1235,6 +1235,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
             builder.UseSetting(SignupOptions.MaxAccountsName, ApiFactory.SharedDbMaxAccounts);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+            builder.UseSetting("OPS_ALERT_EMAIL", "van-hanh@learnops.test");
             builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
             builder.UseSetting("SMTP_HOST", "127.0.0.1");
             builder.UseSetting("SMTP_PORT", "1");
@@ -1276,6 +1277,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
                 builder.UseSetting(SignupOptions.MaxAccountsName, ApiFactory.SharedDbMaxAccounts);
                 builder.UseSetting("EMAIL_PROVIDER", "smtp");
                 builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+                builder.UseSetting("OPS_ALERT_EMAIL", "van-hanh@learnops.test");
                 builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
                 builder.UseSetting("SMTP_HOST", "127.0.0.1");
                 builder.UseSetting("SMTP_PORT", "1");
@@ -1343,6 +1345,7 @@ public sealed class NoteTests : IClassFixture<NoteTests.NoteHost>
             builder.UseSetting(SignupOptions.MaxAccountsName, ApiFactory.SharedDbMaxAccounts);
             builder.UseSetting("EMAIL_PROVIDER", "smtp");
             builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+            builder.UseSetting("OPS_ALERT_EMAIL", "van-hanh@learnops.test");
             builder.UseSetting("EMAIL_CONTENT_KEY", ApiFactory.GenerateTestEmailContentKey());
             builder.UseSetting("SMTP_HOST", "127.0.0.1");
             builder.UseSetting("SMTP_PORT", "1");

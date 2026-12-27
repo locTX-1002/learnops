@@ -39,6 +39,14 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
+-- job_runs chỉ thêm: job ghi kết quả và dọn dòng cũ, không ai sửa; API chỉ đọc (NFR-10).
+DO $$
+BEGIN
+  IF to_regclass('public.job_runs') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE ON public.job_runs FROM learnops_api;
+    REVOKE UPDATE ON public.job_runs FROM learnops_job;
+  END IF;
+END $$;
 -- Ngoại lệ duy nhất: xóa vĩnh viễn lộ trình thì xóa lịch sử của nó qua hàm hẹp này (BR-22), không cấp DELETE cho cả bảng.
 DO $$
 BEGIN

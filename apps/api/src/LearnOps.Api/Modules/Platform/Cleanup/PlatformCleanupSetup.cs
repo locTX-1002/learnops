@@ -11,5 +11,6 @@ public static class PlatformCleanupSetup
         services.AddScoped<IActivityLog, ActivityLogWriter>();
         services.AddScoped<ICleanupStep, ExpiredTrashCleanup>();
         services.AddScoped<ICleanupStep, FinishedEmailCleanup>();
+        services.AddScoped<ICleanupStep, JobRunCleanup>();
     }
 }

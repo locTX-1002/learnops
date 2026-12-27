@@ -703,6 +703,55 @@ namespace LearnOps.Api.Data.Migrations
                     b.ToTable("activity_logs", (string)null);
                 });
 
+            modelBuilder.Entity("LearnOps.Api.Modules.Platform.Ops.JobRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("FailedSteps")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("failed_steps");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("Job")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("job");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("succeeded");
+
+                    b.HasKey("Id")
+                        .HasName("pk_job_runs");
+
+                    b.HasIndex("FinishedAt")
+                        .HasDatabaseName("ix_job_runs_finished_at");
+
+                    b.HasIndex("Job", "FinishedAt")
+                        .HasDatabaseName("ix_job_runs_job_finished_at");
+
+                    b.ToTable("job_runs", null, t =>
+                        {
+                            t.HasCheckConstraint("job_runs_failed_steps_ck", "succeeded = (failed_steps IS NULL)");
+
+                            t.HasCheckConstraint("job_runs_job_ck", "job IN ('cleanup', 'backup')");
+
+                            t.HasCheckConstraint("job_runs_time_ck", "finished_at >= started_at");
+                        });
+                });
+
             modelBuilder.Entity("LearnOps.Api.Modules.Platform.OutboxEmail", b =>
                 {
                     b.Property<Guid>("Id")

@@ -26,7 +26,8 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Move, reorder and delete in roadmaps (deletes go to the trash) | Merged |
 | Undo, trash list, restore and permanent delete | Merged |
 | Cleanup job (30-day trash, expired tokens, sessions and emails) | Merged |
-| Email in the job (sends due notices without links, closes expired emails) | In review |
+| Email in the job (sends due notices without links, closes expired emails) | Merged |
+| Hourly schedule and operations alerts (failed or stopped job, free plan limits) | In review |
 | Web app (Next.js), AI question generation (FastAPI) | Not started |
 
 ## Architecture
@@ -65,7 +66,7 @@ cd apps/api
 dotnet test
 ```
 
-Run the background job by hand. It sends due notice emails, then deletes expired data. It needs `ConnectionStrings__Job` and the same email variables as the API, including the same `EMAIL_CONTENT_KEY`. It exits with a non-zero code when any step fails:
+Run the background job by hand. It sends due notice emails, deletes expired data, records the run in `job_runs`, then emails `OPS_ALERT_EMAIL` if something needs attention. It needs `ConnectionStrings__Job` and the same email variables as the API, including the same `EMAIL_CONTENT_KEY`. On GitHub it runs every hour from [`job.yml`](.github/workflows/job.yml) once the secrets named in that file are set. It exits with a non-zero code when any step fails:
 
 ```bash
 cd apps/api
@@ -96,9 +97,9 @@ All documents are in Vietnamese.
 
 | Document | Version |
 |---|---|
-| [Software requirements (SRS)](docs/srs.md) | v1.19 approved (26/12/2026) |
-| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.19: rounds 24 to 27 awaiting review |
-| [ERD](docs/erd.dbml) | 0.15 approved (26/12/2026) |
+| [Software requirements (SRS)](docs/srs.md) | v1.20 approved (27/12/2026) |
+| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.20: rounds 24 to 28 awaiting review |
+| [ERD](docs/erd.dbml) | 0.16 approved (27/12/2026) |
 | [C4 architecture](docs/kien-truc/c4.md) | 0.4 approved (21/12/2026) |
 | [API design, phase 1](docs/api/README.md) | 0.9: 28 of 46 APIs approved, 5 of them gain `displayName` |
 | [STRIDE threat model for authentication](docs/bao-mat/stride-dang-nhap.md) | 0.2 approved (21/12/2026) |
