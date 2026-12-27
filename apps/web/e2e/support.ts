@@ -28,6 +28,7 @@ export const test = base.extend<{ page: Page }>({
     await page.route("https://challenges.cloudflare.com/**", (route) =>
       route.fulfill({ contentType: "text/javascript", body: FAKE_TURNSTILE }),
     );
+    await refuseSoftwareWebGl(page);
     await provide(page);
     expect(problems).toEqual([]);
   },
@@ -35,7 +36,25 @@ export const test = base.extend<{ page: Page }>({
 
 export { expect };
 
-/** Máy chạy test không có card đồ họa nên trang tự dùng bản tĩnh; test về dây thì cho phép vẽ bằng CPU. */
+/**
+ * Trang xin WebGL kèm điều kiện "không vẽ bằng CPU". WebKit bản Linux bỏ qua điều kiện đó, nên trên CI dây 3D
+ * chiếm hết CPU và trang ngừng vẽ khung hình. Từ chối thay cho trình duyệt để mọi máy test đều dùng bản tĩnh.
+ */
+async function refuseSoftwareWebGl(page: Page) {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext as (type: string, options?: object) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      options?: { failIfMajorPerformanceCaveat?: boolean },
+    ) {
+      if (type.includes("webgl") && options?.failIfMajorPerformanceCaveat) return null;
+      return original.call(this, type, options);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}
+
+/** Test về dây thì cho phép vẽ bằng CPU. */
 export async function allowSoftwareWebGl(page: Page) {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext as (type: string, options?: object) => unknown;
@@ -109,6 +128,7 @@ export async function expectNoSidewaysScroll(page: Page) {
  * Nên Playwright tự tải trang kèm cookie phiên rồi trả lại, trình duyệt nào cũng như nhau.
  */
 export async function fakeSession(page: Page) {
+  await page.route("**/bff/session", (route) => route.fulfill({ json: { userId: "u1" } }));
   await page.route(
     (url) => !/^\/(bff|_next)\//.test(url.pathname),
     async (route) => {

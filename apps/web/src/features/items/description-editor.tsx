@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useLeaveWarning } from "@/features/drafts/use-leave-warning";
 import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 
@@ -27,12 +28,7 @@ export function DescriptionEditor({
   const tooLong = value.length > MAX_LENGTH;
   const unsaved = value !== saved;
 
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
+  useLeaveWarning(() => unsaved);
 
   /** Bấm "Xong" gây ra cả rời ô lẫn bấm nút: lần sau dùng lại kết quả của lần gửi trước. */
   async function save(): Promise<boolean> {
