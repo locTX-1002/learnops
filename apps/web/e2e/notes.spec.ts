@@ -158,9 +158,16 @@ test("TC-26a, TC-24 tự lưu sau 2 giây; xem trước lọc script; cỡ nhỏ
   const server = await fakeNotes(page, [{ title: "Docker" }]);
   await page.goto("/notes/n1");
   const text = "# Cài Docker\n\n<script>window.hong = 1</script><img src=x onerror=\"window.hong = 1\">\n\n| A | B |\n|---|---|\n| 1 | 2 |";
+  // "Chưa lưu" chỉ hiện 2 giây, máy bận là nhìn hụt, nên ghi lại mọi trạng thái đã hiện.
+  await page.locator(".note-bar [role=status]").evaluate((status) => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => seen.push(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true });
+  });
   await content(page).fill(text);
-  await saveStatus(page, "Chưa lưu");
-  await saveStatus(page, "Đã lưu");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen), { timeout: 15_000 })
+    .toEqual(["Chưa lưu", "Đang lưu", "Đã lưu"]);
   expect(server.puts).toEqual([{ title: "Docker", contentMd: text, itemId: null, version: 1, overwrite: false }]);
   const preview = page.getByRole("button", { name: "Xem trước" });
   if (await preview.isVisible()) {
@@ -305,13 +312,11 @@ test("TC-121 thêm ghi chú từ mục học thì gắn sẵn mục đó; đổi
   await page.getByRole("button", { name: "Thêm ghi chú" }).click();
   await expect(page).toHaveURL(/\/notes\/moi$/);
   await expect(page.getByRole("link", { name: "Quan hệ một-nhiều" })).toHaveAttribute("href", "/items/i1");
-  await page.getByRole("button", { name: /^Thao tác với/ }).click();
   await page.getByRole("button", { name: "Đổi mục học" }).click();
   await page.getByRole("combobox", { name: "Mục học" }).selectOption({ label: "Viết Dockerfile" });
   await page.getByRole("button", { name: "Gắn", exact: true }).click();
   await expect(page.getByRole("link", { name: "Viết Dockerfile" })).toBeVisible();
   await expect.poll(() => server.notes[0]!.itemId, { timeout: 8_000 }).toBe("i2");
-  await page.getByRole("button", { name: /^Thao tác với/ }).click();
   await page.getByRole("button", { name: "Bỏ gắn" }).click();
   await expect.poll(() => server.notes[0]!.itemId, { timeout: 8_000 }).toBeNull();
 });
@@ -386,7 +391,7 @@ test("bỏ lọc rồi sửa từ khóa ngay lập tức: bộ lọc cũ không 
   await expect(page.getByText("Không có ghi chú nào khớp.")).toBeVisible();
   // Hai việc trong cùng một nhịp, React chưa kịp vẽ lại ở giữa.
   await page.evaluate(() => {
-    const input = document.querySelector<HTMLInputElement>("#note-search")!;
+    const input = document.querySelector<HTMLInputElement>("#record-search")!;
     const clear = [...document.querySelectorAll("button")].find((button) => button.textContent === "Bỏ lọc")!;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "docker");
     input.dispatchEvent(new Event("input", { bubbles: true }));

@@ -2,6 +2,7 @@ import { callApi } from "@/features/api/api-client";
 import type { ApiResult } from "@/features/api/api-client";
 import { failedOutcome, type SaveOutcome, type Versioned } from "@/features/drafts/autosave";
 import type { Draft } from "@/features/drafts/draft-store";
+import { openSaved, type Opened } from "@/features/drafts/open-saved";
 import type { Locale } from "@/i18n";
 
 export const MAX_NOTE_TITLE = 200;
@@ -78,26 +79,11 @@ export async function sendNote(
   return failedOutcome(result);
 }
 
-export interface OpenedNote {
-  content: NoteContent;
-  version: number;
-  saved: NoteContent | null;
-  status?: "conflict" | "gone";
-  server?: Versioned<NoteContent>;
-}
-
 /** Ghép bản máy chủ với nháp còn trong trình duyệt. null nghĩa là không có gì để mở. */
-export function openNote(result: ApiResult<NoteDetail>, draft: Draft | null): OpenedNote | null {
+export function openNote(result: ApiResult<NoteDetail>, draft: Draft | null): Opened<NoteContent> | null {
   const kept = draft && isNoteContent(draft.content) ? { content: draft.content, version: draft.version } : null;
-  if (!result.ok) {
-    if (!kept) return null;
-    return { ...kept, saved: null, ...(result.problem.status === 404 && { status: "gone" as const }) };
-  }
-  const server = toVersioned(result.data);
-  if (!kept || sameNote(kept.content, server.content)) return { ...server, saved: server.content };
-  // Nháp dựa trên đúng bản đang có thì mở tiếp luôn, khác bản thì phải hỏi (TC-84, TC-27).
-  if (kept.version === server.version) return { ...kept, saved: server.content };
-  return { ...kept, saved: server.content, status: "conflict", server };
+  const server = result.ok ? toVersioned(result.data) : result.problem.status === 404 ? "gone" : "unreachable";
+  return openSaved(server, kept, sameNote);
 }
 
 /** Tên để gọi ghi chú trong thông báo: tiêu đề, không có thì dòng đầu có chữ (BR-34). */

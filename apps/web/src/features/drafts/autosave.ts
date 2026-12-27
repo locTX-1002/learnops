@@ -13,7 +13,8 @@ export interface Versioned<T> {
 export type SaveOutcome<T> =
   /** correct: máy chủ lưu khác bản gửi (ví dụ bỏ liên kết tới mục đã xóa), áp cả lên chữ gõ sau đó. */
   | { kind: "saved"; version: number; correct?: (content: T) => T }
-  | { kind: "conflict"; server: Versioned<T> }
+  /** server là null khi máy chủ không gửi kèm bản đang có. */
+  | { kind: "conflict"; server: Versioned<T> | null }
   | { kind: "retry"; problem: Problem; afterMs?: number }
   | { kind: "rejected"; problem: Problem }
   | { kind: "gone" };
@@ -47,6 +48,8 @@ export interface AutosaveOptions<T> {
   status?: "conflict" | "gone";
   server?: Versioned<T>;
   same: (a: T, b: T) => boolean;
+  /** Đủ phần bắt buộc để gửi chưa. Chưa đủ thì chỉ giữ nháp trong trình duyệt. */
+  ready?: (content: T) => boolean;
   send: (content: T, version: number, overwrite: boolean) => Promise<SaveOutcome<T>>;
   keepDraft: (content: T, version: number) => void;
   dropDraft: () => void;
@@ -111,7 +114,7 @@ export class Autosave<T> {
   async flush(): Promise<boolean> {
     clearTimeout(this.timer);
     if (this.sending) await this.sending;
-    while (this.isDirty() && !this.isBlocked() && !this.stopped) {
+    while (this.isDirty() && this.canSend() && !this.stopped) {
       clearTimeout(this.timer);
       await this.save();
       if (this.state.status !== "saved" && this.state.status !== "unsaved") break;
@@ -143,8 +146,8 @@ export class Autosave<T> {
     await this.save(server.version);
   }
 
-  useServer() {
-    const { server } = this.state;
+  /** Bỏ phần đang gõ và dùng bản máy chủ, là bản kèm trong lần báo xung đột hoặc bản vừa tải lại. */
+  useServer(server = this.state.server) {
     if (!server) return;
     this.version = server.version;
     this.saved = server.content;
@@ -160,11 +163,15 @@ export class Autosave<T> {
     return this.state.status === "conflict" || this.state.status === "gone";
   }
 
+  private canSend() {
+    return !this.isBlocked() && (this.options.ready?.(this.state.content) ?? true);
+  }
+
   private schedule(ms: number) {
     clearTimeout(this.timer);
     if (this.active && !this.stopped) {
       this.timer = setTimeout(() => {
-        if (!this.isBlocked()) void this.save();
+        if (this.canSend()) void this.save();
       }, ms);
     }
   }
