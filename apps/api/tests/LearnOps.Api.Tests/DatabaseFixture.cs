@@ -34,7 +34,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await _postgres.StartAsync();
 
         await RunRolesSqlAsync(OwnerConnectionString);
-        await ExecuteAsync(OwnerConnectionString, string.Join('\n', new[] { "learnops_api", "learnops_bff", "learnops_job" }
+        await ExecuteAsync(OwnerConnectionString, string.Join('\n', new[] { "learnops_api", "learnops_bff", "learnops_job", "learnops_backup" }
             .Select(role => $"ALTER ROLE {role} PASSWORD '{RolePassword}';")));
 
         await MigrateAsync(OwnerConnectionString);

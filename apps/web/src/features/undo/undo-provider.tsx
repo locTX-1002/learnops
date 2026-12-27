@@ -63,7 +63,10 @@ function UndoBar({
   onClose: () => void;
 }) {
   const { t, locale } = usePreferences();
-  const [held, setHeld] = useState(false);
+  // Hai cờ riêng: chuột rời đi mà bàn phím còn đứng trên nút thì vẫn phải dừng đếm.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const held = hovered || focused;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const left = useRef(UNDO_MS);
@@ -111,10 +114,10 @@ function UndoBar({
   return (
     <div
       className="undo"
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
     >
       <p>
         {message ?? t("undo.trashed", { name })}

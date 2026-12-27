@@ -15,7 +15,7 @@ import type { BffRuntime } from "./bff-runtime";
 import { readSessionCookieFromHeader, serializeClearSessionCookie } from "./session-cookie";
 import { ensureFreshSession, resolveSessionByCookie, type EnsureFreshSessionResult } from "./session-refresh";
 
-/** Chỉ mở API dữ liệu. /api/auth có route riêng vì trả token, không bao giờ được đi qua đây. */
+/** Chỉ mở API dữ liệu. Các lệnh /api/auth trả token có route riêng, không bao giờ được đi qua đây. */
 const OPEN_RESOURCES = new Set([
   "dashboard",
   "error-logs",
@@ -28,6 +28,8 @@ const OPEN_RESOURCES = new Set([
   "trash",
   "weeks",
 ]);
+/** Hai lệnh xác thực cần đăng nhập và chỉ trả 204, không trả token, nên đi qua cổng chung được. */
+const OPEN_AUTH_COMMANDS = new Set(["auth/password/change", "auth/reauthenticate"]);
 const SAFE_SEGMENT = /^[A-Za-z0-9-]+$/;
 /** Nội dung tối đa 200 KB (TC-172), nhưng JSON có thể phình tới 6 lần vì ký tự phải thoát. API vẫn đếm lại đúng 200 KB. */
 const MAX_BODY_BYTES = 6 * 204_800 + 16 * 1024;
@@ -35,11 +37,13 @@ const MAX_BODY_BYTES = 6 * 204_800 + 16 * 1024;
 /** Cổng chung cho mọi API cần đăng nhập: gắn token ở máy chủ, làm mới một lần khi hết hạn (ADR-0003). */
 export async function forwardToApi(request: Request, segments: string[], runtime: BffRuntime): Promise<Response> {
   const resource = segments[0] ?? "";
-  const ctx = buildContext(request, runtime, `api/${OPEN_RESOURCES.has(resource) ? resource : "unknown"}`, false);
+  const isOpen =
+    OPEN_RESOURCES.has(resource) || (request.method === "POST" && OPEN_AUTH_COMMANDS.has(segments.join("/")));
+  const ctx = buildContext(request, runtime, `api/${isOpen ? resource : "unknown"}`, false);
   const refuse = (status: number, code: BffErrorCode) =>
     createBffProblemResponse({ status, code, language: ctx.language, traceId: ctx.traceId });
 
-  if (!OPEN_RESOURCES.has(resource) || !segments.every((segment) => SAFE_SEGMENT.test(segment))) {
+  if (!isOpen || !segments.every((segment) => SAFE_SEGMENT.test(segment))) {
     return refuse(404, "not_found");
   }
   if (request.method !== "GET") {

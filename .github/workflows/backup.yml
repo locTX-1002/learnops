@@ -1,0 +1,70 @@
+# Sao lưu DB mỗi ngày lên R2, đã mã hóa (ADR-0005, NFR-05).
+# Chưa khai báo secret thì bỏ qua, không đỏ, để workflow nằm sẵn trên main trước khi có hạ tầng.
+name: backup
+on:
+  schedule:
+    # 02:00 giờ Việt Nam.
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  config:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Đã khai báo secret chưa
+        id: check
+        env:
+          BACKUP_DATABASE: ${{ secrets.BACKUP_DATABASE }}
+        run: |
+          if [ -n "$BACKUP_DATABASE" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Chưa có secret BACKUP_DATABASE nên không sao lưu."
+          fi
+
+  run:
+    needs: config
+    if: needs.config.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # pg_dump phải cùng major version với DB trên Neon.
+    container: postgres:18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cài công cụ
+        run: apk add --no-cache age aws-cli bash curl openssl
+
+      - name: Sao lưu
+        id: backup
+        env:
+          BACKUP_DATABASE: ${{ secrets.BACKUP_DATABASE }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+        run: bash scripts/sao-luu/sao-luu.sh
+
+      # Chỉ báo khi có bản sao lưu mới: Healthchecks.io gửi email khi 36 giờ không có bản nào.
+      - name: Báo Healthchecks.io
+        if: always() && steps.backup.outputs.saved == 'true'
+        env:
+          PING_URL: ${{ secrets.HEALTHCHECKS_BACKUP_URL }}
+        run: |
+          if [ -z "$PING_URL" ]; then echo "::warning::Chưa có secret HEALTHCHECKS_BACKUP_URL"; exit 0; fi
+          curl -fsS -m 10 --retry 3 -o /dev/null "$PING_URL"
