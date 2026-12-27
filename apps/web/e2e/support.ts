@@ -103,3 +103,23 @@ export async function expectNoSidewaysScroll(page: Page) {
   });
   expect(overflow).toBeLessThanOrEqual(0);
 }
+
+/**
+ * WebKit không lưu cookie Secure qua http, bản Linux còn bỏ luôn cookie gửi bằng header phụ.
+ * Nên Playwright tự tải trang kèm cookie phiên rồi trả lại, trình duyệt nào cũng như nhau.
+ */
+export async function fakeSession(page: Page) {
+  await page.route(
+    (url) => !/^\/(bff|_next)\//.test(url.pathname),
+    async (route) => {
+      // WebKit chỉ thêm accept-language ở tầng mạng, nên ở đây phải tự khai như cấu hình locale.
+      const headers = { "accept-language": "vi-VN", ...route.request().headers(), cookie: "__Host-sid=phien-gia" };
+      try {
+        await route.fulfill({ response: await route.fetch({ headers }) });
+      } catch (error) {
+        // Trang chuyển đi thì phần Next tải trước bị hủy giữa chừng, không phải lỗi của ca test.
+        if (route.request().isNavigationRequest()) throw error;
+      }
+    },
+  );
+}
