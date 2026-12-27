@@ -17,5 +17,12 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 60_000,
     hookTimeout: 120_000,
+    coverage: {
+      provider: "v8",
+      // BFF giữ phiên và token nên có ngưỡng riêng. Giao diện được kiểm bằng Playwright, không đo ở đây.
+      include: ["src/server/**/*.ts"],
+      reporter: ["text"],
+      thresholds: { lines: 90, branches: 80 },
+    },
   },
 });

@@ -170,7 +170,7 @@ public static class WeekEndpoints
 
         endpoints.MapDelete("/api/weeks/{id:guid}", async (
             Guid id,
-            WeekService service,
+            WeekDeleteService service,
             IStringLocalizer<ErrorTexts> texts,
             HttpContext http,
             CancellationToken cancellationToken) =>

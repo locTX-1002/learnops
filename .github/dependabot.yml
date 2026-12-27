@@ -21,6 +21,22 @@ updates:
       - dependency-name: dotnet-ef
         update-types: ['version-update:semver-major']
   - package-ecosystem: npm
+    directory: /apps/web
+    schedule: { interval: weekly }
+    groups:
+      minor-patch: { update-types: [minor, patch] }
+    ignore:
+      # Kiểu của Node phải khớp bản Node đang chạy (24).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: docker
+    directories: [/apps/api, /apps/web]
+    schedule: { interval: weekly }
+    ignore:
+      # Bản lớn của .NET và Node đổi cùng code và CI, không nâng lẻ image.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: npm
     directory: /scripts/kiem-erd
     schedule: { interval: weekly }
     groups:

@@ -180,18 +180,13 @@ public sealed class RoadmapService(
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Khóa dòng để đọc đúng tên trước khi sửa và không bị lần đổi cấu trúc chen giữa gây lệch before.
-        var locked = await db.Database
-            .SqlQuery<LockedRoadmapRow>(
-                $"SELECT title, updated_at FROM roadmaps WHERE id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL FOR NO KEY UPDATE")
-            .ToListAsync(cancellationToken);
-
-        if (locked.Count == 0)
+        var current = await db.LockRoadmapAsync(userId, roadmapId, cancellationToken);
+        if (current is null)
         {
             await tx.RollbackAsync(cancellationToken);
             return null;
         }
 
-        var current = locked[0];
         if (current.Title == normalized)
         {
             // Rời ô mà không sửa gì: không ghi nhật ký, không đẩy lộ trình lên đầu danh sách.
@@ -236,27 +231,12 @@ public sealed class RoadmapService(
     {
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // Khóa theo thứ tự bắt buộc: lộ trình -> tuần (id tăng dần) -> mục (id tăng dần) -> ghi chú, lỗi (BR-23).
-        var lockedRoadmap = await db.Database
-            .SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM roadmaps WHERE id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL FOR UPDATE")
-            .ToListAsync(cancellationToken);
-
-        if (lockedRoadmap.Count == 0)
+        var tree = await db.LockRoadmapTreeAsync(userId, roadmapId, cancellationToken);
+        if (tree is null)
         {
             await tx.RollbackAsync(cancellationToken);
             return null;
         }
-
-        var activeWeekIds = await db.Database
-            .SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM weeks WHERE roadmap_id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
-
-        var activeItemIds = await db.Database
-            .SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM items WHERE roadmap_id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
 
         var now = time.GetUtcNow();
         var batchId = Guid.CreateVersion7();
@@ -275,19 +255,19 @@ public sealed class RoadmapService(
         }
 
         // Chỉ xóa mềm các id vừa khóa đang sống để tuần/mục đã xóa trước đó giữ nguyên lô cũ (TC-181).
-        if (activeWeekIds.Count > 0)
+        if (tree.WeekIds.Count > 0)
         {
             await db.Weeks
-                .Where(w => activeWeekIds.Contains(w.Id) && w.RoadmapId == roadmapId && w.UserId == userId)
+                .Where(w => tree.WeekIds.Contains(w.Id) && w.RoadmapId == roadmapId && w.UserId == userId)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(w => w.DeletedAt, now)
                     .SetProperty(w => w.DeletedBatchId, batchId), cancellationToken);
         }
 
-        if (activeItemIds.Count > 0)
+        if (tree.ItemIds.Count > 0)
         {
             await db.Items
-                .Where(i => activeItemIds.Contains(i.Id) && i.RoadmapId == roadmapId && i.UserId == userId)
+                .Where(i => tree.ItemIds.Contains(i.Id) && i.RoadmapId == roadmapId && i.UserId == userId)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(i => i.DeletedAt, now)
                     .SetProperty(i => i.DeletedBatchId, batchId)
@@ -297,8 +277,8 @@ public sealed class RoadmapService(
         }
 
         // Xóa mềm mục xong mới gỡ liên kết ghi chú/lỗi trong cùng transaction và cùng mã lô (FR-13, TC-163).
-        var unlinkedNotes = await noteUnlinker.UnlinkItemsAsync(userId, activeItemIds, batchId, now, cancellationToken);
-        var unlinkedErrorLogs = await errorLogUnlinker.UnlinkItemsAsync(userId, activeItemIds, batchId, now, cancellationToken);
+        var unlinkedNotes = await noteUnlinker.UnlinkItemsAsync(userId, tree.ItemIds, batchId, now, cancellationToken);
+        var unlinkedErrorLogs = await errorLogUnlinker.UnlinkItemsAsync(userId, tree.ItemIds, batchId, now, cancellationToken);
 
         activityLog.Record(new ActivityEntry(
             userId,
@@ -319,6 +299,4 @@ public sealed class RoadmapService(
             unlinkedNotes,
             unlinkedErrorLogs);
     }
-
-    private sealed record LockedRoadmapRow(string Title, DateTimeOffset UpdatedAt);
 }

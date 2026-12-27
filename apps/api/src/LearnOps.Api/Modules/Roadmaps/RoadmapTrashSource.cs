@@ -20,104 +20,26 @@ public sealed class RoadmapTrashSource(
     public bool Handles(ActivityEntityType type) =>
         type is ActivityEntityType.Roadmap or ActivityEntityType.Week or ActivityEntityType.Item;
 
-    public async Task<IReadOnlyList<TrashEntry>> ListAsync(
-        Guid userId, ActivityEntityType? type, int take, UpdatedAtCursor? cursor, CancellationToken cancellationToken = default)
-    {
-        var typeFilter = type?.ToString();
-        var before = cursor?.UpdatedAt;
-        var beforeId = cursor?.Id;
+    public Task<IReadOnlyList<TrashEntry>> ListAsync(
+        Guid userId, ActivityEntityType? type, int take, UpdatedAtCursor? cursor, CancellationToken cancellationToken = default) =>
+        db.ListRoadmapTrashAsync(userId, type, take, cursor, cancellationToken);
 
-        // Dòng gốc của lô: lộ trình; tuần không đi cùng lô lộ trình; mục không đi cùng lô lộ trình hay tuần.
-        var rows = await db.Database
-            .SqlQuery<TrashRow>(
-                $"""
-                WITH roots AS (
-                    SELECT 'Roadmap' AS type, r.id, r.title::text AS title, r.deleted_at, r.deleted_batch_id
-                    FROM roadmaps r
-                    WHERE r.user_id = {userId} AND r.deleted_at IS NOT NULL
-                    UNION ALL
-                    SELECT 'Week', w.id, w.name::text, w.deleted_at, w.deleted_batch_id
-                    FROM weeks w
-                    WHERE w.user_id = {userId} AND w.deleted_at IS NOT NULL
-                      AND NOT EXISTS (
-                          SELECT 1 FROM roadmaps r WHERE r.id = w.roadmap_id AND r.deleted_batch_id = w.deleted_batch_id)
-                    UNION ALL
-                    SELECT 'Item', i.id, i.title::text, i.deleted_at, i.deleted_batch_id
-                    FROM items i
-                    WHERE i.user_id = {userId} AND i.deleted_at IS NOT NULL
-                      AND NOT EXISTS (
-                          SELECT 1 FROM roadmaps r WHERE r.id = i.roadmap_id AND r.deleted_batch_id = i.deleted_batch_id)
-                      AND NOT EXISTS (
-                          SELECT 1 FROM weeks w WHERE w.id = i.week_id AND w.deleted_batch_id = i.deleted_batch_id)
-                ),
-                page AS (
-                    SELECT *
-                    FROM roots
-                    WHERE ({typeFilter}::text IS NULL OR type = {typeFilter}::text)
-                      AND ({before}::timestamptz IS NULL OR (deleted_at, id) < ({before}::timestamptz, {beforeId}::uuid))
-                    ORDER BY deleted_at DESC, id DESC
-                    LIMIT {take}
-                )
-                SELECT p.type,
-                       p.id,
-                       p.title,
-                       p.deleted_at,
-                       CASE p.type
-                           WHEN 'Roadmap' THEN (SELECT count(*)::int FROM items i WHERE i.roadmap_id = p.id AND i.deleted_batch_id = p.deleted_batch_id)
-                           WHEN 'Week' THEN (SELECT count(*)::int FROM items i WHERE i.week_id = p.id AND i.deleted_batch_id = p.deleted_batch_id)
-                       END AS child_count,
-                       CASE p.type
-                           WHEN 'Roadmap' THEN (SELECT count(*)::int FROM weeks w WHERE w.roadmap_id = p.id)
-                       END AS purge_week_count,
-                       CASE p.type
-                           WHEN 'Roadmap' THEN (SELECT count(*)::int FROM items i WHERE i.roadmap_id = p.id)
-                           WHEN 'Week' THEN (SELECT count(*)::int FROM items i WHERE i.week_id = p.id)
-                       END AS purge_item_count
-                FROM page p
-                ORDER BY p.deleted_at DESC, p.id DESC
-                """)
-            .ToListAsync(cancellationToken);
+    public Task<TrashBatch?> FindBatchAsync(Guid userId, Guid batchId, CancellationToken cancellationToken = default) =>
+        db.FindRoadmapTrashBatchAsync(userId, batchId, cancellationToken);
 
-        return [.. rows.Select(r => new TrashEntry(
-            Enum.Parse<ActivityEntityType>(r.Type), r.Id, r.Title, r.ChildCount, r.PurgeWeekCount, r.PurgeItemCount, r.DeletedAt))];
-    }
-
-    public async Task<TrashBatch?> FindBatchAsync(Guid userId, Guid batchId, CancellationToken cancellationToken = default)
-    {
-        var rows = await db.Database
-            .SqlQuery<BatchRow>(
-                $"""
-                SELECT 'Roadmap' AS type, 1 AS depth, id, id AS roadmap_id, deleted_at
-                FROM roadmaps
-                WHERE user_id = {userId} AND deleted_batch_id = {batchId} AND deleted_at IS NOT NULL
-                UNION ALL
-                SELECT 'Week', 2, id, roadmap_id, deleted_at
-                FROM weeks
-                WHERE user_id = {userId} AND deleted_batch_id = {batchId} AND deleted_at IS NOT NULL
-                UNION ALL
-                SELECT 'Item', 3, id, roadmap_id, deleted_at
-                FROM items
-                WHERE user_id = {userId} AND deleted_batch_id = {batchId} AND deleted_at IS NOT NULL
-                ORDER BY depth
-                LIMIT 1
-                """)
-            .ToListAsync(cancellationToken);
-
-        return rows.Count == 0
-            ? null
-            : new TrashBatch(batchId, Enum.Parse<ActivityEntityType>(rows[0].Type), rows[0].Id, rows[0].RoadmapId, rows[0].DeletedAt);
-    }
+    public Task<IReadOnlyList<ExpiredTrash>> ListExpiredAsync(DateTimeOffset deletedBefore, CancellationToken cancellationToken = default) =>
+        db.ListExpiredRoadmapTrashAsync(deletedBefore, cancellationToken);
 
     public async Task<TrashResult> UndoAsync(
         Guid userId, TrashBatch batch, int? deletedStructureVersion, CancellationToken cancellationToken = default)
     {
-        var roadmap = await LockRoadmapAsync(userId, batch.RoadmapId!.Value, cancellationToken);
+        var roadmap = await db.LockRoadmapInTrashAsync(userId, batch.RoadmapId!.Value, cancellationToken);
         if (roadmap is null)
         {
             return TrashResult.Gone;
         }
 
-        List<Guid> restoredItemIds;
+        IReadOnlyList<Guid> restoredItemIds;
         if (batch.Type == ActivityEntityType.Roadmap)
         {
             if (roadmap.DeletedBatchId != batch.BatchId)
@@ -129,7 +51,7 @@ public sealed class RoadmapTrashSource(
         }
         else if (batch.Type == ActivityEntityType.Week)
         {
-            var week = await LockWeekForUndoAsync(userId, batch, cancellationToken);
+            var week = await db.LockWeekForUndoAsync(userId, batch, cancellationToken);
             if (week is null)
             {
                 return TrashResult.Gone;
@@ -144,7 +66,7 @@ public sealed class RoadmapTrashSource(
         }
         else
         {
-            var item = await LockItemWithWeeksAsync(userId, batch.Id, roadmap.Id, extraWeekId: null, cancellationToken);
+            var item = await db.LockTrashedItemAsync(userId, batch.Id, roadmap.Id, targetWeekId: null, cancellationToken);
             if (item is null || item.DeletedBatchId != batch.BatchId)
             {
                 return TrashResult.Gone;
@@ -200,12 +122,7 @@ public sealed class RoadmapTrashSource(
                 return TrashResult.Gone;
             }
 
-            await db.Database
-                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM weeks WHERE roadmap_id = {id} AND user_id = {userId} ORDER BY id FOR UPDATE")
-                .ToListAsync(cancellationToken);
-            await db.Database
-                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM items WHERE roadmap_id = {id} AND user_id = {userId} ORDER BY id FOR UPDATE")
-                .ToListAsync(cancellationToken);
+            await db.LockRoadmapChildrenAsync(userId, id, cancellationToken);
             deleted = await db.Roadmaps.IgnoreQueryFilters()
                 .Where(r => r.Id == id && r.UserId == userId && r.DeletedAt != null
                     && (deletedBefore == null || r.DeletedAt < deletedBefore))
@@ -213,14 +130,12 @@ public sealed class RoadmapTrashSource(
         }
         else if (type == ActivityEntityType.Week)
         {
-            if (await LockTrashedWeekAsync(userId, roadmap, id, cancellationToken) is null)
+            if (await LockRootWeekAsync(userId, roadmap, id, cancellationToken) is null)
             {
                 return TrashResult.Gone;
             }
 
-            await db.Database
-                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM items WHERE week_id = {id} AND user_id = {userId} ORDER BY id FOR UPDATE")
-                .ToListAsync(cancellationToken);
+            await db.LockAllWeekItemsAsync(userId, id, cancellationToken);
             deleted = await db.Weeks.IgnoreQueryFilters()
                 .Where(w => w.Id == id && w.UserId == userId && w.DeletedAt != null
                     && (deletedBefore == null || w.DeletedAt < deletedBefore))
@@ -228,7 +143,7 @@ public sealed class RoadmapTrashSource(
         }
         else
         {
-            var item = await LockItemWithWeeksAsync(userId, id, roadmap.Id, extraWeekId: null, cancellationToken);
+            var item = await db.LockTrashedItemAsync(userId, id, roadmap.Id, targetWeekId: null, cancellationToken);
             if (item is null || !await IsItemRootAsync(userId, roadmap, item, cancellationToken))
             {
                 return TrashResult.Gone;
@@ -243,38 +158,7 @@ public sealed class RoadmapTrashSource(
         return deleted == 0 ? TrashResult.Gone : new TrashResult(TrashStatus.Ok, roadmap.Id);
     }
 
-    public async Task<IReadOnlyList<ExpiredTrash>> ListExpiredAsync(
-        DateTimeOffset deletedBefore, CancellationToken cancellationToken = default)
-    {
-        // Cùng định nghĩa dòng gốc với ListAsync; dòng con đi cùng lô bị xóa theo khóa ngoại.
-        var rows = await db.Database
-            .SqlQuery<ExpiredRow>(
-                $"""
-                SELECT 'Roadmap' AS type, r.id, r.user_id, r.deleted_at
-                FROM roadmaps r
-                WHERE r.deleted_at < {deletedBefore}
-                UNION ALL
-                SELECT 'Week', w.id, w.user_id, w.deleted_at
-                FROM weeks w
-                WHERE w.deleted_at < {deletedBefore}
-                  AND NOT EXISTS (
-                      SELECT 1 FROM roadmaps r WHERE r.id = w.roadmap_id AND r.deleted_batch_id = w.deleted_batch_id)
-                UNION ALL
-                SELECT 'Item', i.id, i.user_id, i.deleted_at
-                FROM items i
-                WHERE i.deleted_at < {deletedBefore}
-                  AND NOT EXISTS (
-                      SELECT 1 FROM roadmaps r WHERE r.id = i.roadmap_id AND r.deleted_batch_id = i.deleted_batch_id)
-                  AND NOT EXISTS (
-                      SELECT 1 FROM weeks w WHERE w.id = i.week_id AND w.deleted_batch_id = i.deleted_batch_id)
-                ORDER BY deleted_at, id
-                """)
-            .ToListAsync(cancellationToken);
-
-        return [.. rows.Select(r => new ExpiredTrash(r.UserId, Enum.Parse<ActivityEntityType>(r.Type), r.Id))];
-    }
-
-    private async Task<TrashResult> RestoreRoadmapAsync(Guid userId, RoadmapRow roadmap, CancellationToken cancellationToken)
+    private async Task<TrashResult> RestoreRoadmapAsync(Guid userId, TrashedRoadmap roadmap, CancellationToken cancellationToken)
     {
         if (roadmap.DeletedAt is null)
         {
@@ -286,9 +170,9 @@ public sealed class RoadmapTrashSource(
     }
 
     private async Task<TrashResult> RestoreWeekAsync(
-        Guid userId, RoadmapRow roadmap, Guid weekId, CancellationToken cancellationToken)
+        Guid userId, TrashedRoadmap roadmap, Guid weekId, CancellationToken cancellationToken)
     {
-        var week = await LockTrashedWeekAsync(userId, roadmap, weekId, cancellationToken);
+        var week = await LockRootWeekAsync(userId, roadmap, weekId, cancellationToken);
         if (week is null)
         {
             return TrashResult.Gone;
@@ -306,10 +190,10 @@ public sealed class RoadmapTrashSource(
     }
 
     private async Task<TrashResult> RestoreItemAsync(
-        Guid userId, RoadmapRow roadmap, Guid itemId, CancellationToken cancellationToken)
+        Guid userId, TrashedRoadmap roadmap, Guid itemId, CancellationToken cancellationToken)
     {
         var target = await FindTargetWeekAsync(userId, roadmap.Id, itemId, cancellationToken);
-        var item = await LockItemWithWeeksAsync(userId, itemId, roadmap.Id, target, cancellationToken);
+        var item = await db.LockTrashedItemAsync(userId, itemId, roadmap.Id, target, cancellationToken);
         if (item is null || !await IsItemRootAsync(userId, roadmap, item, cancellationToken))
         {
             return TrashResult.Gone;
@@ -337,18 +221,10 @@ public sealed class RoadmapTrashSource(
         return new TrashResult(TrashStatus.Ok, roadmap.Id, item.DeletedBatchId, target, position);
     }
 
-    private async Task<List<Guid>> RestoreRoadmapBatchAsync(
+    private async Task<IReadOnlyList<Guid>> RestoreRoadmapBatchAsync(
         Guid userId, Guid roadmapId, Guid? batchId, CancellationToken cancellationToken)
     {
-        // Tuần, mục đã vào thùng rác từ trước mang lô khác nên không sống lại (TC-181).
-        var weekIds = await db.Database
-            .SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM weeks WHERE roadmap_id = {roadmapId} AND user_id = {userId} AND deleted_batch_id = {batchId} ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
-        var itemIds = await db.Database
-            .SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM items WHERE roadmap_id = {roadmapId} AND user_id = {userId} AND deleted_batch_id = {batchId} ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
+        var (weekIds, itemIds) = await db.LockRoadmapBatchAsync(userId, roadmapId, batchId, cancellationToken);
 
         // Không đổi updated_at để lộ trình về đúng vị trí cũ trong danh sách.
         await db.Roadmaps.IgnoreQueryFilters()
@@ -369,32 +245,11 @@ public sealed class RoadmapTrashSource(
         return itemIds;
     }
 
-    private async Task<WeekRow?> LockWeekForUndoAsync(Guid userId, TrashBatch batch, CancellationToken cancellationToken)
-    {
-        // Khóa cả tuần đang giữ mục đã chuyển vì sẽ đánh số lại các tuần này.
-        var weeks = await db.Database
-            .SqlQuery<WeekRow>(
-                $"""
-                SELECT id, roadmap_id, position, deleted_at, deleted_batch_id
-                FROM weeks
-                WHERE user_id = {userId}
-                  AND (id = {batch.Id} OR id IN (
-                      SELECT week_id FROM items WHERE user_id = {userId} AND moved_batch_id = {batch.BatchId}))
-                ORDER BY id
-                FOR UPDATE
-                """)
-            .ToListAsync(cancellationToken);
-        return weeks.FirstOrDefault(w => w.Id == batch.Id && w.DeletedBatchId == batch.BatchId);
-    }
-
     private async Task<List<Guid>> UndoWeekAsync(
-        Guid userId, WeekRow week, Guid batchId, CancellationToken cancellationToken)
+        Guid userId, TrashedWeek week, Guid batchId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        var moved = await db.Database
-            .SqlQuery<MovedItemRow>(
-                $"SELECT id, week_id FROM items WHERE user_id = {userId} AND roadmap_id = {week.RoadmapId} AND moved_batch_id = {batchId} AND deleted_at IS NULL ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
+        var moved = await db.LockMovedItemsAsync(userId, week.RoadmapId, batchId, cancellationToken);
 
         // Mở chỗ cho tuần quay lại; tuần khác không tăng row_version.
         await db.Weeks
@@ -448,12 +303,9 @@ public sealed class RoadmapTrashSource(
     }
 
     private async Task<List<Guid>> RestoreWeekWithItemsAsync(
-        Guid userId, WeekRow week, int position, CancellationToken cancellationToken)
+        Guid userId, TrashedWeek week, int position, CancellationToken cancellationToken)
     {
-        var itemIds = await db.Database
-            .SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM items WHERE week_id = {week.Id} AND user_id = {userId} AND deleted_batch_id = {week.DeletedBatchId} ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
+        var itemIds = await db.LockWeekBatchItemsAsync(userId, week, cancellationToken);
 
         await db.Weeks.IgnoreQueryFilters()
             .Where(w => w.Id == week.Id && w.UserId == userId)
@@ -469,7 +321,7 @@ public sealed class RoadmapTrashSource(
         return itemIds;
     }
 
-    private async Task PutItemBackAsync(Guid userId, ItemRow item, CancellationToken cancellationToken)
+    private async Task PutItemBackAsync(Guid userId, TrashedItem item, CancellationToken cancellationToken)
     {
         // Mục khác có thể đã bị xóa hoặc chuyển đi trong lúc chờ: giữ nguyên số cũ sẽ để hở vị trí (TC-199).
         var count = await db.Items.CountAsync(i => i.WeekId == item.WeekId && i.UserId == userId, cancellationToken);
@@ -508,7 +360,7 @@ public sealed class RoadmapTrashSource(
         return rows.Count == 0 ? null : rows[0];
     }
 
-    private async Task<RoadmapRow?> LockParentRoadmapAsync(
+    private async Task<TrashedRoadmap?> LockParentRoadmapAsync(
         Guid userId, ActivityEntityType type, Guid id, CancellationToken cancellationToken)
     {
         var roadmapId = type switch
@@ -523,53 +375,19 @@ public sealed class RoadmapTrashSource(
                 .Select(i => (Guid?)i.RoadmapId)
                 .FirstOrDefaultAsync(cancellationToken),
         };
-        return roadmapId is null ? null : await LockRoadmapAsync(userId, roadmapId.Value, cancellationToken);
-    }
-
-    private async Task<RoadmapRow?> LockRoadmapAsync(Guid userId, Guid roadmapId, CancellationToken cancellationToken)
-    {
-        var rows = await db.Database
-            .SqlQuery<RoadmapRow>(
-                $"SELECT id, structure_version, deleted_at, deleted_batch_id FROM roadmaps WHERE id = {roadmapId} AND user_id = {userId} FOR UPDATE")
-            .ToListAsync(cancellationToken);
-        return rows.FirstOrDefault();
+        return roadmapId is null ? null : await db.LockRoadmapInTrashAsync(userId, roadmapId.Value, cancellationToken);
     }
 
     /// <summary>Khóa tuần nếu nó là dòng gốc của lô; tuần đi cùng lô lộ trình thì coi như không có (404).</summary>
-    private async Task<WeekRow?> LockTrashedWeekAsync(
-        Guid userId, RoadmapRow roadmap, Guid weekId, CancellationToken cancellationToken)
+    private async Task<TrashedWeek?> LockRootWeekAsync(
+        Guid userId, TrashedRoadmap roadmap, Guid weekId, CancellationToken cancellationToken)
     {
-        var rows = await db.Database
-            .SqlQuery<WeekRow>(
-                $"SELECT id, roadmap_id, position, deleted_at, deleted_batch_id FROM weeks WHERE id = {weekId} AND user_id = {userId} AND deleted_at IS NOT NULL FOR UPDATE")
-            .ToListAsync(cancellationToken);
-        return rows.Count == 0 || IsSameBatch(rows[0].DeletedBatchId, roadmap.DeletedBatchId) ? null : rows[0];
-    }
-
-    private async Task<ItemRow?> LockItemWithWeeksAsync(
-        Guid userId, Guid itemId, Guid roadmapId, Guid? extraWeekId, CancellationToken cancellationToken)
-    {
-        await db.Database
-            .SqlQuery<Guid>(
-                $"""
-                SELECT id AS "Value"
-                FROM weeks
-                WHERE user_id = {userId}
-                  AND (id = {extraWeekId} OR id = (SELECT week_id FROM items WHERE id = {itemId} AND user_id = {userId}))
-                ORDER BY id
-                FOR UPDATE
-                """)
-            .ToListAsync(cancellationToken);
-
-        var rows = await db.Database
-            .SqlQuery<ItemRow>(
-                $"SELECT id, roadmap_id, week_id, position, deleted_batch_id FROM items WHERE id = {itemId} AND user_id = {userId} AND roadmap_id = {roadmapId} AND deleted_at IS NOT NULL FOR UPDATE")
-            .ToListAsync(cancellationToken);
-        return rows.FirstOrDefault();
+        var week = await db.LockTrashedWeekAsync(userId, weekId, cancellationToken);
+        return week is null || IsSameBatch(week.DeletedBatchId, roadmap.DeletedBatchId) ? null : week;
     }
 
     private async Task<bool> IsItemRootAsync(
-        Guid userId, RoadmapRow roadmap, ItemRow item, CancellationToken cancellationToken) =>
+        Guid userId, TrashedRoadmap roadmap, TrashedItem item, CancellationToken cancellationToken) =>
         !IsSameBatch(item.DeletedBatchId, roadmap.DeletedBatchId)
         && !await db.Weeks.IgnoreQueryFilters().AnyAsync(
             w => w.Id == item.WeekId && w.UserId == userId && w.DeletedBatchId != null && w.DeletedBatchId == item.DeletedBatchId,
@@ -591,19 +409,4 @@ public sealed class RoadmapTrashSource(
     }
 
     private static bool IsSameBatch(Guid? child, Guid? parent) => child is not null && child == parent;
-
-    private sealed record TrashRow(
-        string Type, Guid Id, string? Title, DateTimeOffset DeletedAt, int? ChildCount, int? PurgeWeekCount, int? PurgeItemCount);
-
-    private sealed record ExpiredRow(string Type, Guid Id, Guid UserId, DateTimeOffset DeletedAt);
-
-    private sealed record BatchRow(string Type, Guid Id, Guid RoadmapId, DateTimeOffset DeletedAt);
-
-    private sealed record RoadmapRow(Guid Id, int StructureVersion, DateTimeOffset? DeletedAt, Guid? DeletedBatchId);
-
-    private sealed record WeekRow(Guid Id, Guid RoadmapId, int Position, DateTimeOffset? DeletedAt, Guid? DeletedBatchId);
-
-    private sealed record ItemRow(Guid Id, Guid RoadmapId, Guid WeekId, int Position, Guid? DeletedBatchId);
-
-    private sealed record MovedItemRow(Guid Id, Guid WeekId);
 }
