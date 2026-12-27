@@ -1,4 +1,4 @@
--- 3 user runtime của LearnOps, quyền tối thiểu (ADR-0002). Chạy bằng user chủ DB, chạy lại nhiều lần được.
+-- 3 user runtime và 1 user sao lưu của LearnOps, quyền tối thiểu (ADR-0002, ADR-0005). Chạy bằng user chủ DB, chạy lại nhiều lần được.
 -- Chạy trước hay sau migration đều được. Phải cùng user với migration vì ALTER DEFAULT PRIVILEGES
 -- chỉ áp cho bảng do chính user đang chạy tạo ra.
 -- Lệnh chạy ở local: xem README.
@@ -10,7 +10,7 @@ DO $$
 DECLARE
   name text;
 BEGIN
-  FOREACH name IN ARRAY ARRAY['learnops_api', 'learnops_bff', 'learnops_job'] LOOP
+  FOREACH name IN ARRAY ARRAY['learnops_api', 'learnops_bff', 'learnops_job', 'learnops_backup'] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = name) THEN
       EXECUTE format('CREATE ROLE %I LOGIN', name);
     END IF;
@@ -72,5 +72,19 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA bff
 GRANT SELECT, DELETE ON ALL TABLES IN SCHEMA bff TO learnops_job;
 ALTER DEFAULT PRIVILEGES IN SCHEMA bff
   GRANT SELECT, DELETE ON TABLES TO learnops_job;
+
+-- Sao lưu: đọc mọi bảng và sequence để pg_dump chạy được, chỉ ghi thêm kết quả vào job_runs.
+CREATE SCHEMA IF NOT EXISTS migrations;
+GRANT USAGE ON SCHEMA public, bff, migrations TO learnops_backup;
+GRANT SELECT ON ALL TABLES IN SCHEMA public, bff, migrations TO learnops_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public, bff, migrations TO learnops_backup;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public, bff, migrations GRANT SELECT ON TABLES TO learnops_backup;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public, bff, migrations GRANT SELECT ON SEQUENCES TO learnops_backup;
+DO $$
+BEGIN
+  IF to_regclass('public.job_runs') IS NOT NULL THEN
+    GRANT INSERT ON public.job_runs TO learnops_backup;
+  END IF;
+END $$;
 
 COMMIT;

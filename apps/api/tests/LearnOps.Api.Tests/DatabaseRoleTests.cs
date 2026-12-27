@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace LearnOps.Api.Tests;
 
-// ADR-0002: 3 user runtime, mỗi user chỉ có đúng quyền cần dùng.
+// ADR-0002, ADR-0005: 3 user runtime và 1 user sao lưu, mỗi user chỉ có đúng quyền cần dùng.
 public sealed class DatabaseRoleTests(DatabaseFixture database)
 {
     private const string InsertBffSession =
@@ -23,6 +23,10 @@ public sealed class DatabaseRoleTests(DatabaseFixture database)
     [InlineData("learnops_job", InsertOldJobRun)]
     [InlineData("learnops_job", "DELETE FROM job_runs WHERE finished_at < '2021-01-01'")]
     [InlineData("learnops_job", "SELECT pg_database_size(current_database())")]
+    [InlineData("learnops_backup", "SELECT count(*) FROM users")]
+    [InlineData("learnops_backup", "SELECT count(*) FROM bff.sessions")]
+    [InlineData("learnops_backup", "SELECT count(*) FROM migrations.history")]
+    [InlineData("learnops_backup", InsertOldJobRun)]
     [InlineData("learnops_bff", InsertBffSession)]
     [InlineData("learnops_bff", "UPDATE bff.sessions SET token_version = token_version")]
     public async Task Lam_duoc_viec_cua_minh(string role, string sql) => await ExecuteAsync(role, sql);
@@ -42,6 +46,12 @@ public sealed class DatabaseRoleTests(DatabaseFixture database)
     [InlineData("learnops_job", "UPDATE bff.sessions SET token_version = 1")]
     [InlineData("learnops_job", "TRUNCATE users CASCADE")]
     [InlineData("learnops_job", "SELECT public.purge_trashed_roadmap_history(gen_random_uuid(), gen_random_uuid())")]
+    [InlineData("learnops_backup", "UPDATE users SET display_name = display_name")]
+    [InlineData("learnops_backup", "DELETE FROM notes")]
+    [InlineData("learnops_backup", "UPDATE job_runs SET succeeded = true")]
+    [InlineData("learnops_backup", "DELETE FROM job_runs")]
+    [InlineData("learnops_backup", InsertBffSession)]
+    [InlineData("learnops_backup", "CREATE TABLE hack (id int)")]
     [InlineData("learnops_bff", "SELECT count(*) FROM public.users")]
     [InlineData("learnops_bff", "CREATE TABLE bff.hack (id int)")]
     public async Task Bi_chan_khi_vuot_quyen(string role, string sql)
