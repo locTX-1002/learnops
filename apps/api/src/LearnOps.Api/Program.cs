@@ -15,6 +15,7 @@ using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
+using LearnOps.Api.Modules.Platform.Ops;
 using LearnOps.Api.Modules.Platform.Trash;
 using LearnOps.Api.Modules.Roadmaps;
 
@@ -50,6 +51,7 @@ app.UseMiddleware<RequestLogMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseMiddleware<InternalKeyMiddleware>();
+app.UseMiddleware<OpsCheckMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

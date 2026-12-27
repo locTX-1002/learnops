@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.19 · Ngày: 26/12/2026 · Dựa trên: SRS v1.19 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem
+Phiên bản: 0.20 · Ngày: 27/12/2026 · Dựa trên: SRS v1.20 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -15,6 +15,10 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-01 | I+E | Email `new@learnops.test` chưa có | 1. Đăng ký, chỉ nhập email 2. Kiểm DB 3. Mở link trong email, nhập tên hiển thị "Lộc", đặt mật khẩu `Learn@2026x` | 1. Màn hình "kiểm tra email" có ô nhập mã; 1 email có link + mã 6 số 2. **Chưa có dòng `users` nào** cho email này 3. Tạo tài khoản đã xác minh, tự đăng nhập, vào Tổng quan; mở lại link → báo đã dùng |
 | TC-204 | I+E | Link đăng ký còn hạn | a) Tên trống, chỉ khoảng trắng, 51 ký tự, thiếu trường b) Sau a: tên 50 ký tự có dấu, có khoảng trắng hai đầu c) Tài khoản khác dùng đúng tên đó d) Đọc log | a) 400 tại ô `displayName`, chưa có tài khoản, link chưa bị dùng b) 201, tên lưu đã cắt khoảng trắng, đủ 50 ký tự c) 201 d) Log không chứa tên |
 | TC-205 | I | Đăng nhập A, tên "An", giao diện tối | a) Chỉ gửi `displayName` "Bình" b) Tên trống, 51 ký tự c) Đọc tài khoản, rồi đăng nhập lại | a) 204, ngôn ngữ và giao diện giữ nguyên b) 400 tại ô `displayName`, tên không đổi c) Cả hai trả "Bình" |
+| TC-206 | I | Sáng nay đã có email gộp vì sao lưu lỗi 2 lần; chiều job ngừng quá 3 giờ và bản sao lưu thành công gần nhất đã quá 36 giờ | API kiểm 2 lần trong cùng ngày giờ Việt Nam | Lần 1: thêm 1 email nêu cả hai việc khẩn. Lần 2: không gửi thêm (NFR-10) |
+| TC-207 | I | Có 2 email `failed` | a) Chạy job b) Hôm sau chạy lại c) Thêm 1 email `failed` rồi chạy | a) 1 email nêu 2 email lỗi b) Không gửi c) 1 email nêu 1 email lỗi mới (NFR-10) |
+| TC-208 | I | Job đã lỗi 2 lần liên tiếp | API và job cùng kiểm đồng thời | Đúng 1 email cảnh báo (NFR-10) |
+| TC-209 | I | `job_runs` có dòng chạy xong cách đây 32 ngày thiếu 1 giây, đúng 32 ngày, 32 ngày 1 giây | a) Chạy job b) API thử thêm, sửa, xóa `job_runs`; job thử sửa | a) Chỉ xóa dòng quá 32 ngày b) DB từ chối cả 4 (BR-36, ADR-0002) |
 | TC-02 | – | – | Bỏ ở vòng 15: không còn tài khoản chưa xác minh (đăng ký xác minh email trước, BR-39) | – |
 | TC-03a | I | Tài khoản A | Từ IP 1 nhập sai mật khẩu 5 lần, lần 6 nhập đúng | Lần 6 bị từ chối, báo còn ~15 phút, có nút "Đặt lại mật khẩu" |
 | TC-03b | I | Như TC-03a | Từ IP 2 đăng nhập đúng mật khẩu | Đăng nhập được |
@@ -141,7 +145,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 
 ## Phi chức năng (NFR-01..09) – thêm ở bản 0.9
 
-Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128, TC-135; NFR-02 có thêm TC-58, TC-98..TC-100, TC-101, TC-136. Tầng **L** load test (k6), **M** kiểm tay hoặc diễn tập. TC-71, TC-74 và phần AI của TC-72, TC-75 chạy ở đợt 2 (nhập file và AI thuộc đợt 2), viết sẵn ở đây để không quên. Các con số chỉ có ở đây mà SRS không nói (số tài khoản seed, thời gian chạy, kích thước màn hình, bộ đệm 64 KB, lịch kiểm hằng tháng) là **giả định test** do AI đặt, Lộc soát; đổi được mà không đổi SRS.
+Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128, TC-135, TC-203, TC-206 đến TC-209; NFR-02 có thêm TC-58, TC-98..TC-100, TC-101, TC-136. Tầng **L** load test (k6), **M** kiểm tay hoặc diễn tập. TC-71, TC-74 và phần AI của TC-72, TC-75 chạy ở đợt 2 (nhập file và AI thuộc đợt 2), viết sẵn ở đây để không quên. Các con số chỉ có ở đây mà SRS không nói (số tài khoản seed, thời gian chạy, kích thước màn hình, bộ đệm 64 KB, lịch kiểm hằng tháng) là **giả định test** do AI đặt, Lộc soát; đổi được mà không đổi SRS.
 
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|

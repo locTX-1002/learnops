@@ -40,6 +40,9 @@ END $$;
 
 -- Vòng 14: partial index cho job dọn (DBML không viết được WHERE)
 CREATE INDEX signup_requests_expires_ix ON signup_requests (expires_at);                          -- BR-36: dọn yêu cầu đăng ký hết hạn
+ALTER TABLE job_runs ADD CONSTRAINT job_runs_job_ck CHECK (job IN ('cleanup', 'backup'));
+ALTER TABLE job_runs ADD CONSTRAINT job_runs_time_ck CHECK (finished_at >= started_at);
+ALTER TABLE job_runs ADD CONSTRAINT job_runs_failed_steps_ck CHECK (succeeded = (failed_steps IS NULL)); -- lỗi thì phải nêu bước
 CREATE INDEX email_outbox_sent_ix ON email_outbox (sent_at) WHERE status = 'sent';               -- BR-29 đếm hạn mức ngày
 CREATE INDEX email_outbox_done_ix ON email_outbox (created_at) WHERE status IN ('sent', 'failed', 'expired'); -- BR-36 dọn sau 32 ngày
 CREATE INDEX email_outbox_pending_ix ON email_outbox (expires_at) WHERE status IN ('queued', 'deferred', 'sending'); -- đánh dấu expired
@@ -112,4 +115,27 @@ BEGIN
       THEN RAISE EXCEPTION 'xóa cứng mục cũ không xóa trắng prev_item_id'; END IF;
   END;
   DELETE FROM users WHERE id IN (a, b);
+END $$;
+
+-- Bản 0.16: job_runs từ chối dòng vô lý, nhận dòng đúng (NFR-10)
+DO $$
+DECLARE ok boolean;
+  bad text[] := ARRAY[
+    $q$'other', now(), now(), true, null$q$,
+    $q$'cleanup', now(), now() - interval '1 second', true, null$q$,
+    $q$'cleanup', now(), now(), false, null$q$,
+    $q$'cleanup', now(), now(), true, 'emails'$q$];
+  v text;
+BEGIN
+  FOREACH v IN ARRAY bad LOOP
+    ok := false;
+    BEGIN
+      EXECUTE 'INSERT INTO job_runs (id, job, started_at, finished_at, succeeded, failed_steps) VALUES (gen_random_uuid(), ' || v || ')';
+    EXCEPTION WHEN check_violation THEN ok := true;
+    END;
+    IF NOT ok THEN RAISE EXCEPTION 'job_runs nhận dòng sai: %', v; END IF;
+  END LOOP;
+  INSERT INTO job_runs (id, job, started_at, finished_at, succeeded, failed_steps)
+    VALUES (gen_random_uuid(), 'cleanup', now(), now(), true, null), (gen_random_uuid(), 'backup', now(), now(), false, 'upload');
+  DELETE FROM job_runs;
 END $$;

@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Hộp thoại xác thực lại gọi trước thao tác nhạy cảm (đổi mật khẩu; đợt 2: liên kết/gỡ đăng nhập, xóa tài khoản) khi lần xác thực gần nhất quá 10 phút. Đúng mật khẩu thì cập nhật `auth_time` của phiên; trình duyệt gửi lại thao tác đang dở. Sai mật khẩu tính chung bộ đếm khóa với đăng nhập và đổi mật khẩu. Liên quan: FR-12, TC-60, TC-127.
+Gọi trước thao tác nhạy cảm khi lần xác thực gần nhất quá 10 phút: đổi mật khẩu (trình duyệt tự gọi bằng mật khẩu hiện tại vừa gõ); đợt 2 thêm liên kết/gỡ đăng nhập, xóa tài khoản (hỏi bằng hộp thoại). Đúng mật khẩu thì cập nhật `auth_time` của phiên; trình duyệt gửi lại thao tác đang dở. Sai mật khẩu tính chung bộ đếm khóa với đăng nhập và đổi mật khẩu. Liên quan: FR-12, TC-60, TC-127.
 
 ## API Specification
 
@@ -99,7 +99,7 @@ sequenceDiagram
   participant F as BFF
   participant A as API
   participant D as PostgreSQL
-  N->>B: Nhập mật khẩu trong hộp thoại
+  N->>B: Nhập mật khẩu hiện tại
   B->>F: POST /reauthenticate
   F->>A: POST /api/auth/reauthenticate
   A->>D: Đọc khóa, mật khẩu

@@ -225,3 +225,15 @@ Lộc xem trang mẫu 3D và form tạo tài khoản → **v1.19**, ERD 0.15:
 - Duyệt trang mẫu 3D làm căn cứ dựng trang giới thiệu, đăng nhập và đăng ký.
 - Job gửi email báo lỗi khi sai khóa dịch vụ gửi hoặc không giải mã được nội dung, để không bỏ sót. Lỗi tạm thời thì không báo.
 - Tên từ 1 đến 50 ký tự, được trùng, đổi được trong Cài đặt. Đăng nhập Google/GitHub (đợt 2) thì lấy tên bên đó, không có thì lấy phần trước `@` của email.
+
+## Vòng 28 (27/12/2026)
+
+Làm lịch chạy job và cảnh báo vận hành, Lộc chốt 5 câu → **v1.20**, ERD 0.16, sửa ADR-0002, ADR-0005, ADR-0006:
+
+- Thêm bảng `job_runs` ghi kết quả từng lần chạy, xóa cứng sau 32 ngày.
+- API biết sao lưu đã cũ bằng cách đọc `job_runs`, không đọc R2, để Render không giữ khóa R2.
+- User sao lưu chỉ đọc dữ liệu, thêm đúng quyền thêm dòng vào `job_runs`.
+- Giờ compute của Neon và giờ chạy Render kiểm tay mỗi tháng, không đưa khóa quản trị lên GitHub.
+- Việc khẩn gồm job ngừng quá 3 giờ và sao lưu cũ hơn 36 giờ: gửi ngay dù hôm đó đã có email gộp, mỗi loại tối đa một email mỗi ngày.
+
+Cùng ngày, Lộc chốt: đổi mật khẩu khi đã đăng nhập quá 10 phút thì dùng luôn mật khẩu hiện tại vừa gõ để xác thực lại, người dùng chỉ gõ một lần.

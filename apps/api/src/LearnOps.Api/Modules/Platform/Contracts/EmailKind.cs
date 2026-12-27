@@ -8,4 +8,5 @@ public enum EmailKind
     NewDevice,
     TokenReuseAlert,
     DeletionScheduled,
+    OpsAlert,
 }
