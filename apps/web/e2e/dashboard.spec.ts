@@ -100,6 +100,30 @@ test("TC-12 tích mục cuối: phần trăm đổi ngay, tuần xong vẫn bỏ
   await expect(page.getByRole("heading", { name: "Tuần 3: Xác thực" })).toBeVisible();
 });
 
+test("TC-123 tích rồi bấm lại: bỏ dấu tích, phần trăm về như cũ, gửi đúng phiên bản mới", async ({ page }) => {
+  const twoLeft = structuredClone(overview);
+  twoLeft.roadmaps[0]!.currentWeek.items[0]!.status = "todo";
+  Object.assign(twoLeft.roadmaps[0]!, { percent: 33, doneCount: 2 });
+  await openDashboard(page, [{ status: 200, body: twoLeft }]);
+  const sent: unknown[] = [];
+  await page.route("**/bff/api/items/i1", async (route) => {
+    const body = route.request().postDataJSON() as { status: string; version: number };
+    sent.push(body);
+    const done = body.status === "done";
+    await route.fulfill({
+      json: { id: "i1", status: body.status, version: body.version + 1, weekPercent: done ? 50 : 0, roadmapPercent: done ? 50 : 33 },
+    });
+  });
+  const box = page.getByRole("checkbox", { name: "Quan hệ một-nhiều" });
+  await box.click();
+  await expect(page.getByText("50% 3/6 mục xong")).toBeVisible();
+  await expect(box).toBeChecked();
+  await box.click();
+  await expect(page.getByText("33% 2/6 mục xong")).toBeVisible();
+  await expect(box).not.toBeChecked();
+  expect(sent).toEqual([{ status: "done", version: 1 }, { status: "todo", version: 2 }]);
+});
+
 test("mục vừa bị sửa ở tab khác: báo rõ, tải bản mới và không giữ dấu tích sai", async ({ page }) => {
   await openDashboard(page, [{ status: 200, body: overview }]);
   await mockItem(page, problem(409, "version_conflict", { currentVersion: 4 }));

@@ -294,7 +294,7 @@ test("TC-14 xóa mục: không hỏi, báo số liên kết đã gỡ, Hoàn tá
   await expect(page.getByRole("button", { name: "Hoàn tác" })).toHaveCount(0);
 });
 
-test("thông báo Hoàn tác tự tắt sau 10 giây nhưng dừng đếm khi đang đứng trên nó; quá hạn thì chỉ sang thùng rác", async ({ page }) => {
+test("TC-117 thông báo Hoàn tác tự tắt sau 10 giây nhưng dừng đếm khi đang đứng trên nó; quá hạn thì chỉ sang thùng rác", async ({ page }) => {
   await page.clock.install();
   const server = await fakeRoadmap(page, twoWeeks());
   await page.goto("/roadmaps/r1");
@@ -313,6 +313,35 @@ test("thông báo Hoàn tác tự tắt sau 10 giây nhưng dừng đếm khi đ
   await expect(undo).toBeVisible();
   await page.mouse.move(0, 0);
   await page.clock.runFor(10_500);
+  await expect(undo).toHaveCount(0);
+});
+
+test("TC-117 rê chuột thì dừng đếm, rời ra đếm tiếp phần còn lại; đứng bằng bàn phím thì chuột lướt qua không làm tắt", async ({ page }) => {
+  await page.clock.install();
+  await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  await openActions(page, "Migration");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  const undo = page.getByRole("button", { name: "Hoàn tác" });
+  await expect(undo).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(6_000);
+  // React nhận sự kiện chuột ở nhịp sau, còn đồng hồ giả tua tức thì: phải chờ thật một chút rồi mới tua.
+  const settle = () => page.waitForTimeout(300);
+  await undo.hover();
+  await settle();
+  await page.clock.runFor(15_000);
+  await expect(undo).toBeVisible();
+  await undo.focus();
+  await page.mouse.move(0, 0);
+  await settle();
+  await page.clock.runFor(15_000);
+  await expect(undo).toBeVisible();
+  await undo.blur();
+  await settle();
+  await page.clock.runFor(3_000);
+  await expect(undo).toBeVisible();
+  await page.clock.runFor(1_500);
   await expect(undo).toHaveCount(0);
 });
 

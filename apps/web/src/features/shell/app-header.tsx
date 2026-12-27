@@ -6,7 +6,8 @@ import { useRef, useState } from "react";
 import { postAuth } from "@/features/auth/auth-client";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { LogoutDialog } from "./logout-dialog";
+import { ActionsMenu } from "@/features/roadmaps/actions-menu";
+import { ConfirmDialog } from "./confirm-dialog";
 import { DisplayControls } from "./site-header";
 
 export function AppHeader() {
@@ -55,12 +56,30 @@ export function AppHeader() {
         ))}
       </nav>
       <div className="site-tools">
-        <DisplayControls signedIn />
-        <button type="button" className="quiet" onClick={askThenLogout}>
-          {t("dashboard.logout")}
-        </button>
+        <ActionsMenu id="menu-account" label={t("nav.account")} text={t("nav.account")}>
+          <DisplayControls signedIn />
+          <Link href="/trash" aria-current={section === "trash" ? "page" : undefined}>
+            {t("trash.heading")}
+          </Link>
+          <Link href="/settings" aria-current={section === "settings" ? "page" : undefined}>
+            {t("settings.heading")}
+          </Link>
+          <button type="button" onClick={askThenLogout}>
+            {t("dashboard.logout")}
+          </button>
+        </ActionsMenu>
       </div>
-      {unsaved > 0 && <LogoutDialog count={unsaved} onConfirm={logout} onClose={() => setUnsaved(0)} />}
+      {unsaved > 0 && (
+        <ConfirmDialog
+          title={t("logout.unsavedTitle", { count: unsaved })}
+          confirmLabel={t("dashboard.logout")}
+          stayLabel={t("logout.stay")}
+          onConfirm={logout}
+          onClose={() => setUnsaved(0)}
+        >
+          <p>{t("logout.unsavedBody")}</p>
+        </ConfirmDialog>
+      )}
       {failed && (
         <p role="alert" className="field-error">
           {t("error.api_unavailable")}

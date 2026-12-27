@@ -17,7 +17,7 @@ describe("markdown của người dùng", () => {
     expect(out).not.toMatch(/<h[12]/);
   });
 
-  it("BR-41 link lạ thành chữ thường, link web mở tab mới không lộ trang gốc", () => {
+  it("TC-109, BR-41 link lạ thành chữ thường, link web mở tab mới không lộ trang gốc", () => {
     expect(html("[x](javascript:alert(1)) [y](data:text/html,1) [z](/noi-bo)")).not.toContain("<a");
     expect(html("[docs](https://docs.docker.com)")).toContain(
       '<a href="https://docs.docker.com/" rel="noopener noreferrer nofollow" target="_blank">docs</a>',

@@ -6,10 +6,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 export function ActionsMenu({
   id,
   label,
+  text,
   children,
 }: {
   id: string;
   label: string;
+  /** Chữ hiện trên nút thay cho ba chấm. */
+  text?: string;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -55,7 +58,7 @@ export function ActionsMenu({
         aria-controls={listId}
         onClick={() => setOpen(!open)}
       >
-        ⋯
+        {text ?? "⋯"}
       </button>
       <div
         ref={listRef}
@@ -63,7 +66,7 @@ export function ActionsMenu({
         className="actions-list"
         hidden={!open}
         onClick={(event) => {
-          if ((event.target as HTMLElement).closest("button")) setOpen(false);
+          if ((event.target as HTMLElement).closest("button, a")) setOpen(false);
         }}
       >
         {children}
