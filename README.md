@@ -27,8 +27,10 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Undo, trash list, restore and permanent delete | Merged |
 | Cleanup job (30-day trash, expired tokens, sessions and emails) | Merged |
 | Email in the job (sends due notices without links, closes expired emails) | Merged |
-| Hourly schedule and operations alerts (failed or stopped job, free plan limits) | In review |
-| Web app (Next.js), AI question generation (FastAPI) | Not started |
+| Hourly schedule and operations alerts (failed or stopped job, free plan limits) | Merged, waiting for GitHub secrets |
+| Web app (sign-in, dashboard, roadmaps, notes, error log, trash, settings) | In review |
+| Backups and deployment | Not started |
+| AI question generation (FastAPI) | Not started |
 
 ## Architecture
 
