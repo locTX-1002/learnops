@@ -17,9 +17,10 @@ public sealed class EmailDispatcher(
 
     /// <param name="dueBefore">Bỏ qua email hẹn sau mốc này; để trống thì tính theo giờ hiện tại.</param>
     /// <param name="onSetupError">Gọi khi gặp lỗi thử lại không tự hết (sai khóa gửi, không giải mã được nội dung), kèm mã lỗi.</param>
+    /// <param name="only">Chỉ gửi loại này; để trống thì gửi mọi loại có nơi dựng nội dung.</param>
     /// <returns>Lúc cần kiểm hàng đợi lần nữa, hoặc null nếu không còn gì chờ.</returns>
     public async Task<DateTimeOffset?> DispatchDueAsync(
-        CancellationToken cancellationToken, DateTimeOffset? dueBefore = null, Action<string>? onSetupError = null)
+        CancellationToken cancellationToken, DateTimeOffset? dueBefore = null, Action<string>? onSetupError = null, EmailKind? only = null)
     {
         await using (var initScope = scopes.CreateAsyncScope())
         {
@@ -32,7 +33,9 @@ public sealed class EmailDispatcher(
         {
             await using var emailScope = scopes.CreateAsyncScope();
             var db = emailScope.ServiceProvider.GetRequiredService<LearnOpsDbContext>();
-            var composers = emailScope.ServiceProvider.GetServices<IEmailComposer>().ToDictionary(composer => composer.Kind);
+            var composers = emailScope.ServiceProvider.GetServices<IEmailComposer>()
+                .Where(composer => only is null || composer.Kind == only)
+                .ToDictionary(composer => composer.Kind);
             var email = await ClaimNextAsync(db, composers.Keys, dueBefore, cancellationToken);
             if (email is null)
             {

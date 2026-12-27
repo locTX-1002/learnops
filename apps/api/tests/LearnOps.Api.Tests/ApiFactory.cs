@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using LearnOps.Api.Common.Http;
 using LearnOps.Api.Modules.Platform.Email;
+using LearnOps.Api.Modules.Platform.Ops;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -65,6 +66,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Api", "Host=127.0.0.1;Port=1;Database=khong-dung");
         builder.UseSetting("EMAIL_PROVIDER", "smtp");
         builder.UseSetting("EMAIL_FROM", "LearnOps <no-reply@learnops.test>");
+        builder.UseSetting("OPS_ALERT_EMAIL", "van-hanh@learnops.test");
         builder.UseSetting("EMAIL_CONTENT_KEY", GenerateTestEmailContentKey());
         builder.UseSetting("SMTP_HOST", "127.0.0.1");
         builder.UseSetting("SMTP_PORT", "1");
@@ -74,6 +76,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.AddSingleton<IStartupFilter, TestPipeline>();
             services.Remove(services.Single(service => service.ImplementationType == typeof(EmailWorker)));
+            services.Remove(services.Single(service => service.ImplementationType == typeof(OpsCheckWorker)));
         });
     }
 

@@ -9,12 +9,12 @@ public sealed class CleanupRunner(IServiceScopeFactory scopes, TimeProvider time
     // Hoàn tác tính hạn lúc nhận request rồi mới chờ khóa, nên chừa thêm thời gian cho request đang chờ.
     public static readonly TimeSpan UndoGrace = TimeSpan.FromMinutes(1);
 
-    /// <returns>false nếu có bước lỗi, để lần chạy job báo đỏ.</returns>
-    public async Task<bool> RunAsync(CancellationToken cancellationToken = default)
+    /// <returns>Tên các bước lỗi; rỗng nếu mọi bước đều xong.</returns>
+    public async Task<IReadOnlyList<string>> RunAsync(CancellationToken cancellationToken = default)
     {
         var now = time.GetUtcNow();
         var cleanupTime = new CleanupTime(now, now - TrashPolicy.UndoWindow - UndoGrace);
-        var succeeded = true;
+        var failedSteps = new List<string>();
 
         for (var index = 0; ; index++)
         {
@@ -23,7 +23,7 @@ public sealed class CleanupRunner(IServiceScopeFactory scopes, TimeProvider time
             var step = scope.ServiceProvider.GetServices<ICleanupStep>().ElementAtOrDefault(index);
             if (step is null)
             {
-                return succeeded;
+                return failedSteps;
             }
 
             try
@@ -33,7 +33,7 @@ public sealed class CleanupRunner(IServiceScopeFactory scopes, TimeProvider time
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
-                succeeded = false;
+                failedSteps.Add(step.Name);
                 logger.LogError(ex, "Dọn {Step} lỗi, chạy tiếp bước sau", step.Name);
             }
         }
