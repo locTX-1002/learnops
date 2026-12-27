@@ -1,0 +1,2 @@
+# Script shell phải giữ LF, bash không đọc được CRLF.
+*.sh text eol=lf

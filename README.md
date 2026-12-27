@@ -75,6 +75,19 @@ cd apps/api
 DOTNET_ENVIRONMENT=Development dotnet run --project src/LearnOps.Job
 ```
 
+Back up the database. [`backup.yml`](.github/workflows/backup.yml) runs every day at 02:00 Vietnam time once its secrets are set. It dumps the database as the read-only user `learnops_backup`, encrypts the file with an [age](https://age-encryption.org) public key and uploads it to a private Cloudflare R2 bucket:
+
+- Keep the age private key in two places outside GitHub. Without it no backup can be restored.
+- Set a lifecycle rule on the bucket that deletes files after 7 days. The workflow fails if a recent file is missing or an old one is still there.
+- Use the direct Neon host in `BACKUP_DATABASE`, not the `-pooler` one.
+
+Restore a backup into an empty database, then grant the runtime users their permissions again. This needs `age` and the PostgreSQL 18 client:
+
+```bash
+bash scripts/sao-luu/khoi-phuc.sh <file.dump.age> <age-key-file> <postgresql://owner@host/db>
+psql <postgresql://owner@host/db> -f db/roles.sql
+```
+
 Run the web app (`apps/web`, Node 24). Its tests also start a throwaway PostgreSQL via Testcontainers, so Docker must be running:
 
 ```bash
