@@ -2,6 +2,7 @@ using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
+using LearnOps.Api.Modules.Platform.Ops;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -38,6 +39,8 @@ public sealed class LearnOpsDbContext(DbContextOptions<LearnOpsDbContext> option
     public DbSet<Note> Notes => Set<Note>();
 
     public DbSet<OutboxEmail> EmailOutbox => Set<OutboxEmail>();
+
+    public DbSet<JobRun> JobRuns => Set<JobRun>();
 
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
