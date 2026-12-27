@@ -48,7 +48,7 @@ export function AppHeader() {
         LearnOps
       </Link>
       <nav aria-label={t("nav.main")}>
-        {(["dashboard", "roadmaps", "notes"] as const).map((page) => (
+        {(["dashboard", "roadmaps", "notes", "error-logs"] as const).map((page) => (
           <Link key={page} href={`/${page}`} aria-current={section === page ? "page" : undefined}>
             {t(`nav.${page}`)}
           </Link>

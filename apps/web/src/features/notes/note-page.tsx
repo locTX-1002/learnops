@@ -7,9 +7,10 @@ import { backToList } from "@/features/api/list-place";
 import type { Problem } from "@/features/auth/auth-client";
 import type { DraftBox } from "@/features/drafts/draft-box";
 import { useDrafts } from "@/features/drafts/drafts-provider";
+import type { Opened } from "@/features/drafts/open-saved";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
-import { noteDraftKey, openNote, type NoteDetail, type OpenedNote } from "./note-data";
+import { noteDraftKey, openNote, type NoteContent, type NoteDetail } from "./note-data";
 import { NoteEditor } from "./note-editor";
 
 async function fetchNote(drafts: DraftBox, id: string) {
@@ -24,7 +25,7 @@ async function fetchNote(drafts: DraftBox, id: string) {
 export function NotePage({ id }: { id: string }) {
   const { t } = usePreferences();
   const drafts = useDrafts();
-  const [opened, setOpened] = useState<OpenedNote | null>(null);
+  const [opened, setOpened] = useState<Opened<NoteContent> | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
 
   const load = useCallback(

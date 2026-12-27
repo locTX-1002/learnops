@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
@@ -68,7 +69,9 @@ export function Dashboard() {
       <div className="dashboard-head">
         <h1>{name === null ? t("dashboard.heading") : t("dashboard.title", { name })}</h1>
         {data && data.errorLogsLast7Days > 0 && (
-          <p>{t("dashboard.errors7", { count: data.errorLogsLast7Days })}</p>
+          <p>
+            <Link href="/error-logs">{t("dashboard.errors7", { count: data.errorLogsLast7Days })}</Link>
+          </p>
         )}
       </div>
       {problem && (

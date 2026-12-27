@@ -2,23 +2,21 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useListPlace } from "@/features/api/list-place";
-import { useApiData } from "@/features/api/use-api-data";
 import { usePagedList } from "@/features/api/use-paged-list";
 import { useDrafts } from "@/features/drafts/drafts-provider";
-import { ItemPicker } from "@/features/items/item-picker";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { ItemFilter } from "@/features/records/item-filter";
+import { RecordTime } from "@/features/records/record-time";
+import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { useUndo } from "@/features/undo/undo-provider";
 import { noteDraftKey, type NoteSummary } from "./note-data";
 import { useCreateNote } from "./use-create-note";
 
-const SEARCH_AFTER_MS = 300;
-const MAX_SEARCH_LENGTH = 200;
-
 export function NoteList() {
-  const { t, locale } = usePreferences();
+  const { t } = usePreferences();
   const { undoneCount } = useUndo();
   const drafts = useDrafts();
   const params = useSearchParams();
@@ -33,7 +31,6 @@ export function NoteList() {
     undoneCount,
   );
   const { create, busy: creating, problem: createProblem } = useCreateNote();
-  const [picking, setPicking] = useState(false);
   const [unsaved, setUnsaved] = useState<Set<string>>(new Set());
   if (items && items.length !== count) setCount(items.length);
 
@@ -57,26 +54,13 @@ export function NoteList() {
       </div>
       {createProblem && <ProblemMessage problem={createProblem} />}
       <div className="records-tools">
-        <SearchBox value={q} onSearch={(text) => setQuery({ q: text })} />
-        {itemId ? (
-          <ItemFilter key={itemId} itemId={itemId} onClear={() => setQuery({ itemId: null })} />
-        ) : (
-          <button type="button" className="text-link" onClick={() => setPicking(true)}>
-            {t("notes.filterByItem")}
-          </button>
-        )}
-      </div>
-      {picking && (
-        <ItemPicker
-          title={t("notes.filterByItem")}
-          submitLabel={t("notes.filter")}
-          onPick={(item) => {
-            setPicking(false);
-            setQuery({ itemId: item.id });
-          }}
-          onClose={() => setPicking(false)}
+        <SearchBox label={t("notes.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
+        <ItemFilter
+          itemId={itemId}
+          describe={(name) => t("notes.onlyItem", { name })}
+          onChange={(id) => setQuery({ itemId: id })}
         />
-      )}
+      </div>
       {problem && <ProblemMessage problem={problem} onReload={reload} />}
       {!items && !problem && (
         <div className="roadmap-loading" role="status">
@@ -94,7 +78,7 @@ export function NoteList() {
               <p className="note">
                 {unsaved.has(noteDraftKey(note.id)) && <strong>{t("notes.hasDraft")}</strong>}
                 {note.itemTitle && <span>{note.itemTitle}</span>}
-                <time dateTime={note.updatedAt}>{formatTime(note.updatedAt, locale)}</time>
+                <RecordTime iso={note.updatedAt} />
               </p>
             </li>
           ))}
@@ -117,69 +101,4 @@ function toQuery(q: string, itemId: string | null) {
   if (q.trim()) query.set("q", q.trim());
   if (itemId) query.set("itemId", itemId);
   return query;
-}
-
-const formatTime = (iso: string, locale: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
-
-/** Ô tự giữ chữ đang gõ. Địa chỉ trang chỉ ghi vào ô khi đổi từ nơi khác, ví dụ bấm Quay lại. */
-function SearchBox({ value, onSearch }: { value: string; onSearch: (text: string) => void }) {
-  const { t } = usePreferences();
-  const input = useRef<HTMLInputElement>(null);
-  const sent = useRef(value);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
-    if (value !== sent.current && input.current) input.current.value = value;
-    sent.current = value;
-  }, [value]);
-  useEffect(() => {
-    // Người dùng có thể gõ trước khi trang chạy xong, lúc đó onChange chưa nghe được.
-    if (input.current!.value.trim() !== sent.current) timer.current = setTimeout(() => input.current?.form?.requestSubmit());
-    return () => clearTimeout(timer.current);
-  }, []);
-
-  function search() {
-    clearTimeout(timer.current);
-    const text = input.current!.value.trim();
-    if (text === sent.current) return;
-    sent.current = text;
-    onSearch(text);
-  }
-
-  return (
-    <form
-      role="search"
-      onSubmit={(event) => {
-        event.preventDefault();
-        search();
-      }}
-    >
-      <label htmlFor="note-search">{t("notes.search")}</label>
-      <input
-        ref={input}
-        id="note-search"
-        type="search"
-        autoComplete="off"
-        maxLength={MAX_SEARCH_LENGTH}
-        defaultValue={value}
-        onChange={() => {
-          clearTimeout(timer.current);
-          timer.current = setTimeout(search, SEARCH_AFTER_MS);
-        }}
-      />
-    </form>
-  );
-}
-
-function ItemFilter({ itemId, onClear }: { itemId: string; onClear: () => void }) {
-  const { t } = usePreferences();
-  const { data, problem } = useApiData<{ title: string }>(`items/${encodeURIComponent(itemId)}`);
-  return (
-    <p>
-      {problem ? t("notes.itemGone") : data && t("notes.onlyItem", { name: data.title })}{" "}
-      <button type="button" className="text-link" onClick={onClear}>
-        {t("notes.clearFilter")}
-      </button>
-    </p>
-  );
 }
