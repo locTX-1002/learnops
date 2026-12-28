@@ -23,6 +23,7 @@ import {
 import { MeshBuilder } from "./journey-mesh";
 import { buildTrain, type TrainColors } from "./journey-train";
 import type { StageScene } from "./stage";
+import { puffTexture } from "./puff-texture";
 
 const TRACK_GAP = 7.6;
 const TRACK_LENGTH = 110;
@@ -279,15 +280,7 @@ export class YardScene implements StageScene {
   }
 
   private addPuffs(): Sprite[] {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 64;
-    const context = canvas.getContext("2d")!;
-    const cloud = context.createRadialGradient(32, 32, 2, 32, 32, 32);
-    cloud.addColorStop(0, "rgba(255,255,255,0.9)");
-    cloud.addColorStop(1, "rgba(255,255,255,0)");
-    context.fillStyle = cloud;
-    context.fillRect(0, 0, 64, 64);
-    const map = new CanvasTexture(canvas);
+    const map = puffTexture();
     return Array.from({ length: PUFFS }, () => {
       const puff = new Sprite(new SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
       puff.visible = false;

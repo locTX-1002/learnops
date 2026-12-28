@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { journeyColumns, journeyLayout, stationsInView } from "@/features/journey/journey-layout";
+import { journeyColumns, journeyLayout, nearestIndex, stationAt, stationsInView } from "@/features/journey/journey-layout";
 
 describe("đường tàu của lộ trình", () => {
   it.each([1, 3, 4, 10, 30])("%i tuần: mỗi tuần một ga cộng ga cuối, không ga nào trùng chỗ", (weeks) => {
@@ -34,6 +34,20 @@ describe("đường tàu của lộ trình", () => {
     expect(stationsInView(31, 4, 30, false)).toEqual(Array.from({ length: 11 }, (_, i) => i + 20));
     expect(stationsInView(31, 2, 0, true)).toEqual([0, 1]);
     expect(stationsInView(31, 2, 5, true)).toEqual([4, 5, 6]);
+  });
+
+  it("chỉ trúng ga nào thì ra ga đó, chỉ ra bãi cỏ thì không có ga", () => {
+    const { stations } = journeyLayout(10, 4);
+    stations.forEach(({ x, z }, index) => {
+      expect(stationAt(stations, { x, z })).toBe(index);
+      expect(stationAt(stations, { x: x + 4, z: z - 6 })).toBe(index);
+      expect(stationAt(stations, { x, z: z + 5 })).toBe(index);
+    });
+    expect(stationAt(stations, { x: stations[0]!.x + 7.5, z: stations[0]!.z })).toBe(-1);
+  });
+
+  it("thả tàu ở đâu thì vào ga gần nhất", () => {
+    expect([0, 0.14, 0.16, 0.9].map((at) => nearestIndex([0.1, 0.2, 0.6], at))).toEqual([0, 0, 1, 2]);
   });
 
   it("màn hẹp xếp ít cột hơn", () => {

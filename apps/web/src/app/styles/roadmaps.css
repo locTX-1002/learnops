@@ -173,11 +173,11 @@
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
-.weeks span:first-child {
+.weeks li > :first-child {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.weeks span:last-child {
+.weeks li > :last-child {
   flex: none;
 }
 .weeks [aria-current] {
@@ -256,12 +256,12 @@
   top: 1.5rem;
   align-self: start;
 }
-.week-links a {
+.weeks a {
   min-width: 0;
   overflow-wrap: anywhere;
   text-decoration: none;
 }
-.week-links a:hover {
+.weeks a:hover {
   text-decoration: underline;
 }
 .week {

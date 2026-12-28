@@ -59,3 +59,13 @@ export function stationsInView(count: number, columns: number, current: number, 
 export function journeyColumns(width: number): number {
   return width < 600 ? 2 : width < 1000 ? 3 : width < 1300 ? 4 : 6;
 }
+
+/** Ga nằm dưới con trỏ, tính cả nhà ga phía sau và nhãn phía trước; -1 là không có ga nào. */
+export function stationAt(stations: readonly GroundPoint[], { x, z }: GroundPoint): number {
+  return stations.findIndex((station) => Math.abs(station.x - x) < 5 && z - station.z > -7 && z - station.z < 5.5);
+}
+
+/** Vị trí gần `at` nhất trong danh sách vị trí. */
+export function nearestIndex(places: readonly number[], at: number): number {
+  return places.reduce((best, place, index) => (Math.abs(place - at) < Math.abs(places[best]! - at) ? index : best), 0);
+}
