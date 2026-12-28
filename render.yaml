@@ -57,6 +57,7 @@ services:
         sync: false
       - key: TURNSTILE_SITE_KEY
         sync: false
-      # Chưa đo trên Render thật, kiểm bằng TC-145 rồi chỉnh (ADR-0004).
+      # Đo trên Render ngày 28/12/2026 (TC-145, ADR-0004): IP người dùng đứng thứ 3 từ phải trong X-Forwarded-For.
+      # Đổi nền tảng hoặc thêm CDN thì đo lại: số nhỏ quá lấy phải IP nội bộ, lớn quá thì người dùng giả được IP.
       - key: TRUSTED_PROXY_HOPS
-        value: '1'
+        value: '3'
