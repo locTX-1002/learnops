@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
+import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
 
 interface Item {
   id: string;
@@ -437,13 +437,137 @@ test("TC-158 từ Tổng quan trống tới lộ trình mẫu: xem trước, b�
   });
   await page.goto("/dashboard");
   await page.getByRole("link", { name: "Chọn lộ trình mẫu" }).click();
-  await page.getByText("Xem trước 1 tuần").click();
+  await page.getByText("Linux", { exact: true }).click();
   await expect(page.getByText("Dòng lệnh")).toBeVisible();
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
-  await page.getByRole("button", { name: "Dùng mẫu này" }).dblclick();
+  await page.getByRole("button", { name: "Lên tàu" }).dblclick();
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
   expect(created).toEqual([{ templateId: "devops" }]);
+});
+
+/** Bảy khóa: nhiều hơn số đường ray, để khóa cuối chỉ có ở bảng giờ. */
+async function openYard(page: Page) {
+  await fakeRoadmap(page, twoWeeks());
+  const titles = ["Fullstack .NET", "DevOps", "AI Engineer", "Tiếng Anh", "Tiếng Trung", "Tiếng Nhật", "Đồ họa"];
+  await page.route("**/bff/api/roadmap-templates", (route) =>
+    route.fulfill({
+      json: {
+        items: titles.map((title, i) => ({
+          id: `k${i + 1}`,
+          title,
+          description: `Giới thiệu khóa số ${i + 1}.`,
+          weekCount: 2,
+          itemCount: 2,
+          weeks: ["Mở đầu", "Kết thúc"].map((name) => ({ name, items: [{ title: `${name} ${i + 1}`, resourceUrl: null }] })),
+        })),
+      },
+    }),
+  );
+  await page.goto("/roadmaps/templates");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sân ga");
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`sân ga ${colorScheme}: chọn tàu thì vé đổi theo; tìm không dấu gọi được khóa ngoài ga; axe sạch`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openYard(page);
+    const trains = page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button");
+    const ticket = page.getByRole("heading", { level: 2 }).first();
+    await expect(trains).toHaveCount(5);
+    await expect(ticket).toHaveText("Fullstack .NET");
+    await trains.filter({ hasText: "DevOps" }).click();
+    await expect(ticket).toHaveText("DevOps");
+    await expect(trains.filter({ hasText: "DevOps" })).toHaveAttribute("aria-pressed", "true");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+
+    await page.getByRole("searchbox", { name: "Tìm khóa học" }).fill("tieng nhat");
+    await expect(page.getByText("1 khóa", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /^Tiếng Nhật/ }).click();
+    await expect(ticket).toHaveText("Tiếng Nhật");
+    await expect(trains).toHaveCount(5);
+    await expect(trains.last()).toContainText("Tiếng Nhật");
+  });
+}
+
+test("sân ga: tìm không thấy thì tạo lộ trình mới với đúng tên vừa gõ", async ({ page }) => {
+  await openYard(page);
+  await page.getByRole("searchbox", { name: "Tìm khóa học" }).fill("Nấu ăn");
+  await expect(page.getByText("Chưa có khóa nào khớp.")).toBeVisible();
+  await expect(page.getByLabel("Tên lộ trình")).toHaveValue("Nấu ăn");
+  await expectNoAxeViolations(page);
+});
+
+test("sân ga: lên tàu hỏng thì báo và lên lại được", async ({ page }) => {
+  await openYard(page);
+  let calls = 0;
+  await page.route("**/bff/api/roadmaps/from-template", (route) => {
+    calls += 1;
+    return calls === 1
+      ? route.fulfill({ status: 503, json: problem(503, "api_unavailable").body })
+      : route.fulfill({ status: 201, json: { id: "r1" } });
+  });
+  await page.getByRole("button", { name: "Lên tàu" }).click();
+  await expect(page.getByText("Chưa kết nối được máy chủ.")).toBeVisible();
+  await page.getByRole("button", { name: "Lên tàu" }).click();
+  await expect(page).toHaveURL(/\/roadmaps\/r1$/);
+  expect(calls).toBe(2);
+});
+
+test.describe("cảnh 3D", () => {
+  test.skip(({ browserName }) => browserName !== "chromium" && Boolean(process.env.CI), "Máy CI không có card đồ họa: vẽ bằng CPU quá chậm");
+
+  test("sân ga vẽ đoàn tàu, bấm tên tàu thì vé đổi; mất WebGL vẫn lên tàu được", async ({ page }) => {
+    await allowSoftwareWebGl(page);
+    await openYard(page);
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    await page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button", { name: /DevOps/ }).click();
+    await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("DevOps");
+    await canvas.evaluate((element) => element.dispatchEvent(new Event("webglcontextlost")));
+    await expect(canvas).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Lên tàu" })).toBeVisible();
+  });
+
+  test("trang lộ trình có dải hành trình ở trên, danh sách tuần vẫn đủ; axe sạch", async ({ page }) => {
+    await allowSoftwareWebGl(page);
+    await fakeRoadmap(page, twoWeeks());
+    await page.goto("/roadmaps/r1");
+    await expect(page.locator(".journey-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    await expect(page.getByRole("checkbox")).toHaveCount(twoWeeks().flatMap((week) => week.items).length);
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    // Thêm tuần thì đường tàu dài ra: cảnh vẽ lại chứ không mất.
+    const stations = await page.locator(".journey-labels > span").count();
+    await page.getByLabel("Tên tuần mới").fill("Tuần thêm");
+    await page.getByRole("button", { name: "Thêm tuần" }).click();
+    await expect(page.locator(".journey-labels > span")).toHaveCount(stations + 1);
+    await expect(page.locator(".journey-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+  });
+
+  test("rời trang 3D thì trả ngay phần đồ họa, không để dồn qua các trang", async ({ page }) => {
+    await allowSoftwareWebGl(page);
+    await page.addInitScript(() => {
+      const contexts: WebGL2RenderingContext[] = [];
+      Object.assign(window, { liveContexts: () => contexts.filter((gl) => !gl.isContextLost()).length });
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+        const context = original.call(this, kind as "2d", options as CanvasRenderingContext2DSettings) as RenderingContext | null;
+        if (context instanceof WebGL2RenderingContext && document.contains(this) && !contexts.includes(context)) contexts.push(context);
+        return context;
+      } as typeof original;
+    });
+    await openYard(page);
+    await expect(page.locator("canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    const live = () => page.evaluate(() => (window as unknown as { liveContexts: () => number }).liveContexts());
+    expect(await live()).toBe(1);
+    await page.getByRole("main").getByRole("link", { name: /danh sách|lộ trình/i }).last().click();
+    await expect(page).toHaveURL(/\/roadmaps$/);
+    await expect.poll(live).toBe(0);
+  });
 });
 
 test("chưa đăng nhập thì sau khi đăng nhập quay lại đúng lộ trình", async ({ page }) => {

@@ -1,0 +1,87 @@
+import { ACESFilmicToneMapping, Material, Mesh, MeshStandardMaterial, PCFShadowMap, Sprite, SpriteMaterial, WebGLRenderer, type Camera, type Scene } from "three";
+
+export interface StageScene {
+  scene: Scene;
+  camera: Camera;
+  resize(width: number, height: number): void;
+  setNight(night: boolean): void;
+  /** Dựng khung hình kế tiếp. Trả true khi còn chuyển động cần vẽ tiếp. */
+  frame(now: number, still: boolean): boolean;
+}
+
+/** Vòng đời chung của một cảnh 3D trong app. Chỉ vẽ khi có gì đổi, nên trang mở lâu không làm nóng máy. */
+export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost: () => void) {
+  const root = document.documentElement;
+  const abort = new AbortController();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  let request = 0;
+
+  const isStill = () => reduced.matches || root.dataset.motion === "off";
+  const isNight = () => root.dataset.theme === "dark" || (root.dataset.theme !== "light" && systemDark.matches);
+  const redraw = () => {
+    if (!request) request = requestAnimationFrame(draw);
+  };
+  function draw(now: number) {
+    request = 0;
+    const moving = world.frame(now, isStill());
+    renderer.render(world.scene, world.camera);
+    canvas.dataset.drawn = "true";
+    if (moving) redraw();
+  }
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (width === 0 || height === 0) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(width, height, false);
+    world.resize(width, height);
+    redraw();
+  }
+  const appearance = () => {
+    world.setNight(isNight());
+    redraw();
+  };
+
+  const watching = new MutationObserver(appearance);
+  watching.observe(root, { attributeFilter: ["data-theme", "data-motion"] });
+  systemDark.addEventListener("change", appearance, { signal: abort.signal });
+  reduced.addEventListener("change", redraw, { signal: abort.signal });
+  canvas.addEventListener("webglcontextlost", onLost, { signal: abort.signal });
+  const resizing = new ResizeObserver(resize);
+  resizing.observe(canvas);
+  appearance();
+  resize();
+
+  return {
+    redraw,
+    signal: abort.signal,
+    stop() {
+      cancelAnimationFrame(request);
+      abort.abort();
+      watching.disconnect();
+      resizing.disconnect();
+      disposeScene(world.scene);
+      renderer.dispose();
+      // dispose() không trả ngữ cảnh đồ họa: đi qua vài trang là tốn hàng trăm MB.
+      renderer.forceContextLoss();
+    },
+  };
+}
+
+function disposeScene(scene: Scene) {
+  const materials = new Set<Material>();
+  scene.traverse((object) => {
+    if (object instanceof Sprite) materials.add(object.material);
+    if (!(object instanceof Mesh)) return;
+    object.geometry.dispose();
+    materials.add(object.material as Material);
+  });
+  for (const material of materials) {
+    if (material instanceof MeshStandardMaterial || material instanceof SpriteMaterial) material.map?.dispose();
+    material.dispose();
+  }
+}

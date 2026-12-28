@@ -229,7 +229,7 @@ App chỉ public sau khi xong đợt 2.
 - **User story:** Là người mới bắt đầu, tôi muốn chọn một lộ trình có sẵn rồi sửa theo ý mình, để học được ngay mà không phải tự soạn từ đầu.
 - **Acceptance criteria:**
   - Given đã đăng nhập, When mở "Lộ trình mẫu" từ trang Lộ trình, Then thấy danh sách mẫu kèm mô tả ngắn, số tuần, số mục, và xem trước được mọi tuần, mục của từng mẫu trước khi dùng.
-  - Given một mẫu, When bấm "Dùng mẫu này", Then tạo một lộ trình riêng của người dùng gồm đủ tuần và mục theo đúng thứ tự, kèm link và mô tả của từng mục nếu mẫu có, mọi mục ở trạng thái chưa làm, rồi mở lộ trình đó.
+  - Given một mẫu, When bấm "Lên tàu", Then tạo một lộ trình riêng của người dùng gồm đủ tuần và mục theo đúng thứ tự, kèm link và mô tả của từng mục nếu mẫu có, mọi mục ở trạng thái chưa làm, rồi mở lộ trình đó.
   - Given lộ trình tạo từ mẫu, When sửa, xóa, tích xong, Then hoạt động y như lộ trình tự tạo (FR-03, FR-14, FR-13); không ảnh hưởng mẫu và người dùng khác.
   - Given người dùng chưa có lộ trình nào, When mở Tổng quan, Then cạnh nút "Tạo lộ trình đầu tiên" có thêm nút "Chọn lộ trình mẫu".
   - Given giao diện đang là tiếng Việt hoặc tiếng Anh, When xem hoặc dùng mẫu, Then nội dung theo ngôn ngữ đó; sau khi tạo thì là nội dung của người dùng, đổi ngôn ngữ không dịch lại (BR-14).
@@ -247,7 +247,7 @@ App chỉ public sau khi xong đợt 2.
 - **Luồng chính:**
   1. Người dùng mở "Lộ trình mẫu" từ trang Lộ trình hoặc từ Tổng quan trống. → TC-154, TC-158
   2. Hệ thống hiện các mẫu; người dùng mở xem trước tuần và mục.
-  3. Người dùng bấm "Dùng mẫu này"; nút khóa lại trong lúc chờ để không tạo hai lần.
+  3. Người dùng bấm "Lên tàu"; nút khóa lại trong lúc chờ để không tạo hai lần.
   4. Hệ thống tạo lộ trình, tuần, mục trong một transaction rồi mở lộ trình mới. → TC-155, TC-156
 - **Luồng lỗi:**
   - E1. Mẫu không có (bản mới đã bỏ mẫu đó): 404, báo mẫu không còn và tải lại danh sách. → TC-157

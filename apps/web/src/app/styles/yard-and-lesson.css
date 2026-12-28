@@ -1,0 +1,396 @@
+/* Màu tàu, cùng thứ tự với TRAIN_COLORS. */
+.track-progress,
+.yard-labels button,
+.journey-sheet {
+  --train: #a81f12;
+}
+:is(.track-progress, .yard-labels button, .journey-sheet)[data-color="1"] {
+  --train: #0b5a58;
+}
+:is(.track-progress, .yard-labels button, .journey-sheet)[data-color="2"] {
+  --train: #0d4391;
+}
+:is(.track-progress, .yard-labels button, .journey-sheet)[data-color="3"] {
+  --train: #dc9a14;
+}
+:is(.track-progress, .yard-labels button, .journey-sheet)[data-color="4"] {
+  --train: #6b7d85;
+}
+:is(.track-progress, .yard-labels button, .journey-sheet)[data-color="5"] {
+  --train: #c2577d;
+}
+.journey-sheet {
+  border-top-color: var(--train);
+}
+
+/* Đường ray trong danh sách lộ trình. Chừa bên trái đúng một thân tàu. */
+.track-progress {
+  margin-top: 0.4rem;
+  padding: 0 0.3rem 0 5.6rem;
+}
+.track-progress svg {
+  display: block;
+  overflow: visible;
+}
+.track-progress line {
+  stroke-width: 3;
+}
+.track-progress .track-ties {
+  stroke: var(--line);
+  stroke-width: 10;
+  stroke-dasharray: 4 9;
+}
+.track-progress .track-rail {
+  stroke: var(--ink-soft);
+}
+.track-progress .track-done,
+.track-progress .track-train {
+  stroke: var(--train);
+  fill: var(--train);
+}
+.track-window {
+  fill: #fff6e4;
+}
+
+/* Hành trình dạng dải ngang ở trang sửa lộ trình. */
+.journey-band {
+  margin-block: 1.2rem 2rem;
+}
+.journey-band .journey-stage {
+  height: clamp(20rem, 52dvh, 30rem);
+}
+
+/* Sân ga. */
+.templates:has(.yard) .dashboard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  margin: -1.2rem 0 1rem;
+}
+.templates:has(.yard) .dashboard-head h1 {
+  font-size: 2.2rem;
+}
+.yard {
+  background: light-dark(#cdb892, #14232b);
+}
+.yard .journey-canvas[data-over="true"] {
+  cursor: pointer;
+}
+.yard-labels button {
+  display: grid;
+  min-height: 44px;
+  padding: 0.35rem 0.8rem 0.45rem;
+  border: 0;
+  border-top: 5px solid var(--train);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+}
+.yard-labels strong,
+.ticket-route summary,
+.departures button strong {
+  font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.yard-labels button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.ticket h2 {
+  font-size: 2rem;
+}
+.ticket h3 {
+  margin: 1.3rem 0 0.6rem;
+  padding-top: 1rem;
+  border-top: 2px dashed var(--line);
+  font-size: 1.2rem;
+}
+.ticket .journey-continue {
+  width: 100%;
+}
+.ticket-route {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ticket-route > li {
+  position: relative;
+  padding: 0 0 0.25rem 1.7rem;
+}
+.ticket-route > li::before {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.1rem;
+  z-index: 1;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 3px solid var(--train);
+  border-radius: 50%;
+  background: var(--surface);
+  content: "";
+}
+.ticket-route > li:not(:last-child)::after {
+  position: absolute;
+  top: 0.9rem;
+  bottom: -0.6rem;
+  left: 0.42rem;
+  width: 3px;
+  background: var(--train);
+  content: "";
+}
+.ticket-route summary {
+  padding: 0.25rem 0;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.ticket-route ul {
+  padding: 0.1rem 0 0.5rem;
+  color: var(--ink-soft);
+}
+.ticket-route ul li {
+  padding: 0.15rem 0;
+}
+/* Đèn tàu chiếu tới đâu thì ga ở đó sáng lên. */
+.ticket-route > li {
+  animation: station-lights 0.35s var(--ease) backwards;
+}
+.ticket-route > li:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.ticket-route > li:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.ticket-route > li:nth-child(4) {
+  animation-delay: 0.21s;
+}
+.ticket-route > li:nth-child(5) {
+  animation-delay: 0.28s;
+}
+.ticket-route > li:nth-child(n + 6) {
+  animation-delay: 0.35s;
+}
+@keyframes station-lights {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/* Khói phủ lúc tàu rời ga, che khoảng chờ tạo lộ trình. */
+.yard-smoke {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: light-dark(#f6f1e6, #1b2a33);
+  opacity: 0;
+  pointer-events: none;
+}
+.yard[data-departing="true"] .yard-smoke {
+  opacity: 1;
+  transition: opacity 0.7s ease-in 0.35s;
+}
+
+.departures {
+  margin: 3rem 0 2rem;
+}
+.departures .section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.departures h2 {
+  font-size: 1.9rem;
+}
+.departures label {
+  display: block;
+  margin: 0.8rem 0 0.3rem;
+  font-weight: 600;
+}
+.departures input[type="search"] {
+  width: min(26rem, 100%);
+  min-height: 44px;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.6rem 0.8rem;
+}
+.departures > ul {
+  margin-top: 1.2rem;
+  border-top: 2px solid var(--ink);
+}
+.departures li {
+  border-bottom: 1px solid var(--line);
+}
+.departures li button {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.2rem 1.5rem;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0.9rem 0.4rem;
+  text-align: left;
+}
+.departures li button:hover {
+  background: var(--surface);
+}
+.departures li span {
+  color: var(--ink-soft);
+}
+.departures .auth-form {
+  margin-top: 1rem;
+}
+
+/* Màn học trong toa tàu. */
+.journey.lesson {
+  background: light-dark(#a1775c, #33241f);
+}
+.lesson .journey-stage {
+  height: 100dvh;
+}
+.app:has(.lesson) {
+  padding-block: 0;
+}
+.lesson .journey-sheet {
+  width: min(46rem, 62vw);
+  margin-block: 1.25rem 3rem;
+  padding: 1.4rem 2rem 2rem;
+}
+.lesson .roadmap-title {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 0.6rem;
+}
+.lesson-place {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.lesson-place span {
+  color: var(--ink-soft);
+}
+.item-page section > .main-resource {
+  display: block;
+  border-radius: var(--radius);
+  background: light-dark(#14262c, #0d171c);
+  padding: 0.8rem 1rem;
+  color: #fff6e4;
+  text-decoration: none;
+}
+.main-resource strong {
+  display: block;
+  color: #ffd98a;
+  font-size: 1.1rem;
+}
+.main-resource span {
+  font-size: 0.875rem;
+}
+.main-resource:hover span {
+  text-decoration: underline;
+}
+.lesson-goal {
+  margin: 1rem 0;
+  border-radius: var(--radius);
+  background: light-dark(#fde7b0, #45391a);
+  padding: 0.7rem 1rem 0.8rem;
+}
+.lesson-goal h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.lesson-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+  margin-top: 2.4rem;
+  padding-top: 1.4rem;
+  border-top: 2px dashed var(--line);
+}
+
+@media (min-width: 900px) {
+  .journey .yard-labels button {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .journey .yard-labels {
+    visibility: hidden;
+  }
+  .journey-canvas[data-drawn] + .yard-labels {
+    visibility: visible;
+  }
+}
+/* Màn hẹp và bản không có 3D: tên tàu thành một hàng vuốt ngang. */
+.yard-plain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  background: none;
+}
+.yard-plain .journey-stage {
+  position: static;
+  height: auto;
+}
+.yard-plain .journey-sheet {
+  width: auto;
+  grid-area: auto;
+  margin: 0;
+}
+.yard-plain .yard-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+@media (max-width: 899px) {
+  .yard .yard-labels {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 0.25rem;
+  }
+  .journey .yard-labels {
+    position: absolute;
+    inset: auto 0 1.4rem;
+    padding: 0.25rem 1rem;
+  }
+  .yard-labels button {
+    flex: none;
+    scroll-snap-align: center;
+  }
+  .departures li button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson .journey-stage {
+    height: 26vh;
+    min-height: 11rem;
+  }
+  .lesson .journey-sheet {
+    width: auto;
+    margin: -1rem 0.6rem 0;
+    padding: 1.1rem 1.1rem 1.6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket-route > li {
+    animation: none;
+  }
+  .yard[data-departing="true"] .yard-smoke {
+    transition: none;
+    opacity: 0;
+  }
+}
+[data-motion="off"] .ticket-route > li {
+  animation: none;
+}

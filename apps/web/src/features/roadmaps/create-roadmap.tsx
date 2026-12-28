@@ -9,14 +9,16 @@ import { MAX_TITLE_LENGTH } from "./roadmap-data";
 
 export function CreateRoadmap({
   submitLabel,
+  initialTitle = "",
   onCreated,
 }: {
   submitLabel: string;
+  initialTitle?: string;
   onCreated: (id: string) => void | Promise<void>;
 }) {
   const { t, locale } = usePreferences();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [wrong, setWrong] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);

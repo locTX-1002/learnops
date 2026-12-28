@@ -1,0 +1,352 @@
+import {
+  AdditiveBlending,
+  Box3,
+  CanvasTexture,
+  Color,
+  DirectionalLight,
+  Fog,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Raycaster,
+  Scene,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  Vector2,
+  Vector3,
+} from "three";
+import { MeshBuilder } from "./journey-mesh";
+import { buildTrain, type TrainColors } from "./journey-train";
+import type { StageScene } from "./stage";
+
+const TRACK_GAP = 7.6;
+const TRACK_LENGTH = 110;
+const PUFFS = 26;
+const PUFF_SECONDS = 1.7;
+/** Nửa bề ngang tàu cộng một khoảng trống. */
+const EDGE = 2.6;
+/** Nửa bề ngang nhãn tên tàu, tính bằng px. */
+const LABEL_HALF = 40;
+/** Hẹp hơn mức này thì camera chỉ nhìn tàu đang chọn. */
+const NARROW = 600;
+
+const DAY = { sky: "#f3d3a4", sun: 3.6, sunColor: "#ffe2b8", ambient: 1.9, city: "#8fb0bd", lamp: 0 };
+const NIGHT = { sky: "#0d1b2a", sun: 0.9, sunColor: "#9db8e8", ambient: 0.75, city: "#1c3346", lamp: 4 };
+
+interface YardTrain {
+  group: Group;
+  bounds: Box3;
+  lights: MeshStandardMaterial;
+  beam: MeshBasicMaterial;
+  /** 0 đến 1, tiến dần tới trạng thái đang chọn hoặc đang rê chuột. */
+  glow: number;
+  steam: number;
+}
+
+/** Hai chùm đèn loe ra và nhạt dần theo hướng tàu chạy. */
+function beamTexture(): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 256;
+  const context = canvas.getContext("2d")!;
+  context.filter = "blur(7px)";
+  for (const lamp of [47, 81]) {
+    const light = context.createLinearGradient(0, 0, 0, 256);
+    light.addColorStop(0, "rgba(255,255,255,0.75)");
+    light.addColorStop(1, "rgba(255,255,255,0)");
+    context.fillStyle = light;
+    context.beginPath();
+    context.moveTo(lamp - 6, 10);
+    context.lineTo(lamp + 6, 10);
+    context.lineTo(lamp + 34, 240);
+    context.lineTo(lamp - 34, 240);
+    context.fill();
+  }
+  return new CanvasTexture(canvas);
+}
+
+export interface YardOptions {
+  colors: readonly TrainColors[];
+  /** Nút tên tàu, đặt ngay dưới mũi tàu ở màn rộng. */
+  labels: HTMLElement[];
+  /** Tờ vé che bên phải cảnh. */
+  ticket: HTMLElement;
+}
+
+export class YardScene implements StageScene {
+  readonly scene = new Scene();
+  readonly camera = new PerspectiveCamera(32, 1, 0.5, 260);
+  private fit = { back: 40, look: 3 };
+  private readonly trains: YardTrain[];
+  private readonly sun = new DirectionalLight();
+  private readonly ambient = new HemisphereLight("#ffffff", "#a08c6c");
+  private readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  private readonly city = new MeshBasicMaterial({ fog: false });
+  private readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87" });
+  private readonly beamMap = beamTexture();
+  private readonly puffs: Sprite[];
+  private readonly view = new Vector3();
+  private selected = 0;
+  private hovered = -1;
+  private steaming = -1;
+  private departedAt = -1;
+  private last = 0;
+  private free = 1;
+  private size = { width: 1, height: 1 };
+
+  constructor(private readonly options: YardOptions) {
+    this.trains = options.colors.map((colors, index) => this.addTrain(colors, this.trackX(index)));
+    this.puffs = this.addPuffs();
+    this.addGround();
+    this.addCity();
+    this.sun.position.set(-30, 34, 30);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.normalBias = 0.1;
+    Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 40, bottom: -40, near: 1, far: 130 });
+    this.scene.add(this.sun, this.ambient);
+  }
+
+  select(index: number) {
+    this.selected = index;
+  }
+
+  hover(index: number) {
+    this.hovered = index;
+  }
+
+  /** Tàu đang chọn lao về phía người xem. */
+  depart(now: number) {
+    this.departedAt = now;
+  }
+
+  /** Tàu nằm dưới con trỏ, hoặc -1. Tọa độ tính theo điểm ảnh trên canvas. */
+  pick(x: number, y: number): number {
+    const { width, height } = this.size;
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), this.camera);
+    let best = -1;
+    let nearest = Infinity;
+    this.trains.forEach(({ bounds }, index) => {
+      const distance = ray.ray.intersectBox(bounds, new Vector3())?.distanceTo(this.camera.position) ?? Infinity;
+      if (distance < nearest) [best, nearest] = [index, distance];
+    });
+    return best;
+  }
+
+  setNight(night: boolean) {
+    const mood = night ? NIGHT : DAY;
+    this.scene.background = new Color(mood.sky);
+    this.scene.fog = new Fog(mood.sky, 45, 135);
+    this.sun.intensity = mood.sun;
+    this.sun.color.set(mood.sunColor);
+    this.ambient.intensity = mood.ambient;
+    this.city.color.set(mood.city);
+    this.lamps.emissiveIntensity = mood.lamp;
+  }
+
+  resize(width: number, height: number) {
+    const canvasLeft = this.options.labels[0]?.parentElement?.getBoundingClientRect().left ?? 0;
+    const beforeTicket = this.options.ticket.getBoundingClientRect().left - canvasLeft;
+    this.size = { width, height };
+    this.free = beforeTicket > width / 3 ? beforeTicket : width;
+    this.camera.aspect = this.free / height;
+    this.camera.setViewOffset(this.free, height, 0, 0, width, height);
+    this.view.copy(this.wantedView());
+    if (this.free >= NARROW) this.fit = this.fitAll();
+    this.aim();
+  }
+
+  frame(now: number, still: boolean): boolean {
+    const step = still ? 1 : Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    const ease = still ? 1 : 1 - Math.exp(-step * 5);
+    let moving = false;
+    const approach = (value: number, goal: number) => {
+      const next = value + (goal - value) * ease;
+      if (Math.abs(goal - next) < 0.004) return goal;
+      moving = true;
+      return next;
+    };
+    this.trains.forEach((train, index) => {
+      train.glow = approach(train.glow, index === this.selected ? 1 : index === this.hovered ? 0.7 : 0);
+      train.steam = approach(train.steam, index === this.hovered && !still ? 1 : 0);
+      train.lights.emissiveIntensity = 0.4 + train.glow * 5;
+      train.beam.opacity = train.glow * 0.85;
+      train.group.position.z = train.glow * 1.1;
+      if (train.steam > 0) this.steaming = index;
+    });
+    const wanted = this.wantedView();
+    this.view.set(
+      approach(this.view.x, wanted.x),
+      approach(this.view.y, wanted.y),
+      approach(this.view.z, wanted.z),
+    );
+    if (this.departedAt >= 0 && !still) {
+      const seconds = (now - this.departedAt) / 1000;
+      this.trains[this.selected]!.group.position.z += 22 * seconds * seconds;
+      moving ||= seconds < 1.6;
+    }
+    this.aim();
+    this.drawPuffs(now);
+    return moving || (this.hovered >= 0 && !still);
+  }
+
+  private trackX(index: number) {
+    return (index - (this.options.colors.length - 1) / 2) * TRACK_GAP;
+  }
+
+  private wantedView() {
+    if (this.free < NARROW) return new Vector3(this.trackX(this.selected), 0, 0);
+    return new Vector3(this.trackX(this.selected) * 0.12, 0, 0);
+  }
+
+  /** Nhìn chếch từ bên trái để thấy cả mũi lẫn thân tàu. */
+  private place(x: number, back: number, height: number, look: number, lookHeight: number) {
+    this.camera.position.set(x - back * 0.5, height, back * 0.9);
+    this.camera.lookAt(x + look, lookHeight, -5);
+    this.camera.updateMatrixWorld();
+  }
+
+  /** Tìm chỗ đứng gần nhất mà mũi tàu đầu và tàu cuối đều nằm gọn trong khung. */
+  private fitAll() {
+    const last = this.trackX(this.options.colors.length - 1);
+    const project = (x: number) => new Vector3(x, 0, 2).project(this.camera).x;
+    // Phần khung không bị vé che, đổi sang tọa độ chiếu của cả canvas.
+    const right = ((this.free - LABEL_HALF) / this.size.width) * 2 - 1;
+    for (let back = 24; back < 90; back += 1.5) {
+      for (let look = -4; look <= 10; look += 0.5) {
+        this.place(0, back, back * 0.27, look, 0.6);
+        if (project(-last - EDGE) > -0.98 && project(last + EDGE) < right) return { back, look };
+      }
+    }
+    return { back: 90, look: 3 };
+  }
+
+  private aim() {
+    const isNarrow = this.free < NARROW;
+    if (isNarrow) this.place(this.view.x, 25, 6, 1.5, 1.6);
+    else this.place(this.view.x, this.fit.back, this.fit.back * 0.27, this.fit.look, 0.6);
+    if (isNarrow) {
+      for (const label of this.options.labels) label.style.transform = "";
+      return;
+    }
+    this.options.labels.forEach((label, index) => {
+      const { x, y } = new Vector3(this.trackX(index), -0.3, 1.6).project(this.camera);
+      // Tọa độ chiếu tính theo cả canvas vì camera đã chừa chỗ cho tờ vé.
+      const left = ((x + 1) / 2) * this.size.width;
+      const top = ((1 - y) / 2) * this.size.height;
+      label.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translateX(-50%)`;
+    });
+  }
+
+  private addTrain(colors: TrainColors, x: number): YardTrain {
+    const group = new Group();
+    let front = 0;
+    for (const car of buildTrain(colors, 1, 512)) {
+      car.group.position.z = front - car.length / 2;
+      front -= car.length + 0.5;
+      group.add(car.group);
+    }
+    const lights = new MeshStandardMaterial({ color: "#fff8e8", emissive: "#ffe9b8" });
+    const beam = new MeshBasicMaterial({
+      map: this.beamMap,
+      color: "#ffe7ae",
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+    for (const side of [-1, 1]) {
+      const lamp = new Mesh(new SphereGeometry(0.17, 14, 10), lights);
+      lamp.position.set(side * 0.86, 1.32, -0.5);
+      group.add(lamp);
+    }
+    // Vệt sáng nằm sát mặt ray, để không cắt ngang thềm ga.
+    const pool = new Mesh(new PlaneGeometry(6.4, 19), beam);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(0, 0.56, 8.6);
+    group.add(pool);
+    group.position.x = x;
+    this.scene.add(group);
+    const bounds = new Box3(new Vector3(x - 1.8, 0, -60), new Vector3(x + 1.8, 3.8, 1));
+    return { group, bounds, lights, beam, glow: 0, steam: 0 };
+  }
+
+  private addPuffs(): Sprite[] {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const context = canvas.getContext("2d")!;
+    const cloud = context.createRadialGradient(32, 32, 2, 32, 32, 32);
+    cloud.addColorStop(0, "rgba(255,255,255,0.9)");
+    cloud.addColorStop(1, "rgba(255,255,255,0)");
+    context.fillStyle = cloud;
+    context.fillRect(0, 0, 64, 64);
+    const map = new CanvasTexture(canvas);
+    return Array.from({ length: PUFFS }, () => {
+      const puff = new Sprite(new SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
+      puff.visible = false;
+      this.scene.add(puff);
+      return puff;
+    });
+  }
+
+  /** Khói xả hai bên gầm và trên nóc tàu đang được rê chuột. */
+  private drawPuffs(now: number) {
+    const train = this.trains[this.steaming];
+    this.puffs.forEach((puff, i) => {
+      const age = (now / 1000 / PUFF_SECONDS + i / PUFFS) % 1;
+      puff.visible = train !== undefined && train.steam > 0.02;
+      if (!puff.visible || !train) return;
+      const kind = i % 3;
+      const side = kind === 0 ? -1 : 1;
+      const x = kind === 2 ? 0 : side * (1.7 + age * 2.4);
+      const y = kind === 2 ? 3.7 + age * 3.2 : 0.7 + age * 1.3;
+      puff.position.set(train.group.position.x + x, y, train.group.position.z - 2.5 - (i % 5) * 0.8);
+      puff.scale.setScalar(0.8 + age * 2.6);
+      puff.material.opacity = train.steam * 0.7 * Math.sin(Math.PI * age);
+    });
+  }
+
+  private addGround() {
+    const count = this.options.colors.length;
+    const mesh = new MeshBuilder();
+    const lamps = new MeshBuilder();
+    const middle = 12 - TRACK_LENGTH / 2;
+    mesh.box([200, 0.1, 160], "#cdb892", [0, -0.62, -40]);
+    for (let i = 0; i < count; i++) {
+      const x = this.trackX(i);
+      mesh.box([3.6, 0.2, TRACK_LENGTH], "#8b7c67", [x, -0.5, middle]);
+      for (const rail of [-0.75, 0.75]) mesh.box([0.12, 0.16, TRACK_LENGTH], "#c9ced0", [x + rail, -0.2, middle]);
+      for (let z = 12; z > 12 - TRACK_LENGTH; z -= 1.1) mesh.box([2.5, 0.12, 0.42], "#6d5d4b", [x, -0.36, z]);
+    }
+    for (let i = 0; i <= count; i++) {
+      const x = this.trackX(i) - TRACK_GAP / 2;
+      mesh.box([3.5, 1, TRACK_LENGTH], "#dccfb4", [x, 0, middle]);
+      for (const side of [-1, 1]) mesh.box([0.22, 0.04, TRACK_LENGTH], "#e2a93b", [x + side * 1.4, 0.52, middle]);
+      mesh.box([3.9, 0.16, 62], "#f4f1e8", [x, 5.6, -44]);
+      for (let z = -14; z > -75; z -= 9) {
+        mesh.box([0.22, 5.2, 0.22], "#f4f1e8", [x, 3, z]);
+        lamps.ball(0.22, "#fff3da", [x, 5.3, z + 3]);
+      }
+    }
+    const ground = mesh.build(this.painted);
+    this.scene.add(ground, lamps.build(this.lamps));
+  }
+
+  private addCity() {
+    const mesh = new MeshBuilder();
+    for (let i = 0; i < 46; i++) {
+      const tall = 9 + ((i * 7919) % 17);
+      mesh.box([4 + ((i * 31) % 4), tall, 4], "#ffffff", [-120 + i * 5.4, tall / 2, -118 - ((i * 13) % 9)]);
+    }
+    const city = mesh.build(this.city);
+    city.castShadow = city.receiveShadow = false;
+    this.scene.add(city);
+  }
+}

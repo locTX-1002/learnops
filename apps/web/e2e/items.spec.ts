@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
+import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
 
 /** API giả một mục học: giữ phiên bản và từ chối phiên bản cũ như API thật. */
 async function openItem(page: Page, fields: object = {}) {
@@ -150,4 +150,88 @@ test("đổi trạng thái, đổi tên; xóa thì về lộ trình và còn nú
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
   await expect(page.getByRole("button", { name: "Hoàn tác" })).toBeVisible();
+});
+
+test("link lưu sẵn bị hỏng hoặc nguy hiểm: thành chữ thường, trang vẫn mở và sửa được", async ({ page }) => {
+  await openItem(page, { resourceUrl: "javascript:alert(1)" });
+  await expect(page.getByText("javascript:alert(1)")).toBeVisible();
+  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sửa link" })).toBeVisible();
+});
+
+/** Lộ trình hai tuần; bài đang mở là bài cuối tuần 1. */
+async function fakePlace(page: Page, lastWeek: object[]) {
+  const lesson = (id: string, title: string) => ({ id, title, status: "todo", version: 1, position: 1, noteCount: 0, errorLogCount: 0 });
+  await page.route("**/bff/api/roadmaps/r1", (route) =>
+    route.fulfill({
+      json: {
+        id: "r1",
+        title: "Backend .NET",
+        structureVersion: 1,
+        percent: 0,
+        doneCount: 0,
+        totalCount: 3,
+        weeks: [
+          { id: "w1", name: "SQL", version: 1, position: 1, percent: 0, items: [lesson("i0", "Khóa chính"), lesson("i1", "Quan hệ một-nhiều")] },
+          { id: "w2", name: "EF", version: 1, position: 2, percent: null, items: lastWeek },
+        ],
+      },
+    }),
+  );
+  await page.route("**/bff/api/items/i9", (route) =>
+    route.fulfill({
+      json: {
+        id: "i9", weekId: "w2", roadmapId: "r1", title: "Truy vấn N+1", descriptionMd: null, resourceUrl: null,
+        status: "todo", version: 1, notes: [], errorLogs: [],
+      },
+    }),
+  );
+  return lesson;
+}
+
+test("bài học: biết đang ở bài mấy, thấy điều kiện xong; Xong thì lưu rồi sang bài kế", async ({ page }) => {
+  const server = await openItem(page, { descriptionMd: "Vì sao học.\n\n**Xong khi:** vẽ được hai bảng.\n\n**Đọc thêm:**\n\n- [Tài liệu](https://a.com)" });
+  const lesson = await fakePlace(page, []);
+  await fakePlace(page, [lesson("i9", "Truy vấn N+1")]);
+  await page.reload();
+  await expect(page.getByText("Tuần 1, bài 2/2")).toBeVisible();
+  await expect(page.getByText("Vẽ được hai bảng.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tài liệu" })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Xong, sang bài kế" }).click();
+  await expect(page).toHaveURL(/\/items\/i9$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Truy vấn N+1");
+  expect(server.patches).toEqual([{ status: "done" }]);
+});
+
+test("bài cuối: lưu hỏng thì ở lại và báo; lưu được thì về lộ trình", async ({ page }) => {
+  const server = await openItem(page);
+  await fakePlace(page, []);
+  await page.reload();
+  const finish = page.getByRole("button", { name: "Xong bài cuối, về lộ trình" });
+  server.next = problem(503, "api_unavailable");
+  await finish.click();
+  await expect(page.getByText("Chưa kết nối được máy chủ.")).toBeVisible();
+  await expect(page).toHaveURL(/\/items\/i1$/);
+  await finish.click();
+  await expect(page).toHaveURL(/\/roadmaps\/r1$/);
+});
+
+test.describe("toa tàu", () => {
+  test.skip(({ browserName }) => browserName !== "chromium" && Boolean(process.env.CI), "Máy CI không có card đồ họa: vẽ bằng CPU quá chậm");
+
+  test("bài học vẽ toa tàu; mất WebGL thì bài và chữ đang gõ vẫn còn", async ({ page }) => {
+    await allowSoftwareWebGl(page);
+    await openItem(page);
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    await page.getByRole("button", { name: "Thêm mô tả" }).click();
+    const box = page.locator("textarea").first();
+    await box.fill("đang gõ dở");
+    await canvas.evaluate((element) => element.dispatchEvent(new Event("webglcontextlost")));
+    await expect(canvas).toHaveCount(0);
+    await expect(box).toHaveValue("đang gõ dở");
+  });
 });
