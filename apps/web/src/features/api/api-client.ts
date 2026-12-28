@@ -4,6 +4,8 @@ import type { Locale } from "@/i18n";
 /** body là nguyên phản hồi lỗi, cho màn hình cần đọc thêm (ví dụ bản trên máy chủ khi xung đột). */
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; problem: Problem; body?: unknown };
 
+export const PENDING_DELETION_EVENT = "learnops:pending-deletion";
+
 let leavingToLogin = false;
 
 /** Đang bị đưa về đăng nhập vì hết phiên. Nháp đã giữ rồi, đừng chặn lại bằng hộp "Rời trang?". */
@@ -29,8 +31,23 @@ export async function callApi<T>(
     return { ok: false, problem: { status: 0, code: options?.signal?.aborted ? "aborted" : "network", errors: {} } };
   }
   const data: unknown = response.status === 204 ? {} : await response.json().catch(() => null);
-  if (response.ok && data !== null) return { ok: true, data: data as T };
+  if (response.ok && data !== null) {
+    if (
+      path === "me" &&
+      typeof data === "object" &&
+      data !== null &&
+      "status" in data &&
+      (data as { status?: unknown }).status === "pending_deletion"
+    ) {
+      const deletionDueAt = (data as { deletionDueAt?: string | null }).deletionDueAt ?? null;
+      window.dispatchEvent(new CustomEvent(PENDING_DELETION_EVENT, { detail: { deletionDueAt } }));
+    }
+    return { ok: true, data: data as T };
+  }
   const problem = parseProblem(response.status, data);
+  if (problem.code === "account_pending_deletion" && !options?.signal?.aborted) {
+    window.dispatchEvent(new CustomEvent(PENDING_DELETION_EVENT, { detail: { deletionDueAt: null } }));
+  }
   if (problem.code === "unauthenticated" && !options?.signal?.aborted) {
     leavingToLogin = true;
     location.replace(`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`);

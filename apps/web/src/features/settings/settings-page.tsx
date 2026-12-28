@@ -7,7 +7,10 @@ import { usePreferences } from "@/features/preferences/preferences-provider";
 import { saveToAccount } from "@/features/preferences/save-to-account";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { ChangePassword } from "./change-password";
+import { DataExportCard } from "./data-export-card";
+import { DeleteAccountPanel } from "./delete-account-panel";
 import { DisplayNameForm } from "./display-name-form";
+import { SessionsPanel } from "./sessions-panel";
 
 export function SettingsPage() {
   const { t, locale, isDark, setLocale, setTheme } = usePreferences();
@@ -83,6 +86,9 @@ export function SettingsPage() {
             <p>{t("settings.passwordNote")}</p>
             <ChangePassword email={me.email} />
           </section>
+          <SessionsPanel />
+          <DataExportCard />
+          <DeleteAccountPanel email={me.email} />
         </>
       )}
     </div>

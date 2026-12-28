@@ -9,7 +9,25 @@ async function fakeAccount(page: Page, replies: Record<string, Reply[]> = {}) {
   await fakeSession(page);
   await page.route("**/bff/api/**", (route) => {
     const path = new URL(route.request().url()).pathname.replace("/bff/api/", "");
-    if (route.request().method() === "GET") return route.fulfill({ json: user });
+    if (route.request().method() === "GET") {
+      if (path === "me/sessions") {
+        return route.fulfill({
+          json: {
+            items: [
+              {
+                id: "s-1",
+                userAgent: "Chrome 130 on Windows",
+                ip: "10.0.0.1",
+                createdAt: "2026-12-28T00:00:00Z",
+                lastSeenAt: "2026-12-28T02:00:00Z",
+                isCurrent: true,
+              },
+            ],
+          },
+        });
+      }
+      return route.fulfill({ json: user });
+    }
     calls.push({ line: path, body: route.request().postDataJSON() });
     const reply = replies[path]?.shift() ?? { status: 204 };
     return reply.body ? route.fulfill({ status: reply.status, json: reply.body }) : route.fulfill({ status: reply.status });
