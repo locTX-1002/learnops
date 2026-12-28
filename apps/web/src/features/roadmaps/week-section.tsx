@@ -24,7 +24,18 @@ export interface WeekActions {
   addHomework: (week: RoadmapWeek, draft: HomeworkDraft) => Promise<boolean>;
 }
 
-export function WeekSection({ week, weeks, actions }: { week: RoadmapWeek; weeks: RoadmapWeek[]; actions: WeekActions }) {
+export function WeekSection({
+  week,
+  weeks,
+  editing,
+  actions,
+}: {
+  week: RoadmapWeek;
+  weeks: RoadmapWeek[];
+  /** Đang sửa lộ trình. Lúc học thì ẩn các nút sửa. */
+  editing: boolean;
+  actions: WeekActions;
+}) {
   const { t } = usePreferences();
   const weekTitle = useWeekTitle();
   const [renaming, setRenaming] = useState(false);
@@ -40,7 +51,7 @@ export function WeekSection({ week, weeks, actions }: { week: RoadmapWeek; weeks
         </h2>
         {week.percent !== null && <span className="note">{week.percent}%</span>}
         {waiting && <span className="note">{t("homework.weekClosed")}</span>}
-        <ActionsMenu id={`menu-${week.id}`} label={t("roadmap.actionsFor", { name: title })}>
+        {editing && <ActionsMenu id={`menu-${week.id}`} label={t("roadmap.actionsFor", { name: title })}>
           <button type="button" onClick={() => setRenaming(true)}>
             {t("roadmap.rename")}
           </button>
@@ -62,9 +73,9 @@ export function WeekSection({ week, weeks, actions }: { week: RoadmapWeek; weeks
           <button type="button" onClick={() => actions.deleteWeek(week)}>
             {t("roadmap.delete")}
           </button>
-        </ActionsMenu>
+        </ActionsMenu>}
       </div>
-      {renaming && (
+      {editing && renaming && (
         <InlineEdit
           label={t("roadmap.weekName")}
           initial={week.name ?? ""}
@@ -85,12 +96,12 @@ export function WeekSection({ week, weeks, actions }: { week: RoadmapWeek; weeks
       ) : (
         <ul className="checklist">
           {week.items.map((item) => (
-            <ItemRow key={item.id} item={item} week={week} weeks={weeks} locked={waiting !== null} actions={actions} />
+            <ItemRow key={item.id} item={item} week={week} weeks={weeks} locked={waiting !== null} editing={editing} actions={actions} />
           ))}
         </ul>
       )}
       {week.homework && <WeekHomeworkRow homework={week.homework} />}
-      {addingHomework && !week.homework && (
+      {editing && addingHomework && !week.homework && (
         <HomeworkForm
           items={week.items}
           onSave={async (draft) => {
@@ -101,13 +112,13 @@ export function WeekSection({ week, weeks, actions }: { week: RoadmapWeek; weeks
           onCancel={() => setAddingHomework(false)}
         />
       )}
-      <InlineEdit
+      {editing && <InlineEdit
         label={t("roadmap.addItemTo", { week: title })}
         placeholder={t("roadmap.addItem")}
         maxLength={MAX_TITLE_LENGTH}
         wrong={t("roadmap.titleWrong")}
         onSave={(value) => actions.addItem(week, value)}
-      />
+      />}
     </section>
   );
 }
@@ -117,6 +128,7 @@ function ItemRow({
   week,
   weeks,
   locked,
+  editing,
   actions,
 }: {
   item: RoadmapItem;
@@ -124,6 +136,7 @@ function ItemRow({
   weeks: RoadmapWeek[];
   /** Tuần chưa mở: xem trước và đánh dấu đang làm được, tích xong thì chưa (BR-51). */
   locked: boolean;
+  editing: boolean;
   actions: WeekActions;
 }) {
   const { t } = usePreferences();
@@ -136,7 +149,7 @@ function ItemRow({
     item.errorLogCount > 0 && t("dashboard.errors", { count: item.errorLogCount }),
   ].filter(Boolean);
 
-  if (renaming) {
+  if (editing && renaming) {
     return (
       <li>
         <InlineEdit
@@ -166,7 +179,7 @@ function ItemRow({
       <Link href={`/items/${item.id}`}>{item.title}</Link>
       {facts.length > 0 && <span className="note">{facts.join(", ")}</span>}
       {toggle}
-      <ActionsMenu id={`menu-${item.id}`} label={t("roadmap.actionsFor", { name: item.title })}>
+      {editing && <ActionsMenu id={`menu-${item.id}`} label={t("roadmap.actionsFor", { name: item.title })}>
         <button type="button" onClick={() => setRenaming(true)}>
           {t("roadmap.rename")}
         </button>
@@ -214,7 +227,7 @@ function ItemRow({
         <button type="button" onClick={() => actions.deleteItem(item, week)}>
           {t("roadmap.delete")}
         </button>
-      </ActionsMenu>
+      </ActionsMenu>}
       {panel}
     </li>
   );

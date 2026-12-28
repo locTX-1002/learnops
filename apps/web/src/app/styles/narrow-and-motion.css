@@ -52,24 +52,62 @@
     display: none;
   }
   .app-header {
-    padding-top: 0.6rem;
-    font-size: 0.85rem;
+    min-height: 3.5rem;
   }
+  /* Bốn mục chính nằm sát đáy màn hình, vừa tầm ngón cái. */
   .app-header nav {
-    order: 1;
-    justify-content: space-between;
-    gap: 0.5rem;
-    width: 100%;
-    max-width: 26rem;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
     margin: 0;
-    font-size: 0.95rem;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    padding-bottom: env(safe-area-inset-bottom);
+    font-size: 0.875rem;
     white-space: nowrap;
+  }
+  .app-header nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: var(--tab-bar);
+    color: var(--ink-soft);
+    line-height: 1.2;
+  }
+  .app-header nav [aria-current] {
+    box-shadow: inset 0 3px 0 var(--accent);
+    color: var(--accent);
+  }
+  .nav-icon {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  :root {
+    --tab-bar: 3.75rem;
+  }
+  :root:has(.in-app) {
+    scroll-padding-bottom: calc(var(--tab-bar) + 1rem);
+  }
+  .in-app .app {
+    padding-bottom: calc(var(--tab-bar) + 3rem + env(safe-area-inset-bottom));
+  }
+  .undo-place {
+    bottom: calc(var(--tab-bar) + 1rem + env(safe-area-inset-bottom));
   }
   /* Tên mục và nút ba chấm ở dòng đầu, các phần còn lại xuống dòng dưới. */
   .week .checklist > li > .item-toggle {
     order: 2;
-    width: calc(100% - 1.9rem);
-    margin-left: 1.9rem;
+    width: calc(100% - 2.2rem);
+    margin-left: 2.2rem;
     text-align: left;
   }
   .week .checklist > li > .item-details {
@@ -79,7 +117,7 @@
     order: 1;
     width: 100%;
     max-width: none;
-    padding-left: 1.9rem;
+    padding-left: 2.2rem;
   }
   .app-header .site-tools {
     font-size: inherit;

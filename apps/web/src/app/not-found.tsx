@@ -6,7 +6,8 @@ import { usePreferences } from "@/features/preferences/preferences-provider";
 export default function NotFound() {
   const { t } = usePreferences();
   return (
-    <main className="plain">
+    <main className="plain in-app">
+      <title>{`${t("error.notFoundTitle")}, LearnOps`}</title>
       <h1>{t("error.notFoundTitle")}</h1>
       <p>{t("error.notFoundBody")}</p>
       <Link className="button" href="/">

@@ -8,6 +8,7 @@ import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { ConfirmDialog } from "./confirm-dialog";
+import { NavIcon } from "./nav-icon";
 import { DisplayControls } from "./site-header";
 
 export function AppHeader() {
@@ -51,6 +52,7 @@ export function AppHeader() {
       <nav aria-label={t("nav.main")}>
         {(["dashboard", "roadmaps", "notes", "error-logs"] as const).map((page) => (
           <Link key={page} href={`/${page}`} aria-current={section === page ? "page" : undefined}>
+            <NavIcon page={page} />
             {t(`nav.${page}`)}
           </Link>
         ))}

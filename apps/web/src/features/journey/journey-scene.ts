@@ -57,18 +57,18 @@ const smooth = (from: number, to: number, value: number) => {
 function signFace(text: string, background: string, at: Vector3): Mesh {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
-  canvas.height = 80;
+  canvas.height = 106;
   const context = canvas.getContext("2d")!;
   context.fillStyle = background;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = "#fff6e4";
-  context.font = '700 60px "Barlow Condensed", sans-serif';
+  context.font = '700 84px "Barlow Condensed", sans-serif';
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(text, 256, 43);
+  context.fillText(text, 256, 57);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
-  const face = new Mesh(new PlaneGeometry(5.6, 0.86), new MeshStandardMaterial({ map, roughness: 0.6 }));
+  const face = new Mesh(new PlaneGeometry(5.8, 1.2), new MeshStandardMaterial({ map, roughness: 0.6 }));
   face.position.copy(at);
   return face;
 }
@@ -278,8 +278,9 @@ export class JourneyScene {
       }
       mesh.box([2.6, 0.08, 1.7], "#dfe6e2", [x - 2.3, 2, z - 2.2]).box([1.4, 0.07, 0.4], "#a8683f", [x - 2.3, 0.65, z - 2.4]);
       if (index === this.layout.stations.length - 1) {
-        for (const side of [-1, 1]) mesh.box([0.6, 3.6, 0.6], "#f4efe3", [x + side * 2.2, 1.9, z - 4.6]);
-        mesh.box([6, 1, 0.9], sign, [x, 4, z - 4.6]);
+        for (const side of [-1, 1]) mesh.box([0.6, 1.7, 0.6], "#f4efe3", [x + side * 2.2, 0.95, z - 3.6]);
+        // Biển thấp để không che nhãn của hàng ga phía sau.
+        mesh.box([6, 1.3, 0.3], sign, [x, 2.1, z - 3.6]);
         return;
       }
       const builder = new MeshBuilder();
@@ -292,7 +293,7 @@ export class JourneyScene {
     });
     this.scene.add(mesh.build(this.painted), lights.build(this.lamps));
     const last = this.layout.stations.at(-1)!;
-    this.scene.add(signFace(finalLabel, sign, new Vector3(last.x, 4, last.z - 4.13)));
+    this.scene.add(signFace(finalLabel, sign, new Vector3(last.x, 2.1, last.z - 3.44)));
   }
 
   private addSun() {

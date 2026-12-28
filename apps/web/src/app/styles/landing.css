@@ -52,7 +52,7 @@
   inset: 0;
   opacity: 0;
   pointer-events: none;
-  font-size: clamp(0.8rem, 1.15vw, 1.1rem);
+  font-size: clamp(0.875rem, 1.15vw, 1.1rem);
   font-weight: 600;
 }
 .stop-labels span {
