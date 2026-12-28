@@ -68,4 +68,4 @@ Ngày: 17/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn Render 
 - Trước khi thêm AI service (đợt 2): tính lại giờ; có thể gộp AI vào thời điểm API thức hoặc chạy theo yêu cầu.
 - Repo chuyển public: Actions không giới hạn phút, có thể đưa job về 15 phút/lần.
 - Đã tra 18/12/2026: cấu hình máy free (0,1 CPU, 512 MB), gói free Healthchecks.io (20 check), Resend hỗ trợ `Idempotency-Key`, Render free chặn SMTP. Tên miền gửi email: [ADR-0007](0007-ten-mien-email.md).
-- NOT VERIFIED cho tới khi dựng (tuần 2): nguồn IP thật trên Render cho `TRUSTED_PROXY_HOPS` (tài liệu Render không nói, kiểm bằng TC-145, ADR-0004); service free có dùng được mạng nội bộ giữa các service không (hiện giả định gọi qua HTTPS công khai kèm khóa nội bộ); Render có API đọc số giờ đã dùng không.
+- NOT VERIFIED cho tới khi dựng (tuần 2): service free có dùng được mạng nội bộ giữa các service không (hiện giả định gọi qua HTTPS công khai kèm khóa nội bộ); Render có API đọc số giờ đã dùng không.
