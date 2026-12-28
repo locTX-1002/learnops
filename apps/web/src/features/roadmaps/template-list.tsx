@@ -67,7 +67,15 @@ export function TemplateList() {
       <title>{t("templates.pageTitle")}</title>
       <div className="dashboard-head">
         <h1>{t("templates.heading")}</h1>
-        <p>{t("templates.intro")}</p>
+        <p>
+          {t("templates.intro")}
+          {templates.length > TRACKS && (
+            <>
+              {" "}
+              <a href="#departures-title">{t("templates.more", { count: templates.length - TRACKS })}</a>
+            </>
+          )}
+        </p>
       </div>
       {problem && <ProblemMessage problem={problem} onReload={data ? undefined : load} />}
       {!data && !problem && (

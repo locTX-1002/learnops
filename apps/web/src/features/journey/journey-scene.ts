@@ -16,13 +16,18 @@ import {
   Float32BufferAttribute,
   SRGBColorSpace,
   Scene,
+  Sprite,
   Vector3,
   type BufferGeometry,
+  type Raycaster,
 } from "three";
-import type { JourneyLayout } from "./journey-layout";
+import { Cargo, type CargoItem } from "./journey-cargo";
+import { Grove } from "./journey-grove";
+import { stationAt, type JourneyLayout } from "./journey-layout";
+import { Birds, Smoke } from "./journey-life";
 import { MeshBuilder } from "./journey-mesh";
 import { MACHINE_PARTS } from "./journey-parts";
-import { buildTrain, type TrainColors } from "./journey-train";
+import { buildTrain, CARGO_CAR, type TrainColors } from "./journey-train";
 
 const TIE_GAP = 0.62;
 const TRACK_SAMPLES = 400;
@@ -57,27 +62,34 @@ const smooth = (from: number, to: number, value: number) => {
 function signFace(text: string, background: string, at: Vector3): Mesh {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
-  canvas.height = 80;
+  canvas.height = 106;
   const context = canvas.getContext("2d")!;
   context.fillStyle = background;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = "#fff6e4";
-  context.font = '700 60px "Barlow Condensed", sans-serif';
+  context.font = '700 84px "Barlow Condensed", sans-serif';
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(text, 256, 43);
+  context.fillText(text, 256, 57);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
-  const face = new Mesh(new PlaneGeometry(5.6, 0.86), new MeshStandardMaterial({ map, roughness: 0.6 }));
+  const face = new Mesh(new PlaneGeometry(5.8, 1.2), new MeshStandardMaterial({ map, roughness: 0.6 }));
   face.position.copy(at);
   return face;
 }
 
+export type Picked = { kind: "crate" | "station"; index: number } | { kind: "train" } | { kind: "tree"; key: string };
+
 export class JourneyScene {
   readonly scene = new Scene();
   readonly stops: number[];
+  readonly smoke = new Smoke(this.scene);
+  readonly birds = new Birds(this.scene, 62);
+  readonly cargo: Cargo | null;
+  grove!: Grove;
+  private hop = 0;
   private readonly curve: CatmullRomCurve3;
-  private readonly length: number;
+  readonly length: number;
   private readonly samples: Vector3[];
   private readonly parts: Mesh[] = [];
   private readonly train;
@@ -91,13 +103,15 @@ export class JourneyScene {
     private readonly layout: JourneyLayout,
     colors: TrainColors,
     finalLabel: string,
+    hasCargo: boolean,
   ) {
     this.curve = new CatmullRomCurve3(layout.track.map(({ x, z }) => new Vector3(x, 0, z)), false, "centripetal");
     this.curve.arcLengthDivisions = TRACK_SAMPLES;
     this.length = this.curve.getLength();
     this.samples = this.curve.getSpacedPoints(TRACK_SAMPLES);
     this.stops = layout.stations.map((station) => this.nearestStop(station.x, station.z));
-    this.train = buildTrain(colors);
+    this.train = buildTrain(colors, undefined, undefined, hasCargo);
+    this.cargo = hasCargo ? new Cargo(this.scene, this.painted, this.train[CARGO_CAR]!.group) : null;
     for (const { group } of this.train) this.scene.add(group);
     this.addGround();
     this.addTrack();
@@ -130,15 +144,78 @@ export class JourneyScene {
       const u = Math.min(0.999, Math.max(0.001, middle));
       const point = this.curve.getPointAt(u);
       const direction = this.curve.getTangentAt(u);
-      group.position.set(point.x, 0.1, point.z);
+      // Tàu nhún lần lượt từng toa, đầu tàu trước.
+      const bounce = Math.max(0, Math.sin((this.hop - (at * this.length + STOP_AHEAD - middle * this.length) * 0.012) * Math.PI * 3));
+      group.position.set(point.x, 0.1 + (this.hop > 0 ? bounce * 0.55 : 0), point.z);
       group.rotation.y = Math.atan2(direction.x, direction.z);
       head -= (length + CAR_GAP) / this.length;
     }
   }
 
+  /** `amount` từ 1 về 0 trong lúc tàu nhún chào. */
+  setHop(amount: number) {
+    this.hop = amount;
+  }
+
+  /** Chỗ khói bay ra: nóc đầu tàu. */
+  chimney(): Vector3 {
+    return this.train[0]!.group.position.clone().setY(1.5);
+  }
+
+  /** Máy ở ga nhô lên khi được chỉ vào, và quay theo tay kéo. */
+  poseStation(index: number, lift: number, turn: number) {
+    const part = this.parts[index];
+    if (!part) return;
+    part.position.y = 0.3 + lift * 0.7;
+    part.rotation.y = turn;
+    part.scale.setScalar(1.45 * (1 + lift * 0.16));
+  }
+
+  setCargo(items: readonly CargoItem[], station: number) {
+    this.cargo?.set(items, this.layout.stations[station]!);
+  }
+
+  isOnTrain({ x, z }: { x: number; z: number }, reach: number): boolean {
+    return this.train.some(({ group, length }) => {
+      if (!group.visible) return false;
+      const [dx, dz] = [x - group.position.x, z - group.position.z];
+      const [sin, cos] = [Math.sin(group.rotation.y), Math.cos(group.rotation.y)];
+      return Math.abs(dx * sin + dz * cos) < length / 2 + reach / 2 && Math.abs(dx * cos - dz * sin) < reach;
+    });
+  }
+
+  /** Vật nằm dưới con trỏ, trừ thùng hàng. */
+  pick(ray: Raycaster, ground: Vector3 | null, reach: number): Picked | null {
+    if (ground && this.isOnTrain(ground, reach)) return { kind: "train" };
+    const part = ray.intersectObjects(this.parts, false)[0];
+    if (part) return { kind: "station", index: this.parts.indexOf(part.object as Mesh) };
+    const tree = this.grove && ray.intersectObjects(this.grove.meshes, false)[0];
+    if (tree) return { kind: "tree", key: this.grove.grab(tree.object, tree.instanceId!) };
+    const station = ground ? stationAt(this.layout.stations, ground) : -1;
+    return station >= 0 ? { kind: "station", index: station } : null;
+  }
+
+  /** Điểm trên ray gần con trỏ nhất, chỉ tìm quanh `around` để tàu không nhảy sang hàng ray khác. */
+  followTrack({ x, z }: { x: number; z: number }, around: number): number {
+    const center = Math.round(around * TRACK_SAMPLES);
+    const span = Math.round((9 / this.length) * TRACK_SAMPLES);
+    let best = center;
+    let nearest = Infinity;
+    for (let i = Math.max(0, center - span); i <= Math.min(TRACK_SAMPLES, center + span); i++) {
+      const point = this.samples[i]!;
+      const distance = Math.hypot(point.x - x, point.z - z);
+      if (distance < nearest) [best, nearest] = [i, distance];
+    }
+    return best / TRACK_SAMPLES;
+  }
+
   dispose() {
     const materials = new Set<Material>([this.painted, this.unbuilt]);
     this.scene.traverse((object) => {
+      if (object instanceof Sprite) {
+        object.material.map?.dispose();
+        object.material.dispose();
+      }
       if (!(object instanceof Mesh)) return;
       (object.geometry as BufferGeometry).dispose();
       materials.add(object.material as Material);
@@ -233,10 +310,10 @@ export class JourneyScene {
     };
     type Spot = ReturnType<typeof scatter>[number];
     const helper = new Object3D();
-    const plant = (geometry: BufferGeometry, spots: Spot[], lift: number, colors: string[], grows = true) => {
+    const plant = (geometry: BufferGeometry, spots: Spot[], lift: number, colors: string[]) => {
       const mesh = new InstancedMesh(geometry, new MeshStandardMaterial({ roughness: 0.95 }), spots.length);
       spots.forEach((spot, i) => {
-        const size = grows ? spot.size : 1;
+        const { size } = spot;
         helper.position.set(spot.x, spot.y + lift * size, spot.z);
         helper.scale.setScalar(size);
         helper.updateMatrix();
@@ -245,11 +322,14 @@ export class JourneyScene {
       });
       mesh.castShadow = mesh.receiveShadow = true;
       this.scene.add(mesh);
+      return mesh;
     };
     const pines = scatter(210);
     const oaks = scatter(150);
-    plant(new ConeGeometry(0.85, 2.7, 9), pines, 1.75, ["#3f6e46", "#4d7f4f", "#345f42"]);
-    plant(new IcosahedronGeometry(1, 2), oaks, 1.7, ["#6d9a4a", "#8bb055", "#d98f3d", "#5c8b48"]);
+    this.grove = new Grove([
+      { mesh: plant(new ConeGeometry(0.85, 2.7, 9), pines, 1.75, ["#3f6e46", "#4d7f4f", "#345f42"]), spots: pines, lift: 1.75 },
+      { mesh: plant(new IcosahedronGeometry(1, 2), oaks, 1.7, ["#6d9a4a", "#8bb055", "#d98f3d", "#5c8b48"]), spots: oaks, lift: 1.7 },
+    ]);
 
     const houses = new MeshBuilder();
     const windows = new MeshBuilder();
@@ -278,8 +358,9 @@ export class JourneyScene {
       }
       mesh.box([2.6, 0.08, 1.7], "#dfe6e2", [x - 2.3, 2, z - 2.2]).box([1.4, 0.07, 0.4], "#a8683f", [x - 2.3, 0.65, z - 2.4]);
       if (index === this.layout.stations.length - 1) {
-        for (const side of [-1, 1]) mesh.box([0.6, 3.6, 0.6], "#f4efe3", [x + side * 2.2, 1.9, z - 4.6]);
-        mesh.box([6, 1, 0.9], sign, [x, 4, z - 4.6]);
+        for (const side of [-1, 1]) mesh.box([0.6, 1.7, 0.6], "#f4efe3", [x + side * 2.2, 0.95, z - 3.6]);
+        // Biển thấp để không che nhãn của hàng ga phía sau.
+        mesh.box([6, 1.3, 0.3], sign, [x, 2.1, z - 3.6]);
         return;
       }
       const builder = new MeshBuilder();
@@ -292,7 +373,7 @@ export class JourneyScene {
     });
     this.scene.add(mesh.build(this.painted), lights.build(this.lamps));
     const last = this.layout.stations.at(-1)!;
-    this.scene.add(signFace(finalLabel, sign, new Vector3(last.x, 4, last.z - 4.13)));
+    this.scene.add(signFace(finalLabel, sign, new Vector3(last.x, 2.1, last.z - 3.44)));
   }
 
   private addSun() {

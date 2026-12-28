@@ -38,6 +38,8 @@ export function RoadmapEditor({ id }: { id: string }) {
   const [renaming, setRenaming] = useState(false);
   const [drawn, setDrawn] = useState(() => typeof window !== "undefined" && canAffordRopes());
   const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
+  /** Chưa bấm gì thì lộ trình có bài mở ra để học, lộ trình trống mở ra để soạn. */
+  const [editChoice, setEditChoice] = useState<boolean | null>(null);
 
   // Chỉ để chọn màu dây, nên hỏng thì thôi.
   useEffect(() => {
@@ -45,6 +47,12 @@ export function RoadmapEditor({ id }: { id: string }) {
       if (result.ok) setIds(result.data.items.map((item) => item.id));
     });
   }, []);
+
+  // Mở từ thẻ ga: lúc trang vừa mở thì tuần chưa có, nên trình duyệt không tự cuộn tới được.
+  const isLoaded = Boolean(roadmap);
+  useEffect(() => {
+    if (isLoaded && location.hash.startsWith("#week-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [isLoaded]);
 
   async function trashWeek(week: RoadmapWeek, itemsAction?: { targetWeekId: string | null }) {
     setDeleting(null);
@@ -78,8 +86,11 @@ export function RoadmapEditor({ id }: { id: string }) {
         });
       }).then(() => document.getElementById(`menu-${week.id}`)?.focus()),
     deleteWeek: (week) => (week.items.length > 0 ? setDeleting(week) : void trashWeek(week)),
-    addItem: async (week, title) =>
-      (await change(() => callApi<object>("POST", `weeks/${week.id}/items`, locale, { title }))) !== null,
+    addItem: async (week, title) => {
+      // Thêm bài đầu tiên xong vẫn đang soạn, không tự chuyển sang chế độ học.
+      setEditChoice(true);
+      return (await change(() => callApi<object>("POST", `weeks/${week.id}/items`, locale, { title }))) !== null;
+    },
     renameItem: async (item, title) =>
       (await change((latest) => {
         const current = findItem(latest, item.id);
@@ -137,6 +148,7 @@ export function RoadmapEditor({ id }: { id: string }) {
   }
 
   const rope = toRope(roadmap.weeks);
+  const editing = editChoice ?? roadmap.totalCount === 0;
   return (
     <div className="roadmap">
       <title>{`${roadmap.title}, LearnOps`}</title>
@@ -150,6 +162,9 @@ export function RoadmapEditor({ id }: { id: string }) {
             {t("dashboard.itemsDone", { done: roadmap.doneCount, total: roadmap.totalCount })}
           </p>
         )}
+        <button type="button" className="quiet edit-toggle" onClick={() => setEditChoice(!editing)}>
+          {t(editing ? "roadmap.editDone" : "roadmap.edit")}
+        </button>
         <ActionsMenu
           id="menu-roadmap"
           label={t("roadmap.actionsFor", { name: roadmap.title })}
@@ -178,7 +193,7 @@ export function RoadmapEditor({ id }: { id: string }) {
       )}
       {roadmap.weeks.length > 0 &&
         (drawn ? (
-          <JourneyMap {...rope} color={ropeColor(ids, id)} onUnavailable={() => setDrawn(false)} />
+          <JourneyMap {...rope} color={ropeColor(ids, id)} weekHref={(week) => `#week-${week.id}`} onUnavailable={() => setDrawn(false)} />
         ) : (
           <RoadmapRope {...rope} color={ropeColor(ids, id)} />
         ))}
@@ -203,9 +218,9 @@ export function RoadmapEditor({ id }: { id: string }) {
         <div>
           {roadmap.weeks.length === 0 && <p>{t("roadmap.noWeeks")}</p>}
           {roadmap.weeks.map((week) => (
-            <WeekSection key={week.id} week={week} weeks={roadmap.weeks} actions={actions} />
+            <WeekSection key={week.id} week={week} weeks={roadmap.weeks} editing={editing} actions={actions} />
           ))}
-          <AddWeek
+          {editing && <AddWeek
             onAdd={async (name) =>
               (await change((latest) =>
                 callApi<object>("POST", `roadmaps/${id}/weeks`, locale, {
@@ -214,7 +229,7 @@ export function RoadmapEditor({ id }: { id: string }) {
                 }),
               )) !== null
             }
-          />
+          />}
         </div>
       </div>
       {deleting && (

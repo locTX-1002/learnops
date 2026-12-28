@@ -200,6 +200,7 @@ test("thêm bài tập từ menu của tuần: thiếu thì chỉ ô sai, đủ 
   server.exists = false;
   await page.goto("/roadmaps/r1");
   await expect(page.getByRole("checkbox", { name: "Đọc kế hoạch chạy" })).toBeEnabled();
+  await page.getByRole("button", { name: "Sửa lộ trình" }).click();
   await page.getByRole("button", { name: "Thao tác với Tuần 1: Truy vấn" }).click();
   await page.getByRole("button", { name: "Thêm bài tập" }).click();
   await page.getByRole("button", { name: "Lưu bài tập" }).click();

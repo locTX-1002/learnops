@@ -9,7 +9,15 @@ import { PreferencesProvider } from "@/features/preferences/preferences-provider
 import { readPreferences } from "@/features/preferences/request-preferences";
 import "./globals.css";
 
-export const metadata: Metadata = { applicationName: "LearnOps" };
+/** Ảnh xem trước khi chia sẻ link cần địa chỉ đầy đủ, mà địa chỉ web chỉ biết lúc chạy. */
+export function generateMetadata(): Metadata {
+  return {
+    applicationName: "LearnOps",
+    metadataBase: process.env.APP_BASE_URL ? new URL(process.env.APP_BASE_URL) : null,
+    openGraph: { siteName: "LearnOps", type: "website" },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [

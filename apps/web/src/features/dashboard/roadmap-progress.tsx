@@ -26,7 +26,7 @@ export function RoadmapProgress({
   /** Lộ trình đầu tiên vẽ thành hành trình 3D. Các lộ trình sau dùng hình nhẹ để không mở nhiều cảnh cùng lúc. */
   leading: boolean;
   saving: ReadonlySet<string>;
-  onToggle: (item: DashboardItem) => void;
+  onToggle: (item: DashboardItem) => Promise<void>;
   onNextWeek: () => void;
 }) {
   const { t } = usePreferences();
@@ -83,7 +83,7 @@ export function RoadmapProgress({
         <ol className="weeks" aria-label={t("dashboard.weeks")}>
           {weeks.map((week) => (
             <li key={week.id} data-state={week.state} aria-current={week.id === currentWeek?.id ? "step" : undefined}>
-              <span>{weekTitle(week)}</span>
+              <Link href={`/roadmaps/${roadmap.id}#week-${week.id}`}>{weekTitle(week)}</Link>
               <span>
                 {weekFact(week, week.id === currentWeek?.id ? currentWeek : {}, t)}
               </span>
@@ -101,6 +101,9 @@ export function RoadmapProgress({
           weeks={weeks}
           currentWeekId={currentWeek?.id ?? null}
           color={color}
+          items={currentWeek?.items ?? []}
+          onToggle={onToggle}
+          weekHref={(week) => `/roadmaps/${roadmap.id}#week-${week.id}`}
           onUnavailable={() => setDrawn(false)}
         >
           <p className="note">
