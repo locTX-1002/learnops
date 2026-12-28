@@ -253,3 +253,29 @@
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
+.records-intro {
+  max-width: 62ch;
+  margin-top: 0.8rem;
+  text-wrap: pretty;
+}
+.records-intro figure {
+  margin: 1.6rem 0 0;
+}
+.records-intro figcaption {
+  font-weight: 700;
+}
+.records-intro dl {
+  margin: 0.5rem 0 0;
+}
+.records-intro dl > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.3rem 0;
+}
+.records-intro dt {
+  color: var(--ink-soft);
+}
+.records-intro dd {
+  margin: 0;
+}

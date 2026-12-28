@@ -176,6 +176,20 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("TC-210 trang lộ trình: mở mục tại chỗ, nút ba chấm vẫn dùng được, không cuộn ngang", async ({ page }) => {
+  await fakeRoadmap(page, twoWeeks());
+  await page.route("**/bff/api/items/*", (route) =>
+    route.fulfill({ json: { descriptionMd: "Vẽ hai bảng rồi nối bằng khóa ngoại.", resourceUrl: null, notes: [], errorLogs: [] } }),
+  );
+  await page.goto("/roadmaps/r1");
+  await page.getByRole("button", { name: "Xem cách làm: Quan hệ", exact: true }).click();
+  await expect(page.getByText("Vẽ hai bảng rồi nối bằng khóa ngoại.")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
+  await openActions(page, "Quan hệ");
+  await expect(page.getByRole("button", { name: "Đổi tên" })).toBeVisible();
+});
+
 test("TC-125 thêm tuần, gõ hai mục liên tiếp bằng Enter: lưu ngay, tải lại vẫn còn, không có nút Lưu", async ({ page }) => {
   const server = await fakeRoadmap(page, []);
   server.writeDelayMs = 400;

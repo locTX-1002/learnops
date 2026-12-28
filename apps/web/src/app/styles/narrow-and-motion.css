@@ -65,10 +65,17 @@
     font-size: 0.95rem;
     white-space: nowrap;
   }
-  .week .checklist li {
-    flex-wrap: wrap;
+  /* Tên mục và nút ba chấm ở dòng đầu, các phần còn lại xuống dòng dưới. */
+  .week .checklist > li > .item-toggle {
+    order: 2;
+    width: calc(100% - 1.9rem);
+    margin-left: 1.9rem;
+    text-align: left;
   }
-  .week .checklist li > .note {
+  .week .checklist > li > .item-details {
+    order: 3;
+  }
+  .week .checklist > li > .note {
     order: 1;
     width: 100%;
     max-width: none;

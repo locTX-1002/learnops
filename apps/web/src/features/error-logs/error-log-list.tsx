@@ -10,6 +10,7 @@ import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ItemFilter } from "@/features/records/item-filter";
 import { RecordTime } from "@/features/records/record-time";
+import { RecordsIntro } from "@/features/records/records-intro";
 import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { useUndo } from "@/features/undo/undo-provider";
@@ -52,6 +53,11 @@ export function ErrorLogList() {
           {t("errorLogs.add")}
         </Link>
       </div>
+      <RecordsIntro
+        intro="errorLogs.intro"
+        example="errorLogs.example"
+        showExample={items?.length === 0 && query === ""}
+      />
       <div className="records-tools">
         <SearchBox label={t("errorLogs.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
         <ItemFilter

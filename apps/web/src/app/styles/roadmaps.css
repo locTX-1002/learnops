@@ -118,7 +118,7 @@
   margin: 1rem 0;
   font-weight: 600;
 }
-.checklist li {
+.checklist > li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -144,14 +144,14 @@
   accent-color: var(--accent);
   translate: 0 0.2rem;
 }
-.checklist li > a {
+.checklist > li > a {
   flex: 1;
   min-width: 0;
   padding: 0.45rem 0;
   overflow-wrap: anywhere;
   text-decoration: none;
 }
-.checklist li > a:hover {
+.checklist > li > a:hover {
   text-decoration: underline;
 }
 .checklist :checked + a,
@@ -270,10 +270,7 @@
 .week .actions {
   margin-left: auto;
 }
-.week .checklist li {
-  flex-wrap: nowrap;
-}
-.week .checklist li > .note {
+.week .checklist > li > .note {
   flex: none;
   max-width: 45%;
 }
@@ -439,4 +436,45 @@
 }
 .undo :focus-visible {
   outline-color: var(--ground);
+}
+
+/* Mục mở ra tại chỗ: nút nằm cùng dòng với tên, nội dung xuống dòng riêng và thụt vào theo ô tích. */
+.item-toggle {
+  flex: none;
+  font-size: 0.95rem;
+}
+.item-details {
+  flex: 1 0 100%;
+  min-width: 0;
+  max-width: 68ch;
+  margin: 0.3rem 0 1.1rem;
+  padding-left: 1.9rem;
+  overflow-wrap: anywhere;
+}
+.item-details > * + * {
+  margin-top: 0.8rem;
+}
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.4rem;
+}
+/* Ở Tổng quan, phần xuống dòng luôn thẳng lề với tên mục, không lùi về dưới ô tích. */
+.checklist > li:has(> label) {
+  padding-left: 1.9rem;
+}
+.checklist > li > label {
+  margin-left: -1.9rem;
+}
+.checklist > li > label ~ .item-details {
+  padding-left: 0;
+}
+.item-details .linked {
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+.item-details .linked li {
+  padding: 0.15rem 0;
 }

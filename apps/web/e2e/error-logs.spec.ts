@@ -114,8 +114,14 @@ test("chưa có lỗi nào thì hướng dẫn cách ghi; tìm không ra thì n�
   await fakeErrorLogs(page);
   await page.goto("/error-logs");
   await expect(page.getByText("Chưa có lỗi nào.")).toBeVisible();
+  // TC-211: ví dụ chỉ hiện khi trang trống, tìm không ra thì không hiện.
+  const example = page.getByRole("figure", { name: "Ví dụ" });
+  await expect(example).toContainText("Blocked by CORS policy");
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
   await page.goto("/error-logs?q=khong-co");
   await expect(page.getByText("Không có lỗi nào khớp.")).toBeVisible();
+  await expect(example).toHaveCount(0);
 });
 
 test("TC-22 tìm và lọc theo tag, mục học ghi vào địa chỉ trang; Quay lại giữ nguyên", async ({ page }) => {

@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.20 · Ngày: 27/12/2026 · Dựa trên: SRS v1.21 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem
+Phiên bản: 0.21 · Ngày: 28/12/2026 · Dựa trên: SRS v1.22 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -19,6 +19,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-207 | I | Có 2 email `failed` | a) Chạy job b) Hôm sau chạy lại c) Thêm 1 email `failed` rồi chạy | a) 1 email nêu 2 email lỗi b) Không gửi c) 1 email nêu 1 email lỗi mới (NFR-10) |
 | TC-208 | I | Job đã lỗi 2 lần liên tiếp | API và job cùng kiểm đồng thời | Đúng 1 email cảnh báo (NFR-10) |
 | TC-209 | I | `job_runs` có dòng chạy xong cách đây 32 ngày thiếu 1 giây, đúng 32 ngày, 32 ngày 1 giây | a) Chạy job b) API thử thêm, sửa, xóa `job_runs`; job thử sửa | a) Chỉ xóa dòng quá 32 ngày b) DB từ chối cả 4 (BR-36, ADR-0002) |
+| TC-211 | E | Tài khoản chưa có ghi chú, chưa có lỗi | Mở Ghi chú, Nhật ký lỗi, rồi tìm một từ không có | Đầu trang nói rõ để làm gì; trang trống có ví dụ; tìm không ra thì không hiện ví dụ |
 | TC-02 | – | – | Bỏ ở vòng 15: không còn tài khoản chưa xác minh (đăng ký xác minh email trước, BR-39) | – |
 | TC-03a | I | Tài khoản A | Từ IP 1 nhập sai mật khẩu 5 lần, lần 6 nhập đúng | Lần 6 bị từ chối, báo còn ~15 phút, có nút "Đặt lại mật khẩu" |
 | TC-03b | I | Như TC-03a | Từ IP 2 đăng nhập đúng mật khẩu | Đăng nhập được |
@@ -42,6 +43,7 @@ Bản 0.1 có 14 chỗ **⚠ Hỏi** (SRS chưa nói); cả 14 đã chốt ở v
 | TC-11b | I | Đăng nhập A | Tạo mục học tên rỗng; tên 201 ký tự; link tài liệu không phải URL; link `javascript:alert(1)`; link 2.001 ký tự; mô tả 10.001 ký tự | 400 cả sáu, báo đúng trường (BR-30) |
 | TC-12 | U+I | Lộ trình 4 mục, 0 xong | Đánh dấu 1 mục "xong", 1 mục "đang làm" | Tuần chứa mục xong: 50% (nếu tuần có 2 mục); lộ trình 25%; mục "đang làm" không cộng |
 | TC-13 | E | Lộ trình có tuần 3 rỗng, A có 2 lỗi trong 7 ngày và 1 lỗi 8 ngày trước | Mở dashboard | Tuần 3 ghi "chưa có mục"; phần trăm lộ trình không đổi vì tuần rỗng; số lỗi 7 ngày = 2 |
+| TC-210 | E | Mục M có mô tả, link, 1 ghi chú, 1 lỗi; mục N chưa có gì | a) Ở Tổng quan, rồi ở trang lộ trình, bấm "Xem cách làm" ở M, rồi "Thu gọn" b) Mở N c) Mở một mục lúc API lỗi | a) Chỉ gọi API khi mở; thấy đủ mô tả, link mở tab mới, ghi chú, lỗi, nút thêm; thu gọn thì ẩn, ô tích không đổi b) Báo mục chưa có hướng dẫn c) Báo lỗi, không để trống |
 | TC-94 | I | A có lỗi tạo 6 ngày trước nhưng sửa hôm nay, lỗi tạo 8 ngày trước sửa hôm nay, lỗi tạo hôm qua đang trong thùng rác | Gọi API dashboard | Số lỗi 7 ngày = 1 (chỉ lỗi tạo 6 ngày trước) |
 | TC-14 | I | Mục M có 2 ghi chú và 1 lỗi gắn vào | Bấm xóa M | Không có hộp hỏi lại; thông báo Hoàn tác ghi "đã gỡ liên kết 2 ghi chú, 1 lỗi"; M trong thùng rác, ghi chú và lỗi còn, không còn gắn M |
 
