@@ -68,6 +68,17 @@ describe("applySavedItem", () => {
     expect(undone.weeks[0]).toMatchObject({ doneCount: 1, state: "current", percent: 50 });
   });
 
+  it("đủ mục mà bài tập chưa nộp thì tuần chưa xong; đã nộp thì xong", () => {
+    const withHomework = (isSubmitted: boolean) => {
+      const roadmap = data.roadmaps[0]!;
+      return { ...data, roadmaps: [{ ...roadmap, currentWeek: { ...roadmap.currentWeek!, homework: { id: "h1", isSubmitted } } }] };
+    };
+    const stateAfterLastItem = (isSubmitted: boolean) =>
+      applySavedItem(withHomework(isSubmitted), saved("i2", "done", 100, 66)).roadmaps[0]!.weeks[0]!.state;
+    expect(stateAfterLastItem(false)).toBe("current");
+    expect(stateAfterLastItem(true)).toBe("done");
+  });
+
   it("mục không có trên màn hình thì giữ nguyên dữ liệu", () => {
     expect(applySavedItem(data, saved("khac", "done", 100, 100)).roadmaps[0]).toBe(data.roadmaps[0]);
   });
@@ -105,6 +116,21 @@ describe("dữ liệu trang Lộ trình", () => {
       ["done", 1],
       ["todo", 0],
     ]);
+  });
+
+  it("BR-50 có bài tập: nộp là qua tuần, chưa nộp thì ở lại; qua hết thì quay về tuần còn mục bỏ dở", () => {
+    const withHomework = (week: ReturnType<typeof roadmapWeek>, isSubmitted: boolean) => ({
+      ...week,
+      homework: { id: `h-${week.id}`, isSubmitted },
+    });
+    const states = (weeks: Parameters<typeof toRope>[0]) => {
+      const rope = toRope(weeks);
+      return [rope.currentWeekId, ...rope.weeks.map((entry) => entry.state)];
+    };
+    expect(states([withHomework(roadmapWeek("a", 1, ["done"]), false), roadmapWeek("b", 2, ["todo"])])).toEqual(["a", "current", "todo"]);
+    expect(states([withHomework(roadmapWeek("a", 1, ["todo"]), true), roadmapWeek("b", 2, ["todo"])])).toEqual(["b", "done", "current"]);
+    expect(states([withHomework(roadmapWeek("a", 1, ["todo"]), true), roadmapWeek("b", 2, ["done"])])).toEqual(["a", "current", "done"]);
+    expect(states([withHomework(roadmapWeek("a", 1, []), false)])).toEqual(["a", "current"]);
   });
 
   it("màu dây theo thứ tự tạo, không theo thứ tự hiển thị; không thấy thì lấy màu đầu", () => {

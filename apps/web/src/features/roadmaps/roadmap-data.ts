@@ -1,4 +1,5 @@
 import type { DashboardWeek, ItemStatus } from "@/features/dashboard/dashboard-data";
+import { isHomeworkDue, type WeekHomework } from "@/features/homeworks/homework-data";
 
 export interface RoadmapItem {
   id: string;
@@ -16,6 +17,7 @@ export interface RoadmapWeek {
   name: string | null;
   version: number;
   percent: number | null;
+  homework?: WeekHomework | null;
   items: RoadmapItem[];
 }
 
@@ -56,10 +58,20 @@ export function ropeColor(roadmapIds: string[], id: string): number {
   return Math.max(0, [...roadmapIds].sort().indexOf(id)) % ROPE_COLORS;
 }
 
-/** Tuần hiện tại là tuần đầu tiên còn mục chưa xong, giống cách API Tổng quan chọn. */
+/**
+ * Tuần hiện tại là tuần đầu tiên chưa qua, giống cách API Tổng quan chọn (BR-50): có bài tập thì nộp là qua,
+ * không có thì phải xong hết mục. Qua hết rồi thì quay lại tuần đầu tiên còn mục bỏ dở.
+ */
 export function toRope(weeks: RoadmapWeek[]): { weeks: DashboardWeek[]; currentWeekId: string | null } {
-  const isOpen = (week: RoadmapWeek) => week.items.some((item) => item.status !== "done");
-  const currentWeekId = weeks.find(isOpen)?.id ?? null;
+  const hasItemsLeft = (week: RoadmapWeek) => week.items.some((item) => item.status !== "done");
+  const isPassed = (week: RoadmapWeek) => week.homework?.isSubmitted ?? !hasItemsLeft(week);
+  const currentWeekId = (weeks.find((week) => !isPassed(week)) ?? weeks.find(hasItemsLeft))?.id ?? null;
+  const stateOf = (week: RoadmapWeek) => {
+    if (week.items.length === 0 && !week.homework) return "empty";
+    const isCurrent = week.id === currentWeekId;
+    if ((!hasItemsLeft(week) && !isHomeworkDue(week)) || (!isCurrent && isPassed(week))) return "done";
+    return isCurrent ? "current" : "todo";
+  };
   return {
     currentWeekId,
     weeks: weeks.map((week) => ({
@@ -69,8 +81,7 @@ export function toRope(weeks: RoadmapWeek[]): { weeks: DashboardWeek[]; currentW
       percent: week.percent,
       doneCount: week.items.filter((item) => item.status === "done").length,
       totalCount: week.items.length,
-      state:
-        week.items.length === 0 ? "empty" : !isOpen(week) ? "done" : week.id === currentWeekId ? "current" : "todo",
+      state: stateOf(week),
     })),
   };
 }

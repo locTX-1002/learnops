@@ -13,7 +13,7 @@ import { ConfirmDialog } from "@/features/shell/confirm-dialog";
 import { useUndo } from "@/features/undo/undo-provider";
 import type { MessageKey } from "@/i18n";
 
-const TYPES = ["roadmap", "week", "item", "note", "error-log"] as const;
+const TYPES = ["roadmap", "week", "item", "homework", "note", "error-log"] as const;
 type TrashType = (typeof TYPES)[number];
 
 interface TrashRow {
@@ -30,12 +30,14 @@ interface TrashRow {
 const PAGES: Partial<Record<TrashType, string>> = {
   roadmap: "/roadmaps",
   item: "/items",
+  homework: "/homeworks",
   note: "/notes",
   "error-log": "/error-logs",
 };
 
 const PROBLEMS: Record<string, MessageKey> = {
   parent_in_trash: "trash.parentInTrash",
+  homework_exists: "trash.homeworkExists",
   week_required: "trash.weekRequired",
   not_found: "trash.alreadyGone",
 };
@@ -64,7 +66,11 @@ export function TrashList() {
     if (done) doneRef.current?.focus();
   }, [done]);
 
-  const nameOf = (row: TrashRow) => row.title || t(row.type === "week" ? "trash.unnamedWeek" : "notes.blank");
+  // Bài tập không có tên riêng, tên trả về là tên tuần của nó.
+  const nameOf = (row: TrashRow) => {
+    const name = row.title || t(row.type === "week" || row.type === "homework" ? "trash.unnamedWeek" : "notes.blank");
+    return row.type === "homework" ? t("homework.of", { week: name }) : name;
+  };
   const forget = (row: TrashRow) => drop((other) => other.id === row.id && other.type === row.type);
 
   function fail(row: TrashRow, problem: Problem) {

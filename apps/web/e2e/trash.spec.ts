@@ -53,6 +53,18 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("bài tập trong thùng rác mang tên tuần; tuần đã có bài khác thì nói rõ vì sao chưa khôi phục được", async ({ page }) => {
+  const server = await fakeTrash(page, [row("homework", "h1", "Truy vấn"), row("homework", "h2", null)]);
+  await page.goto("/trash");
+  await expect(page.getByRole("heading", { name: "Bài tập của Tuần chưa đặt tên" })).toBeVisible();
+  server.reply = problem(409, "homework_exists");
+  await page.getByRole("button", { name: "Khôi phục Bài tập của Truy vấn" }).click();
+  await expect(page.getByText(/tuần đó đã có bài tập khác/)).toBeVisible();
+  server.reply = null;
+  await page.getByRole("button", { name: "Khôi phục Bài tập của Truy vấn" }).click();
+  await expect(page.getByRole("link", { name: "Mở", exact: true })).toHaveAttribute("href", "/homeworks/h1");
+});
+
 test("TC-62 khôi phục không hỏi lại, dòng biến mất, có chỗ mở ra xem", async ({ page }) => {
   const server = await fakeTrash(page);
   await page.goto("/trash");

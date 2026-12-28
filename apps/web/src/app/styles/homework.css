@@ -1,0 +1,139 @@
+/* Bài tập về nhà: trang làm bài, ô soạn, dòng bài tập và thông báo tuần chưa mở. */
+.week-homework {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin: 0.6rem 0;
+  border-radius: var(--radius);
+  background: light-dark(#fde7b0, #45391a);
+  padding: 0.6rem 0.9rem;
+}
+.week-homework[data-submitted="true"] {
+  background: light-dark(#d5ecdd, #17382f);
+}
+.week-homework a {
+  font-weight: 700;
+}
+.locked-notice {
+  margin: 0.4rem 0 0.8rem;
+  border: 1.5px dashed var(--ink-soft);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+}
+.locked-notice a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.checklist input:disabled,
+.status-choice input:disabled {
+  cursor: not-allowed;
+}
+
+.homework-hints details {
+  border-top: 1px solid var(--line);
+}
+.homework-hints details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.homework-hints summary,
+.homework-form summary {
+  min-height: 2.75rem;
+  padding: 0.6rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.homework-hints .markdown {
+  padding-bottom: 1rem;
+}
+.homework-page label[for="submission-url"],
+.homework-form label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+}
+.homework-page input[type="url"],
+.homework-form :is(input, select, textarea) {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.55rem 0.8rem;
+  color: var(--ink);
+  font: inherit;
+}
+.homework-page :is(input, textarea)[aria-invalid],
+.homework-form :is(input, textarea)[aria-invalid] {
+  border-color: var(--bad);
+}
+.homework-form textarea {
+  min-height: 9rem;
+  font: 0.95rem/1.6 "JetBrains Mono", monospace;
+  resize: vertical;
+}
+.homework-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.homework-form fieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.homework-form legend {
+  padding: 0;
+  font-weight: 600;
+}
+.homework-form ol {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.6rem 0;
+  padding-left: 1.4rem;
+}
+.homework-form li > * + * {
+  margin-top: 0.4rem;
+}
+.homework-missing,
+.homework-done {
+  margin: 1rem 0;
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+}
+.homework-missing {
+  border: 1.5px solid var(--bad);
+}
+.homework-missing ul {
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+.homework-done {
+  background: light-dark(#d5ecdd, #17382f);
+}
+.homework-done .button {
+  display: inline-block;
+  margin-top: 0.8rem;
+}
+.homework-page section > .button {
+  margin-top: 0.8rem;
+}
+.homework-page .lesson-place > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Soạn ngay trong trang lộ trình thì cần khung riêng, để không lẫn với ô thêm mục học bên dưới. */
+.week .homework-form {
+  margin-bottom: 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 1rem 1.2rem;
+}
+/* Tiêu chí đạt là điều đúng, gạch ngang sẽ trông như bị bỏ. */
+.homework-page .checklist :checked + span {
+  color: var(--ink);
+  text-decoration: none;
+}

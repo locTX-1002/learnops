@@ -41,6 +41,14 @@ describe("lessonPlace", () => {
     expect(lessonPlace(roadmap, "b")).toMatchObject({ week: 1, index: 2, next: { id: "c" } });
   });
 
+  it("bài cuối tuần dẫn tới bài tập chưa nộp; bài giữa tuần và bài tập đã nộp thì không", () => {
+    const withHomework = (isSubmitted: boolean) =>
+      ({ weeks: roadmap.weeks.map((week, i) => (i === 0 ? { ...week, homework: { id: "h1", isSubmitted } } : week)) }) as RoadmapDetail;
+    expect(lessonPlace(withHomework(false), "b")!.homeworkId).toBe("h1");
+    expect(lessonPlace(withHomework(false), "a")!.homeworkId).toBeNull();
+    expect(lessonPlace(withHomework(true), "b")!.homeworkId).toBeNull();
+  });
+
   it("bài cuối thì không còn bài kế; bài không có trong lộ trình thì không đoán", () => {
     expect(lessonPlace(roadmap, "c")).toMatchObject({ week: 3, index: 1, count: 1, next: null });
     expect(lessonPlace(roadmap, "x")).toBeNull();

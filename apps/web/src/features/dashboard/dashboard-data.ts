@@ -1,3 +1,5 @@
+import { isHomeworkDue, type WeekHomework } from "@/features/homeworks/homework-data";
+
 export type ItemStatus = "todo" | "in_progress" | "done";
 
 export interface DashboardItem {
@@ -25,7 +27,13 @@ export interface DashboardRoadmap {
   percent: number | null;
   doneCount: number;
   totalCount: number;
-  currentWeek: { id: string; position: number; name: string | null; items: DashboardItem[] } | null;
+  currentWeek: {
+    id: string;
+    position: number;
+    name: string | null;
+    homework?: WeekHomework | null;
+    items: DashboardItem[];
+  } | null;
   weeks: DashboardWeek[];
 }
 
@@ -64,7 +72,7 @@ export function applySavedItem(data: DashboardData, saved: SavedItem): Dashboard
         weeks: roadmap.weeks.map((entry) => {
           if (entry.id !== week.id) return entry;
           const doneCount = entry.doneCount + change;
-          const state = doneCount === entry.totalCount ? "done" : "current";
+          const state = doneCount === entry.totalCount && !isHomeworkDue(week) ? "done" : "current";
           return { ...entry, percent: saved.weekPercent, doneCount, state };
         }),
       };

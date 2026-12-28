@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { blockingWeek, type HomeworkDraft } from "@/features/homeworks/homework-data";
+import { HomeworkForm } from "@/features/homeworks/homework-form";
+import { LockedNotice, WeekHomeworkRow } from "@/features/homeworks/week-homework";
 import { useItemDetails } from "@/features/items/use-item-details";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "./actions-menu";
@@ -18,13 +21,16 @@ export interface WeekActions {
   setStatus: (item: RoadmapItem, status: RoadmapItem["status"]) => void;
   moveItem: (item: RoadmapItem, target: RoadmapWeek, position: number) => void;
   deleteItem: (item: RoadmapItem, week: RoadmapWeek) => void;
+  addHomework: (week: RoadmapWeek, draft: HomeworkDraft) => Promise<boolean>;
 }
 
 export function WeekSection({ week, weeks, actions }: { week: RoadmapWeek; weeks: RoadmapWeek[]; actions: WeekActions }) {
   const { t } = usePreferences();
   const weekTitle = useWeekTitle();
   const [renaming, setRenaming] = useState(false);
+  const [addingHomework, setAddingHomework] = useState(false);
   const title = weekTitle(week);
+  const waiting = blockingWeek(weeks, week.position);
 
   return (
     <section className="week" id={`week-${week.id}`} aria-labelledby={`week-title-${week.id}`}>
@@ -33,10 +39,16 @@ export function WeekSection({ week, weeks, actions }: { week: RoadmapWeek; weeks
           {title}
         </h2>
         {week.percent !== null && <span className="note">{week.percent}%</span>}
+        {waiting && <span className="note">{t("homework.weekClosed")}</span>}
         <ActionsMenu id={`menu-${week.id}`} label={t("roadmap.actionsFor", { name: title })}>
           <button type="button" onClick={() => setRenaming(true)}>
             {t("roadmap.rename")}
           </button>
+          {!week.homework && (
+            <button type="button" onClick={() => setAddingHomework(true)}>
+              {t("homework.add")}
+            </button>
+          )}
           {week.position > 1 && (
             <button type="button" onClick={() => actions.moveWeek(week, -1)}>
               {t("roadmap.up")}
@@ -67,14 +79,27 @@ export function WeekSection({ week, weeks, actions }: { week: RoadmapWeek; weeks
           onCancel={() => setRenaming(false)}
         />
       )}
+      {waiting && week.position === waiting.position + 1 && <LockedNotice homeworkId={waiting.homework!.id} position={waiting.position} />}
       {week.items.length === 0 ? (
         <p className="note">{t("roadmap.weekEmpty")}</p>
       ) : (
         <ul className="checklist">
           {week.items.map((item) => (
-            <ItemRow key={item.id} item={item} week={week} weeks={weeks} actions={actions} />
+            <ItemRow key={item.id} item={item} week={week} weeks={weeks} locked={waiting !== null} actions={actions} />
           ))}
         </ul>
+      )}
+      {week.homework && <WeekHomeworkRow homework={week.homework} />}
+      {addingHomework && !week.homework && (
+        <HomeworkForm
+          items={week.items}
+          onSave={async (draft) => {
+            const saved = await actions.addHomework(week, draft);
+            if (saved) setAddingHomework(false);
+            return saved;
+          }}
+          onCancel={() => setAddingHomework(false)}
+        />
       )}
       <InlineEdit
         label={t("roadmap.addItemTo", { week: title })}
@@ -91,11 +116,14 @@ function ItemRow({
   item,
   week,
   weeks,
+  locked,
   actions,
 }: {
   item: RoadmapItem;
   week: RoadmapWeek;
   weeks: RoadmapWeek[];
+  /** Tuần chưa mở: xem trước và đánh dấu đang làm được, tích xong thì chưa (BR-51). */
+  locked: boolean;
   actions: WeekActions;
 }) {
   const { t } = usePreferences();
@@ -132,6 +160,7 @@ function ItemRow({
         type="checkbox"
         aria-label={item.title}
         checked={item.status === "done"}
+        disabled={locked && item.status !== "done"}
         onChange={() => actions.setStatus(item, item.status === "done" ? "todo" : "done")}
       />
       <Link href={`/items/${item.id}`}>{item.title}</Link>
