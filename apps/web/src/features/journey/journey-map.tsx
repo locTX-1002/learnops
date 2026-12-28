@@ -4,14 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { DashboardWeek } from "@/features/dashboard/dashboard-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import type { JourneyState, startJourney } from "./journey-runner";
-
-/** Màu tàu theo màu của lộ trình (cùng thứ tự với --rope-*). */
-const TRAINS = [
-  { body: "#a81f12", roof: "#7d1a10", skirt: "#f1ece0", line: "#e2a93b" },
-  { body: "#0b5a58", roof: "#083f40", skirt: "#eef0ea", line: "#ee7d2b" },
-  { body: "#0d4391", roof: "#0a2d61", skirt: "#eceef2", line: "#6fd0e4" },
-  { body: "#dc9a14", roof: "#a8740f", skirt: "#f6f0e1", line: "#a8241a" },
-];
+import { TRAIN_COLORS } from "./train-colors";
 
 function journeyState(weeks: DashboardWeek[], currentWeekId: string | null): JourneyState {
   const current = weeks.findIndex((week) => week.id === currentWeekId);
@@ -21,7 +14,7 @@ function journeyState(weeks: DashboardWeek[], currentWeekId: string | null): Jou
   };
 }
 
-/** Cả lộ trình là một chuyến tàu, mỗi tuần một ga. `children` là tờ giấy ghi việc của tuần đang học. */
+/** Cả lộ trình là một chuyến tàu, mỗi tuần một ga. `children` là tờ giấy ghi việc của tuần đang học; không có thì cảnh là một dải ngang. */
 export function JourneyMap({
   weeks,
   currentWeekId,
@@ -33,7 +26,7 @@ export function JourneyMap({
   currentWeekId: string | null;
   color: number;
   onUnavailable: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const { t } = usePreferences();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -62,8 +55,8 @@ export function JourneyMap({
         running.current = runner.startJourney({
           canvas: canvasRef.current!,
           labels: Array.from(labelsRef.current!.children) as HTMLElement[],
-          sheet: sheetRef.current!,
-          colors: TRAINS[color % TRAINS.length]!,
+          sheet: sheetRef.current,
+          colors: TRAIN_COLORS[color % TRAIN_COLORS.length]!,
           finalLabel: finalLabel.toUpperCase(),
           state: latest.current,
           onLost: () => unavailable.current(),
@@ -80,10 +73,11 @@ export function JourneyMap({
   }, [weeks.length, color, finalLabel]);
 
   return (
-    <div className="journey">
+    <div className={children ? "journey" : "journey journey-band"}>
       {/* Danh sách tuần trên tờ giấy đã nói đủ, nên trình đọc màn hình bỏ qua cả hình. */}
       <div className="journey-stage" aria-hidden="true">
-        <canvas ref={canvasRef} className="journey-canvas" />
+        {/* Cảnh dựng lại thì cần khung mới: khung cũ đã trả ngữ cảnh đồ họa. */}
+        <canvas key={`${weeks.length} ${color} ${finalLabel}`} ref={canvasRef} className="journey-canvas" />
         <div ref={labelsRef} className="journey-labels">
           {weeks.map((week) => (
             <span key={week.id} data-state={week.id === currentWeekId ? "current" : week.state}>
@@ -96,9 +90,11 @@ export function JourneyMap({
           </span>
         </div>
       </div>
-      <div ref={sheetRef} className="journey-sheet" data-color={color}>
-        {children}
-      </div>
+      {children && (
+        <div ref={sheetRef} className="journey-sheet" data-color={color}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }

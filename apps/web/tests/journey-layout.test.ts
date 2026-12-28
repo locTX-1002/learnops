@@ -37,6 +37,6 @@ describe("đường tàu của lộ trình", () => {
   });
 
   it("màn hẹp xếp ít cột hơn", () => {
-    expect([390, 768, 1012].map(journeyColumns)).toEqual([2, 3, 4]);
+    expect([390, 768, 1012, 1440].map(journeyColumns)).toEqual([2, 3, 4, 6]);
   });
 });

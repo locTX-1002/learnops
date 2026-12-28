@@ -7,6 +7,8 @@ import { callApi } from "@/features/api/api-client";
 import { useEditable } from "@/features/api/use-editable";
 import { RoadmapRope } from "@/features/dashboard/roadmap-rope";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { JourneyMap } from "@/features/journey/journey-map";
+import { canAffordRopes } from "@/features/ropes/rope-budget";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { ActionsMenu } from "./actions-menu";
 import { DeleteWeekDialog } from "./delete-week-dialog";
@@ -33,6 +35,7 @@ export function RoadmapEditor({ id }: { id: string }) {
   const { data: roadmap, problem, reload, change } = useEditable<RoadmapDetail>(`roadmaps/${id}`);
   const [ids, setIds] = useState<string[]>([]);
   const [renaming, setRenaming] = useState(false);
+  const [drawn, setDrawn] = useState(() => typeof window !== "undefined" && canAffordRopes());
   const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
 
   // Chỉ để chọn màu dây, nên hỏng thì thôi.
@@ -167,7 +170,12 @@ export function RoadmapEditor({ id }: { id: string }) {
           onCancel={() => setRenaming(false)}
         />
       )}
-      {roadmap.weeks.length > 0 && <RoadmapRope {...rope} color={ropeColor(ids, id)} />}
+      {roadmap.weeks.length > 0 &&
+        (drawn ? (
+          <JourneyMap {...rope} color={ropeColor(ids, id)} onUnavailable={() => setDrawn(false)} />
+        ) : (
+          <RoadmapRope {...rope} color={ropeColor(ids, id)} />
+        ))}
       {problem && (
         <div className="problem-bar">
           <ProblemMessage problem={problem} onReload={reload} />

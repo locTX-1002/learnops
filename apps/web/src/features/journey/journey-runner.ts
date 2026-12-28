@@ -21,8 +21,8 @@ export interface JourneyOptions {
   canvas: HTMLCanvasElement;
   /** Các nhãn DOM theo thứ tự ga. */
   labels: HTMLElement[];
-  /** Tờ giấy bên phải che cảnh, nên camera chừa chỗ cho nó. */
-  sheet: HTMLElement;
+  /** Tờ giấy bên phải che cảnh, nên camera chừa chỗ cho nó. Không có thì cảnh dùng hết bề ngang. */
+  sheet: HTMLElement | null;
   colors: TrainColors;
   finalLabel: string;
   state: JourneyState;
@@ -81,7 +81,7 @@ export function startJourney({ canvas, labels, sheet, colors, finalLabel, state,
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (width === 0 || height === 0) return;
-    const beforeSheet = sheet.getBoundingClientRect().left - canvas.getBoundingClientRect().left;
+    const beforeSheet = sheet ? sheet.getBoundingClientRect().left - canvas.getBoundingClientRect().left : width;
     // Màn hẹp thì tờ giấy nằm dưới cảnh, mép trái gần sát lề nên không che gì.
     const free = beforeSheet > width / 3 ? beforeSheet : width;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -163,6 +163,8 @@ export function startJourney({ canvas, labels, sheet, colors, finalLabel, state,
       resizing.disconnect();
       world?.dispose();
       renderer.dispose();
+      // Trả ngữ cảnh đồ họa ngay, không chờ trình duyệt dọn.
+      renderer.forceContextLoss();
     },
   };
 }

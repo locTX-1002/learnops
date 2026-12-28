@@ -10,7 +10,8 @@ import {
 
 const NOSE = 6.2;
 const CAR = 24;
-const SCALE = 0.27;
+/** Tàu trên bản đồ hành trình nhỏ hơn tàu ở sân ga (tỉ lệ 1). */
+const MAP_SCALE = 0.27;
 const CARS = 4;
 const AROUND = 48;
 
@@ -42,27 +43,54 @@ function hull(s: number, angle: number): [number, number] {
 
 const angleAt = (v: number) => -Math.PI / 2 + v * 2 * Math.PI;
 
-function colorAt(s: number, x: number, y: number, isNose: boolean, colors: TrainColors): string {
-  const belt = 1.02 + 0.4 * clamp(s / 5);
-  if (isNose && s > 0.3 && s < 4.1 && y > 1.75 && Math.abs(x) < 1.05) return "#0c1418";
-  if (y > 3.2) return colors.roof;
-  if (y > 1.95 && y < 2.72 && (isNose ? s > 4.6 : (s - NOSE) % 2.2 > 0.5)) return "#2c2a26";
-  if (y < belt) return colors.skirt;
-  return y < belt + 0.2 ? colors.line : colors.body;
+/** Từng vùng sơn trên vỏ tàu. Thứ tự khớp với `zoneColors`. */
+enum Zone {
+  Glass,
+  Roof,
+  Window,
+  Skirt,
+  Line,
+  Body,
 }
 
-function paint(from: number, to: number, isNose: boolean, colors: TrainColors): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const context = canvas.getContext("2d")!;
-  for (let row = 0; row < 256; row++) {
-    for (let column = 0; column < 256; column++) {
-      const s = from + ((to - from) * column) / 255;
-      const [x, y] = hull(s, angleAt(1 - row / 255));
-      context.fillStyle = colorAt(s, x, y, isNose, colors);
-      context.fillRect(column, row, 1, 1);
-    }
+const zoneColors = ({ roof, skirt, line, body }: TrainColors) => ["#0c1418", roof, "#2c2a26", skirt, line, body];
+
+function zoneAt(s: number, x: number, y: number, isNose: boolean): Zone {
+  const belt = 1.02 + 0.4 * clamp(s / 5);
+  if (isNose && s > 0.3 && s < 4.1 && y > 1.75 && Math.abs(x) < 1.05) return Zone.Glass;
+  if (y > 3.2) return Zone.Roof;
+  if (y > 1.95 && y < 2.72 && (isNose ? s > 4.6 : (s - NOSE) % 2.2 > 0.5)) return Zone.Window;
+  if (y < belt) return Zone.Skirt;
+  return y < belt + 0.2 ? Zone.Line : Zone.Body;
+}
+
+/** Vùng sơn giống nhau ở mọi tàu, nên chỉ tính một lần rồi tô màu từng tàu. */
+const zoneMaps = new Map<string, Uint8Array>();
+function zoneMap(from: number, to: number, isNose: boolean, size: number): Uint8Array {
+  const key = `${from}-${to}-${size}`;
+  const known = zoneMaps.get(key);
+  if (known) return known;
+  const zones = new Uint8Array(size * size);
+  for (let i = 0; i < zones.length; i++) {
+    const s = from + ((to - from) * (i % size)) / (size - 1);
+    const [x, y] = hull(s, angleAt(1 - Math.floor(i / size) / (size - 1)));
+    zones[i] = zoneAt(s, x, y, isNose);
   }
+  zoneMaps.set(key, zones);
+  return zones;
+}
+
+function paint(from: number, to: number, isNose: boolean, colors: TrainColors, size: number): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d")!;
+  const image = context.createImageData(size, size);
+  const palette = zoneColors(colors).map((hex) => parseInt(hex.slice(1), 16));
+  zoneMap(from, to, isNose, size).forEach((zone, i) => {
+    const color = palette[zone]!;
+    image.data.set([color >> 16, (color >> 8) & 255, color & 255, 255], i * 4);
+  });
+  context.putImageData(image, 0, 0);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
@@ -97,9 +125,9 @@ function shell(from: number, to: number, steps: number, material: MeshStandardMa
 }
 
 /** Đầu tàu và ba toa. Gốc tọa độ nằm giữa từng toa để toa bám theo đường cong. */
-export function buildTrain(colors: TrainColors): TrainCar[] {
+export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize = 256): TrainCar[] {
   const skin = (from: number, to: number, isNose: boolean) =>
-    new MeshStandardMaterial({ map: paint(from, to, isNose, colors), roughness: 0.35, metalness: 0.1 });
+    new MeshStandardMaterial({ map: paint(from, to, isNose, colors, textureSize), roughness: 0.35, metalness: 0.1 });
   const noseSkin = skin(0, NOSE, true);
   const bodySkin = skin(NOSE, CAR, false);
   return Array.from({ length: CARS }, (_, index) => {
@@ -108,7 +136,7 @@ export function buildTrain(colors: TrainColors): TrainCar[] {
     if (index === 0) group.add(shell(0, NOSE, 40, noseSkin));
     group.add(shell(NOSE, CAR, 2, bodySkin));
     for (const part of group.children) part.position.z = (start + CAR) / 2;
-    group.scale.setScalar(SCALE);
-    return { group, length: (CAR - start) * SCALE };
+    group.scale.setScalar(scale);
+    return { group, length: (CAR - start) * scale };
   });
 }

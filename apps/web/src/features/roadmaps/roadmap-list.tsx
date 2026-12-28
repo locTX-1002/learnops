@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApiData } from "@/features/api/use-api-data";
-import { RoadmapRope } from "@/features/dashboard/roadmap-rope";
+import { TrackProgress } from "@/features/journey/track-progress";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { useUndo } from "@/features/undo/undo-provider";
 import { CreateRoadmap } from "./create-roadmap";
@@ -24,7 +24,7 @@ export function RoadmapList() {
       <div className="dashboard-head">
         <h1>{t("roadmaps.heading")}</h1>
         <p>
-          <Link href="/roadmaps/templates">{t("roadmaps.chooseTemplate")}</Link>
+          <Link className="button" href="/roadmaps/templates">{t("roadmaps.chooseTemplate")}</Link>
         </p>
       </div>
       {problem && <ProblemMessage problem={problem} onReload={load} />}
@@ -52,11 +52,7 @@ export function RoadmapList() {
                   )}
                 </p>
               </div>
-              <RoadmapRope
-                weeks={[wholeRope(roadmap)]}
-                currentWeekId={roadmap.id}
-                color={ropeColor(ids, roadmap.id)}
-              />
+              <TrackProgress percent={roadmap.percent ?? 0} color={ropeColor(ids, roadmap.id)} />
             </li>
           ))}
         </ul>
@@ -69,10 +65,4 @@ export function RoadmapList() {
       )}
     </div>
   );
-}
-
-/** Danh sách không kèm từng tuần, nên cả lộ trình là một đoạn dây. */
-function wholeRope({ id, percent, doneCount, totalCount }: RoadmapSummary) {
-  const state = totalCount === 0 ? "empty" : doneCount === totalCount ? "done" : "current";
-  return { id, position: 1, name: null, percent, doneCount, totalCount, state } as const;
 }
