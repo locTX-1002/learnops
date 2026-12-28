@@ -24,15 +24,20 @@ export function useCourseActions(reload?: () => void) {
   // Bấm đúp tới trước khi React vẽ lại, nên state chưa kịp chặn lần bấm thứ hai (TC-158).
   const busy = useRef(false);
 
+  function release() {
+    busy.current = false;
+    setRunning(null);
+  }
+
   async function run(kind: "board" | "other", path: string, body: object | undefined, onDone: (id: string) => void) {
     if (busy.current) return;
     busy.current = true;
     setRunning(kind);
     setProblem(null);
     const result = await callApi<{ id: string }>("POST", path, locale, body);
-    busy.current = false;
+    // Xong thì vẫn khóa tới khi trang chuyển, vì lần bấm thứ hai có thể tới sau câu trả lời của máy chủ.
     if (result.ok) return onDone(result.data.id);
-    setRunning(null);
+    release();
     setProblem(result.problem);
     if (result.problem.code === "not_found") reload?.();
   }
@@ -48,7 +53,7 @@ export function useCourseActions(reload?: () => void) {
       run("other", `roadmaps/${course.id}/resume`, undefined, () => router.push(studyHref(course))),
     pause: (course: Course) =>
       run("other", `roadmaps/${course.id}/pause`, undefined, (id) => {
-        setRunning(null);
+        release();
         offerUndoPause(course.title, id);
         reload?.();
       }),

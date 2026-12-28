@@ -137,6 +137,27 @@ test("khóa đang học: nút chính trên vé là Học tiếp, không tạo th
   expect(server.calls).toEqual(["POST roadmaps/a/restart"]);
 });
 
+test("bấm lần nữa khi máy chủ đã trả lời nhưng trang chưa kịp chuyển thì vẫn chỉ gửi một lệnh", async ({ page }) => {
+  const server = await fakeCourses(page, three());
+  await page.goto("/roadmaps");
+  // Giữ trang mới lại để lần bấm thứ hai chắc chắn rơi vào khoảng chờ chuyển trang.
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+  await page.route(/\/roadmaps\/a(\?|$)/, async (route) => {
+    if (!route.request().url().includes("/bff/")) await held;
+    await route.fallback();
+  });
+  const restart = page.locator(".ticket").getByRole("button", { name: "Bắt đầu lại" });
+  const answered = page.waitForResponse("**/bff/api/roadmaps/a/restart");
+  await restart.click();
+  await (await answered).finished();
+  await restart.dispatchEvent("click");
+  await restart.dispatchEvent("click");
+  letGo();
+  await expect(page).toHaveURL(/\/roadmaps\/a$/);
+  expect(server.calls).toEqual(["POST roadmaps/a/restart"]);
+});
+
 test("TC-230 đổi khóa từ bài học: hai chạm tới bài nên học tiếp; bàn phím mở được, Esc trả con trỏ về nút", async ({ page }) => {
   await fakeCourses(page, [...three(), course("d", "english", "Tiếng Anh", 5, "paused")]);
   await page.goto("/items/bai-a");
