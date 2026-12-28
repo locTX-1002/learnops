@@ -15,6 +15,7 @@ export async function callApi<T>(
   path: string,
   locale: Locale,
   body?: object,
+  options?: { signal?: AbortSignal },
 ): Promise<ApiResult<T>> {
   let response: Response;
   try {
@@ -22,14 +23,15 @@ export async function callApi<T>(
       method,
       headers: { "accept-language": locale, ...(body && { "content-type": "application/json" }) },
       body: body && JSON.stringify(body),
+      signal: options?.signal,
     });
   } catch {
-    return { ok: false, problem: { status: 0, code: "network", errors: {} } };
+    return { ok: false, problem: { status: 0, code: options?.signal?.aborted ? "aborted" : "network", errors: {} } };
   }
   const data: unknown = response.status === 204 ? {} : await response.json().catch(() => null);
   if (response.ok && data !== null) return { ok: true, data: data as T };
   const problem = parseProblem(response.status, data);
-  if (problem.code === "unauthenticated") {
+  if (problem.code === "unauthenticated" && !options?.signal?.aborted) {
     leavingToLogin = true;
     location.replace(`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`);
   }
