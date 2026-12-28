@@ -48,6 +48,48 @@
   <data name="email_quota_exhausted.detail" xml:space="preserve">
     <value>Không gửi được email xác nhận lúc này. Vui lòng thử lại sau.</value>
   </data>
+  <data name="ai_consent_required.title" xml:space="preserve">
+    <value>Cần đồng ý điều khoản AI</value>
+  </data>
+  <data name="ai_consent_required.detail" xml:space="preserve">
+    <value>Đọc và đồng ý thông báo xử lý dữ liệu trước khi dùng tính năng AI.</value>
+  </data>
+  <data name="ai_disabled.title" xml:space="preserve">
+    <value>Tính năng AI đang tắt</value>
+  </data>
+  <data name="ai_disabled.detail" xml:space="preserve">
+    <value>Bật lại tính năng AI trong Cài đặt để sử dụng.</value>
+  </data>
+  <data name="ai_region_blocked.title" xml:space="preserve">
+    <value>AI chưa hỗ trợ ở khu vực này</value>
+  </data>
+  <data name="ai_region_blocked.detail" xml:space="preserve">
+    <value>Theo điều khoản nhà cung cấp, tính năng AI chưa hỗ trợ tại EU, Thụy Sĩ và Anh.</value>
+  </data>
+  <data name="ai_generation_in_progress.title" xml:space="preserve">
+    <value>Đang sinh câu hỏi cho ghi chú này</value>
+  </data>
+  <data name="ai_generation_in_progress.detail" xml:space="preserve">
+    <value>Vui lòng chờ lần sinh hiện tại hoàn tất rồi thử lại.</value>
+  </data>
+  <data name="ai_quota_exceeded.title" xml:space="preserve">
+    <value>Không đủ hạn mức AI hôm nay</value>
+  </data>
+  <data name="ai_quota_exceeded.detail" xml:space="preserve">
+    <value>Hạn mức sẽ được đặt lại vào 0:00 giờ Việt Nam.</value>
+  </data>
+  <data name="ai_paused.title" xml:space="preserve">
+    <value>AI tạm ngưng toàn hệ thống</value>
+  </data>
+  <data name="ai_paused.detail" xml:space="preserve">
+    <value>Nhà cung cấp AI đang hết hạn mức hoặc quá tải. Vui lòng thử lại sau.</value>
+  </data>
+  <data name="ai_unavailable.title" xml:space="preserve">
+    <value>Chưa kết nối được dịch vụ AI</value>
+  </data>
+  <data name="ai_unavailable.detail" xml:space="preserve">
+    <value>Thử lại sau ít phút. Hạn mức hôm nay của bạn không bị trừ.</value>
+  </data>
   <data name="locked.title" xml:space="preserve">
     <value>Tạm khóa</value>
   </data>

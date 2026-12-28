@@ -29,6 +29,13 @@ public sealed record ApiError(int Status, string Code)
     public static readonly ApiError Locked = new(StatusCodes.Status423Locked, "locked");
     public static readonly ApiError RateLimited = new(StatusCodes.Status429TooManyRequests, "rate_limited");
     public static readonly ApiError EmailQuotaExhausted = new(StatusCodes.Status429TooManyRequests, "email_quota_exhausted");
+    public static readonly ApiError AiConsentRequired = new(StatusCodes.Status403Forbidden, "ai_consent_required");
+    public static readonly ApiError AiDisabled = new(StatusCodes.Status403Forbidden, "ai_disabled");
+    public static readonly ApiError AiRegionBlocked = new(StatusCodes.Status403Forbidden, "ai_region_blocked");
+    public static readonly ApiError AiGenerationInProgress = new(StatusCodes.Status409Conflict, "ai_generation_in_progress");
+    public static readonly ApiError AiQuotaExceeded = new(StatusCodes.Status429TooManyRequests, "ai_quota_exceeded");
+    public static readonly ApiError AiPaused = new(StatusCodes.Status429TooManyRequests, "ai_paused");
+    public static readonly ApiError AiUnavailable = new(StatusCodes.Status424FailedDependency, "ai_unavailable");
     public static readonly ApiError InternalError = new(StatusCodes.Status500InternalServerError, "internal_error");
 
     public static IReadOnlyList<ApiError> All { get; } =
@@ -56,6 +63,13 @@ public sealed record ApiError(int Status, string Code)
         Locked,
         RateLimited,
         EmailQuotaExhausted,
+        AiConsentRequired,
+        AiDisabled,
+        AiRegionBlocked,
+        AiGenerationInProgress,
+        AiQuotaExceeded,
+        AiPaused,
+        AiUnavailable,
         InternalError,
     ];
 

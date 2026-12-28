@@ -399,6 +399,168 @@ namespace LearnOps.Api.Data.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("LearnOps.Api.Modules.Ai.AiQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("answer");
+
+                    b.Property<string>("Citation")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("citation");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("question");
+
+                    b.Property<Guid>("QuestionSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_set_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_questions");
+
+                    b.HasIndex("QuestionSetId", "Position")
+                        .HasDatabaseName("ix_ai_questions_question_set_id_position");
+
+                    b.ToTable("ai_questions", (string)null);
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Ai.AiQuestionSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("InputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("input_tokens");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("model");
+
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("note_id");
+
+                    b.Property<int>("NoteRowVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("note_row_version");
+
+                    b.Property<int?>("OutputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("output_tokens");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pending")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_question_sets");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_ai_question_sets_user_id");
+
+                    b.HasIndex("NoteId", "CreatedAt")
+                        .HasDatabaseName("ix_ai_question_sets_note_id_created_at");
+
+                    b.ToTable("ai_question_sets", (string)null);
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Ai.AiUsageDaily", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateOnly>("UsageDate")
+                        .HasColumnType("date")
+                        .HasColumnName("usage_date");
+
+                    b.Property<int>("TokensUsed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("tokens_used");
+
+                    b.HasKey("UserId", "UsageDate")
+                        .HasName("pk_ai_usage_daily");
+
+                    b.ToTable("ai_usage_daily", (string)null);
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Ai.SystemFlag", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("value");
+
+                    b.HasKey("Key")
+                        .HasName("pk_system_flags");
+
+                    b.ToTable("system_flags", (string)null);
+                });
+
             modelBuilder.Entity("LearnOps.Api.Modules.ErrorLogs.ErrorLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1279,6 +1441,44 @@ namespace LearnOps.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_sessions_users_user_id");
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Ai.AiQuestion", b =>
+                {
+                    b.HasOne("LearnOps.Api.Modules.Ai.AiQuestionSet", null)
+                        .WithMany()
+                        .HasForeignKey("QuestionSetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_questions_ai_question_sets_question_set_id");
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Ai.AiQuestionSet", b =>
+                {
+                    b.HasOne("LearnOps.Api.Modules.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_question_sets_users_user_id");
+
+                    b.HasOne("LearnOps.Api.Modules.Notes.Note", null)
+                        .WithMany()
+                        .HasForeignKey("NoteId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_question_sets_notes_note_id_user_id");
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Ai.AiUsageDaily", b =>
+                {
+                    b.HasOne("LearnOps.Api.Modules.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_usage_daily_users_user_id");
                 });
 
             modelBuilder.Entity("LearnOps.Api.Modules.ErrorLogs.ErrorLog", b =>

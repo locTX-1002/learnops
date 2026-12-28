@@ -11,6 +11,7 @@ public static class NotesSetup
         services.AddScoped<INoteItemUnlinker, NoteItemUnlinker>();
         services.AddScoped<ITrashSource, NoteTrashSource>();
         services.AddScoped<IItemNotesReader, ItemNotesReader>();
+        services.AddScoped<INoteContentReader, NoteContentReader>();
         services.AddScoped<NoteService>();
     }
 }

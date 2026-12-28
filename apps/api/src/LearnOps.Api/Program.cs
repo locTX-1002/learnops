@@ -12,6 +12,7 @@ using LearnOps.Api.Modules.Accounts.PasswordReset;
 using LearnOps.Api.Modules.Accounts.Reauthentication;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
+using LearnOps.Api.Modules.Ai;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
@@ -42,6 +43,7 @@ builder.Services.AddPlatformModule(builder.Configuration);
 builder.Services.AddNotesModule();
 builder.Services.AddErrorLogsModule();
 builder.Services.AddRoadmapsModule();
+builder.Services.AddAiModule(builder.Configuration);
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -87,6 +89,7 @@ app.MapItemEndpoints();
 app.MapHomeworkEndpoints();
 app.MapNoteEndpoints();
 app.MapErrorLogEndpoints();
+app.MapAiEndpoints();
 
 // Dùng chung cho mọi loại dữ liệu.
 app.MapTrashEndpoints();
