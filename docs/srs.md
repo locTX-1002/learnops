@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.24 · Ngày: 28/12/2026 · Người viết: Lộc · Trạng thái: **v1.24 Chờ duyệt** (vòng 32: bài tập về nhà FR-17, nội dung và 4 câu hỏi Lộc đã đồng ý 28/12/2026). v1.23 chờ duyệt (vòng 31: 6 lộ trình mẫu, mọi mục có mô tả). v1.22 đã duyệt (Lộc, 28/12/2026; vòng 30: mở mục học tại chỗ, trang Ghi chú và Nhật ký lỗi nói rõ công dụng). v1.21 đã duyệt (Lộc, 28/12/2026; vòng 29: mục trong lộ trình mẫu có mô tả và link đọc thêm). v1.20 đã duyệt (Lộc, 27/12/2026; vòng 28: cảnh báo vận hành NFR-10, giữ kết quả chạy job 32 ngày, đổi mật khẩu chỉ gõ mật khẩu cũ một lần). v1.19 đã duyệt (Lộc, 26/12/2026; vòng 27: tên hiển thị BR-49). v1.18 đã duyệt (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
+Phiên bản: 1.25 · Ngày: 28/12/2026 · Người viết: Lộc · Trạng thái: **v1.25 Chờ duyệt** (vòng 33: chọn và học nhiều khóa FR-18, theo kế hoạch Lộc đồng ý 28/12/2026). v1.24 chờ duyệt (vòng 32: bài tập về nhà FR-17, nội dung và 4 câu hỏi Lộc đã đồng ý 28/12/2026). v1.23 chờ duyệt (vòng 31: 6 lộ trình mẫu, mọi mục có mô tả). v1.22 đã duyệt (Lộc, 28/12/2026; vòng 30: mở mục học tại chỗ, trang Ghi chú và Nhật ký lỗi nói rõ công dụng). v1.21 đã duyệt (Lộc, 28/12/2026; vòng 29: mục trong lộ trình mẫu có mô tả và link đọc thêm). v1.20 đã duyệt (Lộc, 27/12/2026; vòng 28: cảnh báo vận hành NFR-10, giữ kết quả chạy job 32 ngày, đổi mật khẩu chỉ gõ mật khẩu cũ một lần). v1.19 đã duyệt (Lộc, 26/12/2026; vòng 27: tên hiển thị BR-49). v1.18 đã duyệt (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
 
 > Viết từ các quyết định chốt ngày 16/12/2026 và các vòng hỏi đáp sau đó. Lộc duyệt bản 1.0 sau 6 vòng. Mỗi thay đổi về sau tăng phiên bản và được ghi ở [nhật ký quyết định](nhat-ky-quyet-dinh.md).
 
@@ -228,7 +228,7 @@ App chỉ public sau khi xong đợt 2.
 ### FR-16: Lộ trình mẫu
 - **User story:** Là người mới bắt đầu, tôi muốn chọn một lộ trình có sẵn rồi sửa theo ý mình, để học được ngay mà không phải tự soạn từ đầu.
 - **Acceptance criteria:**
-  - Given đã đăng nhập, When mở "Lộ trình mẫu" từ trang Lộ trình, Then thấy danh sách mẫu kèm mô tả ngắn, số tuần, số mục, và xem trước được mọi tuần, mục của từng mẫu trước khi dùng.
+  - Given đã đăng nhập, When mở trang Khóa học, Then thấy danh sách mẫu kèm mô tả ngắn, số tuần, số mục, và xem trước được mọi tuần, mục của từng mẫu trước khi dùng.
   - Given một mẫu, When bấm "Lên tàu", Then tạo một lộ trình riêng của người dùng gồm đủ tuần và mục theo đúng thứ tự, kèm link và mô tả của từng mục nếu mẫu có, mọi mục ở trạng thái chưa làm, rồi mở lộ trình đó.
   - Given lộ trình tạo từ mẫu, When sửa, xóa, tích xong, Then hoạt động y như lộ trình tự tạo (FR-03, FR-14, FR-13); không ảnh hưởng mẫu và người dùng khác.
   - Given người dùng chưa có lộ trình nào, When mở Tổng quan, Then cạnh nút "Tạo lộ trình đầu tiên" có thêm nút "Chọn lộ trình mẫu".
@@ -238,14 +238,14 @@ App chỉ public sau khi xong đợt 2.
   - Mỗi mẫu tối đa 12 tuần và 60 mục; tên, link và mô tả theo BR-30. Link trong mẫu, kể cả trong mô tả, chỉ dùng `https`; bản Việt và bản Anh dùng cùng link.
   - Mô tả của mọi mục nói học để làm gì, thế nào là xong và link đọc thêm khi có. Mục của khóa lập trình có thêm các bước nhỏ, mục của khóa ngoại ngữ có bảng từ mới.
   - Dùng mẫu chạy trong một transaction: tạo đủ hoặc không tạo gì.
-  - Dùng cùng một mẫu nhiều lần thì được nhiều lộ trình (tên được trùng, BR-20).
+  - Mẫu đang học thì không tạo thêm lộ trình; muốn học lại từ đầu thì chọn "Bắt đầu lại" (BR-56).
 - **Ưu tiên:** Should · **Đợt 1**
 
 
 #### Luồng UC-11: Dùng lộ trình mẫu
 - **Actor:** Người dùng · **Tiền điều kiện:** đã đăng nhập · **Hậu điều kiện:** có một lộ trình riêng giống mẫu, 0% hoàn thành
 - **Luồng chính:**
-  1. Người dùng mở "Lộ trình mẫu" từ trang Lộ trình hoặc từ Tổng quan trống. → TC-154, TC-158
+  1. Người dùng mở trang Khóa học từ thanh chính hoặc từ Tổng quan trống. → TC-154, TC-158
   2. Hệ thống hiện các mẫu; người dùng mở xem trước tuần và mục.
   3. Người dùng bấm "Lên tàu"; nút khóa lại trong lúc chờ để không tạo hai lần.
   4. Hệ thống tạo lộ trình, tuần, mục trong một transaction rồi mở lộ trình mới. → TC-155, TC-156
@@ -292,6 +292,43 @@ App chỉ public sau khi xong đợt 2.
   - E2. Tích xong mục ở tuần chưa mở: từ chối, chỉ về bài tập đang chờ. → TC-215
   - E3. Nơi khác đã sửa trước: từ chối, báo tải lại. → TC-220
   - E4. Bài tập của người khác: 404. → TC-219
+
+### FR-18: Chọn và học nhiều khóa
+- **User story:** Là người học cùng lúc vài khóa, tôi muốn thấy mọi khóa ở một nơi và đổi qua lại nhanh, để học tiếp đúng chỗ mà không phải dò đường.
+- **Acceptance criteria:**
+  - Given đã đăng nhập, When ở bất kỳ trang nào, Then thanh chính có mục "Khóa học" (thay mục "Lộ trình"), một chạm tới trang gồm: khóa của bạn, sân ga, bảng giờ mọi khóa, ô tự tạo lộ trình.
+  - Given trang Khóa học, When xem, Then mỗi khóa ghi rõ một trong bốn trạng thái: chưa học, đang học kèm phần trăm, tạm dừng, đã xong.
+  - Given bảng giờ, When lọc theo nhóm (Lập trình, Ngoại ngữ), trình độ, số tuần hoặc gõ tên không dấu, Then chỉ còn khóa khớp; không khớp khóa nào thì nói rõ và có nút bỏ lọc.
+  - Given một khóa chưa học, When bấm "Xem thử", Then đọc được danh sách tuần và nội dung từng bài mà không tạo lộ trình; tích xong và nộp bài thì chưa dùng được.
+  - Given khóa đang học, When bấm vào khóa đó ở sân ga hoặc bảng giờ, Then nút chính là "Học tiếp" và mở bài nên học tiếp (BR-57), không tạo thêm lộ trình.
+  - Given khóa đang học hoặc đã xong, When chọn "Bắt đầu lại", Then tạo lộ trình mới từ 0%; lộ trình cũ chuyển sang tạm dừng, không bị xóa.
+  - Given đang ở trang lộ trình, bài học hoặc bài tập, When bấm nút đổi khóa ở đầu trang, Then thấy các khóa đang học; chọn một khóa thì mở bài nên học tiếp của khóa đó. Từ bài của khóa A sang bài của khóa B mất hai chạm.
+  - Given nhiều khóa đang học, When mở Tổng quan, Then khóa sửa gần nhất hiện đủ bản đồ và danh sách tuần; mỗi khóa còn lại một dòng có tên, phần trăm và nút "Học tiếp".
+  - Given khóa đang học, When bấm "Tạm dừng", Then khóa rời Tổng quan và nút đổi khóa, vẫn ở trang Khóa học, giữ nguyên tiến độ. Có Hoàn tác.
+  - Given khóa tạm dừng, When bấm "Học tiếp", Then khóa đang học trở lại và mở bài nên học tiếp.
+- **Business rule:**
+  - BR-55 lộ trình tạo từ mẫu lưu mã mẫu. Lộ trình tạo trước bản này được điền mã từ nhật ký hoạt động; không tìm thấy thì coi như tự tạo.
+  - BR-56 mỗi khóa mẫu có tối đa một lộ trình đang học do nút "Lên tàu" tạo ra: đã có thì máy chủ trả lộ trình đó, kể cả khi bấm hai lần hoặc mở hai tab. Lộ trình trùng có từ trước thì giữ nguyên, "Học tiếp" mở bản sửa gần nhất.
+  - BR-57 bài nên học tiếp: trong tuần hiện tại (FR-03), lấy mục "đang làm" đầu tiên, không có thì mục chưa làm đầu tiên, hết mục thì bài tập của tuần. Khóa xong hết hoặc chưa có mục thì mở trang lộ trình.
+  - BR-58 tạm dừng chỉ là dấu trên lộ trình: không đổi phần trăm, không khóa bài, không tính là sửa lộ trình (BR-21). Khóa đã xong là khóa 100% và nộp hết bài tập; tính lúc đọc.
+  - BR-59 không giới hạn số khóa học cùng lúc. Lên tàu khóa thứ tư trở đi thì nhắc nhẹ một câu, không chặn.
+  - Mỗi mẫu có thêm nhóm và trình độ, dùng cho bộ lọc.
+- **Ưu tiên:** Must · **Đợt 1**
+
+
+#### Luồng UC-13: Đổi qua lại giữa các khóa
+- **Actor:** Người học · **Tiền điều kiện:** có ít nhất hai khóa đang học · **Hậu điều kiện:** đang ở bài nên học tiếp của khóa đã chọn
+- **Luồng chính:**
+  1. Người học đang mở một bài của khóa A, bấm nút đổi khóa.
+  2. Hệ thống hiện các khóa đang học kèm phần trăm và tên bài tiếp theo.
+  3. Người học chọn khóa B; hệ thống mở bài nên học tiếp của khóa B. → TC-229, TC-230
+- **Luồng phụ:**
+  - A1. Chọn "Xem mọi khóa": mở trang Khóa học. → TC-225
+  - A2. Tạm dừng khóa rồi học lại. → TC-231
+  - A3. Bắt đầu lại một khóa. → TC-228
+- **Luồng lỗi:**
+  - E1. Khóa B vừa bị xóa ở nơi khác: báo khóa không còn và tải lại danh sách. → TC-230
+  - E2. Lộ trình của người khác: 404. → TC-232
 
 ### FR-04: Nhật ký lỗi
 - **User story:** Là người dùng, tôi muốn ghi lại lỗi đã gặp, nguyên nhân gốc và cách sửa để lần sau tra lại nhanh.
@@ -605,6 +642,7 @@ Sơ đồ vẽ bằng Mermaid trong `docs/so-do/` (dựng thử bằng mermaid-c
 | FR-14 | API Lộ trình, bảng nhật ký hoạt động, web | TC-15 sửa lộ trình tính lại %, giữ trạng thái xong · TC-16 đánh số lại tuần · TC-168 chèn tuần vào giữa · TC-171 sửa mục, tuần · TC-176 thao tác cùng lúc không kẹt chéo · TC-17 chuyển mục bằng bàn phím · TC-162 chuyển mục vào tuần đang bị xóa · TC-18 xóa tuần chuyển mục/thùng rác (TC-18a, TC-18b) · TC-111 hoàn tác đưa mục đã chuyển về tuần và vị trí cũ · TC-118 hoàn tác quá 10 giây bị máy chủ từ chối · TC-19 lịch sử ghi trước/sau · TC-20 lưu đồng thời bị từ chối · TC-81 sửa hai mục khác nhau ở hai nơi không xung đột · TC-81b · TC-178 chuyển mục, vị trí và tuần đích sai · TC-179 chuyển mục ngược chiều cùng lúc · TC-180 đổi thứ tự tuần · TC-190 lưu, chuyển mà không đổi gì · TC-192 không hoàn tác được khi cấu trúc đã đổi · TC-198 hoàn tác xóa tuần khi mục đã bị sửa · TC-202 mục bị chuyển theo tuần thì tab cũ bị báo xung đột |
 | FR-16 | API Lộ trình, file mẫu đi kèm API, web Lộ trình | TC-154 xem danh sách và xem trước · TC-155 dùng mẫu tạo lộ trình riêng · TC-156 sửa bản của mình không ảnh hưởng mẫu · TC-157 mẫu không có, lỗi giữa chừng · TC-158 nút ở Tổng quan trống · TC-159 file mẫu hợp lệ |
 | FR-17 | API Lộ trình, bảng bài tập, web Lộ trình | TC-212 dùng mẫu có bài tập · TC-213 thiếu gì thì không nộp được · TC-214 nộp đủ thì tuần sau mở · TC-215 tuần đóng chặn tích xong · TC-216 nộp thẳng · TC-217 đổi link sau khi nộp · TC-218 đổi thứ tự tuần · TC-219 bài tập của người khác · TC-220 hai tab cùng sửa, cùng nộp · TC-221 xóa tuần rồi hoàn tác · TC-222 lộ trình không có bài tập · TC-223 xóa riêng bài tập · TC-224 Tổng quan khi có bài tập |
+| FR-18 | API Lộ trình, cột mã mẫu và tạm dừng, web Khóa học, Tổng quan, bài học | TC-225 trang Khóa học và trạng thái · TC-226 lọc và tìm · TC-227 lên tàu khóa đang học · TC-228 bắt đầu lại · TC-229 bài nên học tiếp · TC-230 đổi khóa · TC-231 tạm dừng · TC-232 của người khác · TC-233 xem thử · TC-234 Tổng quan nhiều khóa · TC-235 điền mã mẫu cho lộ trình cũ |
 | FR-04 | API Nhật ký lỗi | TC-21 tạo · TC-21b tag quá số/quá dài/trùng hoa thường · TC-22 tìm và lọc bỏ thùng rác · TC-23 lưu đồng thời bị từ chối, giữ phần đang nhập · TC-121 tạo lỗi/ghi chú từ mục học tự gắn mục · TC-122 bản ghi lỗi tự lưu và giữ nháp · TC-91 trường markdown lọc script · TC-166 hai lỗi cùng tag mới lưu đồng thời · TC-164 gửi lại sau khi mất phản hồi · TC-165 không gắn được vào mục đang bị xóa · TC-182 chuẩn hóa tag · TC-183 gợi ý tag · TC-184 xung đột không có ghi đè · TC-185 xóa và hoàn tác bản ghi lỗi · TC-189 tự lưu lỗi khi mục học đã xóa · TC-191 danh sách cắt hiện tượng, tự lưu thiếu tag · TC-211 lời giới thiệu, ví dụ |
 | FR-05 | Web Ghi chú, full-text search | TC-24 xem trước lọc script · TC-25 lưu markdown gốc · TC-26 tự lưu + cảnh báo đóng tab (TC-26a, TC-26b) · TC-27 xung đột hiện 2 bản · TC-28 tìm kiếm bỏ thùng rác · TC-82 tìm không dấu · TC-126 tìm/lọc giữ nguyên khi quay lại · TC-83 hai nút khi xung đột · TC-84 nháp khi mất mạng · TC-90 tiêu đề trống hiện dòng đầu · TC-164 gửi lại sau khi mất phản hồi không báo xung đột giả · TC-165 không gắn được ghi chú/lỗi vào mục đang bị xóa · TC-172 giới hạn 200 KB · TC-173 phân trang và lọc · TC-174 tìm khớp đầu từ · TC-175 tự lưu khi mục học đã xóa · TC-177 ký tự đặc biệt không gây lỗi 500 · TC-211 lời giới thiệu, ví dụ |
 | FR-06 | API File, kho lưu file | TC-29 nhập 4 định dạng · TC-30 ảnh · TC-31 file quá cỡ/sai loại · TC-32 PDF scan · TC-33 hết 100 MB · TC-34 zip bomb |

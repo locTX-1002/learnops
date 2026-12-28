@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.17 (28/12/2026), dựa trên SRS v1.24
-// Người duyệt: Lộc · Trạng thái: 0.17 **chờ duyệt** (vòng 32: homeworks, homework_criteria); 0.16 **đã duyệt** (Lộc, 27/12/2026; vòng 28: job_runs, ops_alert); 0.15 **đã duyệt** (Lộc, 26/12/2026; vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
+// ERD LearnOps – bản 0.18 (28/12/2026), dựa trên SRS v1.25
+// Người duyệt: Lộc · Trạng thái: 0.18 **chờ duyệt** (vòng 33: roadmaps.template_id, roadmaps.paused_at); 0.17 **chờ duyệt** (vòng 32: homeworks, homework_criteria); 0.16 **đã duyệt** (Lộc, 27/12/2026; vòng 28: job_runs, ops_alert); 0.15 **đã duyệt** (Lộc, 26/12/2026; vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: script trong scripts/kiem-erd với docs/erd.dbml và docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.17 → 0.18 (vòng 33, FR-18): roadmaps thêm template_id (khóa mẫu đã dùng) và paused_at (tạm dừng).
 // 0.16 → 0.17 (vòng 32, FR-17): thêm bảng homeworks (bài tập về nhà, mỗi tuần tối đa một bài còn sống) và homework_criteria (tiêu chí tự chấm).
 // 0.15 → 0.16 (vòng 28, NFR-10): thêm bảng job_runs (kết quả từng lần chạy job nền và sao lưu); email_outbox thêm loại ops_alert (email cảnh báo cho người vận hành).
 // 0.13 → 0.14 (vòng 25): error_logs thêm index (user_id, deleted_at, updated_at) cho danh sách lỗi xếp theo lần sửa gần nhất.
@@ -220,6 +221,8 @@ Table roadmaps {
   id uuid [pk]
   user_id uuid [not null]
   title varchar(200) [not null, note: 'được trùng tên (BR-20)']
+  template_id varchar(100) [note: 'BR-55: mã khóa mẫu; null là tự tạo. Không FK vì mẫu nằm trong mã nguồn (BR-48)']
+  paused_at timestamptz [note: 'BR-58: khác null là đang tạm dừng']
   structure_version int [not null, default: 0, note: 'BR-23: tăng khi thêm/xóa/đổi thứ tự/khôi phục/hoàn tác xóa tuần']
   deleted_at timestamptz
   deleted_batch_id uuid [note: 'gom các dòng bị xóa cùng một thao tác để khôi phục cùng nhau']
