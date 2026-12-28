@@ -37,6 +37,8 @@ public sealed class ItemDetailService(
             return null;
         }
 
+        var blockingHomeworkId = await db.GetBlockingHomeworkIdAsync(userId, item.RoadmapId, item.WeekId, cancellationToken);
+
         // Gọi tuần tự vì hai reader dùng chung DbContext scoped của request.
         var notes = await notesReader.ListByItemAsync(userId, itemId, cancellationToken);
         var errorLogs = await errorLogsReader.ListByItemAsync(userId, itemId, cancellationToken);
@@ -50,6 +52,7 @@ public sealed class ItemDetailService(
             item.ResourceUrl,
             RoadmapPolicy.FormatItemStatus(item.Status),
             item.RowVersion,
+            blockingHomeworkId,
             notes.Select(n => new ItemNoteResponse(n.Id, n.DisplayTitle)).ToList(),
             errorLogs.Select(e => new ItemErrorLogResponse(e.Id, e.Symptom)).ToList());
     }

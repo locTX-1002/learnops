@@ -38,7 +38,7 @@ for p in sorted((root/'docs/api').rglob('*.md')):
             if ';' in line and not line.strip().startswith('%%'):
                 issues.append(f'{rel}: dấu ; trong thông điệp sơ đồ tuần tự làm mermaid lỗi: {line.strip()[:60]}')
     for col in sorted(set(re.findall(r'`([a-z]+(?:_[a-z]+)+)`', t))):
-        if col not in cols and not col.endswith(('_failed','_conflict','_found','_large','_exceeded','_required','_invalid','_expired','_limit','_reached','_taken','_locked','_mismatch','_deleted','_used','_empty','in_progress')):
+        if col not in cols and not col.endswith(('_failed','_conflict','_found','_large','_exceeded','_required','_invalid','_expired','_limit','_reached','_taken','_locked','_mismatch','_deleted','_used','_empty','_exists','in_progress')):
             issues.append(f'{rel}: `{col}` không phải cột/bảng trong ERD (kiểm lại nếu là mã lỗi)')
 # Tiêu đề lỗi do API chọn theo mã (ApiProblemWriter), nên một mã chỉ có một tiêu đề ở mọi spec.
 errors_dir = root/'apps/api/src/LearnOps.Api/Common/Errors'

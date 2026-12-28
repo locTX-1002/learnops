@@ -6,6 +6,9 @@ public static class RoadmapPolicy
     public const int MaxWeekNameLength = 100;
     public const int MaxItemDescriptionLength = 10_000;
     public const int MaxResourceUrlLength = 2_000;
+    public const int MaxHomeworkTextLength = 10_000;
+    public const int MaxHomeworkCriteria = 10;
+    public const int MaxCriterionLength = 300;
     public const int UndoWindowSeconds = 10;
 
     // Bỏ byte NUL (\0) vì cột varchar của PostgreSQL từ chối ký tự này (lỗi 22021).
@@ -50,6 +53,10 @@ public static class RoadmapPolicy
             && !string.IsNullOrWhiteSpace(uri.Host)
             && uri.HostNameType is UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6;
     }
+
+    /// <summary>Mẫu lộ trình (BR-48) và link nộp bài (BR-52) chỉ nhận https.</summary>
+    public static bool IsValidHttpsUrl(string url) =>
+        url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && IsValidResourceUrl(url);
 
     // Dùng switch chuỗi chính xác thay vì Enum.TryParse để chặn số ("0"), chữ hoa và khoảng trắng.
     public static bool TryParseItemStatus(string? value, out ItemStatus status)

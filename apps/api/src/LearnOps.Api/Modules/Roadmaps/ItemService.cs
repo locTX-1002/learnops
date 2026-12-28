@@ -172,6 +172,14 @@ public sealed class ItemService(LearnOpsDbContext db, IActivityLog activityLog, 
             return UpdateItemResult.Conflict(current.RowVersion);
         }
 
+        // Chỉ chặn chuyển sang Xong; bỏ tích, đang làm và sửa nội dung thì vẫn được (BR-51).
+        if (statusChanged && nextStatus == ItemStatus.Done
+            && await db.GetBlockingHomeworkIdAsync(userId, place.RoadmapId, place.WeekId, cancellationToken) is not null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return UpdateItemResult.WeekLocked();
+        }
+
         var now = time.GetUtcNow();
         // Chỉ ghi completed_at khi chuyển từ trạng thái khác sang done; gửi lại done giữ ngày cũ.
         var nextCompletedAt = (currentStatus, nextStatus) switch

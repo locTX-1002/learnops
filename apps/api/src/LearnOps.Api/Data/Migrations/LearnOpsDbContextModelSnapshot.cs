@@ -861,6 +861,159 @@ namespace LearnOps.Api.Data.Migrations
                     b.ToTable("email_outbox", (string)null);
                 });
 
+            modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.Homework", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BriefMd")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("brief_md");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_batch_id");
+
+                    b.Property<string>("HintPitfallMd")
+                        .HasColumnType("text")
+                        .HasColumnName("hint_pitfall_md");
+
+                    b.Property<string>("HintStartMd")
+                        .HasColumnType("text")
+                        .HasColumnName("hint_start_md");
+
+                    b.Property<Guid>("RoadmapId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("roadmap_id");
+
+                    b.Property<int>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("row_version");
+
+                    b.Property<string>("SampleMd")
+                        .HasColumnType("text")
+                        .HasColumnName("sample_md");
+
+                    b.Property<string>("SubmissionUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("submission_url");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("WeekId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("week_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_homeworks");
+
+                    b.HasAlternateKey("Id", "UserId")
+                        .HasName("ak_homeworks_id_user_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_homeworks_user_id");
+
+                    b.HasIndex("RoadmapId", "UserId")
+                        .HasDatabaseName("ix_homeworks_roadmap_id_user_id");
+
+                    b.HasIndex("WeekId", "RoadmapId", "UserId")
+                        .HasDatabaseName("ix_homeworks_week_id_roadmap_id_user_id");
+
+                    b.HasIndex(new[] { "DeletedAt" }, "homeworks_trash_ix")
+                        .HasDatabaseName("ix_homeworks_deleted_at")
+                        .HasFilter("deleted_at IS NOT NULL");
+
+                    b.HasIndex(new[] { "WeekId" }, "homeworks_week_live_ux")
+                        .IsUnique()
+                        .HasDatabaseName("ix_homeworks_week_id")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("homeworks", null, t =>
+                        {
+                            t.HasCheckConstraint("homeworks_submitted_ck", "submitted_at IS NULL OR submission_url IS NOT NULL");
+
+                            t.HasCheckConstraint("homeworks_url_ck", "submission_url IS NULL OR submission_url ILIKE 'https://%'");
+                        });
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.HomeworkCriterion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("HomeworkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("homework_id");
+
+                    b.Property<bool>("IsMet")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_met");
+
+                    b.Property<Guid?>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("title");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_homework_criteria");
+
+                    b.HasIndex("ItemId")
+                        .HasDatabaseName("ix_homework_criteria_item_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_homework_criteria_user_id");
+
+                    b.HasIndex("HomeworkId", "Position")
+                        .HasDatabaseName("ix_homework_criteria_homework_id_position");
+
+                    b.HasIndex("HomeworkId", "UserId")
+                        .HasDatabaseName("ix_homework_criteria_homework_id_user_id");
+
+                    b.ToTable("homework_criteria", (string)null);
+                });
+
             modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.Item", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1216,6 +1369,34 @@ namespace LearnOps.Api.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_email_outbox_users_user_id");
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.Homework", b =>
+                {
+                    b.HasOne("LearnOps.Api.Modules.Roadmaps.Week", null)
+                        .WithMany()
+                        .HasForeignKey("WeekId", "RoadmapId", "UserId")
+                        .HasPrincipalKey("Id", "RoadmapId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_homeworks_weeks_week_id_roadmap_id_user_id");
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.HomeworkCriterion", b =>
+                {
+                    b.HasOne("LearnOps.Api.Modules.Roadmaps.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_homework_criteria_items_item_id");
+
+                    b.HasOne("LearnOps.Api.Modules.Roadmaps.Homework", null)
+                        .WithMany()
+                        .HasForeignKey("HomeworkId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_criteria_homeworks_homework_id_user_id");
                 });
 
             modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.Item", b =>

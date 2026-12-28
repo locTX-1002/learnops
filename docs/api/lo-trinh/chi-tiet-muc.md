@@ -32,6 +32,7 @@ Không có body.
   "resourceUrl": null,
   "status": "in_progress",
   "version": 3,
+  "blockingHomeworkId": null,
   "notes": [
     {
       "id": "9a2c4e6f-0b1d-4c3e-8f5a-7b9d1e3f5a7c",
@@ -49,6 +50,7 @@ Không có body.
 
 | Field                 | Description                                                         | Data Type | Examples         |
 | --------------------- | ------------------------------------------------------------------- | --------- | ---------------- |
+| blockingHomeworkId | Bài tập chưa nộp gần đầu lộ trình nhất đang chặn tuần này (BR-50); `null` là tuần đang mở | string? | |
 | notes[].displayTitle  | Tiêu đề, hoặc dòng đầu nội dung nếu trống, như danh sách ghi chú (BR-34); ≤ 200 ký tự | string    | `Ghi chú Docker` |
 | errorLogs[].symptom   | Hiện tượng, cắt còn tối đa 200 ký tự                                | string    | `FK lỗi khi migrate` |
 | descriptionMd         | Mô tả markdown gốc; `null` nếu chưa có                              | string?   | `Đọc docs EF Core` |

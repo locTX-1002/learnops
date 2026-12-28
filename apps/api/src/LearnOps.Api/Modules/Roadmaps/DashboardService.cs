@@ -58,20 +58,24 @@ public sealed class DashboardService(
         var weeksByRoadmap = weeks.ToLookup(w => w.RoadmapId);
         var itemsByWeek = items.ToLookup(i => i.WeekId);
 
+        var homeworks = await db.GetWeekHomeworksAsync(userId, weekIds, cancellationToken);
+
         var currentWeekByRoadmap = new Dictionary<Guid, Guid>();
         var currentWeekItemIds = new List<Guid>();
 
         foreach (var roadmap in roadmaps)
         {
-            foreach (var week in weeksByRoadmap[roadmap.Id])
+            // Nộp hết bài tập mà còn mục bỏ qua thì quay lại tuần đầu tiên còn mục chưa xong.
+            var roadmapWeeks = weeksByRoadmap[roadmap.Id];
+            var current = roadmapWeeks.FirstOrDefault(week => !DashboardPolicy.IsWeekPassed(
+                    itemsByWeek[week.Id].Count(i => i.Status == ItemStatus.Done),
+                    itemsByWeek[week.Id].Count(),
+                    homeworks.GetValueOrDefault(week.Id)))
+                ?? roadmapWeeks.FirstOrDefault(week => itemsByWeek[week.Id].Any(i => i.Status != ItemStatus.Done));
+            if (current is not null)
             {
-                var weekItems = itemsByWeek[week.Id];
-                if (weekItems.Any(i => i.Status != ItemStatus.Done))
-                {
-                    currentWeekByRoadmap[roadmap.Id] = week.Id;
-                    currentWeekItemIds.AddRange(weekItems.Select(i => i.Id));
-                    break;
-                }
+                currentWeekByRoadmap[roadmap.Id] = current.Id;
+                currentWeekItemIds.AddRange(itemsByWeek[current.Id].Select(i => i.Id));
             }
         }
 
@@ -108,7 +112,7 @@ public sealed class DashboardService(
                     week.Id,
                     week.Position,
                     week.Name,
-                    DashboardPolicy.DetermineWeekState(weekDone, weekItems.Count, isCurrent),
+                    DashboardPolicy.DetermineWeekState(weekDone, weekItems.Count, isCurrent, homeworks.GetValueOrDefault(week.Id)),
                     RoadmapProgress.CalculatePercent(weekDone, weekItems.Count),
                     weekDone,
                     weekItems.Count));
@@ -126,7 +130,7 @@ public sealed class DashboardService(
                         .ToList();
 
                     currentWeekResponse = new DashboardCurrentWeekResponse(
-                        week.Id, week.Position, week.Name, currentItems);
+                        week.Id, week.Position, week.Name, homeworks.GetValueOrDefault(week.Id), currentItems);
                 }
             }
 

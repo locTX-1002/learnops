@@ -17,6 +17,7 @@ public sealed record DashboardCurrentWeekResponse(
     Guid Id,
     int Position,
     string? Name,
+    WeekHomeworkResponse? Homework,
     IReadOnlyList<DashboardCurrentWeekItemResponse> Items);
 
 public sealed record DashboardCurrentWeekItemResponse(

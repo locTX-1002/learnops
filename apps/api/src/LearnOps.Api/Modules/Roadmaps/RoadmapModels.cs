@@ -35,6 +35,8 @@ public sealed record RoadmapWeekResponse(
     string? Name,
     int Version,
     int? Percent,
+    bool IsOpen,
+    WeekHomeworkResponse? Homework,
     IReadOnlyList<RoadmapItemResponse> Items);
 
 public sealed record RoadmapItemResponse(

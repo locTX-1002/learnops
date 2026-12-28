@@ -26,6 +26,7 @@ public static class TrashPolicy
             "item" => (true, ActivityEntityType.Item),
             "note" => (true, ActivityEntityType.Note),
             "error-log" => (true, ActivityEntityType.ErrorLog),
+            "homework" => (true, ActivityEntityType.Homework),
             _ => (false, default),
         };
         return ok;
@@ -38,6 +39,7 @@ public static class TrashPolicy
         ActivityEntityType.Item => "item",
         ActivityEntityType.Note => "note",
         ActivityEntityType.ErrorLog => "error-log",
+        ActivityEntityType.Homework => "homework",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
     };
 }

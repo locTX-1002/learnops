@@ -7,6 +7,7 @@ public enum ActivityEntityType
     Item,
     Note,
     ErrorLog,
+    Homework,
 }
 
 public enum ActivityAction

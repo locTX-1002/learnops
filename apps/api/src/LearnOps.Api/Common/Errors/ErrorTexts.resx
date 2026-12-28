@@ -327,4 +327,46 @@
   <data name="tag.limit_range" xml:space="preserve">
     <value>limit trong khoảng 1–20.</value>
   </data>
+  <data name="week_locked.title" xml:space="preserve">
+    <value>Tuần này chưa mở</value>
+  </data>
+  <data name="week_locked.detail" xml:space="preserve">
+    <value>Nộp bài tập của tuần trước để mở tuần này. Bạn vẫn xem được mọi nội dung.</value>
+  </data>
+  <data name="homework_exists.title" xml:space="preserve">
+    <value>Tuần này đã có bài tập</value>
+  </data>
+  <data name="homework_exists.detail" xml:space="preserve">
+    <value>Mỗi tuần có một bài tập. Sửa hoặc xóa bài đang có trước.</value>
+  </data>
+  <data name="homework.brief_required" xml:space="preserve">
+    <value>Đề bài không được để trống.</value>
+  </data>
+  <data name="homework.text_max_length" xml:space="preserve">
+    <value>Tối đa {0} ký tự.</value>
+  </data>
+  <data name="homework.text_invalid" xml:space="preserve">
+    <value>Nội dung chứa ký tự không hợp lệ.</value>
+  </data>
+  <data name="homework.criteria_count" xml:space="preserve">
+    <value>Cần từ 1 đến {0} tiêu chí.</value>
+  </data>
+  <data name="homework.criterion_length" xml:space="preserve">
+    <value>Mỗi tiêu chí từ 1 đến {0} ký tự.</value>
+  </data>
+  <data name="homework.criterion_invalid" xml:space="preserve">
+    <value>Tiêu chí hoặc bài học đi kèm không thuộc lộ trình này.</value>
+  </data>
+  <data name="homework.criteria_not_met" xml:space="preserve">
+    <value>Tích đủ các tiêu chí rồi mới nộp được.</value>
+  </data>
+  <data name="homework.is_met_required" xml:space="preserve">
+    <value>Cần gửi trạng thái đạt hay chưa đạt.</value>
+  </data>
+  <data name="homework.submission_url_required" xml:space="preserve">
+    <value>Dán link bài làm rồi mới nộp được.</value>
+  </data>
+  <data name="homework.submission_url_invalid" xml:space="preserve">
+    <value>Link bài làm phải là link https, tối đa {0} ký tự.</value>
+  </data>
 </root>

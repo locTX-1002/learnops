@@ -124,6 +124,7 @@ public enum MutationStatus
     PositionOutOfRange,
     InvalidTargetWeek,
     ItemsActionRequired,
+    WeekLocked,
 }
 
 public enum WeekItemsAction
@@ -247,6 +248,8 @@ public sealed record UpdateItemResult(
     public static UpdateItemResult Ok(UpdateItemResponse item) => new(MutationStatus.Ok, Item: item);
 
     public static UpdateItemResult NotFound() => new(MutationStatus.NotFound);
+
+    public static UpdateItemResult WeekLocked() => new(MutationStatus.WeekLocked);
 
     public static UpdateItemResult Conflict(int currentVersion) => new(MutationStatus.Conflict, CurrentVersion: currentVersion);
 }

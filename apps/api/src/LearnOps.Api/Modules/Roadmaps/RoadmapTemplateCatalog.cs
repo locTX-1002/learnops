@@ -94,9 +94,7 @@ public sealed partial class RoadmapTemplateCatalog
     }
 
     // TC-159 siết mẫu chỉ dùng https để tránh link http thường hoặc scheme nguy hiểm đi kèm ứng dụng.
-    public static bool IsValidTemplateUrl(string url) =>
-        url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-        && RoadmapPolicy.IsValidResourceUrl(url);
+    public static bool IsValidTemplateUrl(string url) => RoadmapPolicy.IsValidHttpsUrl(url);
 
     public IReadOnlyList<RoadmapTemplateResponse> GetAll(UiLanguage language) =>
         _lists.TryGetValue(language, out var list) ? list : _lists[UiLanguage.Vi];
@@ -217,20 +215,14 @@ public sealed partial class RoadmapTemplateCatalog
                         errors.Add($"{itemPrefix}: resourceUrl phải là link https hợp lệ và tối đa {RoadmapPolicy.MaxResourceUrlLength} ký tự.");
                     }
 
-                    if (rawItem.DescriptionMd is not null)
-                    {
-                        ValidateTextField(rawItem.DescriptionMd, "descriptionMd", RoadmapPolicy.MaxItemDescriptionLength, itemPrefix, errors);
-                        if (MarkdownLinks(rawItem.DescriptionMd).Any(url => !IsValidTemplateUrl(url)))
-                        {
-                            errors.Add($"{itemPrefix}: link trong descriptionMd phải là https hợp lệ.");
-                        }
-                    }
+                    ValidateMarkdown(rawItem.DescriptionMd, "descriptionMd", RoadmapPolicy.MaxItemDescriptionLength, itemPrefix, errors);
 
                     items.Add(new RoadmapTemplateItemResponse(rawItem.Title ?? "", rawItem.ResourceUrl, rawItem.DescriptionMd));
                     totalItems++;
                 }
 
-                weeks.Add(new RoadmapTemplateWeekResponse(rawWeek.Name ?? "", items));
+                ValidateHomework(rawWeek.Homework, items.Count, $"{weekPrefix}, bài tập", errors);
+                weeks.Add(new RoadmapTemplateWeekResponse(rawWeek.Name ?? "", items, rawWeek.Homework));
             }
 
             if (totalItems is 0 or > MaxItemsPerTemplate)
@@ -249,6 +241,56 @@ public sealed partial class RoadmapTemplateCatalog
 
         return result;
     }
+
+    private static void ValidateHomework(RoadmapTemplateHomework? homework, int itemCount, string prefix, List<string> errors)
+    {
+        if (homework is null)
+        {
+            return;
+        }
+
+        ValidateMarkdown(homework.BriefMd ?? "", "briefMd", RoadmapPolicy.MaxHomeworkTextLength, prefix, errors);
+        ValidateMarkdown(homework.HintStartMd, "hintStartMd", RoadmapPolicy.MaxHomeworkTextLength, prefix, errors);
+        ValidateMarkdown(homework.HintPitfallMd, "hintPitfallMd", RoadmapPolicy.MaxHomeworkTextLength, prefix, errors);
+        ValidateMarkdown(homework.SampleMd, "sampleMd", RoadmapPolicy.MaxHomeworkTextLength, prefix, errors);
+
+        if (homework.Criteria is null || homework.Criteria.Count is 0 or > RoadmapPolicy.MaxHomeworkCriteria)
+        {
+            errors.Add($"{prefix}: số tiêu chí phải từ 1 đến {RoadmapPolicy.MaxHomeworkCriteria}.");
+            return;
+        }
+
+        foreach (var criterion in homework.Criteria)
+        {
+            ValidateTextField(criterion?.Title, "criteria.title", RoadmapPolicy.MaxCriterionLength, prefix, errors);
+            if (criterion?.Item is < 1 || criterion?.Item > itemCount)
+            {
+                errors.Add($"{prefix}: tiêu chí trỏ tới bài {criterion.Item}, tuần chỉ có {itemCount} bài.");
+            }
+        }
+    }
+
+    private static void ValidateMarkdown(string? markdown, string fieldName, int maxLength, string prefix, List<string> errors)
+    {
+        if (markdown is null)
+        {
+            return;
+        }
+
+        ValidateTextField(markdown, fieldName, maxLength, prefix, errors);
+        if (MarkdownLinks(markdown).Any(url => !IsValidTemplateUrl(url)))
+        {
+            errors.Add($"{prefix}: link trong {fieldName} phải là https hợp lệ.");
+        }
+    }
+
+    // Hai bản ngôn ngữ phải cùng phần nào có, phần nào không, cùng link và cùng bài học lại của từng tiêu chí.
+    private static string? HomeworkShape(RoadmapTemplateHomework? homework) =>
+        homework is null
+            ? null
+            : string.Join('|', new[] { homework.BriefMd, homework.HintStartMd, homework.HintPitfallMd, homework.SampleMd }
+                .Select(text => text is null ? "-" : string.Join(' ', MarkdownLinks(text)))
+                .Append(string.Join(',', homework.Criteria?.Select(c => c?.Item) ?? [])));
 
     private static void ValidateTextField(
         string? value,
@@ -319,6 +361,11 @@ public sealed partial class RoadmapTemplateCatalog
                     continue;
                 }
 
+                if (HomeworkShape(viTemplate.Weeks[w].Homework) != HomeworkShape(enTemplate.Weeks[w].Homework))
+                {
+                    errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}: bài tập vi và en không khớp (thiếu một phần, khác link hoặc khác tiêu chí).");
+                }
+
                 for (var i = 0; i < viItems.Count; i++)
                 {
                     if (!string.Equals(viItems[i].ResourceUrl, enItems[i].ResourceUrl, StringComparison.Ordinal))
@@ -350,7 +397,7 @@ public sealed partial class RoadmapTemplateCatalog
 
     private sealed record RawTemplate(string? Id, string? Title, string? Description, List<RawWeek?>? Weeks);
 
-    private sealed record RawWeek(string? Name, List<RawItem?>? Items);
+    private sealed record RawWeek(string? Name, List<RawItem?>? Items, RoadmapTemplateHomework? Homework);
 
     private sealed record RawItem(string? Title, string? ResourceUrl, string? DescriptionMd);
 }

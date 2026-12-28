@@ -21,7 +21,7 @@ Xóa cứng một dòng đang ở thùng rác ngay lập tức. Giao diện hỏ
 
 ## Request sample
 
-Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log`.
+Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log`, `homework`.
 
 ## Response sample
 

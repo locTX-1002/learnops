@@ -13,6 +13,7 @@ public static class ApiGroup
     public const string Roadmaps = "Lộ trình";
     public const string Weeks = "Tuần";
     public const string Items = "Mục học";
+    public const string Homeworks = "Bài tập về nhà";
     public const string Notes = "Ghi chú";
     public const string ErrorLogs = "Nhật ký lỗi";
     public const string Trash = "Thùng rác";
