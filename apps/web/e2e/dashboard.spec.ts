@@ -175,3 +175,52 @@ test("bấm menu thì chuyển trang ngay cả khi máy chủ web chưa kịp tr
   await expect(page).toHaveURL(/\/notes$/);
   await expect(page.getByRole("link", { name: "Ghi chú" })).toHaveAttribute("aria-current", "page");
 });
+
+const details = {
+  id: "i2",
+  weekId: "w2",
+  roadmapId: "r1",
+  title: "Truy vấn N+1",
+  descriptionMd: "Mỗi dòng gọi thêm một truy vấn thì trang chậm dần.\n\n**Xong khi:** trang danh sách chỉ chạy một truy vấn.\n\n[Loading Related Data](https://learn.microsoft.com/ef/core/querying/related-data/)",
+  resourceUrl: "https://www.example.com/n-plus-1",
+  status: "in_progress",
+  version: 1,
+  notes: [{ id: "n1", displayTitle: "Include và Select" }],
+  errorLogs: [{ id: "e1", symptom: "Trang danh sách mất 4 giây" }],
+};
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`TC-210 Tổng quan ${colorScheme}: mở mục tại chỗ thấy cách làm, tài liệu, ghi chú, lỗi; đóng lại được`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openDashboard(page, [{ status: 200, body: overview }]);
+    const sent = await mockItem(page, { status: 200, body: details });
+    const show = page.getByRole("button", { name: "Xem cách làm: Truy vấn N+1" });
+    await expect(show).toHaveAttribute("aria-expanded", "false");
+    expect(sent).toEqual([]);
+    await show.click();
+    await expect(page.getByText("trang danh sách chỉ chạy một truy vấn.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "example.com" })).toHaveAttribute("href", "https://www.example.com/n-plus-1");
+    await expect(page.getByRole("link", { name: "Loading Related Data" })).toHaveAttribute("target", "_blank");
+    await expect(page.getByRole("link", { name: "Include và Select" })).toHaveAttribute("href", "/notes/n1");
+    await expect(page.getByRole("link", { name: "Trang danh sách mất 4 giây" })).toHaveAttribute("href", "/error-logs/e1");
+    await expect(page.getByRole("link", { name: "Ghi lỗi" })).toHaveAttribute("href", "/error-logs/new?itemId=i2");
+    await expect(page.getByRole("link", { name: "Mở trang mục học" })).toHaveAttribute("href", "/items/i2");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    await page.getByRole("button", { name: "Thu gọn: Truy vấn N+1" }).click();
+    await expect(page.getByRole("link", { name: "example.com" })).toBeHidden();
+    await expect(page.getByRole("checkbox", { name: "Truy vấn N+1" })).not.toBeChecked();
+    expect(sent).toEqual([["GET", null]]);
+  });
+}
+
+test("TC-210 mục chưa có hướng dẫn, link sai và lúc tải lỗi đều nói rõ, không để trống", async ({ page }) => {
+  await openDashboard(page, [{ status: 200, body: overview }]);
+  await mockItem(page, { status: 200, body: { ...details, descriptionMd: null, resourceUrl: "javascript:alert(1)", notes: [], errorLogs: [] } });
+  await page.getByRole("button", { name: "Xem cách làm: Truy vấn N+1" }).click();
+  await expect(page.getByText("Mục này chưa có hướng dẫn hay tài liệu.")).toBeVisible();
+  await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
+  await mockItem(page, problem(503, "api_unavailable"));
+  await page.getByRole("button", { name: "Xem cách làm: Quan hệ một-nhiều" }).click();
+  await expect(page.getByText("Chưa kết nối được máy chủ.")).toBeVisible();
+});

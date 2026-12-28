@@ -9,6 +9,7 @@ import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ItemFilter } from "@/features/records/item-filter";
 import { RecordTime } from "@/features/records/record-time";
+import { RecordsIntro } from "@/features/records/records-intro";
 import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { useUndo } from "@/features/undo/undo-provider";
@@ -53,6 +54,11 @@ export function NoteList() {
         {newNote}
       </div>
       {createProblem && <ProblemMessage problem={createProblem} />}
+      <RecordsIntro
+        intro="notes.intro"
+        example="notes.example"
+        showExample={items?.length === 0 && !filtered}
+      />
       <div className="records-tools">
         <SearchBox label={t("notes.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
         <ItemFilter

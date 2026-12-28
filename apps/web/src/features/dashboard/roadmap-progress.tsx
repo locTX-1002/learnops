@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { useItemDetails } from "@/features/items/use-item-details";
 import { useWeekTitle } from "@/features/roadmaps/use-week-title";
 import type { DashboardItem, DashboardRoadmap } from "./dashboard-data";
 import { RoadmapRope } from "./roadmap-rope";
@@ -50,18 +51,7 @@ export function RoadmapProgress({
               <h3>{weekTitle(currentWeek)}</h3>
               <ul className="checklist">
                 {currentWeek.items.map((item) => (
-                  <li key={item.id}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={item.status === "done"}
-                        aria-disabled={saving.has(item.id)}
-                        onChange={() => onToggle(item)}
-                      />
-                      <span>{item.title}</span>
-                    </label>
-                    <ItemFacts item={item} />
-                  </li>
+                  <WeekItem key={item.id} item={item} saving={saving.has(item.id)} onToggle={onToggle} />
                 ))}
               </ul>
             </>
@@ -93,6 +83,29 @@ export function RoadmapProgress({
         )}
       </div>
     </section>
+  );
+}
+
+function WeekItem({
+  item,
+  saving,
+  onToggle,
+}: {
+  item: DashboardItem;
+  saving: boolean;
+  onToggle: (item: DashboardItem) => void;
+}) {
+  const { toggle, panel } = useItemDetails(item);
+  return (
+    <li>
+      <label>
+        <input type="checkbox" checked={item.status === "done"} aria-disabled={saving} onChange={() => onToggle(item)} />
+        <span>{item.title}</span>
+      </label>
+      <ItemFacts item={item} />
+      {toggle}
+      {panel}
+    </li>
   );
 }
 

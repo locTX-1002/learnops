@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { useEditable } from "@/features/api/use-editable";
-import type { ItemStatus } from "@/features/dashboard/dashboard-data";
 import { toResourceUrl } from "@/features/markdown/links";
 import { Markdown } from "@/features/markdown/markdown";
 import { NEW_PATH } from "@/features/error-logs/error-log-data";
@@ -17,18 +16,7 @@ import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { MAX_TITLE_LENGTH } from "@/features/roadmaps/roadmap-data";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { DescriptionEditor } from "./description-editor";
-
-interface ItemDetail {
-  id: string;
-  roadmapId: string;
-  title: string;
-  descriptionMd: string | null;
-  resourceUrl: string | null;
-  status: ItemStatus;
-  version: number;
-  notes: { id: string; displayTitle: string }[];
-  errorLogs: { id: string; symptom: string }[];
-}
+import type { ItemDetail } from "./item-detail";
 
 const STATUSES = [
   ["todo", "item.todo"],

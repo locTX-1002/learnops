@@ -149,6 +149,11 @@ test("chưa có ghi chú thì nói rõ; bấm Thêm ghi chú thì mở trang so�
   await fakeNotes(page);
   await page.goto("/notes");
   await expect(page.getByText("Chưa có ghi chú nào.")).toBeVisible();
+  // TC-211: trang trống có ví dụ để biết nên viết gì.
+  await expect(page.getByText("Viết lại điều vừa học bằng lời của bạn")).toBeVisible();
+  await expect(page.getByRole("figure", { name: "Ví dụ" })).toContainText("Khóa ngoại");
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "Thêm ghi chú" }).click();
   await expect(page).toHaveURL(/\/notes\/moi$/);
   await expect(content(page)).toBeFocused();

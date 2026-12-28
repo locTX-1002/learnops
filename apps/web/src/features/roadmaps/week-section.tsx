@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useItemDetails } from "@/features/items/use-item-details";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "./actions-menu";
 import { InlineEdit } from "./inline-edit";
@@ -100,6 +101,7 @@ function ItemRow({
   const { t } = usePreferences();
   const weekTitle = useWeekTitle();
   const [renaming, setRenaming] = useState(false);
+  const { toggle, panel } = useItemDetails(item);
   const facts = [
     item.status === "in_progress" && t("dashboard.inProgress"),
     item.noteCount > 0 && t("dashboard.notes", { count: item.noteCount }),
@@ -134,6 +136,7 @@ function ItemRow({
       />
       <Link href={`/items/${item.id}`}>{item.title}</Link>
       {facts.length > 0 && <span className="note">{facts.join(", ")}</span>}
+      {toggle}
       <ActionsMenu id={`menu-${item.id}`} label={t("roadmap.actionsFor", { name: item.title })}>
         <button type="button" onClick={() => setRenaming(true)}>
           {t("roadmap.rename")}
@@ -183,6 +186,7 @@ function ItemRow({
           {t("roadmap.delete")}
         </button>
       </ActionsMenu>
+      {panel}
     </li>
   );
 }

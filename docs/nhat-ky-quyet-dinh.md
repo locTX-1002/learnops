@@ -245,3 +245,10 @@ Dùng thử bản chạy thật, Lộc thấy lộ trình mẫu chưa có tài l
 - Mỗi mục trong mẫu có link chính, mô tả ngắn và 1–2 link đọc thêm, đủ tiếng Việt và tiếng Anh.
 - Làm Fullstack .NET trước để duyệt cách viết, rồi mới làm DevOps và AI Engineer.
 - Lộ trình đã tạo từ mẫu cũ không tự đổi theo (BR-48).
+
+## Vòng 30 (28/12/2026)
+
+Dùng bản chạy thật, Lộc không thấy tài liệu ở đâu và không rõ Ghi chú, Nhật ký lỗi để làm gì → **v1.22**:
+
+- Mục học mở ra tại chỗ ở Tổng quan và trang lộ trình, không phải sang trang khác.
+- Đầu trang Ghi chú và Nhật ký lỗi có lời giới thiệu; chưa có bản ghi nào thì kèm một ví dụ.
