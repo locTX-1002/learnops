@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { NoteQuizPanel } from "@/features/ai/note-quiz-panel";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { Autosave, type Versioned } from "@/features/drafts/autosave";
@@ -122,6 +123,7 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           </section>
         )}
       </div>
+      <NoteQuizPanel noteId={id} />
     </>
   );
 }

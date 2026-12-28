@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CopilotDrawer } from "@/features/ai/copilot-drawer";
 import { callApi } from "@/features/api/api-client";
 import { useEditable } from "@/features/api/use-editable";
 import { toResourceUrl } from "@/features/markdown/links";
@@ -137,6 +138,7 @@ export function ItemPage({ id }: { id: string }) {
           ))}
         </fieldset>
         {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}
+        <CopilotDrawer mode="explain" contextText={`${item.title}\n\n${item.descriptionMd ?? ""}`} />
         <section aria-labelledby="link-title">
           <div className="section-head">
             <h2 id="link-title">{t("item.link")}</h2>

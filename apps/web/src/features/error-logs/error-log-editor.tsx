@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CopilotDrawer } from "@/features/ai/copilot-drawer";
 import { callApi } from "@/features/api/api-client";
 import type { Problem } from "@/features/auth/auth-client";
 import { Autosave } from "@/features/drafts/autosave";
@@ -121,6 +122,10 @@ export function ErrorLogEditor({
         )}
       </div>
       <AttachedItem itemId={content.itemId} itemTitle={content.itemTitle} onChange={(change) => autosave.edit(change)} />
+      <CopilotDrawer
+        mode="debug"
+        contextText={`${content.symptom}\n\n${content.rootCauseMd}\n\n${content.fixMd}`}
+      />
       {actionProblem && <ProblemMessage problem={actionProblem} />}
       <SaveBlocked
         status={status}

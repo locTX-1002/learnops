@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CopilotDrawer } from "@/features/ai/copilot-drawer";
 import { callApi } from "@/features/api/api-client";
 import { useApiData } from "@/features/api/use-api-data";
 import { useEditable } from "@/features/api/use-editable";
@@ -91,6 +92,7 @@ export function HomeworkPage({ id }: { id: string }) {
             <section aria-label={t("homework.brief")}>
               <Markdown source={homework.briefMd} />
             </section>
+            <CopilotDrawer mode="socratic" contextText={homework.briefMd} />
             <Hints homework={homework} />
             <Submission
               homework={homework}

@@ -60,7 +60,16 @@ export async function forwardAiStream(
       if (session.status === "expired") return signedOut(ctx);
       if (session.status === "temporary_error") return unavailableResponse(runtime, ctx, session.cause);
 
-      const upstream = await callUpstreamStream(fetchImpl, targetUrl, runtime, ctx, body, session.session.accessToken, request.signal);
+      const upstream = await callUpstreamStream(
+        fetchImpl,
+        targetUrl,
+        runtime,
+        ctx,
+        body,
+        session.session.accessToken,
+        request.signal,
+        request.headers,
+      );
       if (!upstream.ok) return unavailableResponse(runtime, ctx, upstream.cause);
 
       const res = upstream.response;
@@ -106,6 +115,7 @@ async function callUpstreamStream(
   body: string,
   accessToken: string,
   clientSignal: AbortSignal,
+  incomingHeaders: Headers,
 ): Promise<{ ok: true; response: Response } | { ok: false; cause: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), runtime.config.apiTimeoutMs || STREAM_TIMEOUT_MS);
@@ -125,6 +135,10 @@ async function callUpstreamStream(
   headers.set("Authorization", `Bearer ${accessToken}`);
   headers.set(CORRELATION_ID_HEADER, ctx.traceId);
   if (ctx.acceptLanguageHeader) headers.set("accept-language", ctx.acceptLanguageHeader);
+  const byokKey = incomingHeaders.get("x-learnops-byok-key")?.trim();
+  if (byokKey) headers.set("x-learnops-byok-key", byokKey);
+  const country = incomingHeaders.get("x-learnops-country") ?? incomingHeaders.get("cf-ipcountry");
+  if (country?.trim()) headers.set("x-learnops-country", country.trim());
 
   try {
     const response = await fetchImpl(url, {
