@@ -15,10 +15,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <DraftsProvider>
       <UndoProvider>
-        <AppHeader />
-        <main id="main" tabIndex={-1} className="app">
-          {children}
-        </main>
+        <div className="in-app">
+          <AppHeader />
+          <main id="main" tabIndex={-1} className="app">
+            {children}
+          </main>
+        </div>
       </UndoProvider>
     </DraftsProvider>
   );

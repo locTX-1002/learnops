@@ -1,0 +1,153 @@
+/* Trong ứng dụng: màu giấy và đỏ tàu của bản thiết kế đoàn tàu. Trang công khai giữ màu dây. */
+.in-app {
+  --ground: light-dark(#eef1e4, #0f1a20);
+  --surface: light-dark(#fffdf7, #18262d);
+  --ink: light-dark(#14262c, #eef1ec);
+  --ink-soft: light-dark(#42545a, #b3c1c4);
+  --line: light-dark(#b9b2a2, #3a4f57);
+  --accent: light-dark(#a81f12, #ff9a85);
+  --on-accent: light-dark(#fff, #2a0905);
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--ink);
+}
+.in-app :is(h1, h2, h3),
+.in-app .brand,
+.journey-labels strong,
+.journey-continue {
+  font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Hành trình tràn hết bề ngang, tờ giấy nằm đè bên phải. */
+.journey {
+  position: relative;
+  display: grid;
+  justify-items: end;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: calc(50% - 50vw);
+  background: light-dark(#a9c274, #14232b);
+}
+.dashboard:has(.journey) .dashboard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  margin: -1.2rem 0 1rem;
+}
+.dashboard:has(.journey) .dashboard-head h1 {
+  font-size: 2.2rem;
+}
+/* Danh sách tuần dài hơn màn hình thì cảnh đứng yên, tờ giấy cuộn qua. */
+.journey-stage {
+  position: sticky;
+  top: 0;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: clamp(32rem, 100dvh - 10rem, 60rem);
+  overflow: clip;
+}
+.journey-canvas,
+.journey-labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.journey-canvas {
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+.journey-canvas[data-drawn] {
+  opacity: 1;
+}
+.journey-labels {
+  pointer-events: none;
+  visibility: hidden;
+}
+.journey-canvas[data-drawn] + .journey-labels {
+  visibility: visible;
+}
+.journey-labels > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  max-width: 11rem;
+  padding: 0.3rem 0.7rem 0.4rem;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.journey-labels strong {
+  font-size: 1.1rem;
+}
+.journey-labels [data-state="current"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.journey-sheet {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: start;
+  width: min(25rem, 100%);
+  margin: 1.25rem clamp(1rem, 2vw, 1.75rem);
+  padding: 1.1rem 1.4rem 1.3rem;
+  border-top: 12px solid #a81f12;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 14px 50px rgb(20 38 44 / 0.33);
+}
+.journey-sheet[data-color="1"] {
+  border-top-color: #0b5a58;
+}
+.journey-sheet[data-color="2"] {
+  border-top-color: #0d4391;
+}
+.journey-sheet[data-color="3"] {
+  border-top-color: #dc9a14;
+}
+.journey-sheet .roadmap-title {
+  display: block;
+}
+.journey-sheet .roadmap-body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 2px dashed var(--line);
+}
+.journey-continue {
+  display: block;
+  margin-top: 1rem;
+  padding: 0.75em 1em;
+  font-size: 1.3rem;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+@media (max-width: 899px) {
+  .journey {
+    justify-items: stretch;
+    background: none;
+  }
+  .journey-stage {
+    position: relative;
+    height: 44vh;
+    min-height: 17rem;
+  }
+  .journey-sheet {
+    grid-area: 2 / 1;
+    width: auto;
+    margin: -1rem 1rem 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-canvas {
+    transition: none;
+  }
+}

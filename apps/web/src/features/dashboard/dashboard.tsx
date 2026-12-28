@@ -97,11 +97,12 @@ export function Dashboard() {
         </div>
       )}
       {data?.roadmaps.length === 0 && <FirstRoadmap onCreated={load} />}
-      {data?.roadmaps.map((roadmap) => (
+      {data?.roadmaps.map((roadmap, index) => (
         <RoadmapProgress
           key={roadmap.id}
           roadmap={roadmap}
           color={ropeColor(ids, roadmap.id)}
+          leading={index === 0}
           saving={saving}
           onToggle={toggle}
           onNextWeek={load}

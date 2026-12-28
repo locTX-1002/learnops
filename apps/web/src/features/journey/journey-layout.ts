@@ -1,0 +1,61 @@
+/** Khoảng cách giữa hai ga cạnh nhau và giữa hai hàng ga. */
+const CELL = 15;
+const TURN = 6;
+
+export interface GroundPoint {
+  x: number;
+  z: number;
+}
+
+export interface JourneyLayout {
+  /** Mỗi tuần một ga, cộng ga cuối. */
+  stations: GroundPoint[];
+  /** Các điểm đường ray đi qua, theo chiều tàu chạy. */
+  track: GroundPoint[];
+  rows: number;
+}
+
+/** Đường ray uốn hình chữ S: hàng đầu đi sang phải, hàng sau đi ngược lại. */
+export function journeyLayout(weekCount: number, columns: number): JourneyLayout {
+  const count = weekCount + 1;
+  const rows = Math.ceil(count / columns);
+  const place = (index: number): GroundPoint => {
+    const row = Math.floor(index / columns);
+    const step = index % columns;
+    const column = row % 2 === 0 ? step : columns - 1 - step;
+    return { x: (column - (columns - 1) / 2) * CELL, z: (row - (rows - 1) / 2) * CELL };
+  };
+  const stations = Array.from({ length: count }, (_, index) => place(index));
+  const first = stations[0]!;
+  const track: GroundPoint[] = [{ x: first.x - 11, z: first.z }];
+  stations.forEach((station, index) => {
+    if (index > 0 && index % columns === 0) {
+      const outward = Math.floor(index / columns) % 2 === 1 ? 1 : -1;
+      track.push({ x: station.x + outward * TURN, z: station.z - CELL / 2 });
+    }
+    track.push(station);
+  });
+  const last = stations[count - 1]!;
+  const forward = (rows - 1) % 2 === 0 ? 1 : -1;
+  track.push({ x: last.x + forward * 8, z: last.z });
+  return { stations, track, rows };
+}
+
+const ROWS_IN_VIEW = 3;
+
+/** Các ga camera nhìn tới. Màn hẹp chỉ thấy ga trước và ga sau; màn rộng thấy tối đa ba hàng quanh ga đang học. */
+export function stationsInView(count: number, columns: number, current: number, isNarrow: boolean): number[] {
+  const all = Array.from({ length: count }, (_, index) => index);
+  if (isNarrow) return all.filter((index) => Math.abs(index - current) <= 1);
+  const lastRow = Math.ceil(count / columns) - 1;
+  const firstShown = Math.max(0, Math.min(Math.floor(current / columns) - 1, lastRow - ROWS_IN_VIEW + 1));
+  return all.filter((index) => {
+    const row = Math.floor(index / columns);
+    return row >= firstShown && row < firstShown + ROWS_IN_VIEW;
+  });
+}
+
+/** Màn hẹp xếp ít cột hơn để nhãn ga không đè lên nhau. */
+export function journeyColumns(width: number): number {
+  return width < 600 ? 2 : width < 1000 ? 3 : 4;
+}

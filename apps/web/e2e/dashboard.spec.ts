@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
+import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
 
 const item = (id: string, title: string, status: string, facts: object = {}) => ({
   id,
@@ -223,4 +223,33 @@ test("TC-210 mục chưa có hướng dẫn, link sai và lúc tải lỗi đề
   await mockItem(page, problem(503, "api_unavailable"));
   await page.getByRole("button", { name: "Xem cách làm: Quan hệ một-nhiều" }).click();
   await expect(page.getByText("Chưa kết nối được máy chủ.")).toBeVisible();
+});
+
+test.describe("hành trình đoàn tàu", () => {
+  test.skip(({ browserName }) => browserName !== "chromium" && Boolean(process.env.CI), "Máy CI không có card đồ họa: vẽ bằng CPU quá chậm");
+
+  test("Tổng quan vẽ hành trình; giấy bên cạnh đủ nội dung cũ; axe sạch, không cuộn ngang", async ({ page }) => {
+    await allowSoftwareWebGl(page);
+    await openDashboard(page, [{ status: 200, body: overview }]);
+    await expect(page.locator(".journey-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    await expect(page.locator(".journey-labels > span")).toHaveText(["Tuần 1Nền tảng", "Tuần 2EF Core", "Tuần 3", "Tuần 4", "Ga cuối"]);
+    await expect(page.locator(".journey-labels [data-state=current]")).toHaveText("Tuần 2EF Core");
+    await expect(page.getByText("Tàu đang đỗ ở tuần 2")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Các tuần" }).getByRole("listitem")).toHaveCount(4);
+    // Nút Học tiếp mở đúng mục đầu tiên chưa xong.
+    await expect(page.getByRole("link", { name: "Học tiếp: Truy vấn N+1" })).toHaveAttribute("href", "/items/i2");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+  });
+
+  test("mất WebGL giữa chừng thì chuyển sang hình nhẹ, vẫn tích được mục", async ({ page }) => {
+    await allowSoftwareWebGl(page);
+    await openDashboard(page, [{ status: 200, body: overview }]);
+    const canvas = page.locator(".journey-canvas");
+    await expect(canvas).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    await canvas.evaluate((element) => element.dispatchEvent(new Event("webglcontextlost")));
+    await expect(canvas).toHaveCount(0);
+    await expect(page.locator("svg.rope")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Truy vấn N+1" })).toBeVisible();
+  });
 });
