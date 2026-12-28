@@ -63,4 +63,16 @@
   <data name="already_registered.ignore" xml:space="preserve">
     <value>If you didn't sign up for LearnOps, you can ignore this email.</value>
   </data>
+  <data name="deletion_scheduled.subject" xml:space="preserve">
+    <value>Your LearnOps account is scheduled for deletion</value>
+  </data>
+  <data name="deletion_scheduled.what" xml:space="preserve">
+    <value>Your account deletion request has been recorded. Your account and all data will be permanently deleted on {0} (Vietnam time, day/month/year).</value>
+  </data>
+  <data name="deletion_scheduled.cancel" xml:space="preserve">
+    <value>If you want to keep your account, sign in again before that time and choose Cancel deletion request.</value>
+  </data>
+  <data name="deletion_scheduled.backup" xml:space="preserve">
+    <value>After permanent deletion, system backups may retain copies for up to 7 days before being removed automatically.</value>
+  </data>
 </root>

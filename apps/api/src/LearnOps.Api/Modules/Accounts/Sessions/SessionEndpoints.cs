@@ -37,6 +37,6 @@ public static class SessionEndpoints
         })
         .Describe(ApiGroup.SignIn, "Logout", "Thu hồi phiên hiện tại.")
         .RequireAuthorization(SessionAuthentication.LogoutPolicy)
-        .WithMetadata(new AllowRevokedSessionMetadata());
+        .WithMetadata(new AllowRevokedSessionMetadata(), new AllowPendingDeletionMetadata());
     }
 }

@@ -8,6 +8,14 @@ public sealed record SessionTokens(
     string RefreshToken,
     DateTimeOffset RefreshTokenExpiresAt);
 
+public sealed record ActiveSessionInfo(
+    Guid Id,
+    string? UserAgent,
+    string? Ip,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset LastSeenAt,
+    bool IsCurrent);
+
 public static class SessionTokenFailure
 {
     public const string Expired = "expired";
