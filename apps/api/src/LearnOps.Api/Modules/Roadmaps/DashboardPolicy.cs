@@ -21,15 +21,20 @@ public static class DashboardPolicy
         return startOfTodayVietnam.AddDays(-(ErrorLogWindowDays - 1)).ToUniversalTime();
     }
 
-    public static string DetermineWeekState(int doneCount, int totalCount, bool isCurrentWeek)
+    /// <summary>Có bài tập thì nộp là qua tuần, dù còn mục chưa tích; không có bài tập thì phải xong hết mục (BR-50).</summary>
+    public static bool IsWeekPassed(int doneCount, int totalCount, WeekHomeworkResponse? homework) =>
+        homework?.IsSubmitted ?? doneCount == totalCount;
+
+    public static string DetermineWeekState(int doneCount, int totalCount, bool isCurrentWeek, WeekHomeworkResponse? homework = null)
     {
-        if (totalCount <= 0)
+        if (totalCount <= 0 && homework is null)
         {
             return WeekStateEmpty;
         }
 
-        // Tuần xong hết luôn là done, kể cả khi đứng sau tuần hiện tại.
-        if (doneCount == totalCount)
+        // Tuần đã qua luôn là done, kể cả khi đứng sau tuần hiện tại.
+        var allDone = doneCount == totalCount && homework is not { IsSubmitted: false };
+        if (allDone || (!isCurrentWeek && IsWeekPassed(doneCount, totalCount, homework)))
         {
             return WeekStateDone;
         }

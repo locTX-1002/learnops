@@ -25,6 +25,7 @@ public enum TrashStatus
     UndoConflict,
     ParentInTrash,
     WeekRequired,
+    HomeworkExists,
 }
 
 /// <param name="RoadmapId">Lộ trình chứa dòng này; với ParentInTrash là lộ trình phải khôi phục trước.</param>

@@ -139,3 +139,49 @@ BEGIN
     VALUES (gen_random_uuid(), 'cleanup', now(), now(), true, null), (gen_random_uuid(), 'backup', now(), now(), false, 'upload');
   DELETE FROM job_runs;
 END $$;
+
+-- Bản 0.17: bài tập về nhà (FR-17)
+CREATE UNIQUE INDEX homeworks_week_live_ux ON homeworks (week_id) WHERE deleted_at IS NULL;
+CREATE INDEX homeworks_trash_ix ON homeworks (deleted_at) WHERE deleted_at IS NOT NULL;
+ALTER TABLE homeworks ADD CONSTRAINT homeworks_url_ck CHECK (submission_url IS NULL OR submission_url ILIKE 'https://%');
+ALTER TABLE homeworks ADD CONSTRAINT homeworks_submitted_ck CHECK (submitted_at IS NULL OR submission_url IS NOT NULL);
+
+DO $$
+DECLARE u uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); r uuid := gen_random_uuid();
+  w1 uuid := gen_random_uuid(); w2 uuid := gen_random_uuid(); i uuid := gen_random_uuid(); h uuid := gen_random_uuid(); n int;
+BEGIN
+  INSERT INTO users (id, email, display_name, email_verified_at, security_stamp, created_at, updated_at) VALUES
+    (u, 'bt1@learnops.test', 'a', now(), 's', now(), now()), (u2, 'bt2@learnops.test', 'b', now(), 's', now(), now());
+  INSERT INTO roadmaps (id, user_id, title, created_at, updated_at) VALUES (r, u, 'L', now(), now());
+  INSERT INTO weeks (id, roadmap_id, user_id, position, created_at, updated_at) VALUES (w1, r, u, 1, now(), now()), (w2, r, u, 2, now(), now());
+  INSERT INTO items (id, week_id, roadmap_id, user_id, position, title, created_at, updated_at) VALUES (i, w1, r, u, 1, 'x', now(), now());
+  INSERT INTO homeworks (id, week_id, roadmap_id, user_id, brief_md, created_at, updated_at) VALUES (h, w1, r, u, 'Đề', now(), now());
+  INSERT INTO homework_criteria (id, homework_id, user_id, position, title, item_id) VALUES (gen_random_uuid(), h, u, 1, 'Chạy được', i);
+
+  -- BR-50: tuần 2 đóng khi bài tập tuần 1 chưa nộp, mở khi đã nộp
+  SELECT count(*) INTO n FROM homeworks b JOIN weeks w ON w.id = b.week_id WHERE w.roadmap_id = r AND w.position < 2 AND b.submitted_at IS NULL AND b.deleted_at IS NULL AND w.deleted_at IS NULL;
+  IF n <> 1 THEN RAISE EXCEPTION 'tuần 2 phải đóng'; END IF;
+
+  BEGIN INSERT INTO homeworks (id, week_id, roadmap_id, user_id, brief_md, created_at, updated_at) VALUES (gen_random_uuid(), w1, r, u, 'Đề 2', now(), now());
+    RAISE EXCEPTION 'tuần có hai bài tập mà không bị chặn'; EXCEPTION WHEN unique_violation THEN NULL; END;
+  BEGIN INSERT INTO homeworks (id, week_id, roadmap_id, user_id, brief_md, created_at, updated_at) VALUES (gen_random_uuid(), w2, r, u2, 'Đề', now(), now());
+    RAISE EXCEPTION 'bài tập lệch chủ mà không bị chặn'; EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+  BEGIN INSERT INTO homework_criteria (id, homework_id, user_id, position, title) VALUES (gen_random_uuid(), h, u2, 2, 'x');
+    RAISE EXCEPTION 'tiêu chí lệch chủ mà không bị chặn'; EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+  BEGIN UPDATE homeworks SET submitted_at = now() WHERE id = h;
+    RAISE EXCEPTION 'nộp không có link mà không bị chặn'; EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN UPDATE homeworks SET submission_url = 'javascript:alert(1)' WHERE id = h;
+    RAISE EXCEPTION 'link javascript mà không bị chặn'; EXCEPTION WHEN check_violation THEN NULL; END;
+
+  UPDATE homeworks SET submission_url = 'https://github.com/a/b', submitted_at = now() WHERE id = h;
+  SELECT count(*) INTO n FROM homeworks b JOIN weeks w ON w.id = b.week_id WHERE w.roadmap_id = r AND w.position < 2 AND b.submitted_at IS NULL AND b.deleted_at IS NULL AND w.deleted_at IS NULL;
+  IF n <> 0 THEN RAISE EXCEPTION 'nộp rồi mà tuần 2 vẫn đóng'; END IF;
+
+  -- Xóa mềm rồi thêm lại được; xóa bài học chỉ gỡ liên kết của tiêu chí
+  UPDATE homeworks SET deleted_at = now() WHERE id = h;
+  INSERT INTO homeworks (id, week_id, roadmap_id, user_id, brief_md, created_at, updated_at) VALUES (gen_random_uuid(), w1, r, u, 'Đề mới', now(), now());
+  DELETE FROM items WHERE id = i;
+  IF NOT EXISTS (SELECT 1 FROM homework_criteria WHERE homework_id = h AND item_id IS NULL) THEN RAISE EXCEPTION 'xóa bài học làm mất tiêu chí'; END IF;
+  DELETE FROM users WHERE id IN (u, u2);
+  IF EXISTS (SELECT 1 FROM homeworks) OR EXISTS (SELECT 1 FROM homework_criteria) THEN RAISE EXCEPTION 'xóa tài khoản còn sót bài tập'; END IF;
+END $$;

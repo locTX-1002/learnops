@@ -53,6 +53,43 @@ public sealed class CleanupJobTests(CleanupJobTests.JobDatabase database) : ICla
     }
 
     [Fact]
+    public async Task TC223_Bai_tap_xoa_rieng_qua_30_ngay_thi_xoa_han_ke_ca_khi_lo_trinh_con_trong_thung_rac()
+    {
+        var user = await AddUserAsync();
+        var live = await AddRoadmapAsync(user, deletedAt: null);
+        var trashed = await AddRoadmapAsync(user, Now.AddDays(-2));
+        var recent = await AddRoadmapAsync(user, deletedAt: null);
+        await AddHomeworkAsync(live, Now.AddDays(-31));
+        await AddHomeworkAsync(trashed, Now.AddDays(-31));
+        var kept = await AddHomeworkAsync(recent, Now.AddDays(-30));
+        var active = await AddHomeworkAsync(live, deletedAt: null);
+
+        Assert.True(await RunJobAsync());
+
+        await using var db = database.CreateContext();
+        var left = await db.Homeworks.IgnoreQueryFilters().Where(h => h.UserId == user).Select(h => h.Id).ToListAsync(Ct);
+        Assert.Equal(new[] { kept, active }.Order(), left.Order());
+
+        async Task<Guid> AddHomeworkAsync((Guid Roadmap, Guid Week, Guid Item) tree, DateTimeOffset? deletedAt)
+        {
+            var homework = new Homework
+            {
+                WeekId = tree.Week,
+                RoadmapId = tree.Roadmap,
+                UserId = user,
+                BriefMd = "Đề",
+                DeletedAt = deletedAt,
+                CreatedAt = Now.AddDays(-40),
+                UpdatedAt = Now.AddDays(-40),
+            };
+            await using var context = database.CreateContext();
+            context.Homeworks.Add(homework);
+            await context.SaveChangesAsync(Ct);
+            return homework.Id;
+        }
+    }
+
+    [Fact]
     public async Task Lo_trinh_qua_han_mat_ca_tuan_muc_lich_su_va_giu_lo_trinh_khac()
     {
         var user = await AddUserAsync();

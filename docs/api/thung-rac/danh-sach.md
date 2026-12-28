@@ -20,7 +20,7 @@ Không có body; `GET /api/trash?type=note&limit=20&cursor=...`.
 
 | Field  | Description                                      | Data Type | Examples                                       |
 | ------ | ------------------------------------------------ | --------- | ---------------------------------------------- |
-| type   | Lọc theo loại; bỏ trống là tất cả                | string?   | `roadmap`, `week`, `item`, `note`, `error-log` |
+| type   | Lọc theo loại; bỏ trống là tất cả                | string?   | `roadmap`, `week`, `item`, `note`, `error-log`, `homework` |
 | limit  | Số dòng mỗi trang, 1–50, mặc định 20             | int?      | `20`                                           |
 | cursor | Con trỏ trang sau, lấy từ `nextCursor` lần trước | string?   | `eyJ1IjoiMjAyNi0x...`                          |
 
@@ -48,7 +48,7 @@ Không có body; `GET /api/trash?type=note&limit=20&cursor=...`.
 
 | Field              | Description                             | Data Type | Examples                                       |
 | ------------------ | --------------------------------------- | --------- | ---------------------------------------------- |
-| items[].type       | Loại dữ liệu                            | string    | `roadmap`, `week`, `item`, `note`, `error-log` |
+| items[].type       | Loại dữ liệu                            | string    | `roadmap`, `week`, `item`, `note`, `error-log`, `homework` |
 | items[].title | Tên lộ trình, tuần, mục; tuần không có tên riêng thì `null`. Ghi chú: tiêu đề, không có thì dòng đầu có chữ như [Tìm ghi chú](../ghi-chu/danh-sach.md). Lỗi: hiện tượng, tối đa 200 ký tự | string? | `Docker` |
 | items[].childCount | Số mục học xóa cùng lô (lộ trình, tuần); loại khác là `null` | int?      | `24`                                           |
 | items[].purgeWeekCount | Số tuần mất theo nếu xóa vĩnh viễn, kể cả tuần đã vào thùng rác từ trước; chỉ với lộ trình, loại khác là `null` | int? | `4` |

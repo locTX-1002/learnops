@@ -252,3 +252,12 @@ Dùng bản chạy thật, Lộc không thấy tài liệu ở đâu và không 
 
 - Mục học mở ra tại chỗ ở Tổng quan và trang lộ trình, không phải sang trang khác.
 - Đầu trang Ghi chú và Nhật ký lỗi có lời giới thiệu; chưa có bản ghi nào thì kèm một ví dụ.
+
+## Vòng 32 (28/12/2026)
+
+Muốn học xong mỗi tuần phải làm bài rồi mới đi tiếp, Lộc đồng ý cả 4 đề xuất về bài tập → **v1.24**, ERD 0.17:
+
+- Bài tập không tính vào phần trăm, tuần chỉ hiện "Chưa nộp bài", để tiến độ cũ không nhảy số.
+- Xóa bài tập là xóa mềm, có Hoàn tác, giữ 30 ngày trong Thùng rác.
+- Khóa tuần sau ở cả máy chủ lẫn giao diện, vì chỉ khóa ở giao diện thì tab cũ vẫn tích được.
+- Muốn bỏ khóa thì xóa bài tập của tuần đó, không thêm cài đặt.

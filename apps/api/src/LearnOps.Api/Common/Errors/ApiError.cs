@@ -20,6 +20,8 @@ public sealed record ApiError(int Status, string Code)
     public static readonly ApiError AlreadyRegistered = new(StatusCodes.Status409Conflict, "already_registered");
     public static readonly ApiError ParentInTrash = new(StatusCodes.Status409Conflict, "parent_in_trash");
     public static readonly ApiError WeekRequired = new(StatusCodes.Status409Conflict, "week_required");
+    public static readonly ApiError WeekLocked = new(StatusCodes.Status409Conflict, "week_locked");
+    public static readonly ApiError HomeworkExists = new(StatusCodes.Status409Conflict, "homework_exists");
     public static readonly ApiError UndoConflict = new(StatusCodes.Status409Conflict, "undo_conflict");
     public static readonly ApiError UndoExpired = new(StatusCodes.Status410Gone, "undo_expired");
     public static readonly ApiError LinkExpired = new(StatusCodes.Status410Gone, "link_expired");
@@ -45,6 +47,8 @@ public sealed record ApiError(int Status, string Code)
         AlreadyRegistered,
         ParentInTrash,
         WeekRequired,
+        WeekLocked,
+        HomeworkExists,
         UndoConflict,
         UndoExpired,
         LinkExpired,

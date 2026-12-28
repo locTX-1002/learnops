@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.23 · Ngày: 28/12/2026 · Người viết: Lộc · Trạng thái: **v1.23 Chờ duyệt** (vòng 31: 6 lộ trình mẫu, mọi mục có mô tả). v1.22 đã duyệt (Lộc, 28/12/2026; vòng 30: mở mục học tại chỗ, trang Ghi chú và Nhật ký lỗi nói rõ công dụng). v1.21 đã duyệt (Lộc, 28/12/2026; vòng 29: mục trong lộ trình mẫu có mô tả và link đọc thêm). v1.20 đã duyệt (Lộc, 27/12/2026; vòng 28: cảnh báo vận hành NFR-10, giữ kết quả chạy job 32 ngày, đổi mật khẩu chỉ gõ mật khẩu cũ một lần). v1.19 đã duyệt (Lộc, 26/12/2026; vòng 27: tên hiển thị BR-49). v1.18 đã duyệt (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
+Phiên bản: 1.24 · Ngày: 28/12/2026 · Người viết: Lộc · Trạng thái: **v1.24 Chờ duyệt** (vòng 32: bài tập về nhà FR-17, nội dung và 4 câu hỏi Lộc đã đồng ý 28/12/2026). v1.23 chờ duyệt (vòng 31: 6 lộ trình mẫu, mọi mục có mô tả). v1.22 đã duyệt (Lộc, 28/12/2026; vòng 30: mở mục học tại chỗ, trang Ghi chú và Nhật ký lỗi nói rõ công dụng). v1.21 đã duyệt (Lộc, 28/12/2026; vòng 29: mục trong lộ trình mẫu có mô tả và link đọc thêm). v1.20 đã duyệt (Lộc, 27/12/2026; vòng 28: cảnh báo vận hành NFR-10, giữ kết quả chạy job 32 ngày, đổi mật khẩu chỉ gõ mật khẩu cũ một lần). v1.19 đã duyệt (Lộc, 26/12/2026; vòng 27: tên hiển thị BR-49). v1.18 đã duyệt (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
 
 > Viết từ các quyết định chốt ngày 16/12/2026 và các vòng hỏi đáp sau đó. Lộc duyệt bản 1.0 sau 6 vòng. Mỗi thay đổi về sau tăng phiên bản và được ghi ở [nhật ký quyết định](nhat-ky-quyet-dinh.md).
 
@@ -156,7 +156,7 @@ App chỉ public sau khi xong đợt 2.
 - **User story:** Là người dùng, tôi muốn tạo lộ trình theo tuần và đánh dấu mục đã xong để biết mình đang ở đâu.
 - **Acceptance criteria:**
   - Given đã đăng nhập, When tạo lộ trình gồm các tuần và mục học, Then lưu và chỉ chủ sở hữu xem được; một người có nhiều lộ trình. Lộ trình được lưu ngay khi đặt tên, mỗi tuần/mục thêm vào lưu ngay khi bấm Enter hoặc rời ô (không có nút "Lưu" cuối form), nên đóng tab giữa chừng không mất phần đã nhập.
-  - Given có lộ trình đang học, When mở Tổng quan, Then thấy danh sách mục của tuần hiện tại (tuần đầu tiên còn mục chưa xong) kèm ô tích; tích ngay tại đó thì phần trăm cập nhật như khi tích ở trang lộ trình, bấm lại để bỏ tích.
+  - Given có lộ trình đang học, When mở Tổng quan, Then thấy danh sách mục của tuần hiện tại (tuần đầu tiên còn mục chưa xong, hoặc còn bài tập chưa nộp theo BR-50) kèm ô tích; tích ngay tại đó thì phần trăm cập nhật như khi tích ở trang lộ trình, bấm lại để bỏ tích.
   - Given một mục học có ghi chú và lỗi gắn vào, When mở mục học, Then thấy danh sách ghi chú và lỗi liên quan.
   - Given đang ở Tổng quan hoặc trang lộ trình, When bấm "Xem cách làm" ở một mục, Then mục mở ra tại chỗ: tài liệu chính, mô tả, ghi chú và lỗi đã gắn, nút thêm ghi chú, ghi lỗi; mục chưa có hướng dẫn thì nói rõ. Bấm "Thu gọn" thì đóng lại.
   - Given một mục học, When đổi trạng thái sang "xong", Then phần trăm hoàn thành của tuần và của lộ trình cập nhật ngay.
@@ -252,6 +252,46 @@ App chỉ public sau khi xong đợt 2.
 - **Luồng lỗi:**
   - E1. Mẫu không có (bản mới đã bỏ mẫu đó): 404, báo mẫu không còn và tải lại danh sách. → TC-157
   - E2. Lỗi giữa chừng: không tạo gì, người dùng bấm lại được. → TC-157
+
+### FR-17: Bài tập về nhà và mở tuần
+- **User story:** Là người học, tôi muốn có bài tập cuối mỗi tuần và tự chấm theo tiêu chí, để biết mình làm được thật rồi mới đi tiếp.
+- **Acceptance criteria:**
+  - Given tuần có bài tập, When mở tuần, Then thấy đề bài, các tiêu chí đạt và ba nấc gợi ý (bắt đầu từ đâu, chỗ hay sai, bài mẫu). Gợi ý đóng sẵn, mở từng nấc.
+  - Given đang làm dở, When dán link hoặc tích một tiêu chí, Then app tự lưu; mở lại vẫn còn.
+  - Given link đúng dạng và mọi tiêu chí đã tích, When bấm "Nộp bài", Then lưu giờ nộp và tuần sau mở ra.
+  - Given còn thiếu link hoặc tiêu chí, When bấm "Nộp bài", Then không nộp, nói rõ thiếu gì và dẫn về bài cần học lại nếu tiêu chí có gắn bài.
+  - Given tuần trước có bài tập chưa nộp, When mở tuần sau, Then xem được mọi nội dung nhưng chưa tích xong mục được; có nút về bài tập đang chờ.
+  - Given đã biết phần này, When mở thẳng bài tập, Then nộp được dù chưa tích xong các mục.
+  - Given đã nộp, When đổi link, Then lưu link mới; giờ nộp và tuần đã mở giữ nguyên.
+  - Given lộ trình tự tạo, When muốn có bài tập, Then tự thêm đề và tiêu chí; tuần không có bài tập thì không chặn tuần sau.
+  - Given một bài tập, When xóa, Then vào Thùng rác 30 ngày, có Hoàn tác 10 giây như mục học, và tuần sau hết bị chặn.
+- **Business rule:**
+  - BR-50 mỗi tuần có tối đa một bài tập. Tuần **mở** khi mọi tuần đứng trước đều không có bài tập, hoặc bài tập đã nộp. Tính lúc đọc, nên đổi thứ tự hoặc xóa tuần thì tự đúng.
+    - Bài tập không tính vào phần trăm (BR-21); tuần chỉ hiện thêm "Chưa nộp bài".
+    - Trên Tổng quan, tuần có bài tập được coi là đã qua khi bài tập đã nộp, dù còn mục chưa xong. Đã qua hết các tuần mà còn mục chưa xong thì tuần hiện tại là tuần đầu tiên còn mục đó.
+  - BR-51 máy chủ từ chối chuyển mục sang "xong" ở tuần chưa mở. Bỏ tích, sửa mục, viết ghi chú và ghi lỗi thì không chặn.
+  - BR-52 link nộp theo BR-30 và chỉ nhận `https`. Máy chủ không tự mở link, để không ai mượn máy chủ gọi vào mạng nội bộ.
+  - BR-53 đề và mỗi nấc gợi ý tối đa 10.000 ký tự; 1 đến 10 tiêu chí, mỗi tiêu chí tối đa 300 ký tự.
+  - BR-54 dùng mẫu thì chép cả bài tập trong cùng transaction. Lộ trình tạo trước khi mẫu có bài tập thì không tự có thêm (BR-48), nên không ai đang học bị khóa giữa chừng.
+  - Xóa tuần hoặc lộ trình thì bài tập đi theo và trở lại cùng nó. Bài tập xóa riêng chỉ khôi phục được khi tuần chưa có bài tập khác.
+- **Ưu tiên:** Must · **Đợt 1**
+
+
+#### Luồng UC-12: Làm và nộp bài tập
+- **Actor:** Người học · **Tiền điều kiện:** tuần có bài tập · **Hậu điều kiện:** bài tập đã nộp, tuần sau mở
+- **Luồng chính:**
+  1. Người học mở bài tập của tuần, đọc đề và tiêu chí.
+  2. Người học làm bài, dán link và tích từng tiêu chí; hệ thống tự lưu.
+  3. Người học bấm "Nộp bài"; hệ thống lưu giờ nộp và mở tuần sau. → TC-214, TC-216
+- **Luồng phụ:**
+  - A1. Đổi link sau khi nộp: giờ nộp giữ nguyên. → TC-217
+  - A2. Xóa bài tập để bỏ khóa, Hoàn tác hoặc khôi phục. → TC-223
+  - A3. Đổi thứ tự hoặc xóa tuần có bài tập: tuần mở được tính lại. → TC-218, TC-221
+- **Luồng lỗi:**
+  - E1. Thiếu link, link không phải `https` hoặc còn tiêu chí chưa tích: từ chối, nêu chỗ thiếu. → TC-213
+  - E2. Tích xong mục ở tuần chưa mở: từ chối, chỉ về bài tập đang chờ. → TC-215
+  - E3. Nơi khác đã sửa trước: từ chối, báo tải lại. → TC-220
+  - E4. Bài tập của người khác: 404. → TC-219
 
 ### FR-04: Nhật ký lỗi
 - **User story:** Là người dùng, tôi muốn ghi lại lỗi đã gặp, nguyên nhân gốc và cách sửa để lần sau tra lại nhanh.
@@ -474,7 +514,7 @@ App chỉ public sau khi xong đợt 2.
 ### FR-13: Thùng rác và nhật ký xóa
 - **User story:** Là người dùng, tôi muốn khôi phục thứ lỡ tay xóa để không mất dữ liệu học.
 - **Acceptance criteria:**
-  - Given xóa ghi chú, lỗi, mục học hoặc lộ trình, When bấm xóa, Then **không hỏi lại**, chuyển vào thùng rác (xóa mềm) và hiện thông báo có nút **Hoàn tác** trong 10 giây; thông báo dừng đếm khi rê chuột hoặc focus bàn phím vào nó. Chỉ hỏi lại khi cần chọn (xóa tuần còn mục) hoặc không quay lại được (xóa vĩnh viễn, xóa tài khoản).
+  - Given xóa ghi chú, lỗi, mục học, bài tập hoặc lộ trình, When bấm xóa, Then **không hỏi lại**, chuyển vào thùng rác (xóa mềm) và hiện thông báo có nút **Hoàn tác** trong 10 giây; thông báo dừng đếm khi rê chuột hoặc focus bàn phím vào nó. Chỉ hỏi lại khi cần chọn (xóa tuần còn mục) hoặc không quay lại được (xóa vĩnh viễn, xóa tài khoản).
   - Given vừa xóa mục học hoặc lộ trình đã gỡ liên kết ghi chú/lỗi, When bấm Hoàn tác trong hạn, Then mục trở lại và các liên kết được gắn lại như trước khi xóa.
   - Given mục trong thùng rác, When khôi phục, Then trở lại như cũ, riêng tuần đứng cuối lộ trình và mục học đứng cuối tuần; khôi phục lộ trình thì khôi phục cả mục học của nó (liên kết ghi chú/lỗi đã gỡ không tự gắn lại; chỉ Hoàn tác trong hạn mới gắn lại). Khôi phục hoặc hoàn tác ghi chú, lỗi mà mục học của nó đã xóa thì bỏ liên kết.
   - Given mục học trong thùng rác mà tuần của nó cũng trong thùng rác, When khôi phục riêng mục đó, Then đưa về cuối tuần **liền trước** gần nhất còn tồn tại (không có tuần trước thì tuần liền sau gần nhất); nếu lộ trình không còn tuần nào thì từ chối, báo cần thêm hoặc khôi phục một tuần trước; nếu lộ trình chứa nó cũng trong thùng rác thì báo "khôi phục lộ trình trước".
@@ -564,6 +604,7 @@ Sơ đồ vẽ bằng Mermaid trong `docs/so-do/` (dựng thử bằng mermaid-c
 | FR-03 | API Lộ trình, web Lộ trình, dashboard | TC-11 tạo lộ trình · TC-11b dữ liệu mục sai · TC-109 link `javascript:` bị từ chối/không bấm được · TC-12 phần trăm hoàn thành · TC-13 dashboard + tuần rỗng · TC-210 mở mục tại chỗ · TC-116 Tổng quan trống có nút tạo lộ trình · TC-123 tích mục tuần hiện tại ngay trên Tổng quan · TC-125 đóng tab khi đang tạo lộ trình không mất phần đã nhập · TC-169 sửa bên trong đẩy lộ trình lên đầu · TC-170 mục học kèm ghi chú, lỗi · TC-14 xóa mục học gỡ liên kết · TC-94 số lỗi 7 ngày theo ngày tạo, bỏ thùng rác · TC-181 hoàn tác lộ trình không kéo theo dòng xóa trước đó · TC-188 dữ liệu Tổng quan nhiều lộ trình · TC-196 mốc đầu của 7 ngày · TC-197 tuần đã xong đứng sau tuần hiện tại · TC-201 chưa có lộ trình vẫn đếm lỗi |
 | FR-14 | API Lộ trình, bảng nhật ký hoạt động, web | TC-15 sửa lộ trình tính lại %, giữ trạng thái xong · TC-16 đánh số lại tuần · TC-168 chèn tuần vào giữa · TC-171 sửa mục, tuần · TC-176 thao tác cùng lúc không kẹt chéo · TC-17 chuyển mục bằng bàn phím · TC-162 chuyển mục vào tuần đang bị xóa · TC-18 xóa tuần chuyển mục/thùng rác (TC-18a, TC-18b) · TC-111 hoàn tác đưa mục đã chuyển về tuần và vị trí cũ · TC-118 hoàn tác quá 10 giây bị máy chủ từ chối · TC-19 lịch sử ghi trước/sau · TC-20 lưu đồng thời bị từ chối · TC-81 sửa hai mục khác nhau ở hai nơi không xung đột · TC-81b · TC-178 chuyển mục, vị trí và tuần đích sai · TC-179 chuyển mục ngược chiều cùng lúc · TC-180 đổi thứ tự tuần · TC-190 lưu, chuyển mà không đổi gì · TC-192 không hoàn tác được khi cấu trúc đã đổi · TC-198 hoàn tác xóa tuần khi mục đã bị sửa · TC-202 mục bị chuyển theo tuần thì tab cũ bị báo xung đột |
 | FR-16 | API Lộ trình, file mẫu đi kèm API, web Lộ trình | TC-154 xem danh sách và xem trước · TC-155 dùng mẫu tạo lộ trình riêng · TC-156 sửa bản của mình không ảnh hưởng mẫu · TC-157 mẫu không có, lỗi giữa chừng · TC-158 nút ở Tổng quan trống · TC-159 file mẫu hợp lệ |
+| FR-17 | API Lộ trình, bảng bài tập, web Lộ trình | TC-212 dùng mẫu có bài tập · TC-213 thiếu gì thì không nộp được · TC-214 nộp đủ thì tuần sau mở · TC-215 tuần đóng chặn tích xong · TC-216 nộp thẳng · TC-217 đổi link sau khi nộp · TC-218 đổi thứ tự tuần · TC-219 bài tập của người khác · TC-220 hai tab cùng sửa, cùng nộp · TC-221 xóa tuần rồi hoàn tác · TC-222 lộ trình không có bài tập · TC-223 xóa riêng bài tập · TC-224 Tổng quan khi có bài tập |
 | FR-04 | API Nhật ký lỗi | TC-21 tạo · TC-21b tag quá số/quá dài/trùng hoa thường · TC-22 tìm và lọc bỏ thùng rác · TC-23 lưu đồng thời bị từ chối, giữ phần đang nhập · TC-121 tạo lỗi/ghi chú từ mục học tự gắn mục · TC-122 bản ghi lỗi tự lưu và giữ nháp · TC-91 trường markdown lọc script · TC-166 hai lỗi cùng tag mới lưu đồng thời · TC-164 gửi lại sau khi mất phản hồi · TC-165 không gắn được vào mục đang bị xóa · TC-182 chuẩn hóa tag · TC-183 gợi ý tag · TC-184 xung đột không có ghi đè · TC-185 xóa và hoàn tác bản ghi lỗi · TC-189 tự lưu lỗi khi mục học đã xóa · TC-191 danh sách cắt hiện tượng, tự lưu thiếu tag · TC-211 lời giới thiệu, ví dụ |
 | FR-05 | Web Ghi chú, full-text search | TC-24 xem trước lọc script · TC-25 lưu markdown gốc · TC-26 tự lưu + cảnh báo đóng tab (TC-26a, TC-26b) · TC-27 xung đột hiện 2 bản · TC-28 tìm kiếm bỏ thùng rác · TC-82 tìm không dấu · TC-126 tìm/lọc giữ nguyên khi quay lại · TC-83 hai nút khi xung đột · TC-84 nháp khi mất mạng · TC-90 tiêu đề trống hiện dòng đầu · TC-164 gửi lại sau khi mất phản hồi không báo xung đột giả · TC-165 không gắn được ghi chú/lỗi vào mục đang bị xóa · TC-172 giới hạn 200 KB · TC-173 phân trang và lọc · TC-174 tìm khớp đầu từ · TC-175 tự lưu khi mục học đã xóa · TC-177 ký tự đặc biệt không gây lỗi 500 · TC-211 lời giới thiệu, ví dụ |
 | FR-06 | API File, kho lưu file | TC-29 nhập 4 định dạng · TC-30 ảnh · TC-31 file quá cỡ/sai loại · TC-32 PDF scan · TC-33 hết 100 MB · TC-34 zip bomb |

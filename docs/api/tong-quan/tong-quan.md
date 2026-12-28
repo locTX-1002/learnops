@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên còn mục chưa xong) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên" cạnh nút "Chọn lộ trình mẫu" (FR-16). Liên quan: FR-03, FR-16, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123, TC-188, TC-196, TC-197, TC-201.
+Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên chưa qua, BR-50) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên" cạnh nút "Chọn lộ trình mẫu" (FR-16). Liên quan: FR-03, FR-16, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123, TC-188, TC-196, TC-197, TC-201.
 
 ## API Specification
 
@@ -35,6 +35,10 @@ Không có body.
         "id": "8c7b6a5f-4e3d-4c2b-9a1f-0e9d8c7b6a5f",
         "position": 2,
         "name": "EF Core",
+        "homework": {
+          "id": "0f9e8d7c-6b5a-4c4d-8e3f-2a1b0c9d8e7f",
+          "isSubmitted": false
+        },
         "items": [
           {
             "id": "3b1f8c2a-6d4e-4f1a-9c7b-2e5d8a0f1b3c",
@@ -85,10 +89,11 @@ Không có body.
 | ---------------------------------------- | -------------------------------------------------------------------------------------------- | --------- | --------- |
 | roadmaps[]                               | Lộ trình chưa xóa, mới sửa lên trước (`updated_at DESC, id DESC`, BR-21) | array | |
 | roadmaps[].percent                       | Số mục xong / tổng mục chưa xóa, làm tròn xuống; `null` nếu lộ trình chưa có mục                             | int?      | `71`      |
-| roadmaps[].currentWeek                   | Tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết hoặc chưa có mục nào. `items` gồm cả mục đã xong để bỏ tích được, theo `position` tăng dần | object?   |           |
+| roadmaps[].currentWeek                   | Tuần đầu tiên chưa qua: còn bài tập chưa nộp, hoặc không có bài tập mà còn mục chưa xong. Đã qua hết thì là tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết hoặc chưa có mục nào. `items` gồm cả mục đã xong để bỏ tích được, theo `position` tăng dần | object?   |           |
+| roadmaps[].currentWeek.homework | Bài tập của tuần hiện tại, để hiện "Chưa nộp bài"; `null` nếu không có | object? | |
 | roadmaps[].currentWeek.items[].noteCount | Số ghi chú gắn vào mục (hiện cạnh tên mục)                                                   | int       | `2`       |
 | roadmaps[].weeks[]                       | Mọi tuần chưa xóa của lộ trình, theo thứ tự, để vẽ các ga                                    | array     |           |
-| roadmaps[].weeks[].state                 | `done`: mọi mục đã xong, kể cả khi đứng sau tuần hiện tại · `current`: tuần hiện tại · `todo`: sau tuần hiện tại, còn mục chưa xong · `empty`: chưa có mục | string    | `current` |
+| roadmaps[].weeks[].state                 | `done`: đã nộp bài tập, hoặc không có bài tập và mọi mục đã xong, kể cả khi đứng sau tuần hiện tại · `current`: tuần hiện tại · `todo`: chưa qua · `empty`: chưa có mục và bài tập | string    | `current` |
 | roadmaps[].weeks[].percent               | Phần trăm hoàn thành của tuần (FR-03); `null` khi tuần chưa có mục (BR-21)                   | int?      | `50`      |
 | errorLogsLast7Days                       | Số lỗi tạo từ 0:00 giờ Việt Nam của ngày cách đây 6 ngày tới lúc gọi (7 ngày lịch, gồm hôm nay), bỏ thùng rác                                       | int       | `5`       |
 

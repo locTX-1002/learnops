@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.9 · 26/12/2026 · Dựa trên SRS v1.19, ERD 0.15, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung. Vòng 27 thêm `displayName` vào 5 API đã duyệt (hoàn tất đăng ký, đăng nhập, đặt lại mật khẩu, thông tin tài khoản, đổi cài đặt), Lộc duyệt 26/12/2026.
+Bản 0.10 · 28/12/2026 · Dựa trên SRS v1.24, ERD 0.17, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung. Vòng 27 thêm `displayName` vào 5 API đã duyệt (hoàn tất đăng ký, đăng nhập, đặt lại mật khẩu, thông tin tài khoản, đổi cài đặt), Lộc duyệt 26/12/2026. Vòng 32 thêm 6 API bài tập về nhà (#47–52), chờ Lộc review.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -57,6 +57,8 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm `currentVersion`; riêng tự lưu ghi chú kèm cả bản trên máy chủ (`server`) |
 | 409 | `parent_in_trash` | Khôi phục tuần hoặc mục khi lộ trình chứa nó còn trong thùng rác |
 | 409 | `week_required` | Khôi phục mục khi lộ trình không còn tuần nào |
+| 409 | `week_locked` | Chuyển mục sang xong ở tuần chưa mở: tuần đứng trước còn bài tập chưa nộp (BR-51) |
+| 409 | `homework_exists` | Thêm hoặc khôi phục bài tập khi tuần đã có bài tập khác |
 | 409 | `undo_conflict` | Không hoàn tác được vì lộ trình hoặc tuần đã đổi sau khi xóa; dữ liệu vẫn ở thùng rác |
 | 409 | `already_registered` | Link đăng ký khác của cùng email khi tài khoản đã được tạo (cả lúc kiểm link và lúc đặt mật khẩu) |
 | 410 | `link_expired` | Link/mã hết hạn hoặc đã dùng |
@@ -193,6 +195,19 @@ Mục học thuộc một tuần. Thêm mục thì gọi qua tuần; các thao t
 | 27 | `PATCH /api/items/{id}` | `UpdateItem` | [Sửa tên, mô tả, link, trạng thái](lo-trinh/sua-muc.md) | Đã duyệt |
 | 28 | `POST /api/items/{id}/move` | `MoveItem` | [Chuyển tuần, đổi thứ tự](lo-trinh/chuyen-muc.md) | Đã viết |
 | 29 | `DELETE /api/items/{id}` | `TrashItem` | [Cho mục học vào thùng rác](lo-trinh/xoa-muc.md) | Đã viết |
+
+### Bài tập về nhà
+
+Mỗi tuần có tối đa một bài tập. Chưa nộp thì các tuần sau chưa tích xong mục được (BR-50, BR-51).
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 47 | `GET /api/homeworks/{id}` | `GetHomework` | [Đề bài, gợi ý, tiêu chí, bài đã nộp](bai-tap/chi-tiet.md) | Đã viết |
+| 48 | `POST /api/weeks/{id}/homework` | `AddHomework` | [Thêm bài tập cho tuần](bai-tap/them.md) | Đã viết |
+| 49 | `PATCH /api/homeworks/{id}` | `UpdateHomework` | [Sửa đề, tiêu chí, lưu dở link](bai-tap/sua.md) | Đã viết |
+| 50 | `PATCH /api/homeworks/{id}/criteria/{criterionId}` | `TickHomeworkCriterion` | [Tích một tiêu chí](bai-tap/tich-tieu-chi.md) | Đã viết |
+| 51 | `POST /api/homeworks/{id}/submit` | `SubmitHomework` | [Nộp bài](bai-tap/nop.md) | Đã viết |
+| 52 | `DELETE /api/homeworks/{id}` | `TrashHomework` | [Cho bài tập vào thùng rác](bai-tap/xoa.md) | Đã viết |
 
 ### Ghi chú
 

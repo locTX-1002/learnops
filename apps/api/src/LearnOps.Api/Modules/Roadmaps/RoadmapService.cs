@@ -122,6 +122,8 @@ public sealed class RoadmapService(
             errorLogCounts = await errorLogCounter.CountByItemsAsync(userId, itemIds, cancellationToken);
         }
 
+        var homeworks = await db.GetWeekHomeworksAsync(userId, weekIds, cancellationToken);
+        var isOpen = true;
         var itemsByWeek = items.ToLookup(i => i.WeekId);
         var weekResponses = new List<RoadmapWeekResponse>(weeks.Count);
         var totalDone = 0;
@@ -159,7 +161,12 @@ public sealed class RoadmapService(
                 week.Name,
                 week.RowVersion,
                 RoadmapProgress.CalculatePercent(weekDone, weekItems.Count),
+                isOpen,
+                homeworks.GetValueOrDefault(week.Id),
                 itemResponses));
+
+            // Bài tập chưa nộp đóng mọi tuần đứng sau (BR-50).
+            isOpen &= homeworks.GetValueOrDefault(week.Id) is not { IsSubmitted: false };
         }
 
         return new RoadmapDetailResponse(

@@ -9,6 +9,7 @@ public sealed record ItemDetailResponse(
     string? ResourceUrl,
     string Status,
     int Version,
+    Guid? BlockingHomeworkId,
     IReadOnlyList<ItemNoteResponse> Notes,
     IReadOnlyList<ItemErrorLogResponse> ErrorLogs);
 
