@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace LearnOps.Api.Modules.Roadmaps;
 
 public sealed record CreateRoadmapFromTemplateRequest(string? TemplateId);
@@ -16,9 +18,11 @@ public sealed record RoadmapTemplateWeekResponse(
     string Name,
     IReadOnlyList<RoadmapTemplateItemResponse> Items);
 
+/// <param name="DescriptionMd">Chỉ chép vào mục học khi dùng mẫu. Không trả ở danh sách mẫu vì trang xem trước không hiện.</param>
 public sealed record RoadmapTemplateItemResponse(
     string Title,
-    string? ResourceUrl);
+    string? ResourceUrl,
+    [property: JsonIgnore] string? DescriptionMd);
 
 internal sealed record RoadmapFromTemplateSnapshot(
     string Title,

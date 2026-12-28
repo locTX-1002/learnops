@@ -208,7 +208,7 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
                     Assert.Equal(i + 1, actualItems[i].Position);
                     Assert.Equal(expItems[i].GetProperty("title").GetString(), actualItems[i].Title);
                     Assert.Equal(expectedUrl, actualItems[i].ResourceUrl);
-                    Assert.Null(actualItems[i].DescriptionMd);
+                    Assert.Equal(DescriptionOf(expItems[i]), actualItems[i].DescriptionMd);
                     Assert.Equal(ItemStatus.Todo, actualItems[i].Status);
                     Assert.Null(actualItems[i].CompletedAt);
                     Assert.Equal(0, actualItems[i].RowVersion);
@@ -264,6 +264,27 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             var detail = await detailRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
             Assert.Equal(weekCount, detail.GetProperty("weeks").GetArrayLength());
             Assert.Equal(itemCount, detail.GetProperty("totalCount").GetInt32());
+        }
+
+        // Mô tả của mẫu phải vào đúng từng mục, theo ngôn ngữ của người tạo.
+        foreach (var (token, userId, language) in new[] { (tokenA, userA.Id, UiLanguage.Vi), (tokenB, userB.Id, UiLanguage.En) })
+        {
+            var fullstackId = await CreateFromTemplateAndGetIdAsync(token, "fullstack-dotnet");
+            var expected = ParseTemplateList(RoadmapTemplateCatalog.ReadEmbeddedJson(language))[0]
+                .GetProperty("weeks").EnumerateArray()
+                .SelectMany(w => w.GetProperty("items").EnumerateArray())
+                .Select(DescriptionOf)
+                .ToList();
+            Assert.DoesNotContain(null, expected);
+
+            await using var db = database.CreateContext();
+            var actual = await db.Items.AsNoTracking()
+                .Where(i => i.RoadmapId == fullstackId && i.UserId == userId)
+                .Join(db.Weeks, i => i.WeekId, w => w.Id, (i, w) => new { Week = w.Position, i.Position, i.DescriptionMd })
+                .OrderBy(x => x.Week).ThenBy(x => x.Position)
+                .Select(x => x.DescriptionMd)
+                .ToListAsync(Ct);
+            Assert.Equal(expected, actual);
         }
     }
 
@@ -501,7 +522,13 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             }
         }
 
-        Assert.Equal(18, totalLinks);
+        // Fullstack .NET đủ link và mô tả cho cả 29 mục, DevOps 8 link, AI Engineer 8 link.
+        Assert.Equal(45, totalLinks);
+        Assert.All(new[] { vi[0], en[0] }.SelectMany(t => t.Weeks).SelectMany(w => w.Items), item =>
+        {
+            Assert.NotNull(item.ResourceUrl);
+            Assert.InRange(item.DescriptionMd!.Length, 1, RoadmapPolicy.MaxItemDescriptionLength);
+        });
 
         // Các bản hợp lệ sát biên độ dài phải qua.
         var url2000 = "https://example.com/" + new string('a', 2000 - "https://example.com/".Length);
@@ -509,6 +536,10 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
         ValidateJsonPair(
             BuildSingleTemplateJson("bien-ok", new string('T', 200), "Mô tả", BuildWeeks(1, 1, new string('W', 100), new string('I', 200), url2000)),
             BuildSingleTemplateJson("bien-ok", new string('T', 200), "Description", BuildWeeks(1, 1, new string('W', 100), new string('I', 200), url2000)));
+
+        ValidateJsonPair(
+            BuildDescribed(new string('M', 9_970) + "[a](https://example.com/a)"),
+            BuildDescribed("Text [b](https://example.com/a)"));
 
         // Các bản sai cố ý phải chặn lúc khởi động.
         var invalidCases = new (string Name, string ViJson, string EnJson)[]
@@ -551,6 +582,12 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             ("link-2001",
                 BuildSingleTemplateJson("u2001", "T", "D", BuildWeeks(1, 1, url: url2000 + "x")),
                 BuildSingleTemplateJson("u2001", "T", "D", BuildWeeks(1, 1, url: url2000 + "x"))),
+            ("mo-ta-rong", BuildDescribed(""), BuildDescribed("")),
+            ("mo-ta-10001", BuildDescribed(new string('M', 10_001)), BuildDescribed(new string('M', 10_001))),
+            ("mo-ta-link-http", BuildDescribed("[a](http://example.com)"), BuildDescribed("[a](http://example.com)")),
+            ("mo-ta-link-javascript", BuildDescribed("[a](javascript:alert)"), BuildDescribed("[a](javascript:alert)")),
+            ("mo-ta-thieu-ban-en", BuildDescribed("Mô tả"), BuildDescribed(null)),
+            ("mo-ta-lech-link", BuildDescribed("[a](https://example.com/a)"), BuildDescribed("[a](https://example.com/b)")),
             ("lech-id-vi-en",
                 BuildSingleTemplateJson("alpha", "T", "D", BuildWeeks(1, 1)),
                 BuildSingleTemplateJson("beta", "T", "D", BuildWeeks(1, 1))),
@@ -621,6 +658,9 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
         return doc.RootElement.GetProperty("items").Clone();
     }
 
+    private static string? DescriptionOf(JsonElement item) =>
+        item.TryGetProperty("descriptionMd", out var description) ? description.GetString() : null;
+
     private static void AssertTemplatesMatchJson(JsonElement actualItems, JsonElement expectedItems)
     {
         Assert.Equal(expectedItems.GetArrayLength(), actualItems.GetArrayLength());
@@ -658,12 +698,12 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
     }
 
     private static List<TestWeek> BuildWeeks(
-        int weekCount, int itemsPerWeek, string weekName = "Tuần", string itemTitle = "Mục", string? url = null) =>
+        int weekCount, int itemsPerWeek, string weekName = "Tuần", string itemTitle = "Mục", string? url = null, string? description = null) =>
         Enumerable.Range(1, weekCount)
             .Select(w => new TestWeek(
                 weekCount == 1 ? weekName : $"{weekName} {w}",
                 Enumerable.Range(1, itemsPerWeek)
-                    .Select(i => new TestItem(itemsPerWeek == 1 ? itemTitle : $"{itemTitle} {i}", url))
+                    .Select(i => new TestItem(itemsPerWeek == 1 ? itemTitle : $"{itemTitle} {i}", url, description))
                     .ToList()))
             .ToList();
 
@@ -676,12 +716,15 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             weeks = weeks.Select(w => new
             {
                 name = w.Name,
-                items = w.Items.Select(i => new { title = i.Title, resourceUrl = i.ResourceUrl }),
+                items = w.Items.Select(i => new { title = i.Title, resourceUrl = i.ResourceUrl, descriptionMd = i.DescriptionMd }),
             }),
         };
 
     private static string BuildSingleTemplateJson(string id, string title, string description, List<TestWeek> weeks) =>
         BuildTemplatesJson(BuildTemplateObject(id, title, description, weeks));
+
+    private static string BuildDescribed(string? description) =>
+        BuildSingleTemplateJson("mo-ta", "T", "D", BuildWeeks(1, 1, description: description));
 
     private static string BuildTemplatesJson(params object[] items) =>
         JsonSerializer.Serialize(new { items });
@@ -791,7 +834,7 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
 
     private sealed record TestWeek(string Name, List<TestItem> Items);
 
-    private sealed record TestItem(string Title, string? ResourceUrl);
+    private sealed record TestItem(string Title, string? ResourceUrl, string? DescriptionMd = null);
 
     public sealed class TemplateHost(DatabaseFixture database) : IAsyncLifetime
     {

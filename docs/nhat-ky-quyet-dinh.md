@@ -237,3 +237,11 @@ Làm lịch chạy job và cảnh báo vận hành, Lộc chốt 5 câu → **v1
 - Việc khẩn gồm job ngừng quá 3 giờ và sao lưu cũ hơn 36 giờ: gửi ngay dù hôm đó đã có email gộp, mỗi loại tối đa một email mỗi ngày.
 
 Cùng ngày, Lộc chốt: đổi mật khẩu khi đã đăng nhập quá 10 phút thì dùng luôn mật khẩu hiện tại vừa gõ để xác thực lại, người dùng chỉ gõ một lần.
+
+## Vòng 29 (28/12/2026)
+
+Dùng thử bản chạy thật, Lộc thấy lộ trình mẫu chưa có tài liệu: 64 trong 82 mục chỉ có tên → **v1.21**:
+
+- Mỗi mục trong mẫu có link chính, mô tả ngắn và 1–2 link đọc thêm, đủ tiếng Việt và tiếng Anh.
+- Làm Fullstack .NET trước để duyệt cách viết, rồi mới làm DevOps và AI Engineer.
+- Lộ trình đã tạo từ mẫu cũ không tự đổi theo (BR-48).

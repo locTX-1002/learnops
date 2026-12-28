@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.20 · Ngày: 27/12/2026 · Dựa trên: SRS v1.20 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem
+Phiên bản: 0.20 · Ngày: 27/12/2026 · Dựa trên: SRS v1.21 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -246,11 +246,11 @@ Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
 | TC-154 | I | A để giao diện tiếng Việt, B tiếng Anh | Mỗi người gọi danh sách mẫu; gọi lại khi chưa đăng nhập | Mỗi người thấy đủ 3 mẫu theo ngôn ngữ của mình, kèm tuần và mục; số tuần, số mục khớp nội dung; chưa đăng nhập thì 401 |
-| TC-155 | I | Đăng nhập A | Dùng mẫu `devops` 2 lần, rồi mở từng lộ trình; B mở lộ trình của A | Có 2 lộ trình độc lập, đủ tuần và mục đúng thứ tự, mọi mục `todo`, 0%; B nhận 404 |
+| TC-155 | I | Đăng nhập A | Dùng mẫu `devops` 2 lần, rồi mở từng lộ trình; B mở lộ trình của A | Có 2 lộ trình độc lập, đủ tuần và mục đúng thứ tự, mọi mục `todo`, 0%; link và mô tả của từng mục khớp mẫu theo ngôn ngữ người tạo; B nhận 404 |
 | TC-156 | I | A và B cùng dùng mẫu `devops` | A đổi tên tuần 1, xóa tuần 2, tích xong 1 mục; xem lại danh sách mẫu và lộ trình của B; A đổi giao diện sang tiếng Anh | Mẫu và lộ trình của B không đổi; phần trăm của A tính đúng (BR-21); lộ trình của A vẫn giữ tiếng Việt |
 | TC-157 | I | Đăng nhập A | a) Dùng mẫu `khong-co` b) Giả lập DB lỗi khi đang ghi mục | a) 404 `not_found` b) 500; không còn dòng `roadmaps`, `weeks`, `items` nào của lần đó |
 | TC-158 | E | Tài khoản mới, chưa có lộ trình | Mở Tổng quan, bấm "Chọn lộ trình mẫu", xem trước một mẫu, bấm đúp "Dùng mẫu này" | Mở đúng lộ trình mới; chỉ tạo 1 lộ trình; làm hết được bằng bàn phím; axe không báo lỗi |
-| TC-159 | U | Các file mẫu trong mã nguồn | Kiểm mọi mẫu ở cả hai ngôn ngữ | Mã mẫu không trùng; ≤ 12 tuần, ≤ 60 mục, không tuần rỗng; tên tuần ≤ 100, tên mục ≤ 200 ký tự; link là `https`; bản Việt và Anh cùng số tuần, số mục |
+| TC-159 | U | Các file mẫu trong mã nguồn | Kiểm mọi mẫu ở cả hai ngôn ngữ | Mã mẫu không trùng; ≤ 12 tuần, ≤ 60 mục, không tuần rỗng; tên tuần ≤ 100, tên mục ≤ 200 ký tự; link là `https`, kể cả link trong mô tả; mô tả ≤ 10.000 ký tự; bản Việt và Anh cùng số tuần, số mục, cùng link |
 
 ## Vòng 19: chỗ hở trong STRIDE đăng nhập (Lộc duyệt 21/12/2026)
 

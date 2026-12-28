@@ -6,6 +6,8 @@ Tự soạn từ lộ trình học của Lộc, không chép từ roadmap.sh. B�
 
 ## Fullstack .NET
 
+Từ 28/12/2026, mỗi mục của mẫu này có link chính và mô tả (học để làm gì, thế nào là xong, đọc thêm). Nội dung đầy đủ nằm trong `roadmap-templates.vi.json` và `roadmap-templates.en.json`; bảng dưới chỉ ghi tên mục.
+
 Mã `fullstack-dotnet` · 10 tuần · 29 mục · Từ thiết kế, API .NET, giao diện Next.js tới đưa app lên mạng.
 
 | Tuần | Tên | Mục học |

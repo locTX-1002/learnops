@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Người dùng bấm "Dùng mẫu này". Trong một transaction: tạo lộ trình, các tuần và mục theo mẫu, mọi mục ở trạng thái `todo`, ghi nhật ký. Nội dung lấy theo `uiLanguage` của tài khoản. Lộ trình mới là của riêng người dùng, không còn liên kết với mẫu. Gọi hai lần thì có hai lộ trình; trình duyệt khóa nút trong lúc chờ. Liên quan: FR-16, UC-11, BR-48, TC-155, TC-156, TC-157.
+Người dùng bấm "Dùng mẫu này". Trong một transaction: tạo lộ trình, các tuần và mục theo mẫu, kèm link và mô tả của từng mục nếu mẫu có, mọi mục ở trạng thái `todo`, ghi nhật ký. Nội dung lấy theo `uiLanguage` của tài khoản. Lộ trình mới là của riêng người dùng, không còn liên kết với mẫu. Gọi hai lần thì có hai lộ trình; trình duyệt khóa nút trong lúc chờ. Liên quan: FR-16, UC-11, BR-48, TC-155, TC-156, TC-157.
 
 ## API Specification
 
