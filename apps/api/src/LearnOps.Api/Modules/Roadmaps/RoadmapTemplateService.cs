@@ -96,7 +96,7 @@ public sealed class RoadmapTemplateService(
                     UserId = userId,
                     Position = iIndex + 1,
                     Title = templateItem.Title,
-                    DescriptionMd = null,
+                    DescriptionMd = templateItem.DescriptionMd,
                     ResourceUrl = templateItem.ResourceUrl,
                     Status = ItemStatus.Todo,
                     CompletedAt = null,

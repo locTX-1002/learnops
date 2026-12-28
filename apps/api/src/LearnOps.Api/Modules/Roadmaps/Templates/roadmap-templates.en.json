@@ -8,80 +8,196 @@
         {
           "name": "Specs and design",
           "items": [
-            { "title": "Write user stories with acceptance criteria", "resourceUrl": null },
-            { "title": "Draw an ERD for your app", "resourceUrl": null },
-            { "title": "Draw C4 level 1 and 2 diagrams", "resourceUrl": null },
-            { "title": "Write your first ADR", "resourceUrl": null }
+            {
+              "title": "Write user stories with acceptance criteria",
+              "resourceUrl": "https://www.atlassian.com/agile/project-management/user-stories",
+              "descriptionMd": "A user story says who needs what and why. Acceptance criteria turn it into conditions you can check, so you know when to stop coding.\n\n**Done when:** you have 5 user stories for your app, each with at least 2 Given/When/Then criteria, one of them for a failure case.\n\n**Read more:**\n\n- [Acceptance criteria](https://www.atlassian.com/work-management/project-management/acceptance-criteria)\n- [Gherkin: Given, When, Then](https://cucumber.io/docs/gherkin/reference/)"
+            },
+            {
+              "title": "Draw an ERD for your app",
+              "resourceUrl": "https://mermaid.js.org/syntax/entityRelationshipDiagram.html",
+              "descriptionMd": "An ERD shows which tables your app stores and how they connect. Fixing a wrong relationship on paper costs far less than fixing it with live data.\n\n**Done when:** every user story maps to a table that holds its data, and every foreign key states what happens to the child when the parent is deleted.\n\n**Read more:**\n\n- [DBML](https://dbml.dbdiagram.io/docs/)\n- [PostgreSQL: Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)"
+            },
+            {
+              "title": "Draw C4 level 1 and 2 diagrams",
+              "resourceUrl": "https://c4model.com/",
+              "descriptionMd": "C4 draws a system one zoom level at a time. Level 1 shows the app and its users, level 2 shows the web, API and DB and how they call each other.\n\n**Done when:** someone new to the app can look at both diagrams and tell you who uses it, how many parts run separately and which part calls which.\n\n**Read more:**\n\n- [Container diagram](https://c4model.com/diagrams/container)\n- [Mermaid: C4 diagrams](https://mermaid.js.org/syntax/c4.html)"
+            },
+            {
+              "title": "Write your first ADR",
+              "resourceUrl": "https://adr.github.io/",
+              "descriptionMd": "An ADR is a short page that records one technical decision and its reason. Months later you will not have to guess why you chose it.\n\n**Done when:** you have one ADR for your database choice, with at least 2 options, the reason for your pick and one drawback you accept.\n\n**Read more:**\n\n- [MADR](https://adr.github.io/madr/)\n- [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)"
+            }
           ]
         },
         {
           "name": "First .NET API",
           "items": [
-            { "title": "Build CRUD endpoints with ASP.NET Core", "resourceUrl": null },
-            { "title": "Persist data with EF Core and migrations", "resourceUrl": null },
-            { "title": "Return errors using ProblemDetails", "resourceUrl": null }
+            {
+              "title": "Build CRUD endpoints with ASP.NET Core",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/tutorials/min-web-api",
+              "descriptionMd": "CRUD means create, read, update and delete, which almost every app needs. Building one full set teaches you routes, status codes and JSON.\n\n**Done when:** your API has all 5 endpoints for one resource and returns 201 on create, 404 when missing and 204 on delete.\n\n**Read more:**\n\n- [Minimal APIs quick reference](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis)\n- [HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods)"
+            },
+            {
+              "title": "Persist data with EF Core and migrations",
+              "resourceUrl": "https://learn.microsoft.com/ef/core/get-started/overview/first-app",
+              "descriptionMd": "EF Core lets you work with tables through C# classes. Migrations record every schema change, so another machine can rebuild the same database.\n\n**Done when:** you can drop the database, rerun the migrations and the app works again. Data survives an API restart.\n\n**Read more:**\n\n- [Migrations Overview](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)\n- [Npgsql: EF Core for PostgreSQL](https://www.npgsql.org/efcore/)"
+            },
+            {
+              "title": "Return errors using ProblemDetails",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/fundamentals/error-handling-api",
+              "descriptionMd": "ProblemDetails is the standard JSON shape for errors. When every error looks the same, the UI needs only one place to show them.\n\n**Done when:** invalid input returns 400 with an error per field, and unexpected failures return 500 without leaking a stack trace.\n\n**Read more:**\n\n- [RFC 9457: Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)"
+            }
           ]
         },
         {
           "name": "API testing",
           "items": [
-            { "title": "Write unit tests with xUnit", "resourceUrl": null },
-            { "title": "Write integration tests with Testcontainers", "resourceUrl": null },
-            { "title": "Test that one user cannot read another user's data", "resourceUrl": null }
+            {
+              "title": "Write unit tests with xUnit",
+              "resourceUrl": "https://xunit.net/docs/getting-started/v3/getting-started",
+              "descriptionMd": "A unit test checks one small piece of logic in milliseconds. It lets you change code without fearing that old behavior breaks.\n\n**Done when:** you have tests for one rule in your app: a valid case, an invalid case and one right at the limit. Break the rule on purpose and a test fails.\n\n**Read more:**\n\n- [Unit testing best practices](https://learn.microsoft.com/dotnet/core/testing/unit-testing-best-practices)"
+            },
+            {
+              "title": "Write integration tests with Testcontainers",
+              "resourceUrl": "https://dotnet.testcontainers.org/",
+              "descriptionMd": "Testcontainers starts a real PostgreSQL in Docker for your test run. Fake databases often skip foreign keys and constraints, so tests pass when they should not.\n\n**Done when:** one test creates data through the API and reads it back from a real database. Another machine needs only Docker to run it.\n\n**Read more:**\n\n- [Testcontainers: PostgreSQL](https://dotnet.testcontainers.org/modules/postgres/)\n- [Integration tests in ASP.NET Core](https://learn.microsoft.com/aspnet/core/test/integration-tests)"
+            },
+            {
+              "title": "Test that one user cannot read another user's data",
+              "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html",
+              "descriptionMd": "This flaw is called IDOR: change the id in the URL and you see someone else's data. It is common and easy to miss because the app still seems to work.\n\n**Done when:** for every read, update and delete by id, a test signs in as B, requests an id owned by A and gets 404.\n\n**Read more:**\n\n- [OWASP API1:2023, Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)"
+            }
           ]
         },
         {
           "name": "TypeScript and React",
           "items": [
-            { "title": "Types, unions, and generics in TypeScript", "resourceUrl": null },
-            { "title": "Components, props, and state", "resourceUrl": null },
-            { "title": "Build a form with validation", "resourceUrl": null }
+            {
+              "title": "Types, unions, and generics in TypeScript",
+              "resourceUrl": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+              "descriptionMd": "TypeScript catches type mistakes before you open a browser. Unions describe data that comes in several shapes, and generics let one function serve many types.\n\n**Done when:** you can write a union type for an API result (success or error), and TypeScript complains when you forget the error branch.\n\n**Read more:**\n\n- [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)\n- [Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html)"
+            },
+            {
+              "title": "Components, props, and state",
+              "resourceUrl": "https://react.dev/learn",
+              "descriptionMd": "React splits the UI into components. Props are data passed down by a parent. State is what a component remembers, and changing it redraws the screen.\n\n**Done when:** you can build a list with add and remove buttons and explain why each piece of state lives in its component.\n\n**Read more:**\n\n- [Thinking in React](https://react.dev/learn/thinking-in-react)\n- [State: a component's memory](https://react.dev/learn/state-a-components-memory)"
+            },
+            {
+              "title": "Build a form with validation",
+              "resourceUrl": "https://react.dev/reference/react-dom/components/form",
+              "descriptionMd": "Forms are where users make most mistakes. Validate in the browser for quick feedback, but check again in the API because anyone can call it directly.\n\n**Done when:** each error appears next to its field, typed data survives a failed submit and the form works with the keyboard alone.\n\n**Read more:**\n\n- [Client-side form validation](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation)\n- [Zod](https://zod.dev/)"
+            }
           ]
         },
         {
           "name": "Next.js with a real API",
           "items": [
-            { "title": "List and detail pages", "resourceUrl": null },
-            { "title": "Handle all 4 states: loading, empty, error, data", "resourceUrl": null },
-            { "title": "Test UI flows with Playwright", "resourceUrl": null }
+            {
+              "title": "List and detail pages",
+              "resourceUrl": "https://nextjs.org/learn",
+              "descriptionMd": "A list that opens a detail page appears in almost every app. You will meet dynamic routes, server-side data fetching and navigation.\n\n**Done when:** clicking an item opens the right detail page, and pasting that URL into a new tab works too.\n\n**Read more:**\n\n- [Fetching Data](https://nextjs.org/docs/app/getting-started/fetching-data)\n- [Dynamic Route Segments](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)"
+            },
+            {
+              "title": "Handle all 4 states: loading, empty, error, data",
+              "resourceUrl": "https://nextjs.org/docs/app/getting-started/error-handling",
+              "descriptionMd": "While coding you mostly see the state with data. Real users also meet slow networks, empty lists and failing APIs.\n\n**Done when:** you have stopped the API, throttled the network and used an empty account to see all 4 states, and none shows a blank page.\n\n**Read more:**\n\n- [loading.js](https://nextjs.org/docs/app/api-reference/file-conventions/loading)\n- [Suspense](https://react.dev/reference/react/Suspense)"
+            },
+            {
+              "title": "Test UI flows with Playwright",
+              "resourceUrl": "https://playwright.dev/docs/intro",
+              "descriptionMd": "Playwright opens a real browser and clicks like a user. It catches problems that function tests miss, such as a covered button.\n\n**Done when:** one test covers creating and then viewing data, finds buttons by visible name rather than CSS class, and passes 5 times in a row.\n\n**Read more:**\n\n- [Best Practices](https://playwright.dev/docs/best-practices)\n- [Locators](https://playwright.dev/docs/locators)"
+            }
           ]
         },
         {
           "name": "Authentication and authorization",
           "items": [
-            { "title": "Understand sessions versus tokens", "resourceUrl": null },
-            { "title": "Sign in with HttpOnly cookies", "resourceUrl": null },
-            { "title": "Prevent CSRF and rate limit attempts", "resourceUrl": null }
+            {
+              "title": "Understand sessions versus tokens",
+              "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+              "descriptionMd": "A session keeps sign-in state on the server, so you can end it at once. A JWT carries its own data and needs no lookup, but is hard to revoke before it expires.\n\n**Done when:** you can answer what happens on the server at sign-out, and how long a leaked token stays usable.\n\n**Read more:**\n\n- [Introduction to JSON Web Tokens](https://jwt.io/introduction)"
+            },
+            {
+              "title": "Sign in with HttpOnly cookies",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/security/authentication/cookie",
+              "descriptionMd": "JavaScript cannot read an HttpOnly cookie, so a script injected into your page cannot steal the session. A token in localStorage has no such guard.\n\n**Done when:** DevTools shows HttpOnly, Secure and SameSite on the cookie, and document.cookie does not reveal it.\n\n**Read more:**\n\n- [Using HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies)\n- [Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)"
+            },
+            {
+              "title": "Prevent CSRF and rate limit attempts",
+              "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+              "descriptionMd": "CSRF happens when another site uses a visitor's cookie to send commands to your app. Limiting attempts stops automated password guessing.\n\n**Done when:** a write request with a foreign Origin gets 403, and repeated failed sign-ins get 429 with a wait time.\n\n**Read more:**\n\n- [Rate limiting middleware](https://learn.microsoft.com/aspnet/core/performance/rate-limit)\n- [Set-Cookie: SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)"
+            }
           ]
         },
         {
           "name": "Docker",
           "items": [
-            { "title": "Write a multi-stage Dockerfile", "resourceUrl": "https://docs.docker.com/get-started/" },
-            { "title": "Run web, API, and DB with docker compose", "resourceUrl": null }
+            {
+              "title": "Write a multi-stage Dockerfile",
+              "resourceUrl": "https://docs.docker.com/build/building/multi-stage/",
+              "descriptionMd": "A multi-stage Dockerfile builds with the SDK, then copies only the output into a small image. It downloads faster and leaves less to attack.\n\n**Done when:** the final image has no SDK, runs as a non-root user, and you have noted its size before and after.\n\n**Read more:**\n\n- [Docker: get started](https://docs.docker.com/get-started/)\n- [Building best practices](https://docs.docker.com/build/building/best-practices/)"
+            },
+            {
+              "title": "Run web, API, and DB with docker compose",
+              "resourceUrl": "https://docs.docker.com/compose/gettingstarted/",
+              "descriptionMd": "Docker Compose describes the whole system in one file. A newcomer runs one command and gets the web, API and DB in the same versions as yours.\n\n**Done when:** a fresh clone works after docker compose up, and the API starts only once the DB is ready.\n\n**Read more:**\n\n- [Control startup order](https://docs.docker.com/compose/how-tos/startup-order/)"
+            }
           ]
         },
         {
           "name": "CI with GitHub Actions",
           "items": [
-            { "title": "Build and test on every pull request", "resourceUrl": "https://docs.github.com/actions" },
-            { "title": "Scan dependencies for vulnerabilities", "resourceUrl": null }
+            {
+              "title": "Build and test on every pull request",
+              "resourceUrl": "https://docs.github.com/actions",
+              "descriptionMd": "CI builds and tests on a clean machine for every pull request. It catches \"works on my machine\" problems before they reach the main branch.\n\n**Done when:** a pull request with a failing test cannot be merged, and the whole run takes under 10 minutes.\n\n**Read more:**\n\n- [Building and testing .NET](https://docs.github.com/en/actions/tutorials/build-and-test-code/net)\n- [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)"
+            },
+            {
+              "title": "Scan dependencies for vulnerabilities",
+              "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
+              "descriptionMd": "Most code in your app comes from other people's libraries. Scanners compare the versions you use with published vulnerabilities.\n\n**Done when:** CI fails on high-severity issues, Dependabot opens update pull requests, and you have handled at least one alert.\n\n**Read more:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
+            }
           ]
         },
         {
           "name": "Deploying online",
           "items": [
-            { "title": "Deploy the live app over HTTPS", "resourceUrl": null },
-            { "title": "Manage secrets outside source control", "resourceUrl": null },
-            { "title": "Run database migrations safely on release", "resourceUrl": null }
+            {
+              "title": "Deploy the live app over HTTPS",
+              "resourceUrl": "https://render.com/docs/web-services",
+              "descriptionMd": "Going live exposes problems your machine hides: missing variables, wrong time zones, wrong addresses. HTTPS encrypts traffic and is required for Secure cookies.\n\n**Done when:** someone else can open the app on their phone over https, and the API has a /health address that shows it is alive.\n\n**Read more:**\n\n- [Docker on Render](https://render.com/docs/docker)\n- [Let's Encrypt: how it works](https://letsencrypt.org/how-it-works/)"
+            },
+            {
+              "title": "Manage secrets outside source control",
+              "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+              "descriptionMd": "A committed password stays in Git history even after you delete the file. Once leaked it must be replaced, because removing the commit is not enough.\n\n**Done when:** the repo holds only a .env.example without real values, secrets live on the hosting platform, and you have scanned Git history with a tool such as gitleaks.\n\n**Read more:**\n\n- [Safe storage of app secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)\n- [Using secrets in GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)"
+            },
+            {
+              "title": "Run database migrations safely on release",
+              "resourceUrl": "https://learn.microsoft.com/ef/core/managing-schemas/migrations/applying",
+              "descriptionMd": "During a release, old and new code may share one database for a while. Dropping or renaming a column at once breaks the old version.\n\n**Done when:** migrations run before the app switches version, and you can rename a column over several releases without any downtime.\n\n**Read more:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)"
+            }
           ]
         },
         {
           "name": "Operations",
           "items": [
-            { "title": "Structured logging with trace IDs", "resourceUrl": null },
-            { "title": "Set up error alerts", "resourceUrl": null },
-            { "title": "Back up and test restoring the DB", "resourceUrl": null }
+            {
+              "title": "Structured logging with trace IDs",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/fundamentals/logging/",
+              "descriptionMd": "Structured logs store each field separately, so you can filter instead of searching text. A trace ID follows one request through the web and API to link its log lines.\n\n**Done when:** from the code on an error screen you can find that request's log lines, and no log contains a password or token.\n\n**Read more:**\n\n- [OpenTelemetry .NET](https://opentelemetry.io/docs/languages/dotnet/)\n- [W3C Trace Context](https://www.w3.org/TR/trace-context/)"
+            },
+            {
+              "title": "Set up error alerts",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/host-and-deploy/health-checks",
+              "descriptionMd": "You should learn that the app is down before a user tells you. Too many alerts are also harmful, because you start ignoring all of them.\n\n**Done when:** you stop the app or a background job on purpose and get an email within the time you set, while normal days send none.\n\n**Read more:**\n\n- [Healthchecks.io](https://healthchecks.io/docs/)\n- [Google SRE: Monitoring](https://sre.google/sre-book/monitoring-distributed-systems/)"
+            },
+            {
+              "title": "Back up and test restoring the DB",
+              "resourceUrl": "https://www.postgresql.org/docs/current/backup.html",
+              "descriptionMd": "A backup you have never restored may not work. A trial restore also tells you how long it takes to get the app running again.\n\n**Done when:** you have restored a backup into an empty database, the app reads data from it, and you have written down how many minutes it took.\n\n**Read more:**\n\n- [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)\n- [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)"
+            }
           ]
         }
       ]

@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.20 · Ngày: 27/12/2026 · Người viết: Lộc · Trạng thái: **v1.20 Đã duyệt** (Lộc, 27/12/2026; vòng 28: cảnh báo vận hành NFR-10, giữ kết quả chạy job 32 ngày, đổi mật khẩu chỉ gõ mật khẩu cũ một lần). v1.19 đã duyệt (Lộc, 26/12/2026; vòng 27: tên hiển thị BR-49). v1.18 đã duyệt (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
+Phiên bản: 1.21 · Ngày: 28/12/2026 · Người viết: Lộc · Trạng thái: **v1.21 Đã duyệt** (Lộc, 28/12/2026; vòng 29: mục trong lộ trình mẫu có mô tả và link đọc thêm). v1.20 đã duyệt (Lộc, 27/12/2026; vòng 28: cảnh báo vận hành NFR-10, giữ kết quả chạy job 32 ngày, đổi mật khẩu chỉ gõ mật khẩu cũ một lần). v1.19 đã duyệt (Lộc, 26/12/2026; vòng 27: tên hiển thị BR-49). v1.18 đã duyệt (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
 
 > Viết từ các quyết định chốt ngày 16/12/2026 và các vòng hỏi đáp sau đó. Lộc duyệt bản 1.0 sau 6 vòng. Mỗi thay đổi về sau tăng phiên bản và được ghi ở [nhật ký quyết định](nhat-ky-quyet-dinh.md).
 
@@ -228,13 +228,14 @@ App chỉ public sau khi xong đợt 2.
 - **User story:** Là người mới bắt đầu, tôi muốn chọn một lộ trình có sẵn rồi sửa theo ý mình, để học được ngay mà không phải tự soạn từ đầu.
 - **Acceptance criteria:**
   - Given đã đăng nhập, When mở "Lộ trình mẫu" từ trang Lộ trình, Then thấy danh sách mẫu kèm mô tả ngắn, số tuần, số mục, và xem trước được mọi tuần, mục của từng mẫu trước khi dùng.
-  - Given một mẫu, When bấm "Dùng mẫu này", Then tạo một lộ trình riêng của người dùng gồm đủ tuần và mục theo đúng thứ tự, mọi mục ở trạng thái chưa làm, rồi mở lộ trình đó.
+  - Given một mẫu, When bấm "Dùng mẫu này", Then tạo một lộ trình riêng của người dùng gồm đủ tuần và mục theo đúng thứ tự, kèm link và mô tả của từng mục nếu mẫu có, mọi mục ở trạng thái chưa làm, rồi mở lộ trình đó.
   - Given lộ trình tạo từ mẫu, When sửa, xóa, tích xong, Then hoạt động y như lộ trình tự tạo (FR-03, FR-14, FR-13); không ảnh hưởng mẫu và người dùng khác.
   - Given người dùng chưa có lộ trình nào, When mở Tổng quan, Then cạnh nút "Tạo lộ trình đầu tiên" có thêm nút "Chọn lộ trình mẫu".
   - Given giao diện đang là tiếng Việt hoặc tiếng Anh, When xem hoặc dùng mẫu, Then nội dung theo ngôn ngữ đó; sau khi tạo thì là nội dung của người dùng, đổi ngôn ngữ không dịch lại (BR-14).
 - **Business rule:** BR-48 mẫu là dữ liệu chỉ đọc đi kèm mã nguồn API, có bản tiếng Việt và tiếng Anh, không lưu trong DB; sửa mẫu bằng cách phát hành bản mới, lộ trình đã tạo không đổi theo.
   - Đợt 1 có 3 mẫu: Fullstack .NET, DevOps, AI Engineer ([nội dung](lo-trinh-mau.md)), tự soạn, không chép từ nguồn khác.
-  - Mỗi mẫu tối đa 12 tuần và 60 mục, tên và link theo BR-30.
+  - Mỗi mẫu tối đa 12 tuần và 60 mục; tên, link và mô tả theo BR-30. Link trong mẫu, kể cả trong mô tả, chỉ dùng `https`; bản Việt và bản Anh dùng cùng link.
+  - Mô tả của mục nói học để làm gì, thế nào là xong và 1–2 link đọc thêm. Fullstack .NET có đủ; DevOps và AI Engineer bổ sung sau khi Lộc duyệt cách viết.
   - Dùng mẫu chạy trong một transaction: tạo đủ hoặc không tạo gì.
   - Dùng cùng một mẫu nhiều lần thì được nhiều lộ trình (tên được trùng, BR-20).
 - **Ưu tiên:** Should · **Đợt 1**

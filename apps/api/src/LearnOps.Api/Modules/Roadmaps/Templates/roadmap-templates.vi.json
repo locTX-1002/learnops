@@ -8,80 +8,196 @@
         {
           "name": "Đặc tả và thiết kế",
           "items": [
-            { "title": "Viết user story kèm tiêu chí chấp nhận", "resourceUrl": null },
-            { "title": "Vẽ ERD cho app của mình", "resourceUrl": null },
-            { "title": "Vẽ C4 mức 1 và 2", "resourceUrl": null },
-            { "title": "Viết ADR đầu tiên", "resourceUrl": null }
+            {
+              "title": "Viết user story kèm tiêu chí chấp nhận",
+              "resourceUrl": "https://www.atlassian.com/agile/project-management/user-stories",
+              "descriptionMd": "User story nói ai cần gì và để làm gì. Tiêu chí chấp nhận biến câu đó thành điều kiện kiểm được, nên bạn biết khi nào ngừng code.\n\n**Xong khi:** bạn có 5 user story cho app của mình, mỗi story có ít nhất 2 tiêu chí Given/When/Then, trong đó 1 tiêu chí cho trường hợp lỗi.\n\n**Đọc thêm:**\n\n- [Acceptance criteria](https://www.atlassian.com/work-management/project-management/acceptance-criteria)\n- [Gherkin: Given, When, Then](https://cucumber.io/docs/gherkin/reference/)"
+            },
+            {
+              "title": "Vẽ ERD cho app của mình",
+              "resourceUrl": "https://mermaid.js.org/syntax/entityRelationshipDiagram.html",
+              "descriptionMd": "ERD cho thấy app lưu những bảng nào và chúng nối với nhau ra sao. Sửa quan hệ sai trên hình rẻ hơn nhiều so với sửa khi đã có dữ liệu.\n\n**Xong khi:** mỗi user story đều chỉ ra được bảng chứa dữ liệu của nó, và mỗi khóa ngoại đã ghi rõ xóa bảng cha thì bảng con ra sao.\n\n**Đọc thêm:**\n\n- [DBML](https://dbml.dbdiagram.io/docs/)\n- [PostgreSQL: Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)"
+            },
+            {
+              "title": "Vẽ C4 mức 1 và 2",
+              "resourceUrl": "https://c4model.com/",
+              "descriptionMd": "C4 vẽ hệ thống theo từng mức phóng to. Mức 1 là app và người dùng, mức 2 là web, API, DB và cách chúng gọi nhau.\n\n**Xong khi:** người chưa biết app nhìn hai hình và kể lại được: ai dùng, có mấy phần chạy riêng, phần nào gọi phần nào.\n\n**Đọc thêm:**\n\n- [Container diagram](https://c4model.com/diagrams/container)\n- [Mermaid: C4 diagrams](https://mermaid.js.org/syntax/c4.html)"
+            },
+            {
+              "title": "Viết ADR đầu tiên",
+              "resourceUrl": "https://adr.github.io/",
+              "descriptionMd": "ADR là một trang ngắn ghi một quyết định kỹ thuật và lý do. Vài tháng sau, bạn không phải đoán vì sao ngày đó chọn như vậy.\n\n**Xong khi:** bạn có một ADR cho lựa chọn DB, nêu ít nhất 2 phương án, lý do chọn và một điểm bất lợi mình chấp nhận.\n\n**Đọc thêm:**\n\n- [MADR](https://adr.github.io/madr/)\n- [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)"
+            }
           ]
         },
         {
           "name": "API .NET đầu tiên",
           "items": [
-            { "title": "Tạo CRUD bằng ASP.NET Core", "resourceUrl": null },
-            { "title": "Lưu dữ liệu bằng EF Core và migration", "resourceUrl": null },
-            { "title": "Trả lỗi theo ProblemDetails", "resourceUrl": null }
+            {
+              "title": "Tạo CRUD bằng ASP.NET Core",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/tutorials/min-web-api",
+              "descriptionMd": "CRUD là bốn thao tác tạo, đọc, sửa, xóa mà gần như app nào cũng có. Làm trọn một vòng giúp bạn quen route, mã trạng thái và JSON.\n\n**Xong khi:** API có đủ 5 endpoint cho một loại dữ liệu, trả 201 khi tạo, 404 khi không thấy và 204 khi xóa.\n\n**Đọc thêm:**\n\n- [Minimal APIs quick reference](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis)\n- [HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods)"
+            },
+            {
+              "title": "Lưu dữ liệu bằng EF Core và migration",
+              "resourceUrl": "https://learn.microsoft.com/ef/core/get-started/overview/first-app",
+              "descriptionMd": "EF Core cho bạn làm việc với bảng bằng class C#. Migration ghi lại từng lần đổi cấu trúc DB, nên máy khác dựng lại được đúng như máy bạn.\n\n**Xong khi:** bạn xóa DB, chạy lại migration và app hoạt động như cũ. Tắt rồi mở lại API thì dữ liệu vẫn còn.\n\n**Đọc thêm:**\n\n- [Migrations Overview](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)\n- [Npgsql: EF Core cho PostgreSQL](https://www.npgsql.org/efcore/)"
+            },
+            {
+              "title": "Trả lỗi theo ProblemDetails",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/fundamentals/error-handling-api",
+              "descriptionMd": "ProblemDetails là khuôn JSON chuẩn cho lỗi. Mọi lỗi cùng một dạng thì giao diện chỉ cần viết một chỗ để hiện chúng.\n\n**Xong khi:** dữ liệu sai trả 400 kèm lỗi từng trường, lỗi bất ngờ trả 500 và không để lộ stack trace.\n\n**Đọc thêm:**\n\n- [RFC 9457: Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)"
+            }
           ]
         },
         {
           "name": "Viết test cho API",
           "items": [
-            { "title": "Unit test bằng xUnit", "resourceUrl": null },
-            { "title": "Integration test với Testcontainers", "resourceUrl": null },
-            { "title": "Test người này không đọc được dữ liệu người kia", "resourceUrl": null }
+            {
+              "title": "Unit test bằng xUnit",
+              "resourceUrl": "https://xunit.net/docs/getting-started/v3/getting-started",
+              "descriptionMd": "Unit test kiểm một phần logic nhỏ trong vài mili giây. Bạn sửa code mà không sợ làm hỏng chỗ cũ.\n\n**Xong khi:** bạn có test cho một quy tắc của app, gồm ca đúng, ca sai và ca ngay mốc giới hạn. Sửa hỏng quy tắc đó thì test phải đỏ.\n\n**Đọc thêm:**\n\n- [Unit testing best practices](https://learn.microsoft.com/dotnet/core/testing/unit-testing-best-practices)"
+            },
+            {
+              "title": "Integration test với Testcontainers",
+              "resourceUrl": "https://dotnet.testcontainers.org/",
+              "descriptionMd": "Testcontainers bật một PostgreSQL thật bằng Docker cho mỗi lần chạy test. DB giả thường bỏ qua khóa ngoại và ràng buộc, nên hay cho kết quả xanh giả.\n\n**Xong khi:** một test gọi API tạo dữ liệu rồi đọc lại từ DB thật. Máy khác chỉ cần có Docker là chạy được.\n\n**Đọc thêm:**\n\n- [Testcontainers: PostgreSQL](https://dotnet.testcontainers.org/modules/postgres/)\n- [Integration tests in ASP.NET Core](https://learn.microsoft.com/aspnet/core/test/integration-tests)"
+            },
+            {
+              "title": "Test người này không đọc được dữ liệu người kia",
+              "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html",
+              "descriptionMd": "Lỗi này tên là IDOR: đổi id trên URL là xem được dữ liệu người khác. Nó rất phổ biến và dễ sót vì app vẫn chạy bình thường.\n\n**Xong khi:** với mỗi API đọc, sửa, xóa theo id, bạn có test đăng nhập B rồi gọi id của A và nhận 404.\n\n**Đọc thêm:**\n\n- [OWASP API1:2023, Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)"
+            }
           ]
         },
         {
           "name": "TypeScript và React",
           "items": [
-            { "title": "Kiểu, union và generic trong TypeScript", "resourceUrl": null },
-            { "title": "Component, props và state", "resourceUrl": null },
-            { "title": "Làm form có kiểm dữ liệu", "resourceUrl": null }
+            {
+              "title": "Kiểu, union và generic trong TypeScript",
+              "resourceUrl": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+              "descriptionMd": "TypeScript bắt lỗi sai kiểu trước khi bạn mở trình duyệt. Union mô tả dữ liệu có vài dạng khác nhau, generic giúp dùng lại một hàm cho nhiều kiểu.\n\n**Xong khi:** bạn viết được một kiểu union cho kết quả gọi API (thành công hoặc lỗi) và TypeScript báo lỗi khi bạn quên xử lý nhánh lỗi.\n\n**Đọc thêm:**\n\n- [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)\n- [Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html)"
+            },
+            {
+              "title": "Component, props và state",
+              "resourceUrl": "https://react.dev/learn",
+              "descriptionMd": "React chia giao diện thành component. Props là dữ liệu cha đưa xuống, state là thứ component tự nhớ và vẽ lại khi đổi.\n\n**Xong khi:** bạn dựng được một danh sách có nút thêm và xóa, và giải thích được vì sao mỗi state nằm ở component đó.\n\n**Đọc thêm:**\n\n- [Thinking in React](https://react.dev/learn/thinking-in-react)\n- [State: a component's memory](https://react.dev/learn/state-a-components-memory)"
+            },
+            {
+              "title": "Làm form có kiểm dữ liệu",
+              "resourceUrl": "https://react.dev/reference/react-dom/components/form",
+              "descriptionMd": "Form là nơi người dùng dễ nhập sai nhất. Kiểm ở trình duyệt để báo nhanh, nhưng API vẫn phải kiểm lại vì ai cũng gọi thẳng API được.\n\n**Xong khi:** lỗi hiện ngay cạnh ô sai, dữ liệu đã nhập không mất khi gửi lỗi và form dùng được chỉ bằng bàn phím.\n\n**Đọc thêm:**\n\n- [Client-side form validation](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation)\n- [Zod](https://zod.dev/)"
+            }
           ]
         },
         {
           "name": "Next.js gọi API thật",
           "items": [
-            { "title": "Trang danh sách và chi tiết", "resourceUrl": null },
-            { "title": "Đủ 4 trạng thái: đang tải, rỗng, lỗi, có dữ liệu", "resourceUrl": null },
-            { "title": "Test giao diện bằng Playwright", "resourceUrl": null }
+            {
+              "title": "Trang danh sách và chi tiết",
+              "resourceUrl": "https://nextjs.org/learn",
+              "descriptionMd": "Danh sách rồi bấm vào xem chi tiết là luồng có ở hầu hết app. Bạn sẽ gặp route động, gọi API từ server và chuyển trang.\n\n**Xong khi:** từ danh sách bấm vào ra đúng trang chi tiết, và dán thẳng URL chi tiết vào tab mới vẫn mở được.\n\n**Đọc thêm:**\n\n- [Fetching Data](https://nextjs.org/docs/app/getting-started/fetching-data)\n- [Dynamic Route Segments](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)"
+            },
+            {
+              "title": "Đủ 4 trạng thái: đang tải, rỗng, lỗi, có dữ liệu",
+              "resourceUrl": "https://nextjs.org/docs/app/getting-started/error-handling",
+              "descriptionMd": "Lúc viết code bạn thường chỉ thấy trạng thái có dữ liệu. Người dùng thật còn gặp mạng chậm, danh sách trống và API lỗi.\n\n**Xong khi:** bạn tắt API, làm chậm mạng và dùng tài khoản trống để xem đủ 4 trạng thái, không lần nào ra trang trắng.\n\n**Đọc thêm:**\n\n- [loading.js](https://nextjs.org/docs/app/api-reference/file-conventions/loading)\n- [Suspense](https://react.dev/reference/react/Suspense)"
+            },
+            {
+              "title": "Test giao diện bằng Playwright",
+              "resourceUrl": "https://playwright.dev/docs/intro",
+              "descriptionMd": "Playwright mở trình duyệt thật và bấm như người dùng. Nó bắt được lỗi mà test từng hàm không thấy, ví dụ nút bị che.\n\n**Xong khi:** một test đi hết luồng tạo rồi xem dữ liệu, tìm nút theo tên hiển thị chứ không theo class CSS, và chạy 5 lần đều xanh.\n\n**Đọc thêm:**\n\n- [Best Practices](https://playwright.dev/docs/best-practices)\n- [Locators](https://playwright.dev/docs/locators)"
+            }
           ]
         },
         {
           "name": "Đăng nhập và phân quyền",
           "items": [
-            { "title": "Phân biệt phiên và token", "resourceUrl": null },
-            { "title": "Đăng nhập bằng cookie HttpOnly", "resourceUrl": null },
-            { "title": "Chống CSRF và giới hạn số lần thử", "resourceUrl": null }
+            {
+              "title": "Phân biệt phiên và token",
+              "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+              "descriptionMd": "Phiên lưu trạng thái đăng nhập ở máy chủ nên hủy được ngay. JWT tự mang thông tin nên không cần tra DB, đổi lại khó thu hồi trước khi hết hạn.\n\n**Xong khi:** bạn trả lời được: đăng xuất thì điều gì xảy ra ở máy chủ, và token bị lộ thì dùng được trong bao lâu.\n\n**Đọc thêm:**\n\n- [Introduction to JSON Web Tokens](https://jwt.io/introduction)"
+            },
+            {
+              "title": "Đăng nhập bằng cookie HttpOnly",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/security/authentication/cookie",
+              "descriptionMd": "Cookie HttpOnly không đọc được bằng JavaScript, nên script độc chèn vào trang không lấy được phiên. Để token trong localStorage thì không có lớp chắn này.\n\n**Xong khi:** cookie có đủ HttpOnly, Secure, SameSite khi xem trong DevTools, và document.cookie không hiện ra nó.\n\n**Đọc thêm:**\n\n- [Using HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies)\n- [Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)"
+            },
+            {
+              "title": "Chống CSRF và giới hạn số lần thử",
+              "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+              "descriptionMd": "CSRF là khi trang lạ mượn cookie của người dùng để gửi lệnh tới app bạn. Giới hạn số lần thử thì chặn việc dò mật khẩu tự động.\n\n**Xong khi:** yêu cầu ghi dữ liệu có Origin lạ bị trả 403, và đăng nhập sai liên tục thì nhận 429 kèm thời gian chờ.\n\n**Đọc thêm:**\n\n- [Rate limiting middleware](https://learn.microsoft.com/aspnet/core/performance/rate-limit)\n- [Set-Cookie: SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)"
+            }
           ]
         },
         {
           "name": "Docker",
           "items": [
-            { "title": "Viết Dockerfile nhiều giai đoạn", "resourceUrl": "https://docs.docker.com/get-started/" },
-            { "title": "Dựng web, API và DB bằng docker compose", "resourceUrl": null }
+            {
+              "title": "Viết Dockerfile nhiều giai đoạn",
+              "resourceUrl": "https://docs.docker.com/build/building/multi-stage/",
+              "descriptionMd": "Dockerfile nhiều giai đoạn build bằng SDK rồi chỉ chép kết quả sang image nhỏ. Image nhẹ hơn, tải nhanh hơn và ít thứ có thể bị tấn công hơn.\n\n**Xong khi:** image cuối không chứa SDK, chạy bằng user không phải root, và bạn ghi lại được dung lượng trước và sau.\n\n**Đọc thêm:**\n\n- [Docker: bắt đầu](https://docs.docker.com/get-started/)\n- [Building best practices](https://docs.docker.com/build/building/best-practices/)"
+            },
+            {
+              "title": "Dựng web, API và DB bằng docker compose",
+              "resourceUrl": "https://docs.docker.com/compose/gettingstarted/",
+              "descriptionMd": "Docker Compose mô tả cả hệ thống trong một file. Người mới chỉ cần một lệnh là có web, API và DB chạy cùng phiên bản với bạn.\n\n**Xong khi:** clone repo về thư mục mới, chạy docker compose up là dùng được, và API chỉ khởi động khi DB đã sẵn sàng.\n\n**Đọc thêm:**\n\n- [Control startup order](https://docs.docker.com/compose/how-tos/startup-order/)"
+            }
           ]
         },
         {
           "name": "CI với GitHub Actions",
           "items": [
-            { "title": "Build và test trên mỗi pull request", "resourceUrl": "https://docs.github.com/actions" },
-            { "title": "Quét lỗ hổng trong thư viện", "resourceUrl": null }
+            {
+              "title": "Build và test trên mỗi pull request",
+              "resourceUrl": "https://docs.github.com/actions",
+              "descriptionMd": "CI chạy build và test trên máy sạch mỗi khi có pull request. Nó bắt được lỗi kiểu \"máy tôi chạy được\" trước khi vào nhánh chính.\n\n**Xong khi:** pull request có test đỏ thì không merge được, và cả lượt chạy xong trong dưới 10 phút.\n\n**Đọc thêm:**\n\n- [Building and testing .NET](https://docs.github.com/en/actions/tutorials/build-and-test-code/net)\n- [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)"
+            },
+            {
+              "title": "Quét lỗ hổng trong thư viện",
+              "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
+              "descriptionMd": "Phần lớn code trong app là thư viện của người khác. Công cụ quét so phiên bản bạn dùng với danh sách lỗ hổng đã công bố.\n\n**Xong khi:** CI báo đỏ khi có lỗ hổng mức cao, Dependabot tự mở pull request cập nhật, và bạn đã xử lý ít nhất một cảnh báo.\n\n**Đọc thêm:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
+            }
           ]
         },
         {
           "name": "Đưa app lên mạng",
           "items": [
-            { "title": "Deploy bản chạy có HTTPS", "resourceUrl": null },
-            { "title": "Quản lý secret ngoài mã nguồn", "resourceUrl": null },
-            { "title": "Chạy migration an toàn khi phát hành", "resourceUrl": null }
+            {
+              "title": "Deploy bản chạy có HTTPS",
+              "resourceUrl": "https://render.com/docs/web-services",
+              "descriptionMd": "App chạy thật mới lộ ra những lỗi mà máy bạn không có: thiếu biến môi trường, sai múi giờ, sai địa chỉ. HTTPS mã hóa dữ liệu trên đường đi và cần có để dùng cookie Secure.\n\n**Xong khi:** người khác mở được app bằng điện thoại qua https, và API có địa chỉ /health để kiểm app còn sống.\n\n**Đọc thêm:**\n\n- [Docker on Render](https://render.com/docs/docker)\n- [Let's Encrypt: how it works](https://letsencrypt.org/how-it-works/)"
+            },
+            {
+              "title": "Quản lý secret ngoài mã nguồn",
+              "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+              "descriptionMd": "Mật khẩu đã commit thì nằm trong lịch sử Git dù bạn xóa file. Lộ rồi thì phải đổi mật khẩu mới, xóa commit là chưa đủ.\n\n**Xong khi:** repo chỉ có .env.example không chứa giá trị thật, secret nằm ở nơi deploy, và bạn đã quét lịch sử Git bằng một công cụ như gitleaks.\n\n**Đọc thêm:**\n\n- [Safe storage of app secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)\n- [Using secrets in GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)"
+            },
+            {
+              "title": "Chạy migration an toàn khi phát hành",
+              "resourceUrl": "https://learn.microsoft.com/ef/core/managing-schemas/migrations/applying",
+              "descriptionMd": "Khi phát hành, code cũ và code mới có lúc cùng chạy trên một DB. Xóa hoặc đổi tên cột ngay sẽ làm hỏng bản cũ.\n\n**Xong khi:** migration chạy trước khi đổi bản app, và bạn đổi tên được một cột qua nhiều lần phát hành mà app không lỗi lúc nào.\n\n**Đọc thêm:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)"
+            }
           ]
         },
         {
           "name": "Vận hành",
           "items": [
-            { "title": "Log có cấu trúc và mã tra cứu", "resourceUrl": null },
-            { "title": "Cảnh báo khi app lỗi", "resourceUrl": null },
-            { "title": "Sao lưu và khôi phục thử DB", "resourceUrl": null }
+            {
+              "title": "Log có cấu trúc và mã tra cứu",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/fundamentals/logging/",
+              "descriptionMd": "Log có cấu trúc lưu từng trường riêng nên lọc được, thay vì phải dò trong câu chữ. Mã tra cứu đi theo một yêu cầu qua web và API để nối các dòng log lại.\n\n**Xong khi:** từ mã trên màn hình báo lỗi, bạn tìm ra đúng các dòng log của yêu cầu đó, và log không có mật khẩu hay token.\n\n**Đọc thêm:**\n\n- [OpenTelemetry .NET](https://opentelemetry.io/docs/languages/dotnet/)\n- [W3C Trace Context](https://www.w3.org/TR/trace-context/)"
+            },
+            {
+              "title": "Cảnh báo khi app lỗi",
+              "resourceUrl": "https://learn.microsoft.com/aspnet/core/host-and-deploy/health-checks",
+              "descriptionMd": "Bạn nên biết app hỏng trước khi người dùng nhắn. Cảnh báo quá nhiều cũng nguy hiểm, vì dần dần bạn sẽ bỏ qua hết.\n\n**Xong khi:** bạn tắt thử app hoặc một job nền và nhận được email trong thời gian đã định, còn lúc bình thường thì không có email nào.\n\n**Đọc thêm:**\n\n- [Healthchecks.io](https://healthchecks.io/docs/)\n- [Google SRE: Monitoring](https://sre.google/sre-book/monitoring-distributed-systems/)"
+            },
+            {
+              "title": "Sao lưu và khôi phục thử DB",
+              "resourceUrl": "https://www.postgresql.org/docs/current/backup.html",
+              "descriptionMd": "Bản sao lưu chưa từng khôi phục thử thì chưa chắc dùng được. Khôi phục thử còn cho bạn biết mất bao lâu để app chạy lại.\n\n**Xong khi:** bạn khôi phục bản sao lưu vào một DB trống, app đọc được dữ liệu từ đó, và bạn ghi lại số phút đã mất.\n\n**Đọc thêm:**\n\n- [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)\n- [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)"
+            }
           ]
         }
       ]

@@ -217,7 +217,16 @@ public sealed partial class RoadmapTemplateCatalog
                         errors.Add($"{itemPrefix}: resourceUrl phải là link https hợp lệ và tối đa {RoadmapPolicy.MaxResourceUrlLength} ký tự.");
                     }
 
-                    items.Add(new RoadmapTemplateItemResponse(rawItem.Title ?? "", rawItem.ResourceUrl));
+                    if (rawItem.DescriptionMd is not null)
+                    {
+                        ValidateTextField(rawItem.DescriptionMd, "descriptionMd", RoadmapPolicy.MaxItemDescriptionLength, itemPrefix, errors);
+                        if (MarkdownLinks(rawItem.DescriptionMd).Any(url => !IsValidTemplateUrl(url)))
+                        {
+                            errors.Add($"{itemPrefix}: link trong descriptionMd phải là https hợp lệ.");
+                        }
+                    }
+
+                    items.Add(new RoadmapTemplateItemResponse(rawItem.Title ?? "", rawItem.ResourceUrl, rawItem.DescriptionMd));
                     totalItems++;
                 }
 
@@ -316,10 +325,23 @@ public sealed partial class RoadmapTemplateCatalog
                     {
                         errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}, mục {i + 1}: link vi và en không khớp.");
                     }
+
+                    if (!MarkdownLinks(viItems[i].DescriptionMd).SequenceEqual(MarkdownLinks(enItems[i].DescriptionMd), StringComparer.Ordinal)
+                        || (viItems[i].DescriptionMd is null) != (enItems[i].DescriptionMd is null))
+                    {
+                        errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}, mục {i + 1}: mô tả vi và en không khớp (thiếu một bản hoặc khác link).");
+                    }
                 }
             }
         }
     }
+
+    private static IEnumerable<string> MarkdownLinks(string? markdown) =>
+        MarkdownLinkRegex().Matches(markdown ?? "").Select(match => match.Groups[1].Value);
+
+    // File mẫu do nhóm tự viết, chỉ dùng dạng [tên](link); đủ để bắt link sai trước khi phát hành.
+    [GeneratedRegex(@"\]\(([^)]*)\)")]
+    private static partial Regex MarkdownLinkRegex();
 
     [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$")]
     private static partial Regex SlugRegex();
@@ -330,7 +352,7 @@ public sealed partial class RoadmapTemplateCatalog
 
     private sealed record RawWeek(string? Name, List<RawItem?>? Items);
 
-    private sealed record RawItem(string? Title, string? ResourceUrl);
+    private sealed record RawItem(string? Title, string? ResourceUrl, string? DescriptionMd);
 }
 
 internal sealed class RoadmapTemplateStore
