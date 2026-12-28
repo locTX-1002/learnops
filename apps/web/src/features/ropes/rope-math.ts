@@ -54,16 +54,61 @@ export function smoothPath(path: Float32Array, passes: number) {
   }
 }
 
+const BLOCK = 13;
+
+/** Khung bao của từng khúc BLOCK điểm: khúc nào ở xa thì bỏ qua cả khúc, khỏi so từng điểm. */
+class BlockBoxes {
+  private readonly box: Float64Array;
+
+  constructor(private readonly poses: Pose[]) {
+    this.box = new Float64Array(((poses.length * POINTS) / BLOCK) * 4);
+  }
+
+  measure() {
+    for (let k = 0; k < this.box.length; k += 4) {
+      this.box[k] = this.box[k + 2] = Infinity;
+      this.box[k + 1] = this.box[k + 3] = -Infinity;
+    }
+    this.poses.forEach(({ position }, rope) => {
+      for (let i = 0; i < POINTS; i++) this.include(rope * POINTS + i, position[i * 3]!, position[i * 3 + 1]!);
+    });
+  }
+
+  /** Điểm vừa bị đẩy đi: nới khung ra, nên khung có thể rộng thừa chứ không bao giờ sót điểm. */
+  include(point: number, x: number, y: number) {
+    const k = Math.floor(point / BLOCK) * 4;
+    const box = this.box;
+    if (x < box[k]!) box[k] = x;
+    if (x > box[k + 1]!) box[k + 1] = x;
+    if (y < box[k + 2]!) box[k + 2] = y;
+    if (y > box[k + 3]!) box[k + 3] = y;
+  }
+
+  isFar(point: number, x: number, y: number, distance: number) {
+    const k = Math.floor(point / BLOCK) * 4;
+    const box = this.box;
+    return (
+      x - box[k + 1]! > distance || box[k]! - x > distance || y - box[k + 3]! > distance || box[k + 2]! - y > distance
+    );
+  }
+}
+
 /** Đẩy các đoạn dây đang xuyên vào nhau ra xa, để cuộn rối có trên có dưới thật. */
 export function separate(poses: Pose[], distance: number, passes: number) {
   const total = poses.length * POINTS;
   const neighbours = 9;
+  const boxes = new BlockBoxes(poses);
   for (let pass = 0; pass < passes; pass++) {
+    boxes.measure();
     for (let a = 0; a < total; a++) {
       const ropeA = Math.floor(a / POINTS);
       const A = poses[ropeA]!.position;
       const i = (a % POINTS) * 3;
       for (let b = a + 1; b < total; b++) {
+        if ((b === a + 1 || b % BLOCK === 0) && boxes.isFar(b, A[i]!, A[i + 1]!, distance)) {
+          b += BLOCK - 1 - (b % BLOCK);
+          continue;
+        }
         const ropeB = Math.floor(b / POINTS);
         if (ropeA === ropeB && b - a < neighbours) continue;
         const B = poses[ropeB]!.position;
@@ -84,6 +129,8 @@ export function separate(poses: Pose[], distance: number, passes: number) {
         B[j]! -= dx * push;
         B[j + 1]! -= dy * push;
         B[j + 2]! -= pushZ;
+        boxes.include(a, A[i]!, A[i + 1]!);
+        boxes.include(b, B[j]!, B[j + 1]!);
       }
     }
     poses.forEach((pose) => smoothPath(pose.position, 1));

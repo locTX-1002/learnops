@@ -28,6 +28,8 @@ import {
 import { clamp, lerp, POINTS, Pose, smooth } from "./rope-math";
 
 const RING = 14;
+const RING_COS = Float64Array.from({ length: RING + 1 }, (_, j) => Math.cos((j / RING) * Math.PI * 2));
+const RING_SIN = Float64Array.from({ length: RING + 1 }, (_, j) => Math.sin((j / RING) * Math.PI * 2));
 const FONT_PX = 64;
 const FONT_SCALE = 1.22;
 const STATION_COUNT = 12;
@@ -200,16 +202,22 @@ class Rope {
       const radius = pose.radius[i]!;
       const u = (travelled - length / 2) / repeat;
       for (let j = 0; j <= RING; j++) {
-        const angle = (j / RING) * Math.PI * 2;
-        const c = Math.cos(angle);
-        const s = Math.sin(angle);
-        const direction = [sx * c + nx * s, sy * c + ny * s, sz * c + nz * s];
-        for (let axis = 0; axis < 3; axis++) {
-          position[out] = path[k + axis]! + direction[axis]! * radius;
-          normal[out] = direction[axis]!;
-          color[out] = pose.color[k + axis]!;
-          out++;
-        }
+        // Chạy hơn 15.000 lần mỗi khung hình, nên viết thẳng từng trục thay vì tạo mảng tạm.
+        const c = RING_COS[j]!;
+        const s = RING_SIN[j]!;
+        const dx = sx * c + nx * s;
+        const dy = sy * c + ny * s;
+        const dz = sz * c + nz * s;
+        position[out] = path[k]! + dx * radius;
+        position[out + 1] = path[k + 1]! + dy * radius;
+        position[out + 2] = path[k + 2]! + dz * radius;
+        normal[out] = dx;
+        normal[out + 1] = dy;
+        normal[out + 2] = dz;
+        color[out] = pose.color[k]!;
+        color[out + 1] = pose.color[k + 1]!;
+        color[out + 2] = pose.color[k + 2]!;
+        out += 3;
         uv[outUv++] = u;
         uv[outUv++] = 1 - j / RING;
       }
@@ -306,6 +314,8 @@ export class RopeEngine {
       powerPreference: "low-power",
     });
     this.renderer.outputColorSpace = SRGBColorSpace;
+    // Hỏi lỗi shader buộc trang đứng chờ card đồ họa biên dịch xong; chỉ cần khi phát triển.
+    this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.sun.castShadow = true;
@@ -327,6 +337,11 @@ export class RopeEngine {
     this.shown = sentences.map(() => new Pose());
     this.from = sentences.map(() => new Pose());
     this.target = sentences.map(() => new Pose());
+  }
+
+  /** Biên dịch shader ở nền trước khung hình đầu tiên, để trang không khựng. */
+  async prepare() {
+    await this.renderer.compileAsync(this.scene, this.camera);
   }
 
   /** Khung nhìn luôn theo màn hình, nên đổi chiều cao canvas không làm hình nhảy. */

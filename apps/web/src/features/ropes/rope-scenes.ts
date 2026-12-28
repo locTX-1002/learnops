@@ -88,7 +88,7 @@ export class RopeScenes {
   readonly radius: number;
   private readonly w: number;
   private readonly h: number;
-  private readonly knot: Pose[];
+  private knotPoses?: Pose[];
   private readonly knotCenter: { x: number; y: number; size: number };
   private readonly lines: Pose[];
   private readonly table: Table;
@@ -104,7 +104,6 @@ export class RopeScenes {
       ? Math.min(this.w * 0.4, this.h * 0.22)
       : Math.min(this.w * 0.235, this.h * 0.4);
     this.knotCenter = { x: engine.worldX(cx), y: engine.worldY(cy), size };
-    this.knot = this.buildKnot(cx, cy, size);
     this.lines = this.buildLines();
     this.table = this.buildTable();
   }
@@ -122,7 +121,15 @@ export class RopeScenes {
     }
   }
 
-  private buildKnot(cx: number, cy: number, size: number) {
+  /** Tính lâu nhất trong các thế dây và chỉ trang giới thiệu dùng, nên trang khác không phải chờ. */
+  private get knot() {
+    return (this.knotPoses ??= this.buildKnot());
+  }
+
+  private buildKnot() {
+    const { size } = this.knotCenter;
+    const cx = this.w * (this.narrow ? 0.5 : 0.7);
+    const cy = this.h * (this.narrow ? 0.73 : 0.52);
     const shapes = [
       { waves: [1, 2, 3], from: [0.5, -0.2], to: [1.15, 0.3] },
       { waves: [2, 1, 3], from: [1.15, 0.16], to: [1.15, 0.97] },

@@ -4,6 +4,8 @@ import { clamp, segment } from "./rope-math";
 import { DARK, LIGHT, RopeScenes, SENTENCES, type Motion, type Palette } from "./rope-scenes";
 
 const TRANSITION_SECONDS = 0.95;
+/** Không ai cuộn, gõ hay rê chuột nữa thì dây đứng yên, để trang mở lâu không làm nóng máy. */
+const REST_AFTER_MS = 4_000;
 const MAX_CANVAS_SCREENS = 2.4;
 /** Thanh địa chỉ di động thò ra thụt vào làm đổi chiều cao, không đáng dựng lại hình. */
 const TOOLBAR_HEIGHT = 90;
@@ -31,6 +33,8 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
   let state = ropeBus.get();
   let frameRequest = 0;
   let previousTime = 0;
+  let restAt = 0;
+  let ready = false;
   let slowness = 0;
   let tooSlow = false;
   let spinTarget = 0;
@@ -62,7 +66,8 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
   };
 
   const wake = () => {
-    if (frameRequest || document.hidden) return;
+    restAt = performance.now() + REST_AFTER_MS;
+    if (!ready || frameRequest || document.hidden) return;
     previousTime = 0;
     frameRequest = requestAnimationFrame(draw);
   };
@@ -146,7 +151,7 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
     const moving = engine.render(frame, dt, motion.still ? 0 : TRANSITION_SECONDS);
     if (isLanding()) placeLabels(frame.stations);
     canvas.dataset.drawn = "true";
-    if (moving || !motion.still) frameRequest = requestAnimationFrame(draw);
+    if (moving || (!motion.still && now < restAt)) frameRequest = requestAnimationFrame(draw);
   }
 
   const unsubscribe = ropeBus.subscribe(() => {
@@ -194,6 +199,7 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
     "pointermove",
     (event) => {
       if (motion.still || (event.pointerType === "touch" && !isLanding())) return;
+      wake();
       const { pointer, lean } = engine;
       const x = engine.worldX(event.clientX);
       const y = engine.worldY(event.clientY + (isLanding() ? 0 : scrollY));
@@ -213,6 +219,11 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
   spinTarget = motion.spin = state.keystrokes * 0.16;
   readAppearance();
   measure();
+  void engine.prepare().finally(() => {
+    if (abort.signal.aborted) return;
+    ready = true;
+    wake();
+  });
 
   return () => {
     cancelAnimationFrame(frameRequest);
