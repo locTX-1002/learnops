@@ -15,7 +15,7 @@ export function AppHeader() {
   const { t, locale } = usePreferences();
   const router = useRouter();
   const pathname = usePathname();
-  // Mục học và bài tập mở ra từ lộ trình, nên menu vẫn sáng ở Lộ trình.
+  // Mục học và bài tập mở ra từ lộ trình, nên menu vẫn sáng ở Khóa học.
   const section = /^\/(items|homeworks)\//.test(pathname) ? "roadmaps" : pathname.split("/")[1];
   const [failed, setFailed] = useState(false);
   const drafts = useDrafts();

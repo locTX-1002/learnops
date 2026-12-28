@@ -11,6 +11,7 @@ import { LessonScene } from "@/features/journey/lesson-scene";
 import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
+import { CourseSwitcher } from "@/features/roadmaps/course-switcher";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import type { RoadmapDetail } from "@/features/roadmaps/roadmap-data";
 import { useWeekTitle } from "@/features/roadmaps/use-week-title";
@@ -56,10 +57,11 @@ export function HomeworkPage({ id }: { id: string }) {
     <LessonScene>
       <article className="item-page homework-page">
         <title>{`${t("homework.of", { week })}, LearnOps`}</title>
-        <p className="lesson-place">
+        <div className="lesson-place">
           <Link href={roadmapHref}>{t("item.back")}</Link>
           <span>{week}</span>
-        </p>
+          <CourseSwitcher currentId={homework.roadmapId} />
+        </div>
         <div className="roadmap-title">
           <h1>{t("homework.title")}</h1>
           <ActionsMenu id="menu-homework" label={t("roadmap.actionsFor", { name: t("homework.title") })}>
