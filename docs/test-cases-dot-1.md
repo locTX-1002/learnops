@@ -1,8 +1,8 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.21 · Ngày: 28/12/2026 · Dựa trên: SRS v1.22 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem
+Phiên bản: 0.22 · Ngày: 28/12/2026 · Dựa trên: SRS v1.24 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem; vòng 32 (TC-212 đến TC-224 bài tập về nhà), chờ Lộc xem
 
-Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
+Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 17, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
 Dữ liệu seed chung: tài khoản **A** `a@learnops.test` và **B** `b@learnops.test`, mật khẩu `Learn@2026x`, đã xác minh email.
 
@@ -320,3 +320,21 @@ TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 đ�
 | TC-200 | I | Ghi chú N và lỗi E gắn mục M; M vừa bị xóa | Trong hạn, chạy đan xen theo cả hai thứ tự: tự lưu N, E kèm `itemId` M; Hoàn tác xóa M | Cả hai thứ tự: N, E có nội dung mới và vẫn gắn M; không kẹt chéo |
 | TC-201 | I | A chưa có lộ trình, có 2 lỗi tạo hôm nay | Gọi API Tổng quan | 200, `roadmaps` rỗng, `errorLogsLast7Days` = 2 |
 | TC-202 | I | Mục M ở tuần 2, phiên bản 3, đang mở ở tab 2 | a) Tab 1 xóa tuần 2, chuyển mục sang tuần 1; tab 2 lưu tên mới của M với phiên bản 3 b) Hoàn tác xóa tuần; tab 2 lưu với phiên bản 4 c) Tab 2 tải lại rồi lưu | a), b) 409 `version_conflict` kèm phiên bản hiện tại (4, rồi 5), tên M không đổi c) 200 |
+
+## Vòng 32: bài tập về nhà (FR-17, Lộc chốt 28/12/2026)
+
+| TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-212 | U+I | Mẫu có bài tập ở tuần 1, tiêu chí 1 gắn mục 2 | a) Dùng mẫu b) Đọc danh sách mẫu c) Nạp mẫu có tiêu chí trỏ mục không có, đề rỗng, link `http`, hai bản ngôn ngữ khác link | a) Đủ đề, gợi ý, tiêu chí; tiêu chí 1 gắn đúng mục 2 b) Không kèm đề và bài mẫu c) API không khởi động, nói rõ mẫu nào sai (BR-54) |
+| TC-213 | I | L có 3 tuần, tuần 1 có bài tập 2 tiêu chí | Nộp khi: thiếu link, link trống, `http`, `javascript:`, quá 2.000 ký tự, thiếu phiên bản, mới tích 1 trong 2 | 400 nêu đúng chỗ thiếu, DB không đổi, tuần 2 và 3 vẫn đóng (BR-52) |
+| TC-214 | I | Như TC-213, đã tích đủ | Nộp link `https` | Lưu giờ nộp, tuần 2 và 3 mở, `updated_at` của lộ trình đổi (BR-50) |
+| TC-215 | I | Tuần 1 và 2 có bài tập chưa nộp; tuần 2 có một mục đã xong từ trước | a) Chuyển mục tuần 2, 3 sang xong b) Bỏ tích, chuyển sang đang làm, sửa tên, thêm ghi chú c) Tích xong mục tuần 1 | a) 409 `week_locked`, mục không đổi, chi tiết mục chỉ về bài tập tuần 1 b), c) Thành công (BR-51) |
+| TC-216 | I | Chưa xong mục nào | Tích đủ tiêu chí rồi nộp | Nộp được, phần trăm vẫn 0 |
+| TC-217 | I | Đã nộp từ 5 phút trước | a) Nộp lại đúng link với phiên bản cũ b) Đổi link c) Xóa trắng link | a) 200, phiên bản không tăng b) Link mới, giờ nộp cũ, tuần sau vẫn mở c) 400 |
+| TC-218 | I | Tuần 1 có bài tập chưa nộp | Chuyển tuần 1 xuống vị trí 2 | Tuần đứng đầu mở, tuần đứng thứ ba đóng (BR-50) |
+| TC-219 | I | Bài tập của A | B đọc, sửa, tích, nộp, xóa, thêm vào tuần của A, hoàn tác, khôi phục, xóa vĩnh viễn; A gắn tiêu chí vào mục của B | B luôn nhận 404, dữ liệu của A không đổi; A nhận 400 (NFR-02) |
+| TC-220 | I | Bài tập mở ở hai tab | a) Hai tab tích hai ô khác nhau b) Tab 1 sửa đề và tiêu chí, tab 2 gửi bản cũ c) Hai tab cùng nộp hai link | a) Cả hai dấu tích còn b) Tab 2 nhận 409 kèm phiên bản hiện tại; dấu tích của dòng giữ lại không mất c) Một tab 200, một tab 409 (BR-23) |
+| TC-221 | I | Tuần 1 có bài tập đang làm dở | a) Xóa tuần, hoàn tác b) Xóa lộ trình, khôi phục | Lúc đã xóa: 404, tuần còn lại mở. Sau đó: đề, tiêu chí, dấu tích, link như trước khi xóa |
+| TC-222 | I | Lộ trình không có bài tập | Mở lộ trình | Mọi tuần mở |
+| TC-223 | I | Tuần 1 có bài tập | a) Thêm bài tập thứ hai b) Xóa rồi hoàn tác c) Xóa, thêm bài mới, khôi phục bài cũ d) Xóa cả tuần khi đang có bài tập đã xóa riêng e) Xóa vĩnh viễn f) Job chạy khi quá 30 ngày | a) 409 `homework_exists` b) Bài về đủ, tuần sau đóng lại c) 409, bài cũ vẫn ở Thùng rác d) Bài đã xóa riêng ẩn theo tuần, tuần về thì hiện lại e), f) Mất hẳn cùng tiêu chí, bài khác còn nguyên |
+| TC-224 | I | Tuần 1 có bài tập | a) Xong hết mục tuần 1, chưa nộp b) Nộp khi tuần 1 còn một mục c) Xong hết tuần 2 d) Xong nốt mục bỏ qua | Tuần hiện tại lần lượt là: a) tuần 1 b) tuần 2 c) tuần 1 d) không còn tuần nào (BR-50) |

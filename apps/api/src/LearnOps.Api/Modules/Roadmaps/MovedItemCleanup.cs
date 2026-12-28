@@ -33,6 +33,7 @@ public static class RoadmapsCleanupSetup
     {
         services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
         services.AddScoped<ITrashSource, RoadmapTrashSource>();
+        services.AddScoped<ITrashSource, HomeworkTrashSource>();
         services.AddScoped<ICleanupStep, MovedItemTraceCleanup>();
     }
 }

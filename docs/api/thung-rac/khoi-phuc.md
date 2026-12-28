@@ -11,7 +11,8 @@ Khôi phục một dòng đang hiện trong Thùng rác (dòng gốc của lô x
 - Tuần: khôi phục cả các mục vào thùng rác cùng nó (TC-18b), tăng `structure_version`; mục đã chuyển sang tuần khác lúc xóa thì ở lại tuần mới.
 - Chọn tuần nhận mục sau khi khóa lộ trình: tuần chưa xóa có `position` lớn nhất trong số **nhỏ hơn** `position` của tuần đã xóa; không có thì tuần chưa xóa có `position` nhỏ nhất. Không dùng `<=` vì xóa tuần xong các tuần sau dồn lên, tuần liền sau mang đúng số của tuần đã xóa.
 - Vị trí: tuần đứng cuối lộ trình, mục đứng cuối tuần nhận nó (vòng 25). Chỉ Hoàn tác trong hạn mới trả về vị trí cũ. Mục khôi phục cùng tuần giữ thứ tự với nhau.
-- Khôi phục tuần hoặc mục đổi `updated_at` của lộ trình (BR-21).
+- Bài tập xóa riêng: về đúng tuần của nó; tuần đã có bài tập khác thì 409 `homework_exists` (TC-223). Tuần hoặc lộ trình đang ở thùng rác thì bài tập không hiện và trả 404.
+- Khôi phục tuần, mục hoặc bài tập đổi `updated_at` của lộ trình (BR-21).
 - Ghi chú, bản ghi lỗi còn gắn mục học thì khóa dòng mục trước (`FOR SHARE OF items`; mục, tuần và lộ trình chứa nó đều của mình, chưa xóa); không khóa được thì bỏ liên kết (TC-165).
 
 ## API Specification
@@ -23,7 +24,7 @@ Khôi phục một dòng đang hiện trong Thùng rác (dòng gốc của lô x
 
 ## Request sample
 
-Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log`.
+Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log`, `homework`.
 
 ## Response sample
 
@@ -121,6 +122,22 @@ Không có body. `type` trên URL: `roadmap`, `week`, `item`, `note`, `error-log
 </td>
         </tr>
         <tr>
+            <td>409</td>
+            <td>Tuần đã có bài tập khác</td>
+<td>
+
+```json
+{
+  "title": "Tuần này đã có bài tập",
+  "status": 409,
+  "code": "homework_exists",
+  "traceId": "00-4bf9...-01"
+}
+```
+
+</td>
+        </tr>
+        <tr>
             <td colspan="3">Lỗi chung (401 hết phiên, 401 khóa nội bộ, 429 quá 60 lần/phút, 500, API đang ngủ): xem <a href="../README.md#lỗi-chung-của-mọi-api">Lỗi chung</a></td>
         </tr>
     </tbody>
@@ -140,7 +157,9 @@ flowchart TD
   c1 -- Có --> f1["Hủy transaction, trả 409 parent_in_trash"] --> k
   c1 -- Không --> c2{"Là mục mà lộ trình<br/>không còn tuần nào?"}
   c2 -- Có --> f2["Hủy transaction, trả 409 week_required"] --> k
-  c2 -- Không --> ok0["Bỏ deleted_at cùng lô, đặt tuần hoặc mục về cuối,<br/>đổi updated_at lộ trình nếu là tuần, mục"] --> ok1["Ghi nhật ký, COMMIT, trả 200"] --> k
+  c2 -- Không --> c3{"Là bài tập mà tuần<br/>đã có bài khác?"}
+  c3 -- Có --> f3["Hủy transaction, trả 409 homework_exists"] --> k
+  c3 -- Không --> ok0["Bỏ deleted_at cùng lô, đặt tuần hoặc mục về cuối,<br/>đổi updated_at lộ trình nếu là tuần, mục"] --> ok1["Ghi nhật ký, COMMIT, trả 200"] --> k
 ```
 
 ## Sequence Diagram
@@ -173,6 +192,10 @@ sequenceDiagram
       A->>D: ROLLBACK
       A-->>F: 409 week_required
       F-->>B: Báo thêm hoặc khôi phục một tuần trước
+    else Là bài tập mà tuần đã có bài khác
+      A->>D: ROLLBACK
+      A-->>F: 409 homework_exists
+      F-->>B: Báo tuần đã có bài tập
     else Hợp lệ
       A->>D: Bỏ deleted_at cùng lô, đặt tuần hoặc mục về cuối, bỏ liên kết nếu mục đã xóa, ghi nhật ký, COMMIT
       A-->>F: 200

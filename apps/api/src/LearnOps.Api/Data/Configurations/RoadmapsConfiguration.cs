@@ -9,7 +9,9 @@ namespace LearnOps.Api.Data.Configurations;
 public sealed class RoadmapsConfiguration :
     IEntityTypeConfiguration<Roadmap>,
     IEntityTypeConfiguration<Week>,
-    IEntityTypeConfiguration<Item>
+    IEntityTypeConfiguration<Item>,
+    IEntityTypeConfiguration<Homework>,
+    IEntityTypeConfiguration<HomeworkCriterion>
 {
     public void Configure(EntityTypeBuilder<Roadmap> builder)
     {
@@ -61,5 +63,43 @@ public sealed class RoadmapsConfiguration :
             .HasPrincipalKey(x => new { x.Id, x.RoadmapId, x.UserId })
             .HasConstraintName("items_prev_week_fk")
             .OnDelete(DeleteBehavior.ClientNoAction);
+    }
+
+    public void Configure(EntityTypeBuilder<Homework> builder)
+    {
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint("homeworks_url_ck", "submission_url IS NULL OR submission_url ILIKE 'https://%'");
+            table.HasCheckConstraint("homeworks_submitted_ck", "submitted_at IS NULL OR submission_url IS NOT NULL");
+        });
+        builder.Property(x => x.SubmissionUrl).HasMaxLength(2000);
+        builder.Property(x => x.RowVersion).HasDefaultValue(0).IsConcurrencyToken();
+        builder.HasAlternateKey(x => new { x.Id, x.UserId });
+        builder.HasIndex(x => new { x.WeekId, x.RoadmapId, x.UserId });
+        builder.HasIndex(x => new { x.RoadmapId, x.UserId });
+        builder.HasIndex(x => x.UserId);
+        builder.HasIndex(x => x.WeekId, "homeworks_week_live_ux").IsUnique().HasFilter("deleted_at IS NULL");
+        builder.HasIndex(x => x.DeletedAt, "homeworks_trash_ix").HasFilter("deleted_at IS NOT NULL");
+        builder.HasQueryFilter(x => x.DeletedAt == null);
+        builder.HasOne<Week>().WithMany()
+            .HasForeignKey(x => new { x.WeekId, x.RoadmapId, x.UserId })
+            .HasPrincipalKey(x => new { x.Id, x.RoadmapId, x.UserId })
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    public void Configure(EntityTypeBuilder<HomeworkCriterion> builder)
+    {
+        builder.ToTable("homework_criteria");
+        builder.Property(x => x.Title).HasMaxLength(300);
+        builder.Property(x => x.IsMet).HasDefaultValue(false);
+        builder.HasIndex(x => new { x.HomeworkId, x.Position });
+        builder.HasIndex(x => new { x.HomeworkId, x.UserId });
+        builder.HasIndex(x => x.UserId);
+        builder.HasIndex(x => x.ItemId);
+        builder.HasOne<Homework>().WithMany()
+            .HasForeignKey(x => new { x.HomeworkId, x.UserId })
+            .HasPrincipalKey(x => new { x.Id, x.UserId })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Item>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.SetNull);
     }
 }

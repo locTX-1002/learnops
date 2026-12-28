@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.16 (27/12/2026), dựa trên SRS v1.20
-// Người duyệt: Lộc · Trạng thái: 0.16 **đã duyệt** (Lộc, 27/12/2026; vòng 28: job_runs, ops_alert); 0.15 **đã duyệt** (Lộc, 26/12/2026; vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
+// ERD LearnOps – bản 0.17 (28/12/2026), dựa trên SRS v1.24
+// Người duyệt: Lộc · Trạng thái: 0.17 **chờ duyệt** (vòng 32: homeworks, homework_criteria); 0.16 **đã duyệt** (Lộc, 27/12/2026; vòng 28: job_runs, ops_alert); 0.15 **đã duyệt** (Lộc, 26/12/2026; vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: script trong scripts/kiem-erd với docs/erd.dbml và docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.16 → 0.17 (vòng 32, FR-17): thêm bảng homeworks (bài tập về nhà, mỗi tuần tối đa một bài còn sống) và homework_criteria (tiêu chí tự chấm).
 // 0.15 → 0.16 (vòng 28, NFR-10): thêm bảng job_runs (kết quả từng lần chạy job nền và sao lưu); email_outbox thêm loại ops_alert (email cảnh báo cho người vận hành).
 // 0.13 → 0.14 (vòng 25): error_logs thêm index (user_id, deleted_at, updated_at) cho danh sách lỗi xếp theo lần sửa gần nhất.
 // 0.12 → 0.13 (đối chiếu code): ghi chú content_sealed nói đúng AAD là 17 byte (0x01 + outbox id theo thứ tự byte Guid của .NET), như EmailContentSealer.
@@ -279,6 +280,52 @@ Table items {
     (roadmap_id, deleted_at, status) [note: 'tính phần trăm (BR-21)']
   }
   Note: 'Đợt 1. FK ghép (week_id, roadmap_id, user_id) → weeks: mục không thể lệch lộ trình/chủ của tuần; chuyển mục chỉ trong cùng lộ trình.'
+}
+
+// ───────────── Bài tập về nhà (FR-17) ─────────────
+
+Table homeworks {
+  id uuid [pk]
+  week_id uuid [not null]
+  roadmap_id uuid [not null]
+  user_id uuid [not null]
+  brief_md text [not null, note: 'đề bài, tối đa 10.000 ký tự (BR-53)']
+  hint_start_md text [note: 'nấc 1: bắt đầu từ đâu']
+  hint_pitfall_md text [note: 'nấc 2: chỗ hay sai']
+  sample_md text [note: 'nấc 3: bài mẫu']
+  submission_url varchar(2000) [note: 'chỉ https (BR-52); lưu dở được trước khi nộp']
+  submitted_at timestamptz [note: 'null là chưa nộp; đổi link không đổi giờ nộp']
+  row_version int [not null, default: 0]
+  deleted_at timestamptz [note: 'chỉ đặt khi xóa riêng bài tập; xóa tuần hoặc lộ trình thì bài tập đi theo mà không đánh dấu']
+  deleted_batch_id uuid
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (id, user_id) [unique, note: 'đích của FK ghép từ homework_criteria']
+    (week_id, roadmap_id, user_id)
+    (roadmap_id, user_id) [note: 'tìm bài tập đang chặn (BR-50)']
+    user_id
+  }
+  Note: 'Đợt 1. Unique (week_id) khi chưa xóa, CHECK link https và CHECK đã nộp thì có link đặt ở erd-kiem-them.sql.'
+}
+
+Table homework_criteria {
+  id uuid [pk]
+  homework_id uuid [not null]
+  user_id uuid [not null]
+  position int [not null]
+  title varchar(300) [not null]
+  is_met boolean [not null, default: false]
+  item_id uuid [note: 'bài nên học lại khi chưa đạt; tùy chọn']
+
+  indexes {
+    (homework_id, position)
+    (homework_id, user_id)
+    user_id
+    item_id
+  }
+  Note: 'Đợt 1. Không xóa mềm riêng: đi theo bài tập.'
 }
 
 // ───────────── Nhật ký lỗi (FR-04) ─────────────
@@ -556,6 +603,9 @@ Ref: devices.user_id > users.id [delete: cascade]
 Ref: roadmaps.user_id > users.id [delete: cascade]
 Ref: weeks.(roadmap_id, user_id) > roadmaps.(id, user_id) [delete: cascade]
 Ref: items.(week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [delete: cascade]
+Ref: homeworks.(week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [delete: cascade]
+Ref: homework_criteria.(homework_id, user_id) > homeworks.(id, user_id) [delete: cascade]
+Ref: homework_criteria.item_id > items.id [delete: set null]
 Ref: items.(prev_week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [note: 'MATCH SIMPLE: prev_week_id null thì không kiểm. ON DELETE SET NULL (prev_week_id) đặt ở erd-kiem-them.sql vì DBML không viết được danh sách cột (PostgreSQL 15+); hoàn tác chỉ chạy khi prev_week_id còn']
 
 Ref: error_logs.user_id > users.id [delete: cascade]
@@ -600,6 +650,8 @@ TableGroup lo_trinh [note: 'Lộ trình'] {
   roadmaps
   weeks
   items
+  homeworks
+  homework_criteria
 }
 
 TableGroup loi_ghi_chu [note: 'Nhật ký lỗi, ghi chú, file'] {

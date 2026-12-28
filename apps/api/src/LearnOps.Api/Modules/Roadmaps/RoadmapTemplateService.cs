@@ -62,7 +62,7 @@ public sealed class RoadmapTemplateService(
 
         db.Roadmaps.Add(roadmap);
 
-        var weeks = new List<(Week Entity, IReadOnlyList<RoadmapTemplateItemResponse> Items)>(template.Weeks.Count);
+        var weeks = new List<(Week Entity, RoadmapTemplateWeekResponse Template)>(template.Weeks.Count);
         for (var wIndex = 0; wIndex < template.Weeks.Count; wIndex++)
         {
             var templateWeek = template.Weeks[wIndex];
@@ -78,18 +78,20 @@ public sealed class RoadmapTemplateService(
             };
 
             db.Weeks.Add(week);
-            weeks.Add((week, templateWeek.Items));
+            weeks.Add((week, templateWeek));
         }
 
         // Lưu lộ trình và tuần trước để khóa ngoại ghép từ items hợp lệ; cả hai bước vẫn nằm chung transaction.
         await db.SaveChangesAsync(cancellationToken);
 
-        foreach (var (week, templateItems) in weeks)
+        foreach (var (week, templateWeek) in weeks)
         {
+            var templateItems = templateWeek.Items;
+            var itemIds = new List<Guid>(templateItems.Count);
             for (var iIndex = 0; iIndex < templateItems.Count; iIndex++)
             {
                 var templateItem = templateItems[iIndex];
-                db.Items.Add(new Item
+                var item = new Item
                 {
                     WeekId = week.Id,
                     RoadmapId = roadmap.Id,
@@ -103,7 +105,14 @@ public sealed class RoadmapTemplateService(
                     RowVersion = 0,
                     CreatedAt = now,
                     UpdatedAt = now,
-                });
+                };
+                db.Items.Add(item);
+                itemIds.Add(item.Id);
+            }
+
+            if (templateWeek.Homework is { } homework)
+            {
+                AddHomework(week, homework, itemIds, now);
             }
         }
 
@@ -122,6 +131,31 @@ public sealed class RoadmapTemplateService(
 
         return CreateFromTemplateResult.Ok(
             new CreateRoadmapResponse(roadmap.Id, roadmap.Title, roadmap.StructureVersion, roadmap.CreatedAt));
+    }
+
+    private void AddHomework(Week week, RoadmapTemplateHomework template, List<Guid> itemIds, DateTimeOffset now)
+    {
+        var homework = new Homework
+        {
+            WeekId = week.Id,
+            RoadmapId = week.RoadmapId,
+            UserId = week.UserId,
+            BriefMd = template.BriefMd,
+            HintStartMd = template.HintStartMd,
+            HintPitfallMd = template.HintPitfallMd,
+            SampleMd = template.SampleMd,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.Homeworks.Add(homework);
+        db.HomeworkCriteria.AddRange(template.Criteria.Select((criterion, index) => new HomeworkCriterion
+        {
+            HomeworkId = homework.Id,
+            UserId = week.UserId,
+            Position = index + 1,
+            Title = criterion.Title,
+            ItemId = criterion.Item is { } number ? itemIds[number - 1] : null,
+        }));
     }
 
     // Đọc qua DbContext.Users để giữ ranh giới module (ADR-0001), không phụ thuộc phần trong của module tài khoản.

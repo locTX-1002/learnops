@@ -118,6 +118,7 @@ public static class TrashEndpoints
                     ApiError.ParentInTrash,
                     parent: new TrashParentResponse(TrashPolicy.FormatType(ActivityEntityType.Roadmap), result.RoadmapId!.Value)),
                 TrashStatus.WeekRequired => ApiProblemWriter.ToResult(ApiError.WeekRequired),
+                TrashStatus.HomeworkExists => ApiProblemWriter.ToResult(ApiError.HomeworkExists),
                 _ => ApiProblemWriter.ToResult(ApiError.NotFound),
             };
         })

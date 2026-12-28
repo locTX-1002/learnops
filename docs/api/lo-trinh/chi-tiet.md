@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Lộ trình kèm các tuần và mục học (chưa xóa) theo thứ tự, phần trăm từng tuần và cả lộ trình, các phiên bản dùng cho chống ghi đè (BR-23). Tuần không còn mục có `percent: null` (giao diện ghi "Chưa có mục"). Liên quan: FR-03, FR-14, BR-21, BR-23.
+Lộ trình kèm các tuần và mục học (chưa xóa) theo thứ tự, phần trăm từng tuần và cả lộ trình, các phiên bản dùng cho chống ghi đè (BR-23). Tuần không còn mục có `percent: null` (giao diện ghi "Chưa có mục"). Mỗi tuần kèm trạng thái mở và bài tập (BR-50). Liên quan: FR-03, FR-14, FR-17, BR-21, BR-23, BR-50.
 
 ## API Specification
 
@@ -37,6 +37,11 @@ Không có body. `id` trên URL.
       "name": "EF Core",
       "version": 4,
       "percent": 50,
+      "isOpen": true,
+      "homework": {
+        "id": "0f9e8d7c-6b5a-4c4d-8e3f-2a1b0c9d8e7f",
+        "isSubmitted": false
+      },
       "items": [
         {
           "id": "3b1f8c2a-6d4e-4f1a-9c7b-2e5d8a0f1b3c",
@@ -58,6 +63,8 @@ Không có body. `id` trên URL.
 | structureVersion          | Phiên bản cấu trúc lộ trình đang giữ (BR-23) | int       | `5`                           |
 | weeks[].version           | Phiên bản của tuần                           | int       | `4`                           |
 | weeks[].percent           | `null` nếu tuần không còn mục                | int?      | `50`                          |
+| weeks[].isOpen | `false` khi tuần đứng trước còn bài tập chưa nộp: chưa tích xong mục được | bool | `true` |
+| weeks[].homework | Bài tập của tuần; `null` nếu không có | object? | |
 | weeks[].items[].status    | Trạng thái mục                               | string    | `todo`, `in_progress`, `done` |
 | weeks[].items[].noteCount | Số ghi chú gắn vào (hiện chip)               | int       | `2`                           |
 

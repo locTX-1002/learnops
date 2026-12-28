@@ -30,6 +30,10 @@ public sealed class LearnOpsDbContext(DbContextOptions<LearnOpsDbContext> option
 
     public DbSet<Item> Items => Set<Item>();
 
+    public DbSet<Homework> Homeworks => Set<Homework>();
+
+    public DbSet<HomeworkCriterion> HomeworkCriteria => Set<HomeworkCriterion>();
+
     public DbSet<ErrorLog> ErrorLogs => Set<ErrorLog>();
 
     public DbSet<Tag> Tags => Set<Tag>();

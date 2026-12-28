@@ -327,4 +327,46 @@
   <data name="tag.limit_range" xml:space="preserve">
     <value>limit must be between 1 and 20.</value>
   </data>
+  <data name="week_locked.title" xml:space="preserve">
+    <value>This week is not open yet</value>
+  </data>
+  <data name="week_locked.detail" xml:space="preserve">
+    <value>Submit the homework of the previous week to open it. You can still read everything.</value>
+  </data>
+  <data name="homework_exists.title" xml:space="preserve">
+    <value>This week already has homework</value>
+  </data>
+  <data name="homework_exists.detail" xml:space="preserve">
+    <value>Each week has one homework. Edit or delete the current one first.</value>
+  </data>
+  <data name="homework.brief_required" xml:space="preserve">
+    <value>The brief is required.</value>
+  </data>
+  <data name="homework.text_max_length" xml:space="preserve">
+    <value>Must be at most {0} characters.</value>
+  </data>
+  <data name="homework.text_invalid" xml:space="preserve">
+    <value>The text contains invalid characters.</value>
+  </data>
+  <data name="homework.criteria_count" xml:space="preserve">
+    <value>Provide 1 to {0} criteria.</value>
+  </data>
+  <data name="homework.criterion_length" xml:space="preserve">
+    <value>Each criterion must be 1 to {0} characters.</value>
+  </data>
+  <data name="homework.criterion_invalid" xml:space="preserve">
+    <value>A criterion or its linked item does not belong to this roadmap.</value>
+  </data>
+  <data name="homework.criteria_not_met" xml:space="preserve">
+    <value>Tick every criterion before submitting.</value>
+  </data>
+  <data name="homework.is_met_required" xml:space="preserve">
+    <value>Provide whether the criterion is met.</value>
+  </data>
+  <data name="homework.submission_url_required" xml:space="preserve">
+    <value>Paste the link to your work before submitting.</value>
+  </data>
+  <data name="homework.submission_url_invalid" xml:space="preserve">
+    <value>The link must be an https link of at most {0} characters.</value>
+  </data>
 </root>

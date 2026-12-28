@@ -146,6 +146,7 @@ public static class ItemEndpoints
             {
                 MutationStatus.NotFound => ApiProblemWriter.ToResult(ApiError.NotFound),
                 MutationStatus.Conflict => VersionConflictResult(result.CurrentVersion!.Value),
+                MutationStatus.WeekLocked => ApiProblemWriter.ToResult(ApiError.WeekLocked),
                 _ => Results.Ok(result.Item),
             };
         })
