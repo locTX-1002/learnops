@@ -4,6 +4,8 @@
       "id": "fullstack-dotnet",
       "title": "Fullstack .NET",
       "description": "From design, .NET APIs, and Next.js UIs to shipping an app online.",
+      "category": "programming",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Specs and design",
@@ -396,6 +398,8 @@
       "id": "devops",
       "title": "DevOps",
       "description": "From Docker to monitoring production systems.",
+      "category": "programming",
+      "level": "intermediate",
       "weeks": [
         {
           "name": "Linux and networking basics",
@@ -775,6 +779,8 @@
       "id": "ai-engineer",
       "title": "AI Engineer",
       "description": "Build products on top of existing language models, from Python to evaluation and operations.",
+      "category": "programming",
+      "level": "intermediate",
       "weeks": [
         {
           "name": "Python",
@@ -1115,6 +1121,8 @@
       "id": "english",
       "title": "English",
       "description": "From A1 to C2 on the European scale (CEFR): greetings, stories, then presenting and matching the register.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "A1",
@@ -1322,6 +1330,8 @@
       "id": "chinese",
       "title": "Chinese",
       "description": "From pinyin to HSK 7–9: pronunciation, conversation, then news. A fluent Chinese speaker has not reviewed this content yet.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Pinyin",
@@ -1583,6 +1593,8 @@
       "id": "japanese",
       "title": "Japanese",
       "description": "From kana to N1: introductions, grammar, then news. A fluent Japanese speaker has not reviewed this content yet.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Kana",

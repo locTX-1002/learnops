@@ -80,6 +80,12 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public async Task<User> AddUserAsync(CancellationToken cancellationToken)
     {
+        await using var db = CreateContext();
+        return await AddUserAsync(db, cancellationToken);
+    }
+
+    public static async Task<User> AddUserAsync(LearnOpsDbContext db, CancellationToken cancellationToken)
+    {
         var now = DateTimeOffset.UtcNow;
         var user = new User
         {
@@ -90,7 +96,6 @@ public sealed class DatabaseFixture : IAsyncLifetime
             CreatedAt = now,
             UpdatedAt = now,
         };
-        await using var db = CreateContext();
         db.Users.Add(user);
         await db.SaveChangesAsync(cancellationToken);
         return user;

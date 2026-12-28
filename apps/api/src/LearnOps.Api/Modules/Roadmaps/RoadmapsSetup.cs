@@ -19,6 +19,7 @@ public static class RoadmapsSetup
         });
 
         services.AddScoped<RoadmapService>();
+        services.AddScoped<RoadmapPauseService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<RoadmapTemplateService>();
         services.AddScoped<ITrashSource, RoadmapTrashSource>();
