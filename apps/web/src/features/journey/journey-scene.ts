@@ -1,0 +1,307 @@
+import {
+  CanvasTexture,
+  CatmullRomCurve3,
+  Color,
+  ConeGeometry,
+  DirectionalLight,
+  Fog,
+  HemisphereLight,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Material,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  PlaneGeometry,
+  Float32BufferAttribute,
+  SRGBColorSpace,
+  Scene,
+  Vector3,
+  type BufferGeometry,
+} from "three";
+import type { JourneyLayout } from "./journey-layout";
+import { MeshBuilder } from "./journey-mesh";
+import { MACHINE_PARTS } from "./journey-parts";
+import { buildTrain, type TrainColors } from "./journey-train";
+
+const TIE_GAP = 0.62;
+const TRACK_SAMPLES = 400;
+const CAR_GAP = 0.16;
+/** Mũi tàu dừng quá giữa ga một chút để toa đầu nằm trước nhà chờ. */
+const STOP_AHEAD = 2.6;
+const PLATFORM_BACK = 4.7;
+
+interface Mood {
+  sky: string;
+  sun: number;
+  sunColor: string;
+  ambient: number;
+  lamp: number;
+}
+
+const DAY: Mood = { sky: "#b9d18a", sun: 4.4, sunColor: "#fff1d6", ambient: 1.7, lamp: 0 };
+const NIGHT: Mood = { sky: "#0d1b2a", sun: 1.2, sunColor: "#9db8e8", ambient: 0.8, lamp: 5 };
+
+/** Số giả ngẫu nhiên cố định, để cây cối đứng yên chỗ cũ mỗi lần mở trang. */
+function sequence(seed: number): () => number {
+  let state = seed;
+  return () => (state = (state * 16807) % 2147483647) / 2147483647;
+}
+
+const smooth = (from: number, to: number, value: number) => {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Biển tên ga cuối. */
+function signFace(text: string, background: string, at: Vector3): Mesh {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 80;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = background;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#fff6e4";
+  context.font = '700 60px "Barlow Condensed", sans-serif';
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(text, 256, 43);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  const face = new Mesh(new PlaneGeometry(5.6, 0.86), new MeshStandardMaterial({ map, roughness: 0.6 }));
+  face.position.copy(at);
+  return face;
+}
+
+export class JourneyScene {
+  readonly scene = new Scene();
+  readonly stops: number[];
+  private readonly curve: CatmullRomCurve3;
+  private readonly length: number;
+  private readonly samples: Vector3[];
+  private readonly parts: Mesh[] = [];
+  private readonly train;
+  private readonly sun = new DirectionalLight();
+  private readonly ambient = new HemisphereLight("#ffffff", "#8a9a6a");
+  private readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+  private readonly unbuilt = new MeshStandardMaterial({ color: "#a9b4b2", roughness: 0.85 });
+  private readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87", emissiveIntensity: 0 });
+
+  constructor(
+    private readonly layout: JourneyLayout,
+    colors: TrainColors,
+    finalLabel: string,
+  ) {
+    this.curve = new CatmullRomCurve3(layout.track.map(({ x, z }) => new Vector3(x, 0, z)), false, "centripetal");
+    this.curve.arcLengthDivisions = TRACK_SAMPLES;
+    this.length = this.curve.getLength();
+    this.samples = this.curve.getSpacedPoints(TRACK_SAMPLES);
+    this.stops = layout.stations.map((station) => this.nearestStop(station.x, station.z));
+    this.train = buildTrain(colors);
+    for (const { group } of this.train) this.scene.add(group);
+    this.addGround();
+    this.addTrack();
+    this.addNature();
+    this.addStations(colors.body, finalLabel);
+    this.addSun();
+  }
+
+  setNight(night: boolean) {
+    const mood = night ? NIGHT : DAY;
+    this.scene.background = new Color(mood.sky);
+    this.scene.fog = new Fog(mood.sky, 130, 300);
+    this.sun.intensity = mood.sun;
+    this.sun.color.set(mood.sunColor);
+    this.ambient.intensity = mood.ambient;
+    this.lamps.emissiveIntensity = mood.lamp;
+  }
+
+  /** Tuần xong thì phần máy ở ga đó hiện màu, chưa xong thì còn là khối xám. */
+  setBuilt(done: readonly boolean[]) {
+    this.parts.forEach((part, i) => (part.material = done[i] ? this.painted : this.unbuilt));
+  }
+
+  /** `at` là vị trí đầu tàu trên đường ray, 0 đến 1. */
+  placeTrain(at: number) {
+    let head = at + STOP_AHEAD / this.length;
+    for (const { group, length } of this.train) {
+      const middle = head - length / 2 / this.length;
+      group.visible = middle > 0.001;
+      const u = Math.min(0.999, Math.max(0.001, middle));
+      const point = this.curve.getPointAt(u);
+      const direction = this.curve.getTangentAt(u);
+      group.position.set(point.x, 0.1, point.z);
+      group.rotation.y = Math.atan2(direction.x, direction.z);
+      head -= (length + CAR_GAP) / this.length;
+    }
+  }
+
+  dispose() {
+    const materials = new Set<Material>([this.painted, this.unbuilt]);
+    this.scene.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      (object.geometry as BufferGeometry).dispose();
+      materials.add(object.material as Material);
+    });
+    for (const material of materials) {
+      if (material instanceof MeshStandardMaterial) material.map?.dispose();
+      material.dispose();
+    }
+    this.sun.shadow.map?.dispose();
+  }
+
+  private nearestStop(x: number, z: number): number {
+    let best = 0;
+    this.samples.forEach((point, i) => {
+      const nearest = this.samples[best]!;
+      if (Math.hypot(point.x - x, point.z - z) < Math.hypot(nearest.x - x, nearest.z - z)) best = i;
+    });
+    return best / TRACK_SAMPLES;
+  }
+
+  private distanceToTrack(x: number, z: number): number {
+    let nearest = Infinity;
+    for (let i = 0; i <= TRACK_SAMPLES; i += 3) {
+      const point = this.samples[i]!;
+      nearest = Math.min(nearest, Math.hypot(point.x - x, point.z - z));
+    }
+    return nearest;
+  }
+
+  private groundHeight(x: number, z: number, distance: number): number {
+    const hills = Math.sin(x * 0.11 + 1) * Math.cos(z * 0.13) * 2.2 + Math.sin(x * 0.05 - z * 0.07) * 2.8 + 1.6;
+    return hills * smooth(4.5, 16, distance) - 0.12;
+  }
+
+  private addGround() {
+    const depth = 130 + this.layout.rows * 15;
+    const geometry = new PlaneGeometry(230, depth, 150, Math.round(depth / 1.6));
+    geometry.rotateX(-Math.PI / 2);
+    const position = geometry.getAttribute("position");
+    const colors: number[] = [];
+    const [grass, light, dark] = ["#7fa356", "#9db865", "#5f8a4e"].map((color) => new Color(color)) as [Color, Color, Color];
+    const mixed = new Color();
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i);
+      const z = position.getZ(i);
+      position.setY(i, this.groundHeight(x, z, this.distanceToTrack(x, z)));
+      const tone = smooth(-1, 1, Math.sin(x * 0.21) * Math.cos(z * 0.17 + x * 0.05));
+      mixed.copy(grass).lerp(tone > 0.5 ? light : dark, Math.abs(tone - 0.5) * 1.6);
+      colors.push(mixed.r, mixed.g, mixed.b);
+    }
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    const ground = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+  }
+
+  private addTrack() {
+    const mesh = new MeshBuilder();
+    const ties = Math.floor(this.length / TIE_GAP);
+    for (let i = 0; i < ties; i++) {
+      const u = (i + 0.5) / ties;
+      const point = this.curve.getPointAt(u);
+      const direction = this.curve.getTangentAt(u);
+      const turn = [0, -Math.atan2(direction.z, direction.x), 0] as const;
+      const side = (offset: number, y: number) => [point.x - direction.z * offset, y, point.z + direction.x * offset] as const;
+      mesh.box([0.75, 0.06, 2.4], "#b3a896", side(0, -0.03), turn);
+      mesh.box([0.24, 0.1, 1.5], "#7d766a", side(0, 0.04), turn);
+      for (const rail of [-0.42, 0.42]) mesh.box([0.7, 0.08, 0.09], "#c3c9ca", side(rail, 0.13), turn);
+    }
+    const track = mesh.build(this.painted);
+    track.castShadow = false;
+    this.scene.add(track);
+  }
+
+  private addNature() {
+    const random = sequence(5);
+    const depth = 70 + this.layout.rows * 15;
+    const isFree = (x: number, z: number) =>
+      this.distanceToTrack(x, z) > 3.1 &&
+      !this.layout.stations.some((s) => Math.abs(s.x - x) < 5 && z - s.z > -10 && z - s.z < 6);
+    const scatter = (count: number, minDistance = 0) => {
+      const spots: { x: number; y: number; z: number; size: number }[] = [];
+      for (let tries = 0; tries < count * 12 && spots.length < count; tries++) {
+        const x = (random() - 0.5) * 130;
+        const z = (random() - 0.5) * depth;
+        const distance = this.distanceToTrack(x, z);
+        if (distance < minDistance || !isFree(x, z)) continue;
+        spots.push({ x, y: this.groundHeight(x, z, distance), z, size: 0.8 + random() * 0.8 });
+      }
+      return spots;
+    };
+    type Spot = ReturnType<typeof scatter>[number];
+    const helper = new Object3D();
+    const plant = (geometry: BufferGeometry, spots: Spot[], lift: number, colors: string[], grows = true) => {
+      const mesh = new InstancedMesh(geometry, new MeshStandardMaterial({ roughness: 0.95 }), spots.length);
+      spots.forEach((spot, i) => {
+        const size = grows ? spot.size : 1;
+        helper.position.set(spot.x, spot.y + lift * size, spot.z);
+        helper.scale.setScalar(size);
+        helper.updateMatrix();
+        mesh.setMatrixAt(i, helper.matrix);
+        mesh.setColorAt(i, new Color(colors[i % colors.length]));
+      });
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.scene.add(mesh);
+    };
+    const pines = scatter(210);
+    const oaks = scatter(150);
+    plant(new ConeGeometry(0.85, 2.7, 9), pines, 1.75, ["#3f6e46", "#4d7f4f", "#345f42"]);
+    plant(new IcosahedronGeometry(1, 2), oaks, 1.7, ["#6d9a4a", "#8bb055", "#d98f3d", "#5c8b48"]);
+
+    const houses = new MeshBuilder();
+    const windows = new MeshBuilder();
+    for (const { x, y, z } of [...pines, ...oaks]) houses.box([0.2, 1.2, 0.2], "#6b4a38", [x, y + 0.45, z]);
+    scatter(24, 5).forEach(({ x, y, z }, i) => {
+      houses.box([2, 1.3, 1.6], ["#f1ece0", "#e9d3b0", "#dfe6e2"][i % 3]!, [x, y + 0.6, z]);
+      for (const side of [-1, 1]) {
+        const roof = ["#b04a32", "#8c4a3a", "#4a5f69"][i % 3]!;
+        houses.box([2.3, 0.12, 1.25], roof, [x, y + 1.5, z + side * 0.48], [side * 0.6, 0, 0]);
+        windows.box([0.4, 0.45, 0.04], "#fff3da", [x + side * 0.5, y + 0.65, z + 0.81]);
+      }
+    });
+    this.scene.add(houses.build(this.painted), windows.build(this.lamps));
+  }
+
+  private addStations(sign: string, finalLabel: string) {
+    const mesh = new MeshBuilder();
+    const lights = new MeshBuilder();
+    this.layout.stations.forEach(({ x, z }, index) => {
+      mesh.box([7, 0.42, 2.1], "#cfc8b8", [x, 0.1, z - 2.1]).box([7, 0.05, 0.16], "#e2a93b", [x, 0.34, z - 1.2]);
+      mesh.box([4.6, 0.42, 3.6], "#cfc8b8", [x + 0.3, 0.1, z - 4.8]);
+      for (const side of [-1, 1]) {
+        mesh.box([0.1, 1.7, 0.1], "#e9e6dc", [x - 2.3 + side * 0.9, 1.1, z - 2.3]);
+        mesh.box([0.08, 1.9, 0.08], "#e9e6dc", [x + side * 3.2, 1.2, z - 3]);
+        lights.ball(0.17, "#fff3da", [x + side * 3.2, 2.2, z - 3]);
+      }
+      mesh.box([2.6, 0.08, 1.7], "#dfe6e2", [x - 2.3, 2, z - 2.2]).box([1.4, 0.07, 0.4], "#a8683f", [x - 2.3, 0.65, z - 2.4]);
+      if (index === this.layout.stations.length - 1) {
+        for (const side of [-1, 1]) mesh.box([0.6, 3.6, 0.6], "#f4efe3", [x + side * 2.2, 1.9, z - 4.6]);
+        mesh.box([6, 1, 0.9], sign, [x, 4, z - 4.6]);
+        return;
+      }
+      const builder = new MeshBuilder();
+      MACHINE_PARTS[index % MACHINE_PARTS.length]!(builder);
+      const part = builder.build(this.unbuilt);
+      part.position.set(x + 0.6, 0.3, z - PLATFORM_BACK);
+      part.scale.setScalar(1.45);
+      this.parts.push(part);
+      this.scene.add(part);
+    });
+    this.scene.add(mesh.build(this.painted), lights.build(this.lamps));
+    const last = this.layout.stations.at(-1)!;
+    this.scene.add(signFace(finalLabel, sign, new Vector3(last.x, 4, last.z - 4.13)));
+  }
+
+  private addSun() {
+    const reach = 26 + this.layout.rows * 5;
+    this.sun.position.set(26, 40, 24);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.normalBias = 0.08;
+    Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 140 });
+    this.scene.add(this.sun, this.sun.target, this.ambient);
+  }
+}

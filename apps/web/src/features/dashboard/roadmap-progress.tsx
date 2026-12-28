@@ -1,21 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { useItemDetails } from "@/features/items/use-item-details";
 import { useWeekTitle } from "@/features/roadmaps/use-week-title";
+import { JourneyMap } from "@/features/journey/journey-map";
+import { canAffordRopes } from "@/features/ropes/rope-budget";
 import type { DashboardItem, DashboardRoadmap } from "./dashboard-data";
 import { RoadmapRope } from "./roadmap-rope";
 
 export function RoadmapProgress({
   roadmap,
   color,
+  leading,
   saving,
   onToggle,
   onNextWeek,
 }: {
   roadmap: DashboardRoadmap;
   color: number;
+  /** Lộ trình đầu tiên vẽ thành hành trình 3D. Các lộ trình sau dùng hình nhẹ để không mở nhiều cảnh cùng lúc. */
+  leading: boolean;
   saving: ReadonlySet<string>;
   onToggle: (item: DashboardItem) => void;
   onNextWeek: () => void;
@@ -26,62 +32,94 @@ export function RoadmapProgress({
   const finished = roadmap.totalCount > 0 && roadmap.doneCount === roadmap.totalCount;
   const weekDone = currentWeek !== null && weeks.find((week) => week.id === currentWeek.id)?.state === "done";
 
-  return (
-    <section className="roadmap" aria-labelledby={`roadmap-${roadmap.id}`}>
-      <div className="roadmap-title">
-        <h2 id={`roadmap-${roadmap.id}`}>
-          <Link href={`/roadmaps/${roadmap.id}`}>{roadmap.title}</Link>
-        </h2>
-        {roadmap.percent !== null && (
-          <p>
-            <strong>{roadmap.percent}%</strong>{" "}
-            {t("dashboard.itemsDone", { done: roadmap.doneCount, total: roadmap.totalCount })}
-          </p>
+  // Trang chỉ vẽ phần này sau khi có dữ liệu ở trình duyệt, nên hỏi máy ngay lần đầu mà không lệch với bản máy chủ.
+  const [drawn, setDrawn] = useState(() => leading && weeks.length > 0 && canAffordRopes());
+  const next = currentWeek?.items.find((item) => item.status !== "done");
+
+  const title = (
+    <div className="roadmap-title">
+      <h2 id={`roadmap-${roadmap.id}`}>
+        <Link href={`/roadmaps/${roadmap.id}`}>{roadmap.title}</Link>
+      </h2>
+      {roadmap.percent !== null && (
+        <p>
+          <strong>{roadmap.percent}%</strong>{" "}
+          {t("dashboard.itemsDone", { done: roadmap.doneCount, total: roadmap.totalCount })}
+        </p>
+      )}
+    </div>
+  );
+  const body = (
+    <div className="roadmap-body">
+      <div>
+        {currentWeek && (
+          <>
+            <h3>{weekTitle(currentWeek)}</h3>
+            <ul className="checklist">
+              {currentWeek.items.map((item) => (
+                <WeekItem key={item.id} item={item} saving={saving.has(item.id)} onToggle={onToggle} />
+              ))}
+            </ul>
+          </>
+        )}
+        <p role="status">{finished ? t("dashboard.roadmapDone") : weekDone ? t("dashboard.weekDone") : ""}</p>
+        {weekDone && !finished && (
+          <button type="button" className="button" onClick={onNextWeek}>
+            {t("dashboard.nextWeek")}
+          </button>
         )}
       </div>
+      {weeks.length > 0 && (
+        <ol className="weeks" aria-label={t("dashboard.weeks")}>
+          {weeks.map((week) => (
+            <li key={week.id} data-state={week.state} aria-current={week.id === currentWeek?.id ? "step" : undefined}>
+              <span>{weekTitle(week)}</span>
+              <span>
+                {week.percent === null
+                  ? t("dashboard.weekEmpty")
+                  : week.state === "done"
+                    ? t("dashboard.weekFinished")
+                    : `${week.percent}%`}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+
+  if (drawn && weeks.length > 0) {
+    return (
+      <section className="roadmap" aria-labelledby={`roadmap-${roadmap.id}`}>
+        <JourneyMap
+          weeks={weeks}
+          currentWeekId={currentWeek?.id ?? null}
+          color={color}
+          onUnavailable={() => setDrawn(false)}
+        >
+          <p className="note">
+            {currentWeek ? t("journey.at", { position: currentWeek.position }) : t("journey.arrived")}
+          </p>
+          {title}
+          {next && (
+            <Link className="button journey-continue" href={`/items/${next.id}`}>
+              {t("journey.continue")}: {next.title}
+            </Link>
+          )}
+          {body}
+        </JourneyMap>
+      </section>
+    );
+  }
+  return (
+    <section className="roadmap" aria-labelledby={`roadmap-${roadmap.id}`}>
+      {title}
       {weeks.length === 0 ? (
         <p className="note">{t("dashboard.noWeeks")}</p>
       ) : (
         <RoadmapRope weeks={weeks} currentWeekId={currentWeek?.id ?? null} color={color} />
       )}
-      <div className="roadmap-body">
-        <div>
-          {currentWeek && (
-            <>
-              <h3>{weekTitle(currentWeek)}</h3>
-              <ul className="checklist">
-                {currentWeek.items.map((item) => (
-                  <WeekItem key={item.id} item={item} saving={saving.has(item.id)} onToggle={onToggle} />
-                ))}
-              </ul>
-            </>
-          )}
-          <p role="status">
-            {finished ? t("dashboard.roadmapDone") : weekDone ? t("dashboard.weekDone") : ""}
-          </p>
-          {weekDone && !finished && (
-            <button type="button" className="button" onClick={onNextWeek}>
-              {t("dashboard.nextWeek")}
-            </button>
-          )}
-        </div>
-        {weeks.length > 0 && (
-          <ol className="weeks" aria-label={t("dashboard.weeks")}>
-            {weeks.map((week) => (
-              <li key={week.id} data-state={week.state} aria-current={week.id === currentWeek?.id ? "step" : undefined}>
-                <span>{weekTitle(week)}</span>
-                <span>
-                  {week.percent === null
-                    ? t("dashboard.weekEmpty")
-                    : week.state === "done"
-                      ? t("dashboard.weekFinished")
-                      : `${week.percent}%`}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
+      {body}
     </section>
   );
 }
