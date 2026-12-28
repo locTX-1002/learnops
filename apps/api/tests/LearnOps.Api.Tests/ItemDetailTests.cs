@@ -119,6 +119,74 @@ public sealed class ItemDetailTests : IClassFixture<ItemDetailTests.ItemDetailHo
     }
 
     [Fact]
+    public async Task Chi_tiet_muc_tra_vi_tri_trong_lo_trinh_va_bai_tap_cuoi_tuan()
+    {
+        var userA = await database.AddUserAsync(Ct);
+        var userB = await database.AddUserAsync(Ct);
+        var tokenA = await CreateAccessTokenAsync(userA.Id);
+
+        Guid item1Id;
+        Guid item2Id;
+        Guid item3Id;
+        Guid hw1Id;
+        await using (var db = database.CreateContext())
+        {
+            var roadmap = new Roadmap { UserId = userA.Id, Title = "R", CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var week1 = new Week { UserId = userA.Id, RoadmapId = roadmap.Id, Position = 1, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var week2 = new Week { UserId = userA.Id, RoadmapId = roadmap.Id, Position = 2, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var item1 = new Item { UserId = userA.Id, RoadmapId = roadmap.Id, WeekId = week1.Id, Position = 1, Title = "Bài 1", Status = ItemStatus.Todo, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var item2 = new Item { UserId = userA.Id, RoadmapId = roadmap.Id, WeekId = week1.Id, Position = 2, Title = "Bài 2", Status = ItemStatus.Todo, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var trashed = new Item { UserId = userA.Id, RoadmapId = roadmap.Id, WeekId = week1.Id, Position = 3, Title = "Đã xóa", Status = ItemStatus.Todo, DeletedAt = BaseTime, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var otherRoadmap = new Roadmap { UserId = userB.Id, Title = "RB", CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var otherWeek = new Week { UserId = userB.Id, RoadmapId = otherRoadmap.Id, Position = 1, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var otherUser = new Item { UserId = userB.Id, RoadmapId = otherRoadmap.Id, WeekId = otherWeek.Id, Position = 1, Title = "Của B", Status = ItemStatus.Todo, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var item3 = new Item { UserId = userA.Id, RoadmapId = roadmap.Id, WeekId = week2.Id, Position = 1, Title = "Bài 3", Status = ItemStatus.Todo, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var hw1 = new Homework { UserId = userA.Id, RoadmapId = roadmap.Id, WeekId = week1.Id, BriefMd = "Làm bài 1", CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var hw2 = new Homework { UserId = userA.Id, RoadmapId = roadmap.Id, WeekId = week2.Id, BriefMd = "Làm bài 2", SubmittedAt = BaseTime, SubmissionUrl = "https://example.com/sub", CreatedAt = BaseTime, UpdatedAt = BaseTime };
+
+            db.Roadmaps.AddRange(roadmap, otherRoadmap);
+            db.Weeks.AddRange(week1, week2, otherWeek);
+            db.Items.AddRange(item1, item2, trashed, otherUser, item3);
+            db.Homeworks.AddRange(hw1, hw2);
+            await db.SaveChangesAsync(Ct);
+
+            item1Id = item1.Id;
+            item2Id = item2.Id;
+            item3Id = item3.Id;
+            hw1Id = hw1.Id;
+        }
+
+        using var client = host.Api.CreateBffClient(clientIp: "10.13.3.1");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenA);
+
+        var body1 = await (await client.GetAsync($"/api/items/{item1Id}", Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var place1 = body1.GetProperty("place");
+        Assert.Equal(1, place1.GetProperty("weekPosition").GetInt32());
+        Assert.Equal(1, place1.GetProperty("itemIndex").GetInt32());
+        Assert.Equal(2, place1.GetProperty("weekItemCount").GetInt32());
+        Assert.Equal(item2Id, place1.GetProperty("nextItemId").GetGuid());
+        Assert.Equal("Bài 2", place1.GetProperty("nextItemTitle").GetString());
+        Assert.Equal(JsonValueKind.Null, place1.GetProperty("weekHomeworkId").ValueKind);
+
+        var body2 = await (await client.GetAsync($"/api/items/{item2Id}", Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var place2 = body2.GetProperty("place");
+        Assert.Equal(1, place2.GetProperty("weekPosition").GetInt32());
+        Assert.Equal(2, place2.GetProperty("itemIndex").GetInt32());
+        Assert.Equal(2, place2.GetProperty("weekItemCount").GetInt32());
+        Assert.Equal(item3Id, place2.GetProperty("nextItemId").GetGuid());
+        Assert.Equal("Bài 3", place2.GetProperty("nextItemTitle").GetString());
+        Assert.Equal(hw1Id, place2.GetProperty("weekHomeworkId").GetGuid());
+
+        var body3 = await (await client.GetAsync($"/api/items/{item3Id}", Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var place3 = body3.GetProperty("place");
+        Assert.Equal(2, place3.GetProperty("weekPosition").GetInt32());
+        Assert.Equal(1, place3.GetProperty("itemIndex").GetInt32());
+        Assert.Equal(1, place3.GetProperty("weekItemCount").GetInt32());
+        Assert.Equal(JsonValueKind.Null, place3.GetProperty("nextItemId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, place3.GetProperty("weekHomeworkId").ValueKind);
+    }
+
+    [Fact]
     public async Task Thieu_Bearer_chi_tiet_muc_tra_401()
     {
         // Đổi bỏ RequireAuthorization ở GET /api/items/{id} thì đỏ.

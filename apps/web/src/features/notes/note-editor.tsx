@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { Autosave, type Versioned } from "@/features/drafts/autosave";
@@ -10,6 +10,7 @@ import type { Opened } from "@/features/drafts/open-saved";
 import { SaveBlocked, SaveStatus } from "@/features/drafts/save-status";
 import { useAutosave } from "@/features/drafts/use-autosave";
 import { AttachedItem } from "@/features/items/attached-item";
+import { EditorToolbar, handleMarkdownShortcut } from "@/features/markdown/editor-toolbar";
 import { LivePreview } from "@/features/markdown/live-preview";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
@@ -38,6 +39,7 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
   const [view, setView] = useState<"write" | "preview">("write");
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
   const [startEmpty] = useState(noteName(opened.content) === "");
+  const contentRef = useRef<HTMLTextAreaElement>(null);
   const name = noteName(content) || t("notes.blank");
   const inConflict = status === "conflict" || server !== null;
 
@@ -109,10 +111,21 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
       <div className="note-panes" data-view={inConflict ? "both" : view}>
         <div className="note-write">
           {inConflict && <h2>{t("note.mine")}</h2>}
+          {!inConflict && (
+            <EditorToolbar
+              textareaRef={contentRef}
+              value={content.contentMd}
+              onChange={(contentMd) => autosave.edit({ contentMd })}
+            />
+          )}
           <textarea
+            ref={contentRef}
             aria-label={t("note.content")}
             autoFocus={startEmpty}
             value={content.contentMd}
+            onKeyDown={(event) =>
+              handleMarkdownShortcut(event, content.contentMd, locale, (contentMd) => autosave.edit({ contentMd }))
+            }
             onChange={(event) => autosave.edit({ contentMd: event.target.value })}
           />
         </div>

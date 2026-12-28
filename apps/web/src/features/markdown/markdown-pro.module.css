@@ -1,0 +1,115 @@
+.codeWrap {
+  --tok-comment: #5b6670;
+  --tok-string: #0b6b54;
+  --tok-keyword: #8d2049;
+  --tok-number: #9c4a00;
+  --tok-type: #0d4391;
+  --tok-property: #0b5a58;
+  margin: 0.9rem 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .codeWrap {
+    --tok-comment: #93a7b3;
+    --tok-string: #7be0c3;
+    --tok-keyword: #ff9dbc;
+    --tok-number: #ffcb6b;
+    --tok-type: #82b8ff;
+    --tok-property: #6fd0e4;
+  }
+}
+
+[data-theme="dark"] .codeWrap {
+  --tok-comment: #93a7b3;
+  --tok-string: #7be0c3;
+  --tok-keyword: #ff9dbc;
+  --tok-number: #ffcb6b;
+  --tok-type: #82b8ff;
+  --tok-property: #6fd0e4;
+}
+
+@supports (color: light-dark(white, black)) {
+  .codeWrap {
+    --tok-comment: light-dark(#5b6670, #93a7b3);
+    --tok-string: light-dark(#0b6b54, #7be0c3);
+    --tok-keyword: light-dark(#8d2049, #ff9dbc);
+    --tok-number: light-dark(#9c4a00, #ffcb6b);
+    --tok-type: light-dark(#0d4391, #82b8ff);
+    --tok-property: light-dark(#0b5a58, #6fd0e4);
+  }
+}
+
+.codeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+  padding: 0.3rem 0.7rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.codeLang {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.copyBtn {
+  min-height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.15rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.copyBtn:hover {
+  border-color: var(--ink-soft);
+}
+
+.codePre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  font: 0.9rem/1.55 "JetBrains Mono", monospace;
+}
+
+.tokComment {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+
+.tokString {
+  color: var(--tok-string);
+}
+
+.tokKeyword {
+  color: var(--tok-keyword);
+  font-weight: 600;
+}
+
+.tokNumber {
+  color: var(--tok-number);
+}
+
+.tokType {
+  color: var(--tok-type);
+}
+
+.tokProperty {
+  color: var(--tok-property);
+}

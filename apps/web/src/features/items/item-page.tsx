@@ -40,7 +40,7 @@ export function ItemPage({ id }: { id: string }) {
   const { offerUndo } = useUndo();
   const { create, busy: creating, problem: createProblem } = useCreateNote();
   const { data: item, problem, reload, change } = useEditable<ItemDetail>(`items/${id}`);
-  const place = useLessonPlace(id, item?.roadmapId);
+  const place = useLessonPlace(id, item?.roadmapId, item?.place);
   const [editing, setEditing] = useState<"title" | "link" | "description" | null>(null);
 
   if (!item) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import type { Problem } from "@/features/auth/auth-client";
 import { Autosave } from "@/features/drafts/autosave";
@@ -11,6 +11,7 @@ import { SaveBlocked, SaveStatus } from "@/features/drafts/save-status";
 import { useAutosave } from "@/features/drafts/use-autosave";
 import { useLeaveWarning } from "@/features/drafts/use-leave-warning";
 import { AttachedItem } from "@/features/items/attached-item";
+import { EditorToolbar, handleMarkdownShortcut } from "@/features/markdown/editor-toolbar";
 import { LivePreview } from "@/features/markdown/live-preview";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
@@ -74,6 +75,8 @@ export function ErrorLogEditor({
   /** Phần đang nhập lúc xung đột, giữ lại trên màn hình để chép sau khi tải bản máy chủ (BR-42). */
   const [mine, setMine] = useState<ErrorLogContent | null>(null);
   const [startEmpty] = useState(!hasSymptom(opened.content));
+  const rootCauseRef = useRef<HTMLTextAreaElement>(null);
+  const fixRef = useRef<HTMLTextAreaElement>(null);
   useLeaveWarning(() => mine !== null);
 
   const name = content.symptom.trim().split("\n")[0]!.slice(0, 80) || t("errorLog.new");
@@ -159,18 +162,46 @@ export function ErrorLogEditor({
               onChange={(event) => autosave.edit({ symptom: event.target.value })}
             />
           </label>
-          <label>
-            {t("errorLog.rootCause")}
+          <div>
+            <label htmlFor="error-root-cause">{t("errorLog.rootCause")}</label>
+            <EditorToolbar
+              compact
+              textareaRef={rootCauseRef}
+              value={content.rootCauseMd}
+              onChange={(rootCauseMd) => autosave.edit({ rootCauseMd })}
+            />
             <textarea
+              id="error-root-cause"
+              ref={rootCauseRef}
               rows={7}
               value={content.rootCauseMd}
+              onKeyDown={(event) =>
+                handleMarkdownShortcut(event, content.rootCauseMd, locale, (rootCauseMd) =>
+                  autosave.edit({ rootCauseMd }),
+                )
+              }
               onChange={(event) => autosave.edit({ rootCauseMd: event.target.value })}
             />
-          </label>
-          <label>
-            {t("errorLog.fix")}
-            <textarea rows={7} value={content.fixMd} onChange={(event) => autosave.edit({ fixMd: event.target.value })} />
-          </label>
+          </div>
+          <div>
+            <label htmlFor="error-fix">{t("errorLog.fix")}</label>
+            <EditorToolbar
+              compact
+              textareaRef={fixRef}
+              value={content.fixMd}
+              onChange={(fixMd) => autosave.edit({ fixMd })}
+            />
+            <textarea
+              id="error-fix"
+              ref={fixRef}
+              rows={7}
+              value={content.fixMd}
+              onKeyDown={(event) =>
+                handleMarkdownShortcut(event, content.fixMd, locale, (fixMd) => autosave.edit({ fixMd }))
+              }
+              onChange={(event) => autosave.edit({ fixMd: event.target.value })}
+            />
+          </div>
           <TagInput tags={content.tags} onChange={(tags) => autosave.edit({ tags })} />
         </div>
         <section className="note-preview error-preview" aria-label={t("note.preview")}>

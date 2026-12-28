@@ -16,7 +16,7 @@ import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import type { RoadmapDetail } from "@/features/roadmaps/roadmap-data";
 import { useWeekTitle } from "@/features/roadmaps/use-week-title";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
-import { HINTS, toSubmissionUrl, type HomeworkDetail } from "./homework-data";
+import { HINTS, resolveSyncedLink, toSubmissionUrl, type HomeworkDetail } from "./homework-data";
 import { HomeworkForm } from "./homework-form";
 
 export function HomeworkPage({ id }: { id: string }) {
@@ -166,11 +166,19 @@ function Submission({
 }) {
   const { t, locale } = usePreferences();
   const saved = homework.submissionUrl ?? "";
+  const [syncedSaved, setSyncedSaved] = useState(saved);
   const [link, setLink] = useState(saved);
   const [missing, setMissing] = useState<{ link: boolean; criteria: boolean }>({ link: false, criteria: false });
   const [linkSaved, setLinkSaved] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  if (saved !== syncedSaved) {
+    setLink(resolveSyncedLink(link, syncedSaved, saved));
+    setSyncedSaved(saved);
+    setLinkSaved(false);
+    setMissing((current) => (current.link ? { ...current, link: false } : current));
+  }
   const linkRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const missingRef = useRef<HTMLDivElement>(null);

@@ -1,6 +1,7 @@
 # Deploy bản trên main: CI -> migration -> Render -> chờ bản mới chạy thật (ADR-0006). Bước nào hỏng thì dừng, bản cũ vẫn chạy.
 # Quay lại bản trước: Render > service > Deploys > Rollback. Migration chỉ được thêm, không xóa, để bản cũ vẫn chạy với DB mới.
-# Chưa khai báo secret thì chỉ chạy CI, không đỏ.
+# Chưa có OWNER_DATABASE thì coi như chưa dựng môi trường: chỉ chạy CI, không đỏ.
+# Đã có OWNER_DATABASE mà thiếu link deploy của Render thì đỏ, để không ai tưởng bản mới đã lên.
 name: deploy
 on:
   push:
@@ -89,7 +90,7 @@ jobs:
           HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
           URL: ${{ vars.API_URL }}
         run: |
-          if [ -z "$HOOK" ]; then echo "::notice::Chưa có secret RENDER_API_DEPLOY_HOOK, chỉ cập nhật DB."; exit 0; fi
+          if [ -z "$HOOK" ]; then echo "::error::Chưa có secret RENDER_API_DEPLOY_HOOK: DB đã cập nhật nhưng API trên Render vẫn là bản cũ. Thêm secret vào environment production rồi chạy lại, hoặc bấm Manual Deploy trên Render."; exit 1; fi
           curl -fsS -m 60 -o /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"
           bash scripts/trien-khai/cho-ban-moi.sh "$URL/health" "$GITHUB_SHA"
 
@@ -98,6 +99,6 @@ jobs:
           HOOK: ${{ secrets.RENDER_WEB_DEPLOY_HOOK }}
           URL: ${{ vars.WEB_URL }}
         run: |
-          if [ -z "$HOOK" ]; then echo "::notice::Chưa có secret RENDER_WEB_DEPLOY_HOOK, chỉ cập nhật DB."; exit 0; fi
+          if [ -z "$HOOK" ]; then echo "::error::Chưa có secret RENDER_WEB_DEPLOY_HOOK: DB đã cập nhật nhưng web trên Render vẫn là bản cũ. Thêm secret vào environment production rồi chạy lại, hoặc bấm Manual Deploy trên Render."; exit 1; fi
           curl -fsS -m 60 -o /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"
           bash scripts/trien-khai/cho-ban-moi.sh "$URL/login" "$GITHUB_SHA"
