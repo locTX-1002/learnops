@@ -1,8 +1,10 @@
 # Nội dung 6 lộ trình mẫu
 
-Bản 0.2 · 28/12/2026 · Dựa trên SRS v1.23 (FR-16, BR-48) · Trạng thái: **Chờ duyệt**. Bản 0.1 (3 mẫu) đã duyệt (Lộc, 21/12/2026).
+Bản 0.3 · 28/12/2026 · Dựa trên SRS v1.24 (FR-16, FR-17, BR-48, BR-54) · Trạng thái: **Chờ duyệt**. Bản 0.1 (3 mẫu) đã duyệt (Lộc, 21/12/2026).
 
 Tự soạn từ lộ trình học của Lộc, không chép từ roadmap.sh. Bản tiếng Anh viết cùng lúc với file mẫu khi code. Link chỉ trỏ tới trang chính thức của công cụ hoặc khóa học; trạng thái link kiểm lại khi code.
+
+Mỗi tuần có một bài tập về nhà gom các bài của tuần thành một sản phẩm có link để nộp. Bài tập gồm đề, "bắt đầu từ đâu", "chỗ dễ sai" và 2 đến 4 tiêu chí; bài học nào cũng có ít nhất một tiêu chí trỏ về. Đa số tuần ngoại ngữ có thêm bài mẫu. Tuần sau mở khi nộp bài (BR-50). Lộ trình tạo trước bản này không có bài tập, muốn có thì tự thêm hoặc tạo lại từ mẫu.
 
 Mỗi mục có mô tả: học để làm gì, các bước hoặc từ mới, thế nào là xong, đọc thêm. Nội dung đầy đủ nằm trong `roadmap-templates.vi.json` và `roadmap-templates.en.json`; các bảng dưới chỉ ghi tên mục.
 
