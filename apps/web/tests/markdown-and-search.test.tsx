@@ -22,6 +22,13 @@ describe("tô màu cú pháp markdown an toàn CSP", () => {
     expect(tokens.some((t) => t.kind === "keyword")).toBe(true);
   });
 
+  it.each([
+    ["shell", 'echo $#\nif true; then echo ok; fi'],
+    ["yaml", "url: http://x/#a\nok: true"],
+  ])("dấu # giữa từ trong %s không phải ghi chú", (lang, code) => {
+    expect(tokenizeCode(code, lang).some((token) => token.kind === "comment")).toBe(false);
+  });
+
   it("nhận diện alias ngôn ngữ phổ biến", () => {
     expect(normalizeLanguage("language-cs")).toEqual({ id: "csharp", label: "C#" });
     expect(normalizeLanguage("language-tsx")).toEqual({ id: "ts", label: "TypeScript" });

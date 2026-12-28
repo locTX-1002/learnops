@@ -73,7 +73,8 @@ export function useEditable<TData>(path: string) {
         const request = latest.current && send(latest.current);
         if (!request) return null;
         const result = await request;
-        if (!mountedRef.current) return null;
+        // Đã rời trang thì không vẽ nữa, nhưng vẫn trả kết quả để nơi gọi mời Hoàn tác.
+        if (!mountedRef.current) return result.ok ? result.data : null;
         if (!result.ok) {
           setProblem(result.problem);
           return null;

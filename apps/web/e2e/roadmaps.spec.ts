@@ -316,6 +316,18 @@ test("TC-14 xóa mục: không hỏi, báo số liên kết đã gỡ, Hoàn tá
   await expect(page.getByRole("button", { name: "Hoàn tác" })).toHaveCount(0);
 });
 
+test("xóa mục rồi rời trang trước khi máy chủ trả lời: vẫn còn nút Hoàn tác", async ({ page }) => {
+  const server = await fakeRoadmap(page, twoWeeks());
+  await page.route("**/bff/api/notes*", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await openForEditing(page);
+  server.writeDelayMs = 1_500;
+  await openActions(page, "Quan hệ");
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Ghi chú" }).click();
+  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page.getByRole("button", { name: "Hoàn tác" })).toBeVisible();
+});
+
 test("TC-117 thông báo Hoàn tác tự tắt sau 10 giây nhưng dừng đếm khi đang đứng trên nó; quá hạn thì chỉ sang thùng rác", async ({ page }) => {
   await page.clock.install();
   const server = await fakeRoadmap(page, twoWeeks());
