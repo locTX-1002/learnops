@@ -108,6 +108,7 @@ describe("forwardDataExport", () => {
       );
     const runtime = createFakeRuntime();
     vi.mocked(runtime.store.findByCookieHash).mockResolvedValue({ status: "ok", session: validSession() });
+    vi.mocked(runtime.store.findById).mockResolvedValue({ status: "ok", session: validSession() });
     vi.mocked(runtime.apiClient.refreshTokens).mockResolvedValue({
       status: "ok",
       tokens: {
@@ -134,6 +135,7 @@ describe("forwardDataExport", () => {
     );
     const runtime = createFakeRuntime();
     vi.mocked(runtime.store.findByCookieHash).mockResolvedValue({ status: "ok", session: validSession() });
+    vi.mocked(runtime.store.findById).mockResolvedValue({ status: "ok", session: validSession() });
     vi.mocked(runtime.apiClient.refreshTokens).mockResolvedValue({
       status: "ok",
       tokens: {
