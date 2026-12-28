@@ -130,6 +130,7 @@ test("khóa đang học: nút chính trên vé là Học tiếp, không tạo th
   const ticket = page.locator(".ticket");
   await expect(ticket.getByRole("button", { name: "Lên tàu" })).toHaveCount(0);
   await ticket.getByRole("button", { name: "Bắt đầu lại" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Fullstack .NET" })).toBeVisible();
   await expect(page).toHaveURL(/\/roadmaps\/a$/);
   await page.goto("/roadmaps");
   await ticket.getByRole("link", { name: "Học tiếp" }).click();
@@ -256,6 +257,8 @@ test("TC-234 Tổng quan nhiều khóa: một khóa hiện đủ, hai khóa kia 
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
   await rows.first().getByRole("link", { name: "Học tiếp" }).click();
+  // Địa chỉ đổi trước khi trang mới mở xong, nên chờ thấy bài rồi mới đi tiếp.
+  await expect(page.getByRole("heading", { level: 1, name: "Bài của Tiếng Nhật" })).toBeVisible();
   await expect(page).toHaveURL(/\/items\/bai-b$/);
 
   await page.goto("/roadmaps");
