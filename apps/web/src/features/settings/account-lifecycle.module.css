@@ -79,6 +79,15 @@
   max-width: 420px;
 }
 
+.form input {
+  width: 100%;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.75rem 0.9rem;
+}
+
 .dangerSection {
   padding: 1rem;
   border: 1px solid var(--bad);
@@ -86,9 +95,21 @@
 }
 
 .dangerButton {
+  display: inline-block;
+  border: 0;
+  border-radius: var(--radius);
   background: var(--bad);
   color: var(--on-accent);
-  border: 1px solid transparent;
+  padding: 0.9em 1.3em;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dangerButton:disabled {
+  background: var(--line);
+  color: var(--ink);
+  cursor: not-allowed;
 }
 
 .reauthBox {

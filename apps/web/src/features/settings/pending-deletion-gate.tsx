@@ -86,7 +86,7 @@ export function PendingDeletionGate({ children }: { children: ReactNode }) {
       <h1 id="pending-deletion-title">{t("pendingDeletion.title")}</h1>
       <p>{t("pendingDeletion.body", { date: formattedDate })}</p>
       <div className={styles.actions}>
-        <button type="button" disabled={busy} onClick={() => void cancelDeletion()}>
+        <button type="button" className="button" disabled={busy} onClick={() => void cancelDeletion()}>
           {t("pendingDeletion.cancelButton")}
         </button>
         <button type="button" className="quiet" disabled={busy} onClick={() => void logout()}>

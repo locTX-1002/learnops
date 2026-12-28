@@ -58,7 +58,7 @@ export function DataExportCard() {
       <h2 id="settings-privacy">{t("settings.privacyTitle")}</h2>
       <p className={styles.muted}>{t("settings.exportIntro")}</p>
       <div className={styles.actions}>
-        <button type="button" disabled={busy} onClick={() => void handleExport()}>
+        <button type="button" className="button" disabled={busy} onClick={() => void handleExport()}>
           {busy ? t("common.loading") : t("settings.exportButton")}
         </button>
         <Link href="/privacy" className={styles.link}>
