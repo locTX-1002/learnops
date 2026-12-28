@@ -7,6 +7,7 @@ import {
   MeshStandardMaterial,
   SRGBColorSpace,
 } from "three";
+import { MeshBuilder } from "./journey-mesh";
 
 const NOSE = 6.2;
 const CAR = 24;
@@ -124,8 +125,20 @@ function shell(from: number, to: number, steps: number, material: MeshStandardMa
   return mesh;
 }
 
+/** Toa sàn chở hàng, gốc tọa độ ở giữa toa. */
+function flatbed(color: string): Mesh {
+  const length = CAR - NOSE;
+  const mesh = new MeshBuilder();
+  mesh.box([3.3, 0.7, length], color, [0, 1.1, 0]).box([2.4, 0.5, length * 0.8], "#2c2a26", [0, 0.6, 0]);
+  for (const end of [-1, 1]) mesh.box([3.3, 1.3, 0.35], color, [0, 1.8, end * (length / 2 - 0.2)]);
+  return mesh.build(new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
+}
+
+/** Toa chở hàng đứng ngay sau đầu tàu, gần sân ga nhất. */
+export const CARGO_CAR = 1;
+
 /** Đầu tàu và ba toa. Gốc tọa độ nằm giữa từng toa để toa bám theo đường cong. */
-export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize = 256): TrainCar[] {
+export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize = 256, hasFlatbed = false): TrainCar[] {
   const skin = (from: number, to: number, isNose: boolean) =>
     new MeshStandardMaterial({ map: paint(from, to, isNose, colors, textureSize), roughness: 0.35, metalness: 0.1 });
   const noseSkin = skin(0, NOSE, true);
@@ -133,6 +146,11 @@ export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize =
   return Array.from({ length: CARS }, (_, index) => {
     const group = new Group();
     const start = index === 0 ? 0 : NOSE;
+    if (hasFlatbed && index === CARGO_CAR) {
+      group.add(flatbed(colors.body));
+      group.scale.setScalar(scale);
+      return { group, length: (CAR - start) * scale };
+    }
     if (index === 0) group.add(shell(0, NOSE, 40, noseSkin));
     group.add(shell(NOSE, CAR, 2, bodySkin));
     for (const part of group.children) part.position.z = (start + CAR) / 2;

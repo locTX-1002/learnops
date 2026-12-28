@@ -56,6 +56,7 @@
   height: 100%;
 }
 .journey-canvas {
+  touch-action: pan-y;
   opacity: 0;
   transition: opacity 0.45s;
 }
@@ -89,6 +90,63 @@
 .journey-labels [data-state="current"] {
   background: var(--ink);
   color: var(--surface);
+}
+.journey-hint {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+.journey-canvas:not([data-drawn]) ~ .journey-hint {
+  visibility: hidden;
+}
+.crate-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 15rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+.station-card {
+  position: absolute;
+  top: var(--top, 0);
+  left: var(--left, 50%);
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: min(17rem, 100% - 2rem);
+  padding: 0.8rem 1.1rem 0.5rem;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 10px 30px rgb(20 38 44 / 0.35);
+  transform: translateX(-50%);
+}
+.station-card:empty {
+  display: none;
+}
+.station-card > strong {
+  font: 700 1.3rem/1.15 "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+}
+.station-card > .button {
+  margin-top: 0.35rem;
+}
+.station-card > .text-link {
+  min-height: 2.75rem;
 }
 .journey-sheet {
   position: relative;
@@ -139,6 +197,11 @@
     position: relative;
     height: 44vh;
     min-height: 17rem;
+  }
+  /* Mép dưới bị tờ giấy đè, nên lời mời nằm trên cùng. */
+  .journey-hint {
+    top: 0.75rem;
+    bottom: auto;
   }
   .journey-sheet {
     grid-area: 2 / 1;

@@ -255,6 +255,92 @@ test.describe("hành trình đoàn tàu", () => {
     await expectNoSidewaysScroll(page);
   });
 
+  /** Tâm của một nhãn ga, tính theo màn hình. Cảnh vẽ xong thì nhãn mới đứng yên. */
+  async function labelAt(page: Page, text: string) {
+    const label = page.locator(".journey-labels > span").filter({ hasText: text });
+    await expect(label).toBeVisible({ timeout: 30_000 });
+    const box = (await label.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, top: box.y };
+  }
+
+  test("bấm một ga: tàu chạy tới, thẻ ga có link mở tuần; Esc thì tàu về ga đang học", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await allowSoftwareWebGl(page);
+    await openDashboard(page, [{ status: 200, body: overview }]);
+    const canvas = page.locator(".journey-canvas");
+    await expect(canvas).toHaveAttribute("data-station", "1", { timeout: 30_000 });
+    await expect(page.getByText("Học xong bài nào, kéo thùng hàng của bài đó lên tàu")).toBeVisible();
+    const third = await labelAt(page, "Tuần 3");
+    await page.mouse.click(third.x, third.y);
+    const card = page.locator(".station-card");
+    await expect(card).toContainText("0/2 mục xong");
+    await expect(card.getByRole("link", { name: "Mở tuần 3" })).toHaveAttribute("href", "/roadmaps/r1#week-w3");
+    await expect(canvas).toHaveAttribute("data-station", "2");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    await page.keyboard.press("Escape");
+    await expect(card).toBeEmpty();
+    await expect(canvas).toHaveAttribute("data-station", "1");
+  });
+
+  test("kéo tàu lùi về ga trước rồi thả: tàu dừng ở ga đó, bấm nút thì về ga đang học", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await allowSoftwareWebGl(page);
+    await openDashboard(page, [{ status: 200, body: overview }]);
+    const canvas = page.locator(".journey-canvas");
+    await expect(canvas).toHaveAttribute("data-station", "1", { timeout: 30_000 });
+    const [first, second] = [await labelAt(page, "Tuần 1"), await labelAt(page, "Tuần 2")];
+    // Ray nằm ngay trên nhãn.
+    await page.mouse.move(second.x, second.top - 14);
+    await expect(canvas).toHaveCSS("cursor", "grab");
+    await page.mouse.down();
+    await page.mouse.move(first.x, first.top - 14, { steps: 12 });
+    await expect(canvas).toHaveAttribute("data-station", "0");
+    await page.mouse.up();
+    const card = page.locator(".station-card");
+    await expect(card.getByRole("link", { name: "Mở tuần 1" })).toBeVisible();
+    await card.getByRole("button", { name: "Về ga đang học" }).click();
+    await expect(canvas).toHaveAttribute("data-station", "1");
+  });
+
+  /** Rê chuột quanh sân ga tới khi tên bài hiện lên. */
+  async function crateAt(page: Page, title: string) {
+    const station = await labelAt(page, "Tuần 2");
+    const tag = page.locator(".crate-tag");
+    for (let y = station.top - 80; y < station.top; y += 7) {
+      for (let x = station.x - 150; x < station.x + 80; x += 9) {
+        await page.mouse.move(x, y);
+        if ((await tag.isVisible()) && (await tag.textContent()) === title) return { x, y };
+      }
+    }
+    throw new Error(`Không thấy thùng hàng "${title}"`);
+  }
+
+  for (const isSaved of [true, false]) {
+    test(`kéo thùng hàng lên tàu, ${isSaved ? "lưu được thì mục được tích" : "lưu hỏng thì báo và thùng về sân ga"}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await allowSoftwareWebGl(page);
+      await openDashboard(page, [{ status: 200, body: overview }]);
+      const sent = await mockItem(
+        page,
+        isSaved ? { status: 200, body: { id: "i2", status: "done", version: 2, weekPercent: 100, roadmapPercent: 66 } } : problem(503, "api_unavailable"),
+      );
+      await expect(page.locator(".journey-canvas")).toHaveAttribute("data-station", "1", { timeout: 30_000 });
+      const station = await labelAt(page, "Tuần 2");
+      const crate = await crateAt(page, "Truy vấn N+1");
+      await page.mouse.down();
+      await page.mouse.move(station.x - 10, station.top - 14, { steps: 10 });
+      await page.mouse.up();
+      await expect.poll(() => sent).toEqual([["PATCH", { status: "done", version: 1 }]]);
+      const box = page.getByRole("checkbox", { name: "Truy vấn N+1" });
+      await expect(box).toBeChecked({ checked: isSaved });
+      if (isSaved) return;
+      await expect(page.getByText("Chưa kết nối được máy chủ.")).toBeVisible();
+      const back = await crateAt(page, "Truy vấn N+1");
+      expect(Math.abs(back.x - crate.x)).toBeLessThan(12);
+    });
+  }
+
   test("mất WebGL giữa chừng thì chuyển sang hình nhẹ, vẫn tích được mục", async ({ page }) => {
     await allowSoftwareWebGl(page);
     await openDashboard(page, [{ status: 200, body: overview }]);

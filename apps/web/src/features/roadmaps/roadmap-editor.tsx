@@ -48,6 +48,12 @@ export function RoadmapEditor({ id }: { id: string }) {
     });
   }, []);
 
+  // Mở từ thẻ ga: lúc trang vừa mở thì tuần chưa có, nên trình duyệt không tự cuộn tới được.
+  const isLoaded = Boolean(roadmap);
+  useEffect(() => {
+    if (isLoaded && location.hash.startsWith("#week-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [isLoaded]);
+
   async function trashWeek(week: RoadmapWeek, itemsAction?: { targetWeekId: string | null }) {
     setDeleting(null);
     const trashed = await change((latest) => {
@@ -187,7 +193,7 @@ export function RoadmapEditor({ id }: { id: string }) {
       )}
       {roadmap.weeks.length > 0 &&
         (drawn ? (
-          <JourneyMap {...rope} color={ropeColor(ids, id)} onUnavailable={() => setDrawn(false)} />
+          <JourneyMap {...rope} color={ropeColor(ids, id)} weekHref={(week) => `#week-${week.id}`} onUnavailable={() => setDrawn(false)} />
         ) : (
           <RoadmapRope {...rope} color={ropeColor(ids, id)} />
         ))}

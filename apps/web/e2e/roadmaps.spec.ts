@@ -592,7 +592,8 @@ test("mở lộ trình để học thì không lẫn nút sửa; bấm Sửa l�
   await expect(page.getByLabel("Thêm mục học vào Tuần 1")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Thao tác với Bảng" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Sửa lộ trình" }).click();
+  // Safari không đưa tiêu điểm vào nút khi bấm chuột, nên kiểm bằng bàn phím.
+  await page.getByRole("button", { name: "Sửa lộ trình" }).press("Enter");
   await expect(page.getByLabel("Tên tuần mới")).toBeVisible();
   await expect(page.getByRole("button", { name: "Thao tác với Bảng" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sửa xong" })).toBeFocused();
