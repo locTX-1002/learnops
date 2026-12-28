@@ -100,6 +100,19 @@ test("TC-12 tích mục cuối: phần trăm đổi ngay, tuần xong vẫn bỏ
   await expect(page.getByRole("heading", { name: "Tuần 3: Xác thực" })).toBeVisible();
 });
 
+test("BR-50 xong hết mục mà chưa nộp bài: nói rõ còn bài tập, không mời sang tuần sau", async ({ page }) => {
+  const withHomework = structuredClone(overview) as typeof overview & { roadmaps: { currentWeek: { homework?: object } }[] };
+  withHomework.roadmaps[0]!.currentWeek.homework = { id: "h1", isSubmitted: false };
+  await openDashboard(page, [{ status: 200, body: withHomework }]);
+  await mockItem(page, { status: 200, body: { id: "i2", status: "done", version: 2, weekPercent: 100, roadmapPercent: 66 } });
+  await page.getByRole("checkbox", { name: "Truy vấn N+1" }).click();
+  await expect(page.getByText("Học xong bài của tuần, còn bài tập chưa nộp.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Các tuần" }).getByRole("listitem").nth(1)).toHaveText("Tuần 2: EF Corechưa nộp bài");
+  await expect(page.getByRole("link", { name: "Bài tập về nhà" })).toHaveAttribute("href", "/homeworks/h1");
+  await expect(page.getByRole("button", { name: "Sang tuần sau" })).toHaveCount(0);
+  await expectNoAxeViolations(page);
+});
+
 test("TC-123 tích rồi bấm lại: bỏ dấu tích, phần trăm về như cũ, gửi đúng phiên bản mới", async ({ page }) => {
   const twoLeft = structuredClone(overview);
   twoLeft.roadmaps[0]!.currentWeek.items[0]!.status = "todo";

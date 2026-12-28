@@ -79,6 +79,8 @@ const KNOWN_CODES = new Set([
   "email_quota_exhausted",
   "validation_failed",
   "api_unavailable",
+  "week_locked",
+  "homework_exists",
   "network",
 ]);
 

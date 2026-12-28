@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { callApi } from "@/features/api/api-client";
+import { isHomeworkDue } from "@/features/homeworks/homework-data";
 import type { RoadmapDetail, RoadmapItem } from "@/features/roadmaps/roadmap-data";
 
 export interface LessonPlace {
@@ -11,17 +12,21 @@ export interface LessonPlace {
   count: number;
   /** Bài đứng ngay sau, có thể sang tuần khác. */
   next: RoadmapItem | null;
+  /** Bài tập chưa nộp của tuần, khi đây là bài cuối tuần. Tuần sau còn đóng nên phải làm nó trước. */
+  homeworkId: string | null;
 }
 
 export function lessonPlace(roadmap: RoadmapDetail, itemId: string): LessonPlace | null {
   const lessons = roadmap.weeks.flatMap((week) => week.items);
   const week = roadmap.weeks.find(({ items }) => items.some((item) => item.id === itemId));
   if (!week) return null;
+  const index = week.items.findIndex((item) => item.id === itemId) + 1;
   return {
     week: week.position,
-    index: week.items.findIndex((item) => item.id === itemId) + 1,
+    index,
     count: week.items.length,
     next: lessons[lessons.findIndex((item) => item.id === itemId) + 1] ?? null,
+    homeworkId: index === week.items.length && isHomeworkDue(week) ? week.homework!.id : null,
   };
 }
 

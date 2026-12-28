@@ -8,6 +8,7 @@ import { useEditable } from "@/features/api/use-editable";
 import { toResourceUrl } from "@/features/markdown/links";
 import { Markdown } from "@/features/markdown/markdown";
 import { NEW_PATH } from "@/features/error-logs/error-log-data";
+import { LockedNotice } from "@/features/homeworks/week-homework";
 import { useCreateNote } from "@/features/notes/use-create-note";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
@@ -19,13 +20,19 @@ import { LessonScene } from "@/features/journey/lesson-scene";
 import { DescriptionEditor } from "./description-editor";
 import type { ItemDetail } from "./item-detail";
 import { splitGoal } from "./lesson-guide";
-import { useLessonPlace } from "./use-lesson-place";
+import { useLessonPlace, type LessonPlace } from "./use-lesson-place";
 
 const STATUSES = [
   ["todo", "item.todo"],
   ["in_progress", "item.inProgress"],
   ["done", "item.done"],
 ] as const;
+
+function finishLabel(isDone: boolean, locked: boolean, { next, homeworkId }: LessonPlace) {
+  if (homeworkId && !locked) return isDone ? "homework.doNow" : "item.finishHomework";
+  if (!next) return "item.finishLast";
+  return isDone || locked ? "item.next" : "item.finishNext";
+}
 
 export function ItemPage({ id }: { id: string }) {
   const { t, locale } = usePreferences();
@@ -68,11 +75,14 @@ export function ItemPage({ id }: { id: string }) {
   }
 
   const isDone = item.status === "done";
+  /** Tuần chưa mở thì xem trước được, chưa tích xong được (BR-51). */
+  const locked = !isDone && !!item.blockingHomeworkId;
   const link = item.resourceUrl && toResourceUrl(item.resourceUrl);
   const guide = splitGoal(item.descriptionMd ?? "");
 
   async function finish() {
-    if (!isDone && !(await update({ status: "done" }))) return;
+    if (!isDone && !locked && !(await update({ status: "done" }))) return;
+    if (place?.homeworkId && !locked) return router.push(`/homeworks/${place.homeworkId}`);
     router.push(place?.next ? `/items/${place.next.id}` : roadmapHref);
   }
 
@@ -118,12 +128,15 @@ export function ItemPage({ id }: { id: string }) {
                 type="radio"
                 name="status"
                 checked={item.status === status}
+                disabled={locked && status === "done"}
+                aria-describedby={locked && status === "done" ? "week-locked" : undefined}
                 onChange={() => void update({ status })}
               />
               {t(label)}
             </label>
           ))}
         </fieldset>
+        {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}
         <section aria-labelledby="link-title">
           <div className="section-head">
             <h2 id="link-title">{t("item.link")}</h2>
@@ -219,12 +232,12 @@ export function ItemPage({ id }: { id: string }) {
             </ul>
           )}
         </section>
-        {place && (
+        {place && (place.next || !locked) && (
           <p className="lesson-next">
             <button type="button" className="button" onClick={() => void finish()}>
-              {t(isDone && place.next ? "item.next" : place.next ? "item.finishNext" : "item.finishLast")}
+              {t(finishLabel(isDone, locked, place))}
             </button>
-            {place.next && <span>{place.next.title}</span>}
+            {place.next && !(place.homeworkId && !locked) && <span>{place.next.title}</span>}
           </p>
         )}
       </article>

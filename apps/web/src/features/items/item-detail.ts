@@ -8,6 +8,8 @@ export interface ItemDetail {
   resourceUrl: string | null;
   status: ItemStatus;
   version: number;
+  /** Bài tập chưa nộp ở tuần trước đang giữ tuần này đóng (BR-51). */
+  blockingHomeworkId?: string | null;
   notes: { id: string; displayTitle: string }[];
   errorLogs: { id: string; symptom: string }[];
 }

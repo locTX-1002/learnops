@@ -16,9 +16,10 @@ import { readSessionCookieFromHeader, serializeClearSessionCookie } from "./sess
 import { ensureFreshSession, resolveSessionByCookie, type EnsureFreshSessionResult } from "./session-refresh";
 
 /** Chỉ mở API dữ liệu. Các lệnh /api/auth trả token có route riêng, không bao giờ được đi qua đây. */
-const OPEN_RESOURCES = new Set([
+export const OPEN_RESOURCES = new Set([
   "dashboard",
   "error-logs",
+  "homeworks",
   "items",
   "me",
   "notes",

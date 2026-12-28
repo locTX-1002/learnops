@@ -25,6 +25,7 @@ import {
   type RoadmapWeek,
 } from "./roadmap-data";
 import { useWeekTitle } from "./use-week-title";
+import { weekFact } from "./week-fact";
 import { WeekSection, type WeekActions } from "./week-section";
 
 export function RoadmapEditor({ id }: { id: string }) {
@@ -108,6 +109,11 @@ export function RoadmapEditor({ id }: { id: string }) {
       offerUndo(item.title, trashed);
       document.getElementById(`week-title-${week.id}`)?.focus();
     },
+    addHomework: async (week, draft) => {
+      const added = await change(() => callApi<object>("POST", `weeks/${week.id}/homework`, locale, draft));
+      if (added) document.getElementById(`week-title-${week.id}`)?.focus();
+      return added !== null;
+    },
   };
 
   async function trashRoadmap(title: string) {
@@ -184,15 +190,11 @@ export function RoadmapEditor({ id }: { id: string }) {
       <div className="editor">
         <nav className="week-links" aria-label={t("dashboard.weeks")}>
           <ol className="weeks">
-            {rope.weeks.map((week) => (
+            {rope.weeks.map((week, index) => (
               <li key={week.id} aria-current={week.id === rope.currentWeekId ? "step" : undefined}>
                 <a href={`#week-${week.id}`}>{weekTitle(week)}</a>
                 <span>
-                  {week.percent === null
-                    ? t("dashboard.weekEmpty")
-                    : week.state === "done"
-                      ? t("dashboard.weekFinished")
-                      : `${week.percent}%`}
+                  {weekFact(week, roadmap.weeks[index]!, t)}
                 </span>
               </li>
             ))}
