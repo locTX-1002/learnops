@@ -1,11 +1,11 @@
-# POST /api/roadmaps/from-template – Tạo lộ trình từ mẫu
+# POST /api/roadmaps/from-template – Lên tàu một khóa mẫu
 
 [TOC]
 
 ---
 ## Overview
 
-Người dùng bấm "Dùng mẫu này". Trong một transaction: tạo lộ trình, các tuần và mục theo mẫu, kèm link và mô tả của từng mục nếu mẫu có, mọi mục ở trạng thái `todo`, ghi nhật ký. Nội dung lấy theo `uiLanguage` của tài khoản. Lộ trình mới là của riêng người dùng, không còn liên kết với mẫu. Gọi hai lần thì có hai lộ trình; trình duyệt khóa nút trong lúc chờ. Liên quan: FR-16, UC-11, BR-48, TC-155, TC-156, TC-157.
+Người dùng bấm "Lên tàu". Khóa đã có lộ trình (không tính thùng rác) thì trả 200 cùng lộ trình đó: ưu tiên bản đang học, rồi bản sửa gần nhất; bản đang tạm dừng thì học trở lại. Hai yêu cầu cùng lúc xếp hàng theo cặp người dùng và khóa nên chỉ một lộ trình được tạo (BR-56). Học lại từ đầu thì dùng [bắt đầu lại](bat-dau-lai.md). Chưa có lộ trình thì tạo mới. Trong một transaction: tạo lộ trình, các tuần và mục theo mẫu, kèm link và mô tả của từng mục nếu mẫu có, mọi mục ở trạng thái `todo`, ghi nhật ký. Nội dung lấy theo `uiLanguage` của tài khoản. Lộ trình mới là của riêng người dùng, không còn liên kết với mẫu. Trình duyệt khóa nút trong lúc chờ. Liên quan: FR-16, FR-18, UC-11, BR-48, BR-56, TC-155, TC-156, TC-157, TC-227.
 
 ## API Specification
 
@@ -38,6 +38,8 @@ Người dùng bấm "Dùng mẫu này". Trong một transaction: tạo lộ tr�
   "createdAt": "2026-12-20T10:00:00Z"
 }
 ```
+
+200 OK, cùng nội dung: khóa đã có lộ trình, không tạo thêm.
 
 | Field            | Description                                        | Data Type | Examples |
 | ---------------- | -------------------------------------------------- | --------- | -------- |
@@ -102,7 +104,10 @@ flowchart TD
   c0 -- Có --> c1
   c1{"Mẫu tồn tại?"}
   c1 -- Không --> f1["Trả 404"] --> k([Kết thúc])
-  c1 -- Có --> ok0
+  c1 -- Có --> c2
+  c2{"Khóa đã có lộ trình?"}
+  c2 -- Có --> ok2["Đang tạm dừng thì học lại,<br/>trả 200 + lộ trình đó"] --> k
+  c2 -- Không --> ok0
   ok0["Một transaction: tạo lộ trình,<br/>tuần, mục, ghi nhật ký"] --> ok1
   ok1["Trả 201"] --> k
 ```
@@ -117,7 +122,7 @@ sequenceDiagram
   participant F as BFF
   participant A as API
   participant D as PostgreSQL
-  N->>B: Bấm Dùng mẫu này
+  N->>B: Bấm Lên tàu
   B->>B: Khóa nút
   B->>F: POST /roadmaps/from-template
   F->>A: POST /api/roadmaps/from-template
@@ -127,6 +132,10 @@ sequenceDiagram
   else Không có mẫu này
     A-->>F: 404 not_found
     F-->>B: Báo mẫu không còn, tải lại danh sách
+  else Khóa đã có lộ trình
+    A->>D: Tìm lộ trình của khóa, đang tạm dừng thì học lại
+    A-->>F: 200 + lộ trình đang có
+    F-->>B: Mở bài nên học tiếp
   else Hợp lệ
     A->>D: Transaction: tạo roadmaps, weeks, items, ghi nhật ký
     A-->>F: 201 + id

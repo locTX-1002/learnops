@@ -22,27 +22,25 @@ public sealed class RoadmapService(
             .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.UpdatedAt)
             .ThenByDescending(r => r.Id)
-            .Select(r => new
-            {
-                r.Id,
-                r.Title,
-                r.UpdatedAt,
-                // Chỉ đếm mục thuộc tuần chưa xóa để khớp số ở trang chi tiết.
-                DoneCount = db.Items.Count(i => i.RoadmapId == r.Id && i.UserId == userId && i.Status == ItemStatus.Done
-                    && db.Weeks.Any(w => w.Id == i.WeekId)),
-                TotalCount = db.Items.Count(i => i.RoadmapId == r.Id && i.UserId == userId
-                    && db.Weeks.Any(w => w.Id == i.WeekId)),
-            })
+            .Select(r => new { r.Id, r.Title, r.UpdatedAt, r.TemplateId, r.PausedAt })
             .ToListAsync(cancellationToken);
 
+        var outlines = await db.GetRoadmapOutlinesAsync(userId, [.. rows.Select(r => r.Id)], cancellationToken);
         var items = rows
-            .Select(r => new RoadmapListItemResponse(
-                r.Id,
-                r.Title,
-                RoadmapProgress.CalculatePercent(r.DoneCount, r.TotalCount),
-                r.DoneCount,
-                r.TotalCount,
-                r.UpdatedAt))
+            .Select(r =>
+            {
+                var outline = outlines.GetValueOrDefault(r.Id, RoadmapOutline.Empty);
+                return new RoadmapListItemResponse(
+                    r.Id,
+                    r.Title,
+                    RoadmapProgress.CalculatePercent(outline.DoneCount, outline.TotalCount),
+                    outline.DoneCount,
+                    outline.TotalCount,
+                    r.UpdatedAt,
+                    r.TemplateId,
+                    outline.Status(r.PausedAt),
+                    outline.NextStep);
+            })
             .ToList();
 
         return new RoadmapListResponse(items);
@@ -83,7 +81,7 @@ public sealed class RoadmapService(
     {
         var roadmap = await db.Roadmaps.AsNoTracking()
             .Where(r => r.Id == roadmapId && r.UserId == userId)
-            .Select(r => new { r.Id, r.Title, r.StructureVersion })
+            .Select(r => new { r.Id, r.Title, r.StructureVersion, r.TemplateId, r.PausedAt })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (roadmap is null)
@@ -100,7 +98,9 @@ public sealed class RoadmapService(
 
         if (weeks.Count == 0)
         {
-            return new RoadmapDetailResponse(roadmap.Id, roadmap.Title, roadmap.StructureVersion, null, 0, 0, []);
+            return new RoadmapDetailResponse(
+                roadmap.Id, roadmap.Title, roadmap.StructureVersion, null, 0, 0,
+                roadmap.TemplateId, RoadmapPolicy.DetermineStatus(roadmap.PausedAt, 0, 0, allHomeworkSubmitted: true), []);
         }
 
         var weekIds = weeks.Select(w => w.Id).ToArray();
@@ -176,6 +176,9 @@ public sealed class RoadmapService(
             RoadmapProgress.CalculatePercent(totalDone, totalItems),
             totalDone,
             totalItems,
+            roadmap.TemplateId,
+            // Hết vòng lặp mà vẫn mở nghĩa là không tuần nào còn bài tập chưa nộp.
+            RoadmapPolicy.DetermineStatus(roadmap.PausedAt, totalDone, totalItems, allHomeworkSubmitted: isOpen),
             weekResponses);
     }
 

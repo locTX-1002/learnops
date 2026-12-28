@@ -1,6 +1,6 @@
 # Nội dung 6 lộ trình mẫu
 
-Bản 0.3 · 28/12/2026 · Dựa trên SRS v1.24 (FR-16, FR-17, BR-48, BR-54) · Trạng thái: **Chờ duyệt**. Bản 0.1 (3 mẫu) đã duyệt (Lộc, 21/12/2026).
+Bản 0.4 · 28/12/2026 · Dựa trên SRS v1.25 (FR-16, FR-17, FR-18, BR-48, BR-54) · Trạng thái: **Chờ duyệt**. Bản 0.1 (3 mẫu) đã duyệt (Lộc, 21/12/2026).
 
 Tự soạn từ lộ trình học của Lộc, không chép từ roadmap.sh. Bản tiếng Anh viết cùng lúc với file mẫu khi code. Link chỉ trỏ tới trang chính thức của công cụ hoặc khóa học; trạng thái link kiểm lại khi code.
 
@@ -10,7 +10,7 @@ Mỗi mục có mô tả: học để làm gì, các bước hoặc từ mới, 
 
 ## Fullstack .NET
 
-Mã `fullstack-dotnet` · 10 tuần · 29 mục · Từ thiết kế, API .NET, giao diện Next.js tới đưa app lên mạng.
+Mã `fullstack-dotnet` · Nhóm Lập trình · Trình độ người mới · 10 tuần · 29 mục · Từ thiết kế, API .NET, giao diện Next.js tới đưa app lên mạng.
 
 | Tuần | Tên | Mục học |
 |---|---|---|
@@ -27,7 +27,7 @@ Mã `fullstack-dotnet` · 10 tuần · 29 mục · Từ thiết kế, API .NET, 
 
 ## DevOps
 
-Mã `devops` · 10 tuần · 28 mục · Từ Docker tới giám sát hệ thống chạy thật.
+Mã `devops` · Nhóm Lập trình · Trình độ trung cấp · 10 tuần · 28 mục · Từ Docker tới giám sát hệ thống chạy thật.
 
 | Tuần | Tên | Mục học |
 |---|---|---|
@@ -44,7 +44,7 @@ Mã `devops` · 10 tuần · 28 mục · Từ Docker tới giám sát hệ thố
 
 ## AI Engineer
 
-Mã `ai-engineer` · 9 tuần · 25 mục · Xây sản phẩm dùng mô hình ngôn ngữ có sẵn, từ Python tới đánh giá và vận hành.
+Mã `ai-engineer` · Nhóm Lập trình · Trình độ trung cấp · 9 tuần · 25 mục · Xây sản phẩm dùng mô hình ngôn ngữ có sẵn, từ Python tới đánh giá và vận hành.
 
 | Tuần | Tên | Mục học |
 |---|---|---|
@@ -60,7 +60,7 @@ Mã `ai-engineer` · 9 tuần · 25 mục · Xây sản phẩm dùng mô hình n
 
 ## Tiếng Anh
 
-Mã `english` · 6 tuần · 14 mục · Từ A1 tới C2 theo khung châu Âu (CEFR): chào hỏi, kể chuyện, rồi trình bày và viết đúng văn phong.
+Mã `english` · Nhóm Ngoại ngữ · Trình độ người mới · 6 tuần · 14 mục · Từ A1 tới C2 theo khung châu Âu (CEFR): chào hỏi, kể chuyện, rồi trình bày và viết đúng văn phong.
 
 | Tuần | Tên | Mục học |
 |---|---|---|
@@ -73,7 +73,7 @@ Mã `english` · 6 tuần · 14 mục · Từ A1 tới C2 theo khung châu Âu (
 
 ## Tiếng Trung
 
-Mã `chinese` · 8 tuần · 17 mục · Từ pinyin tới HSK 7–9: phát âm, giao tiếp, rồi đọc báo. Nội dung chưa có người giỏi tiếng Trung soát lại.
+Mã `chinese` · Nhóm Ngoại ngữ · Trình độ người mới · 8 tuần · 17 mục · Từ pinyin tới HSK 7–9: phát âm, giao tiếp, rồi đọc báo. Nội dung chưa có người giỏi tiếng Trung soát lại.
 
 | Tuần | Tên | Mục học |
 |---|---|---|
@@ -88,7 +88,7 @@ Mã `chinese` · 8 tuần · 17 mục · Từ pinyin tới HSK 7–9: phát âm,
 
 ## Tiếng Nhật
 
-Mã `japanese` · 6 tuần · 14 mục · Từ bảng chữ kana tới N1: tự giới thiệu, ngữ pháp, rồi đọc báo. Nội dung chưa có người giỏi tiếng Nhật soát lại.
+Mã `japanese` · Nhóm Ngoại ngữ · Trình độ người mới · 6 tuần · 14 mục · Từ bảng chữ kana tới N1: tự giới thiệu, ngữ pháp, rồi đọc báo. Nội dung chưa có người giỏi tiếng Nhật soát lại.
 
 | Tuần | Tên | Mục học |
 |---|---|---|

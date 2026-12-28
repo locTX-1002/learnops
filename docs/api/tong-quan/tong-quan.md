@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên chưa qua, BR-50) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên" cạnh nút "Chọn lộ trình mẫu" (FR-16). Liên quan: FR-03, FR-16, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123, TC-188, TC-196, TC-197, TC-201.
+Dữ liệu trang Tổng quan: với mỗi lộ trình, phần trăm hoàn thành và **tuần hiện tại** (tuần đầu tiên chưa qua, BR-50) kèm danh sách mục để tích ngay, và **danh sách mọi tuần** (chỉ trạng thái, không kèm mục) để giao diện vẽ tuyến tàu: mỗi tuần là một ga; số bản ghi lỗi tạo trong 7 ngày gần nhất theo giờ Việt Nam, không tính thùng rác. Giao diện chỉ vẽ khoảng 7 ga quanh ga hiện tại, phần còn lại gộp thành "… N ga"; điện thoại thu thành một dòng "Ga 2/10". Chưa có lộ trình thì `roadmaps` rỗng và giao diện hiện nút "Tạo lộ trình đầu tiên" cạnh nút "Chọn lộ trình mẫu" (FR-16). Khóa tạm dừng không trả ở đây. Liên quan: FR-03, FR-16, FR-18, BR-21, BR-44, TC-13, TC-94, TC-116, TC-123, TC-188, TC-196, TC-197, TC-201.
 
 ## API Specification
 
@@ -31,6 +31,14 @@ Không có body.
       "percent": 71,
       "doneCount": 5,
       "totalCount": 7,
+      "templateId": "fullstack-dotnet",
+      "status": "studying",
+      "nextStep": {
+        "type": "item",
+        "id": "3b1f8c2a-6d4e-4f1a-9c7b-2e5d8a0f1b3c",
+        "title": "Quan hệ một-nhiều",
+        "weekPosition": 2
+      },
       "currentWeek": {
         "id": "8c7b6a5f-4e3d-4c2b-9a1f-0e9d8c7b6a5f",
         "position": 2,
@@ -87,8 +95,11 @@ Không có body.
 
 | Field                                    | Description                                                                                  | Data Type | Examples  |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------- | --------- | --------- |
-| roadmaps[]                               | Lộ trình chưa xóa, mới sửa lên trước (`updated_at DESC, id DESC`, BR-21) | array | |
+| roadmaps[]                               | Lộ trình chưa xóa và không tạm dừng (BR-58), mới sửa lên trước (`updated_at DESC, id DESC`, BR-21) | array | |
 | roadmaps[].percent                       | Số mục xong / tổng mục chưa xóa, làm tròn xuống; `null` nếu lộ trình chưa có mục                             | int?      | `71`      |
+| roadmaps[].templateId | Mã khóa mẫu; `null` là lộ trình tự tạo (BR-55) | string? | `devops` |
+| roadmaps[].status | `done` là 100% và nộp hết bài tập (BR-58) | string | `studying`, `done` |
+| roadmaps[].nextStep | Bài nên học tiếp (BR-57), cùng dạng với [danh sách lộ trình](../lo-trinh/danh-sach.md); `null` là không còn gì để học tiếp | object? | |
 | roadmaps[].currentWeek                   | Tuần đầu tiên chưa qua: còn bài tập chưa nộp, hoặc không có bài tập mà còn mục chưa xong. Đã qua hết thì là tuần đầu tiên còn mục chưa xong; `null` nếu đã xong hết hoặc chưa có mục nào. `items` gồm cả mục đã xong để bỏ tích được, theo `position` tăng dần | object?   |           |
 | roadmaps[].currentWeek.homework | Bài tập của tuần hiện tại, để hiện "Chưa nộp bài"; `null` nếu không có | object? | |
 | roadmaps[].currentWeek.items[].noteCount | Số ghi chú gắn vào mục (hiện cạnh tên mục)                                                   | int       | `2`       |
@@ -133,7 +144,7 @@ sequenceDiagram
   B->>F: GET /
   F->>A: GET /api/dashboard
   A->>D: Đếm error_logs 7 ngày
-  A->>D: Đọc roadmaps, weeks, items chưa xóa
+  A->>D: Đọc roadmaps chưa xóa, không tạm dừng, cùng weeks, items, homeworks
   alt Chưa có lộ trình
     A-->>F: 200, roadmaps rỗng + số lỗi 7 ngày
     F-->>B: Lời dẫn + nút Tạo lộ trình đầu tiên, Chọn lộ trình mẫu

@@ -10,6 +10,9 @@ public sealed record DashboardRoadmapResponse(
     int? Percent,
     int DoneCount,
     int TotalCount,
+    string? TemplateId,
+    string Status,
+    NextStepResponse? NextStep,
     DashboardCurrentWeekResponse? CurrentWeek,
     IReadOnlyList<DashboardWeekResponse> Weeks);
 

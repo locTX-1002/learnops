@@ -1142,12 +1142,21 @@ namespace LearnOps.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("deleted_batch_id");
 
+                    b.Property<DateTimeOffset?>("PausedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paused_at");
+
                     b.Property<int>("StructureVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(0)
                         .HasColumnName("structure_version");
+
+                    b.Property<string>("TemplateId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("template_id");
 
                     b.Property<string>("Title")
                         .IsRequired()

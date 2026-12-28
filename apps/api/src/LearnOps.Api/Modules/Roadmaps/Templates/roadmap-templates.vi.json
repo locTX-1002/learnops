@@ -4,6 +4,8 @@
       "id": "fullstack-dotnet",
       "title": "Fullstack .NET",
       "description": "Từ thiết kế, API .NET, giao diện Next.js tới đưa app lên mạng.",
+      "category": "programming",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Đặc tả và thiết kế",
@@ -396,6 +398,8 @@
       "id": "devops",
       "title": "DevOps",
       "description": "Từ Docker tới giám sát hệ thống chạy thật.",
+      "category": "programming",
+      "level": "intermediate",
       "weeks": [
         {
           "name": "Linux và mạng cơ bản",
@@ -775,6 +779,8 @@
       "id": "ai-engineer",
       "title": "AI Engineer",
       "description": "Xây sản phẩm dùng mô hình ngôn ngữ có sẵn, từ Python tới đánh giá và vận hành.",
+      "category": "programming",
+      "level": "intermediate",
       "weeks": [
         {
           "name": "Python",
@@ -1115,6 +1121,8 @@
       "id": "english",
       "title": "Tiếng Anh",
       "description": "Từ A1 tới C2 theo khung châu Âu (CEFR): chào hỏi, kể chuyện, rồi trình bày và viết đúng văn phong.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "A1",
@@ -1322,6 +1330,8 @@
       "id": "chinese",
       "title": "Tiếng Trung",
       "description": "Từ pinyin tới HSK 7–9: phát âm, giao tiếp, rồi đọc báo. Nội dung chưa có người giỏi tiếng Trung soát lại.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Pinyin",
@@ -1583,6 +1593,8 @@
       "id": "japanese",
       "title": "Tiếng Nhật",
       "description": "Từ bảng chữ kana tới N1: tự giới thiệu, ngữ pháp, rồi đọc báo. Nội dung chưa có người giỏi tiếng Nhật soát lại.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Kana",
