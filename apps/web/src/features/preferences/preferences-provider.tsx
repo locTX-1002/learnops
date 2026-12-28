@@ -101,3 +101,7 @@ export function usePreferences(): PreferencesValue {
   if (!value) throw new Error("usePreferences phải nằm trong PreferencesProvider.");
   return value;
 }
+
+export function useOptionalLocale(): Locale {
+  return use(PreferencesContext)?.locale ?? "vi";
+}

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { isHomeworkDue } from "@/features/homeworks/homework-data";
-import type { RoadmapDetail, RoadmapItem } from "@/features/roadmaps/roadmap-data";
+import type { RoadmapDetail } from "@/features/roadmaps/roadmap-data";
+import type { ItemPlace } from "./item-detail";
 
 export interface LessonPlace {
   week: number;
@@ -11,9 +12,20 @@ export interface LessonPlace {
   index: number;
   count: number;
   /** Bài đứng ngay sau, có thể sang tuần khác. */
-  next: RoadmapItem | null;
+  next: { id: string; title: string } | null;
   /** Bài tập chưa nộp của tuần, khi đây là bài cuối tuần. Tuần sau còn đóng nên phải làm nó trước. */
   homeworkId: string | null;
+}
+
+export function placeFromDetail(detailPlace: ItemPlace | null | undefined): LessonPlace | null {
+  if (!detailPlace) return null;
+  return {
+    week: detailPlace.weekPosition,
+    index: detailPlace.itemIndex,
+    count: detailPlace.weekItemCount,
+    next: detailPlace.nextItemId ? { id: detailPlace.nextItemId, title: detailPlace.nextItemTitle ?? "" } : null,
+    homeworkId: detailPlace.weekHomeworkId,
+  };
 }
 
 export function lessonPlace(roadmap: RoadmapDetail, itemId: string): LessonPlace | null {
@@ -30,18 +42,27 @@ export function lessonPlace(roadmap: RoadmapDetail, itemId: string): LessonPlace
   };
 }
 
-/** Chỗ của bài trong lộ trình. Chỉ để dẫn đường, nên tải hỏng thì trang vẫn dùng được như cũ. */
-export function useLessonPlace(itemId: string, roadmapId: string | undefined): LessonPlace | null {
-  const [place, setPlace] = useState<LessonPlace | null>(null);
+/** Chỗ của bài trong lộ trình. API đã gửi sẵn `place` thì dùng ngay, không tải thừa cả lộ trình. */
+export function useLessonPlace(
+  itemId: string,
+  roadmapId: string | undefined,
+  serverPlace?: ItemPlace | null,
+): LessonPlace | null {
+  const [fallbackPlace, setFallbackPlace] = useState<LessonPlace | null>(null);
+  const hasServerPlace = serverPlace !== undefined;
+
   useEffect(() => {
-    if (!roadmapId) return;
-    let left = false;
-    void callApi<RoadmapDetail>("GET", `roadmaps/${roadmapId}`, "vi").then((result) => {
-      if (!left && result.ok) setPlace(lessonPlace(result.data, itemId));
-    });
+    if (hasServerPlace || !roadmapId) return;
+    const controller = new AbortController();
+    void callApi<RoadmapDetail>("GET", `roadmaps/${roadmapId}`, "vi", undefined, { signal: controller.signal }).then(
+      (result) => {
+        if (!controller.signal.aborted && result.ok) setFallbackPlace(lessonPlace(result.data, itemId));
+      },
+    );
     return () => {
-      left = true;
+      controller.abort();
     };
-  }, [itemId, roadmapId]);
-  return place;
+  }, [hasServerPlace, itemId, roadmapId]);
+
+  return hasServerPlace ? placeFromDetail(serverPlace) : fallbackPlace;
 }
