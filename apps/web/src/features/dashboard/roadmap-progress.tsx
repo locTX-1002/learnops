@@ -58,6 +58,20 @@ export function RoadmapProgress({
       )}
     </div>
   );
+  const continueLink = (
+    <>
+      {next && (
+        <Link className="button journey-continue" href={`/items/${next.id}`}>
+          {t("journey.continue")}: {next.title}
+        </Link>
+      )}
+      {homeworkNext && (
+        <Link className="button journey-continue" href={`/homeworks/${homeworkNext.id}`}>
+          {t("homework.doNow")}
+        </Link>
+      )}
+    </>
+  );
   const body = (
     <div className="roadmap-body">
       <div>
@@ -110,16 +124,7 @@ export function RoadmapProgress({
             {currentWeek ? t("journey.at", { position: currentWeek.position }) : t("journey.arrived")}
           </p>
           {title}
-          {next && (
-            <Link className="button journey-continue" href={`/items/${next.id}`}>
-              {t("journey.continue")}: {next.title}
-            </Link>
-          )}
-          {homeworkNext && (
-            <Link className="button journey-continue" href={`/homeworks/${homeworkNext.id}`}>
-              {t("homework.doNow")}
-            </Link>
-          )}
+          {continueLink}
           {body}
         </JourneyMap>
       </section>
@@ -133,6 +138,7 @@ export function RoadmapProgress({
       ) : (
         <RoadmapRope weeks={weeks} currentWeekId={currentWeek?.id ?? null} color={color} />
       )}
+      {continueLink}
       {body}
     </section>
   );

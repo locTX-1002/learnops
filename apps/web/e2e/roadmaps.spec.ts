@@ -57,7 +57,7 @@ async function fakeRoadmap(page: Page, weeks: Week[]) {
       })),
     };
   };
-  const summary = () => ({ ...detail(), weeks: undefined, updatedAt: "2026-12-26T00:00:00Z" });
+  const summary = () => ({ ...detail(), weeks: undefined, templateId: null, status: "studying", nextStep: null, updatedAt: "2026-12-26T00:00:00Z" });
   const trashed = (facts: object = {}): Reply => ({
     status: 200,
     body: { batchId: "b1", undoExpiresAt: "2026-12-26T00:00:10Z", unlinkedNotes: 0, unlinkedErrorLogs: 0, ...facts },
@@ -66,6 +66,7 @@ async function fakeRoadmap(page: Page, weeks: Week[]) {
   function handle(method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): Reply {
     const [resource, id, action] = path.split("/");
     const conflict = (sent: unknown, now: number) => (Number(sent) === now ? null : problem(409, "version_conflict"));
+    if (method === "GET" && path === "roadmap-templates") return { status: 200, body: { items: [] } };
     if (method === "GET") return { status: 200, body: path === "roadmaps" ? { items: [summary()] } : detail() };
     if (server.next) {
       const reply = server.next;
@@ -405,10 +406,10 @@ test("xóa lộ trình: về danh sách, nút Hoàn tác vẫn còn", async ({ p
   expect(server.calls).toEqual(["DELETE roadmaps/r1", "POST trash/batches/b1/undo"]);
 });
 
-test("danh sách lộ trình: mở được từ menu trang, axe sạch; lộ trình không có thì báo rõ", async ({ page }) => {
+test("trang Khóa học: mở được từ menu trang, axe sạch; lộ trình không có thì báo rõ", async ({ page }) => {
   await fakeRoadmap(page, twoWeeks());
   await page.goto("/roadmaps");
-  await expect(page.getByRole("link", { name: "Lộ trình", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Khóa học", exact: true })).toHaveAttribute("aria-current", "page");
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
   await page.getByRole("link", { name: "Fullstack .NET" }).click();
@@ -422,6 +423,7 @@ test("TC-158 từ Tổng quan trống tới lộ trình mẫu: xem trước, b�
   await fakeRoadmap(page, twoWeeks());
   await page.route("**/bff/api/me", (route) => route.fulfill({ json: { displayName: "Minh Thư" } }));
   await page.route("**/bff/api/dashboard", (route) => route.fulfill({ json: { roadmaps: [], errorLogsLast7Days: 0 } }));
+  await page.route("**/bff/api/roadmaps", (route) => route.fulfill({ json: { items: [] } }));
   await page.route("**/bff/api/roadmap-templates", (route) =>
     route.fulfill({
       json: {
@@ -430,6 +432,8 @@ test("TC-158 từ Tổng quan trống tới lộ trình mẫu: xem trước, b�
             id: "devops",
             title: "DevOps",
             description: "Từ Docker tới giám sát hệ thống chạy thật.",
+            category: "programming",
+            level: "intermediate",
             weekCount: 1,
             itemCount: 1,
             weeks: [{ name: "Linux", items: [{ title: "Dòng lệnh", resourceUrl: null }] }],
@@ -444,7 +448,7 @@ test("TC-158 từ Tổng quan trống tới lộ trình mẫu: xem trước, b�
     await route.fulfill({ status: 201, json: { id: "r1" } });
   });
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: "Chọn lộ trình mẫu" }).click();
+  await page.getByRole("link", { name: "Chọn một khóa có sẵn" }).click();
   await page.getByText("Linux", { exact: true }).click();
   await expect(page.getByText("Dòng lệnh")).toBeVisible();
   await expectNoAxeViolations(page);
@@ -465,6 +469,8 @@ async function openYard(page: Page) {
           id: `k${i + 1}`,
           title,
           description: `Giới thiệu khóa số ${i + 1}.`,
+          category: "programming",
+          level: "beginner",
           weekCount: 2,
           itemCount: 2,
           weeks: ["Mở đầu", "Kết thúc"].map((name) => ({ name, items: [{ title: `${name} ${i + 1}`, resourceUrl: null }] })),
@@ -473,7 +479,8 @@ async function openYard(page: Page) {
     }),
   );
   await page.goto("/roadmaps/templates");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sân ga");
+  await expect(page).toHaveURL(/\/roadmaps$/);
+  await expect(page.getByRole("heading", { name: "Sân ga" })).toBeVisible();
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -481,7 +488,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await openYard(page);
     const trains = page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button");
-    const ticket = page.getByRole("heading", { level: 2 }).first();
+    const ticket = page.locator(".ticket").getByRole("heading", { level: 3 });
     await expect(trains).toHaveCount(5);
     await expect(page.getByRole("link", { name: "Còn 2 khóa nữa ở bảng giờ." })).toBeVisible();
     await expect(ticket).toHaveText("Fullstack .NET");
@@ -504,7 +511,7 @@ test("sân ga: tìm không thấy thì tạo lộ trình mới với đúng tên
   await openYard(page);
   await page.getByRole("searchbox", { name: "Tìm khóa học" }).fill("Nấu ăn");
   await expect(page.getByText("Chưa có khóa nào khớp.")).toBeVisible();
-  await expect(page.getByLabel("Tên lộ trình")).toHaveValue("Nấu ăn");
+  await expect(page.getByLabel("Tên lộ trình").first()).toHaveValue("Nấu ăn");
   await expectNoAxeViolations(page);
 });
 
@@ -535,7 +542,7 @@ test.describe("cảnh 3D", () => {
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
     await page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button", { name: /DevOps/ }).click();
-    await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("DevOps");
+    await expect(page.locator(".ticket").getByRole("heading", { level: 3 })).toHaveText("DevOps");
     await canvas.evaluate((element) => element.dispatchEvent(new Event("webglcontextlost")));
     await expect(canvas).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Lên tàu" })).toBeVisible();
@@ -573,8 +580,9 @@ test.describe("cảnh 3D", () => {
     await expect(page.locator("canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
     const live = () => page.evaluate(() => (window as unknown as { liveContexts: () => number }).liveContexts());
     expect(await live()).toBe(1);
-    await page.getByRole("main").getByRole("link", { name: /danh sách|lộ trình/i }).last().click();
-    await expect(page).toHaveURL(/\/roadmaps$/);
+    await page.route("**/bff/api/notes*", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+    await page.getByRole("navigation").getByRole("link", { name: "Ghi chú" }).click();
+    await expect(page).toHaveURL(/\/notes$/);
     await expect.poll(live).toBe(0);
   });
 });

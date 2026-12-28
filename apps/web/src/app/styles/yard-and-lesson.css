@@ -23,10 +23,9 @@
   border-top-color: var(--train);
 }
 
-/* Đường ray trong danh sách lộ trình. Chừa bên trái đúng một thân tàu. */
+/* Đường ray thu gọn trong danh sách khóa. */
 .track-progress {
   margin-top: 0.4rem;
-  padding: 0 0.3rem 0 5.6rem;
 }
 .track-progress svg {
   display: block;
@@ -112,6 +111,7 @@
   color: var(--surface);
 }
 .ticket h3 {
+  margin: 0.2rem 0;
   font-size: 2rem;
 }
 .ticket h4 {
@@ -283,7 +283,7 @@
 .ticket-nudge {
   margin-top: 0.8rem;
   border-radius: 6px;
-  background: var(--paper);
+  background: light-dark(#fde7b0, #45391a);
   padding: 0.7rem 0.9rem;
 }
 .ticket-route ul a {
@@ -308,6 +308,7 @@
 }
 .course-head h3,
 .other-courses h3 {
+  margin: 0;
   font-size: 1.3rem;
   overflow-wrap: anywhere;
 }
@@ -377,8 +378,9 @@
   align-items: center;
   gap: 0.8rem 1.5rem;
   margin: 1.2rem 0;
+  border: 1.5px solid var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--surface);
   padding: 1rem;
 }
 .preview-notice p {
@@ -507,6 +509,7 @@
 .yard-plain .journey-stage {
   position: static;
   height: auto;
+  min-height: 0;
 }
 .yard-plain .journey-sheet {
   width: auto;
