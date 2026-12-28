@@ -539,6 +539,17 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             Assert.InRange(item.DescriptionMd!.Length, 1, RoadmapPolicy.MaxItemDescriptionLength);
         });
 
+        // Tuần nào cũng có bài tập, và bài nào cũng có tiêu chí trỏ về để người học biết quay lại đâu.
+        Assert.All(vi.Concat(en).SelectMany(t => t.Weeks), week =>
+        {
+            Assert.NotNull(week.Homework);
+            Assert.NotNull(week.Homework!.HintStartMd);
+            Assert.NotNull(week.Homework.HintPitfallMd);
+            Assert.Equal(
+                Enumerable.Range(1, week.Items.Count),
+                week.Homework.Criteria.Select(c => c.Item!.Value).Distinct().Order());
+        });
+
         // Các bản hợp lệ sát biên độ dài phải qua.
         var url2000 = "https://example.com/" + new string('a', 2000 - "https://example.com/".Length);
         Assert.Equal(2000, url2000.Length);

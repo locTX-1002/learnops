@@ -28,7 +28,30 @@
               "resourceUrl": "https://adr.github.io/",
               "descriptionMd": "An ADR is a short page that records one technical decision and its reason. Months later you will not have to guess why you chose it.\n\n**Steps:**\n\n1. Pick a decision you already made\n2. Write the context and 2 options\n3. Write why you chose it and what you gave up\n\n**Done when:** you have one ADR for your database choice, with at least 2 options, the reason for your pick and one drawback you accept.\n\n**Read more:**\n\n- [MADR](https://adr.github.io/madr/)\n- [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Make the design set for your app, complete enough that someone else can read it and know what to build. Put 5 user stories, one ERD, two C4 diagrams and one ADR in a repo or document.",
+            "hintStartMd": "Write the user stories first. The ERD and C4 take their nouns and roles from those stories.",
+            "hintPitfallMd": "Drawing a table no story needs, or having a story whose data fits in no table.",
+            "criteria": [
+              {
+                "title": "5 stories, each with at least 2 criteria, one of them for an error case",
+                "item": 1
+              },
+              {
+                "title": "Every story points to the table that holds its data",
+                "item": 2
+              },
+              {
+                "title": "Someone new to the app can explain it correctly from the two C4 diagrams",
+                "item": 3
+              },
+              {
+                "title": "The ADR compares at least 2 options and names a downside you accept",
+                "item": 4
+              }
+            ]
+          }
         },
         {
           "name": "First .NET API",
@@ -48,7 +71,26 @@
               "resourceUrl": "https://learn.microsoft.com/aspnet/core/fundamentals/error-handling-api",
               "descriptionMd": "ProblemDetails is the standard JSON shape for errors. When every error looks the same, the UI needs only one place to show them.\n\n**Steps:**\n\n1. Turn on ProblemDetails for the whole app\n2. Return field errors when input is wrong\n3. Try 400, 404 and 500, and check no code details leak\n\n**Done when:** invalid input returns 400 with an error per field, and unexpected failures return 500 without leaking a stack trace.\n\n**Read more:**\n\n- [RFC 9457: Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write the API for your app's main data type: create, list, read one, update, delete. The data lives in a real database. The README has the run command and one example call per endpoint.",
+            "hintStartMd": "Finish creating one record and reading it back from the database before you add the other endpoints.",
+            "hintPitfallMd": "Returning 200 for everything, or letting a 500 print its stack trace.",
+            "criteria": [
+              {
+                "title": "All 5 endpoints work and return the right 201, 404 and 204",
+                "item": 1
+              },
+              {
+                "title": "Drop the database, run the migrations again, and the app works as before",
+                "item": 2
+              },
+              {
+                "title": "Invalid data returns 400 with an error for each field",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "API testing",
@@ -68,7 +110,30 @@
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html",
               "descriptionMd": "This flaw is called IDOR: change the id in the URL and you see someone else's data. It is common and easy to miss because the app still seems to work.\n\n**Steps:**\n\n1. Create accounts A and B in the test\n2. Let A create data and B request A's id\n3. Check for 404 on read, update and delete\n\n**Done when:** for every read, update and delete by id, a test signs in as B, requests an id owned by A and gets 404.\n\n**Read more:**\n\n- [OWASP API1:2023, Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write tests for your week 2 API: unit tests for one rule, one test that calls the API with a real database, and tests that stop one user from reading another's data. In the README, note one time you broke the code on purpose and which test failed.",
+            "hintStartMd": "Pick a rule with a number in it, such as \"a name has at most 100 characters\", because its limit is easy to test.",
+            "hintPitfallMd": "Tests that are always green. Until you have seen a test fail, you do not know it can catch a bug.",
+            "criteria": [
+              {
+                "title": "There is a valid case, an invalid case and a case right at the limit",
+                "item": 1
+              },
+              {
+                "title": "The tests start their own database, another machine only needs Docker",
+                "item": 2
+              },
+              {
+                "title": "User B gets 404 when reading, updating or deleting user A's record",
+                "item": 3
+              },
+              {
+                "title": "You noted one deliberate break and the name of the test that failed",
+                "item": 1
+              }
+            ]
+          }
         },
         {
           "name": "TypeScript and React",
@@ -88,7 +153,26 @@
               "resourceUrl": "https://react.dev/reference/react-dom/components/form",
               "descriptionMd": "Forms are where users make most mistakes. Validate in the browser for quick feedback, but check again in the API because anyone can call it directly.\n\n**Steps:**\n\n1. Build a form with 3 labelled fields\n2. Show each error next to its field\n3. Use the form with the keyboard only\n\n**Done when:** each error appears next to its field, typed data survives a failed submit and the form works with the keyboard alone.\n\n**Read more:**\n\n- [Client-side form validation](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation)\n- [Zod](https://zod.dev/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Build a page that manages one list with React and TypeScript: view, add, delete. Keep the data in memory for now. The input is validated and shows errors.",
+            "hintStartMd": "Write the data type and a static list first, then add state.",
+            "hintPitfallMd": "Using any to silence errors, or changing the old array directly so the screen does not update.",
+            "criteria": [
+              {
+                "title": "There is no any, and TypeScript complains when the error case is not handled",
+                "item": 1
+              },
+              {
+                "title": "Add and delete work without reloading the page",
+                "item": 2
+              },
+              {
+                "title": "Errors show next to the wrong field and the whole form works with the keyboard",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Next.js with a real API",
@@ -108,7 +192,26 @@
               "resourceUrl": "https://playwright.dev/docs/intro",
               "descriptionMd": "Playwright opens a real browser and clicks like a user. It catches problems that function tests miss, such as a covered button.\n\n**Steps:**\n\n1. Install Playwright\n2. Write a test that creates data and views it\n3. Run the test 5 times in a row\n\n**Done when:** one test covers creating and then viewing data, finds buttons by visible name rather than CSS class, and passes 5 times in a row.\n\n**Read more:**\n\n- [Best Practices](https://playwright.dev/docs/best-practices)\n- [Locators](https://playwright.dev/docs/locators)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Connect a Next.js interface to your API: a list page, a detail page and a create form. Include 4 screenshots, one per state: loading, empty, error, with data.",
+            "hintStartMd": "Connect the list page first, then stop the API and see how the page reports it.",
+            "hintPitfallMd": "Testing only with data. A brand new account and a slow network are what reveal blank pages.",
+            "criteria": [
+              {
+                "title": "Pasting a detail URL into a new tab opens the page",
+                "item": 1
+              },
+              {
+                "title": "All 4 screenshots are there and none is a blank page",
+                "item": 2
+              },
+              {
+                "title": "A Playwright test creates then views a record, and passes 5 times in a row",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Authentication and authorization",
@@ -128,7 +231,26 @@
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
               "descriptionMd": "CSRF happens when another site uses a visitor's cookie to send commands to your app. Limiting attempts stops automated password guessing.\n\n**Steps:**\n\n1. Check Origin on write requests\n2. Limit failed sign-in attempts\n3. Go over the limit and get a 429\n\n**Done when:** a write request with a foreign Origin gets 403, and repeated failed sign-ins get 429 with a wait time.\n\n**Read more:**\n\n- [Rate limiting middleware](https://learn.microsoft.com/aspnet/core/performance/rate-limit)\n- [Set-Cookie: SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Add sign-in to your app with an HttpOnly cookie. Include half a page explaining what happens on the server at sign-out, and how long a leaked token stays usable.",
+            "hintStartMd": "Use the framework's own password hashing, do not write your own.",
+            "hintPitfallMd": "Saying \"this email does not exist\". That tells strangers who has an account.",
+            "criteria": [
+              {
+                "title": "You explain correctly how a session differs from a token",
+                "item": 1
+              },
+              {
+                "title": "The cookie has HttpOnly, Secure and SameSite, and document.cookie does not show it",
+                "item": 2
+              },
+              {
+                "title": "An unknown Origin gets 403 and repeated wrong passwords get 429",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Docker",
@@ -143,7 +265,22 @@
               "resourceUrl": "https://docs.docker.com/compose/gettingstarted/",
               "descriptionMd": "Docker Compose describes the whole system in one file. A newcomer runs one command and gets the web, API and DB in the same versions as yours.\n\n**Steps:**\n\n1. Declare web, api and db in compose\n2. Add a healthcheck for the db\n3. Delete the folder, clone again and start with one command\n\n**Done when:** a fresh clone works after docker compose up, and the API starts only once the DB is ready.\n\n**Read more:**\n\n- [Control startup order](https://docs.docker.com/compose/how-tos/startup-order/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Package the whole app so that someone else can run it with one command. Ask someone, or use a fresh folder yourself, to clone it and run it using only the README.",
+            "hintStartMd": "Get the API's Dockerfile working first, then write the compose file.",
+            "hintPitfallMd": "The API starts before the database is ready. Use a healthcheck, not sleep.",
+            "criteria": [
+              {
+                "title": "The final image has no SDK, does not run as root, and you noted its size before and after",
+                "item": 1
+              },
+              {
+                "title": "Cloning into a new folder and running docker compose up is enough to use the app",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "CI with GitHub Actions",
@@ -158,7 +295,22 @@
               "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
               "descriptionMd": "Most code in your app comes from other people's libraries. Scanners compare the versions you use with published vulnerabilities.\n\n**Steps:**\n\n1. Turn on Dependabot\n2. Add a package scan to CI\n3. Resolve one alert\n\n**Done when:** CI fails on high-severity issues, Dependabot opens update pull requests, and you have handled at least one alert.\n\n**Read more:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Set up CI for your repo. Submit a link to a pull request where you broke a test on purpose, showing a red check and a blocked merge button.",
+            "hintStartMd": "Run the exact build and test commands on your machine first, then copy them into the workflow.",
+            "hintPitfallMd": "CI is red but the merge still works, because the check is not required on the main branch.",
+            "criteria": [
+              {
+                "title": "A pull request with a failing test cannot be merged, and the run takes under 10 minutes",
+                "item": 1
+              },
+              {
+                "title": "Dependencies are scanned and you handled at least one alert",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "Deploying online",
@@ -178,7 +330,26 @@
               "resourceUrl": "https://learn.microsoft.com/ef/core/managing-schemas/migrations/applying",
               "descriptionMd": "During a release, old and new code may share one database for a while. Dropping or renaming a column at once breaks the old version.\n\n**Steps:**\n\n1. Add the new column as nullable\n2. Make the code write both columns\n3. Drop the old column in a later release\n\n**Done when:** migrations run before the app switches version, and you can rename a column over several releases without any downtime.\n\n**Read more:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Put the app online and submit its link. Include a one-page release note: when migrations run, where secrets live, how to roll back.",
+            "hintStartMd": "Deploy an empty page first to prove the path works, then deploy the app.",
+            "hintPitfallMd": "Removing a secret in a new commit is not enough. It stays in Git history, so revoke that key.",
+            "criteria": [
+              {
+                "title": "Someone else can open the app on a phone over https, and /health returns 200",
+                "item": 1
+              },
+              {
+                "title": "A Git history scan finds no secret that still works",
+                "item": 2
+              },
+              {
+                "title": "The release note states that migrations run before the app version changes",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Operations",
@@ -198,7 +369,26 @@
               "resourceUrl": "https://www.postgresql.org/docs/current/backup.html",
               "descriptionMd": "A backup you have never restored may not work. A trial restore also tells you how long it takes to get the app running again.\n\n**Steps:**\n\n1. Take a backup with pg_dump\n2. Restore it into an empty DB\n3. Time it and write the number down\n\n**Done when:** you have restored a backup into an empty database, the app reads data from it, and you have written down how many minutes it took.\n\n**Read more:**\n\n- [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)\n- [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Run an incident drill: stop the test environment's database, then write a one-page report. Say when you found out, which code you used to find the logs, and how many minutes recovery took.",
+            "hintStartMd": "Set up the alert before the drill, so that you can measure the time from failure to notice.",
+            "hintPitfallMd": "Having a backup you never restored. Until you try it, treat it as missing.",
+            "criteria": [
+              {
+                "title": "The code on the error screen leads to the right log lines, with no password or token in them",
+                "item": 1
+              },
+              {
+                "title": "The alert email arrived within the time you set",
+                "item": 2
+              },
+              {
+                "title": "You restored into an empty database and noted the minutes",
+                "item": 3
+              }
+            ]
+          }
         }
       ]
     },
@@ -225,7 +415,26 @@
               "resourceUrl": null,
               "descriptionMd": "Anything you do by hand three times should go to the machine. A script also records exactly what was run.\n\n**Steps:**\n\n1. Start the file with set -euo pipefail\n2. Take the folder name as a parameter\n3. Run shellcheck and fix every warning\n\n**Done when:** the script works when run twice in a row, and stops as soon as a command fails.\n\n**Read more:**\n\n- [Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html)\n- [ShellCheck](https://www.shellcheck.net/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write a shell script that checks a server: free disk space, the process using the most memory, and whether a web address returns 200. Include a README that explains each output line.",
+            "hintStartMd": "Get each command right on its own, then put them in the script.",
+            "hintPitfallMd": "Forgetting to stop on a failed command, so the script still says \"done\" at the end.",
+            "criteria": [
+              {
+                "title": "It finds the process using the most memory, and you can explain the script's file permissions",
+                "item": 1
+              },
+              {
+                "title": "The README shows the steps from domain name to response, with dig and curl -v output",
+                "item": 2
+              },
+              {
+                "title": "It works twice in a row and stops as soon as a command fails",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Docker basics",
@@ -245,7 +454,26 @@
               "resourceUrl": null,
               "descriptionMd": "A small image downloads and deploys faster, and carries less unused software with holes in it.\n\n**Steps:**\n\n1. Separate the build and run stages\n2. Switch to a small base image\n3. Inspect the layers with docker history\n\n**Done when:** you have a table of sizes before and after, showing which change saved the most.\n\n**Read more:**\n\n- [Multi-stage builds](https://docs.docker.com/build/building/multi-stage/)\n- [Building best practices](https://docs.docker.com/build/building/best-practices/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Package an API and its database with Docker. Include a table of each change you made to shrink the image and how many MB it saved.",
+            "hintStartMd": "Build a working image first, note its size, then shrink it.",
+            "hintPitfallMd": "Keeping database files inside the container. Delete the container and they are gone.",
+            "criteria": [
+              {
+                "title": "Someone else can build and run it with two commands, and the app does not run as root",
+                "item": 1
+              },
+              {
+                "title": "Remove the containers, start again, and the data is still there",
+                "item": 2
+              },
+              {
+                "title": "The table shows the size before and after, and which change saved the most",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "CI",
@@ -265,7 +493,26 @@
               "resourceUrl": null,
               "descriptionMd": "Build once and use that same image everywhere. Rebuilding per environment can give different results.\n\n**Steps:**\n\n1. Sign in to the registry with the workflow token\n2. Tag the image with the commit SHA\n3. Pull it to your machine and run it\n\n**Done when:** from any commit, you can find its exact image in the registry.\n\n**Read more:**\n\n- [GitHub Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)\n- [Publishing Docker images](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Set up CI that does three things: runs tests on every pull request, uses a cache, and pushes an image to a registry. Submit a link to a green run and note the minutes before and after caching.",
+            "hintStartMd": "Get the tests running first, add the cache next, push the image last.",
+            "hintPitfallMd": "Tagging every image as latest, so nobody knows which version is running.",
+            "criteria": [
+              {
+                "title": "A failing test blocks the merge button",
+                "item": 1
+              },
+              {
+                "title": "You have the minutes before and after, and the cache refreshes when the lock file changes",
+                "item": 2
+              },
+              {
+                "title": "A commit id leads to the right image in the registry",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "CD",
@@ -285,7 +532,26 @@
               "resourceUrl": null,
               "descriptionMd": "A new version needs its new column. The DB must have that column before the version takes requests.\n\n**Steps:**\n\n1. Make the migration its own step\n2. Only add, do not delete yet\n3. Drop the old column in the next release\n\n**Done when:** you ship a table change during which the old and new versions both keep working.\n\n**Read more:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)\n- [PostgreSQL: CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Build an automatic release path to a test environment, then rehearse: release a version that is broken on purpose and roll back. Submit a runbook with the rollback command and the real number of minutes.",
+            "hintStartMd": "Show the running commit id on a page, so that you always know which version is live.",
+            "hintPitfallMd": "Dropping the old column in the same release that renames it. The version still running will break.",
+            "criteria": [
+              {
+                "title": "A few minutes after a merge, the test environment runs that commit",
+                "item": 1
+              },
+              {
+                "title": "Rolling back takes under 5 minutes and the command is in the runbook",
+                "item": 2
+              },
+              {
+                "title": "During the switch, both old and new versions work with the database",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Cloud",
@@ -305,7 +571,26 @@
               "resourceUrl": null,
               "descriptionMd": "The cloud bills by the hour, even when you forget to switch things off. A surprise bill is the classic beginner mistake.\n\n**Steps:**\n\n1. Set a monthly budget with alerts\n2. Tag every resource\n3. Delete what you do not use\n\n**Done when:** you get an email at 50% and 90% of your budget, and you know which service costs the most.\n\n**Read more:**\n\n- [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)\n- [FinOps Framework](https://www.finops.org/framework/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Put a small app with a database on a cloud provider. Submit its link and one page with the network diagram, what each account may do, and the monthly budget.",
+            "hintStartMd": "Set the budget alert before you create the first server.",
+            "hintPitfallMd": "Opening the database port to the internet for convenience. Bots find it quickly.",
+            "criteria": [
+              {
+                "title": "It opens on a domain with HTTPS, and the database cannot be reached from outside",
+                "item": 1
+              },
+              {
+                "title": "The deploy account is refused when it tries anything else",
+                "item": 2
+              },
+              {
+                "title": "There are alerts at 50% and 90% of the budget",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Infrastructure as Code",
@@ -320,7 +605,22 @@
               "resourceUrl": null,
               "descriptionMd": "State is Terraform's memory. Lose it and Terraform forgets what it created. Leak it and passwords leak too.\n\n**Steps:**\n\n1. Move state to a remote backend\n2. Turn on state locking\n3. Check that .gitignore blocks *.tfstate\n\n**Done when:** state lives in shared storage with locking and encryption, and when two people run at once, one waits.\n\n**Read more:**\n\n- [Terraform: State](https://developer.hashicorp.com/terraform/language/state)\n- [Backend configuration](https://developer.hashicorp.com/terraform/language/backend)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Rewrite your week 5 infrastructure in Terraform. Submit the repo with the output of destroying and rebuilding the test environment.",
+            "hintStartMd": "Start with one small resource, such as a storage bucket, then add more.",
+            "hintPitfallMd": "Committing the state file to Git. It contains the database password.",
+            "criteria": [
+              {
+                "title": "Destroy and apply bring the test environment back with no manual clicks",
+                "item": 1
+              },
+              {
+                "title": "State is in shared storage with locking and encryption, and not in Git",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "Reverse proxy",
@@ -335,7 +635,22 @@
               "resourceUrl": null,
               "descriptionMd": "Without TLS, anyone on the same Wi-Fi can read passwords.\n\n**Steps:**\n\n1. Get a Let's Encrypt certificate\n2. Redirect port 80 to 443\n3. Test the renewal in dry-run mode\n\n**Done when:** typing http:// moves to https://, the certificate renews itself, and SSL Labs grades you A or better.\n\n**Read more:**\n\n- [Certbot](https://certbot.eff.org/)\n- [Mozilla SSL Configuration](https://ssl-config.mozilla.org/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Put two copies of your app behind Nginx with HTTPS. While a tool keeps sending requests, stop one copy and capture the result.",
+            "hintStartMd": "Let each copy return its own name, so that you can see how requests are shared.",
+            "hintPitfallMd": "Keeping sessions in one copy's memory, so users are signed out when they reach the other.",
+            "criteria": [
+              {
+                "title": "No request fails when one copy stops",
+                "item": 1
+              },
+              {
+                "title": "http:// redirects to https://, the certificate renews itself, and SSL Labs gives at least A",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "Kubernetes",
@@ -355,7 +670,26 @@
               "resourceUrl": null,
               "descriptionMd": "Users should not notice a release. A rolling update replaces pods one at a time.\n\n**Steps:**\n\n1. Set maxUnavailable to 0\n2. Make the app shut down cleanly on SIGTERM\n3. Update while under load\n\n**Done when:** you send constant traffic during an update and count 0 failed requests.\n\n**Read more:**\n\n- [Performing a rolling update](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/)\n- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Run your app on local Kubernetes (kind or minikube). Submit a repo with the manifests and screenshots of three experiments: deleting a pod, hanging the app, updating to a new version.",
+            "hintStartMd": "Get one deployment and one service running first, then add probes.",
+            "hintPitfallMd": "Using one address for both liveness and readiness. A slow database then restarts the whole app.",
+            "criteria": [
+              {
+                "title": "You can explain why a new pod appears after you delete one",
+                "item": 1
+              },
+              {
+                "title": "A hung app restarts by itself, and an app that is not ready gets no traffic",
+                "item": 2
+              },
+              {
+                "title": "The update finishes with 0 failed requests",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Monitoring",
@@ -375,7 +709,26 @@
               "resourceUrl": null,
               "descriptionMd": "\"Always up\" cannot be measured. An SLO says how much failure is acceptable, so you know when to pause features and fix things.\n\n**Steps:**\n\n1. Pick a measure users can feel\n2. Set the SLO and work out the error budget\n3. Stop the app to test the alert\n\n**Done when:** you have one SLO, the minutes of failure it allows each month, and an alert when you spend them too fast.\n\n**Read more:**\n\n- [Google SRE: SLOs](https://sre.google/sre-book/service-level-objectives/)\n- [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Set up monitoring for your app: metrics, a dashboard, one service objective and an alert. Show the dashboard to someone who does not know the app, and note whether they can tell if it is healthy.",
+            "hintStartMd": "Start with four numbers: request rate, error rate, latency, resource use.",
+            "hintPitfallMd": "Alerting on everything. With too many emails, nobody reads them.",
+            "criteria": [
+              {
+                "title": "/metrics opens and you can plot requests per second",
+                "item": 1
+              },
+              {
+                "title": "Someone new to the app reads the dashboard and describes its health correctly",
+                "item": 2
+              },
+              {
+                "title": "There is an SLO, the allowed downtime per month, and an alert you tested",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Security and reliability",
@@ -395,7 +748,26 @@
               "resourceUrl": null,
               "descriptionMd": "You already paid for the incident. A good report turns it into something that does not happen again.\n\n**Steps:**\n\n1. Write the timeline minute by minute\n2. Ask \"why\" several times\n3. Give each action one owner and a deadline\n\n**Done when:** the report has a timeline, the impact, the cause, and actions with an owner for each.\n\n**Read more:**\n\n- [Google SRE: Postmortem culture](https://sre.google/sre-book/postmortem-culture/)\n- [Example postmortem](https://sre.google/sre-book/example-postmortem/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Rehearse losing a server: rebuild the app and database on an empty machine from backup, then write a one-page incident report.",
+            "hintStartMd": "Start a timer and write down each step as you do it.",
+            "hintPitfallMd": "Writing the report to blame a person. Look for where the process let the mistake through.",
+            "criteria": [
+              {
+                "title": "CI blocks images with a critical vulnerability that has a fix",
+                "item": 1
+              },
+              {
+                "title": "The app runs on the empty machine, with the real number of minutes",
+                "item": 2
+              },
+              {
+                "title": "The report has a timeline, impact, cause, and actions with an owner",
+                "item": 3
+              }
+            ]
+          }
         }
       ]
     },
@@ -422,7 +794,26 @@
               "resourceUrl": null,
               "descriptionMd": "A model in a notebook serves only you. An API lets a web page or another app use it.\n\n**Steps:**\n\n1. Write 2 endpoints\n2. Describe the input with Pydantic\n3. Write 3 tests with TestClient\n\n**Done when:** you see the API at /docs, and bad input returns a 422 naming the wrong field.\n\n**Read more:**\n\n- [FastAPI tutorial](https://fastapi.tiangolo.com/tutorial/)\n- [Pydantic](https://pydantic.dev/docs/validation/latest/get-started/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write an API that takes a text and returns its 10 most frequent words. Submit a repo that someone else can run using only the README.",
+            "hintStartMd": "Write and try the counting function alone, then wrap it with FastAPI.",
+            "hintPitfallMd": "Counting \"Word\" and \"word\" separately, or leaving commas attached to words.",
+            "criteria": [
+              {
+                "title": "The counting function has type hints and handles empty text",
+                "item": 1
+              },
+              {
+                "title": "Delete the virtual environment, rebuild it from the lock file, and it still runs",
+                "item": 2
+              },
+              {
+                "title": "A missing field returns 422 and names the field",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Data and ML basics",
@@ -442,7 +833,26 @@
               "resourceUrl": null,
               "descriptionMd": "A model can memorise. The test set is an exam it has never seen.\n\n**Steps:**\n\n1. Raise the model's complexity step by step\n2. Chart the train and test scores\n3. Add a validation set\n\n**Done when:** you chart the train and test scores and point to where overfitting starts.\n\n**Read more:**\n\n- [Overfitting, Google](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)\n- [Common pitfalls, scikit-learn](https://scikit-learn.org/stable/common_pitfalls.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Pick a public dataset and make a notebook: 3 observations about the data, one classification model, and a chart of train and test scores.",
+            "hintStartMd": "First score the simplest guess: always pick the largest class.",
+            "hintPitfallMd": "Reporting only accuracy on unbalanced classes. 95% can be pure guessing.",
+            "criteria": [
+              {
+                "title": "You state the missing rows, a skewed column and a small group",
+                "item": 1
+              },
+              {
+                "title": "The model beats the simple guess, and you can say which group it gets wrong",
+                "item": 2
+              },
+              {
+                "title": "You mark where overfitting starts on the chart",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "How language models work",
@@ -457,7 +867,22 @@
               "resourceUrl": "https://huggingface.co/learn/llm-course",
               "descriptionMd": "Once you know how attention works, you see why a model remembers the start of a sentence and why long context costs more.\n\n**Steps:**\n\n1. Read one illustrated explanation\n2. Redraw a sentence's path through the model\n3. Explain it to a friend\n\n**Done when:** you explain attention to someone outside AI in 1 minute, with an example.\n\n**Read more:**\n\n- [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write a short explanation for someone outside AI: how a language model reads text and predicts the next piece. About 500 words, with a table of token counts for the same passage in Vietnamese and English.",
+            "hintStartMd": "Count the tokens first with an existing tool, the numbers will suggest the story.",
+            "hintPitfallMd": "Saying the model \"understands\" and stopping there. Say what it computes.",
+            "criteria": [
+              {
+                "title": "The token table has real numbers and the reason the two languages differ",
+                "item": 1
+              },
+              {
+                "title": "The attention part has one example and reads in 1 minute",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "Calling LLMs via API",
@@ -477,7 +902,26 @@
               "resourceUrl": null,
               "descriptionMd": "External APIs will sometimes be slow, fail or run out of quota. Your app has to stay usable.\n\n**Steps:**\n\n1. Set a timeout\n2. Retry with growing waits\n3. Record the tokens of every call\n\n**Done when:** you simulate a 429, the app waits and retries, and after the last try it tells the user clearly.\n\n**Read more:**\n\n- [Claude: Errors](https://platform.claude.com/docs/en/api/errors)\n- [Claude: Rate limits](https://platform.claude.com/docs/en/api/rate-limits)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write a tool that turns free text into JSON, for example a job post into title, salary and location. Include scores for the first and final prompt on the same 20 samples.",
+            "hintStartMd": "Write the right answers for the 20 samples yourself before writing the prompt.",
+            "hintPitfallMd": "Putting the API key in the code. Use an environment variable and keep it out of Git.",
+            "criteria": [
+              {
+                "title": "You have numbers showing the final prompt beats the first",
+                "item": 1
+              },
+              {
+                "title": "All 20 samples match the schema, and missing data returns null",
+                "item": 2
+              },
+              {
+                "title": "On a simulated 429 the app waits and retries, then reports clearly after the last try",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Tool use",
@@ -492,7 +936,22 @@
               "resourceUrl": null,
               "descriptionMd": "Parameters written by a model can be wrong or planted by someone else. Check first, run second.\n\n**Steps:**\n\n1. Check types, ranges and permissions\n2. Return errors the model can understand\n3. Ask for confirmation before anything irreversible\n\n**Done when:** all 5 bad parameters you wrote are blocked, and the model gets an explanation it can act on.\n\n**Read more:**\n\n- [OWASP: LLM Top 10](https://genai.owasp.org/llm-top-10/)\n- [Pydantic validators](https://pydantic.dev/docs/validation/latest/concepts/validators/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Let a model use one of your lookup functions, such as train times or stock. Submit a repo with a log of 10 questions: 5 that need the function and 5 that do not.",
+            "hintStartMd": "Describe the function as you would to a new colleague: when to use it and when not to.",
+            "hintPitfallMd": "Trusting the model's arguments and pasting them straight into SQL.",
+            "criteria": [
+              {
+                "title": "The function is called for the 5 that need it and not for the others",
+                "item": 1
+              },
+              {
+                "title": "5 bad arguments are all blocked and the model gets an explanation",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "RAG",
@@ -512,7 +971,26 @@
               "resourceUrl": null,
               "descriptionMd": "With sources, users can check for themselves. Without them, a right answer and an invented one look the same.\n\n**Steps:**\n\n1. Put passage ids in the prompt\n2. Ask for those ids in the answer\n3. Try 5 questions outside the documents\n\n**Done when:** clicking a citation opens the right passage, and 5 questions outside the documents get \"not found\".\n\n**Read more:**\n\n- [Claude: Citations](https://platform.claude.com/docs/en/build-with-claude/citations)\n- [Ragas](https://docs.ragas.io/en/stable/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Build an assistant that answers from your own documents with citations. Include a table comparing two ways of splitting them on the same 10 questions.",
+            "hintStartMd": "Check the search before you connect a model. With the wrong passage, every model answers wrong.",
+            "hintPitfallMd": "Not giving the model a \"not in the documents\" way out, so it makes things up.",
+            "criteria": [
+              {
+                "title": "The table shows which split finds the right passage more often",
+                "item": 1
+              },
+              {
+                "title": "A question in other words still finds the passage, in under 200 ms",
+                "item": 2
+              },
+              {
+                "title": "Citations lead to the right passage, and 5 questions outside the documents get \"not found\"",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Agents and MCP",
@@ -532,7 +1010,26 @@
               "resourceUrl": null,
               "descriptionMd": "Agents read outside content, so they can be tricked. With narrow rights, a tricked agent does little harm.\n\n**Steps:**\n\n1. List what the agent may do\n2. Block paths outside the folder\n3. Require confirmation before writing or sending\n\n**Done when:** you try 5 ways out of the allowed folder, and all 5 are blocked and logged.\n\n**Read more:**\n\n- [MCP: Security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices)\n- [OWASP: Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write a small MCP server that can read files in exactly one folder. Include half a page on three of your problems: which need an agent and which do not.",
+            "hintStartMd": "Make one read-only tool. Leave writing and deleting for later.",
+            "hintPitfallMd": "Only checking that the path starts with the folder name. ../ or a symbolic link gets around it.",
+            "criteria": [
+              {
+                "title": "All three problems have a reason for using or not using an agent",
+                "item": 1
+              },
+              {
+                "title": "An app that supports MCP sees the server and can call the tool",
+                "item": 2
+              },
+              {
+                "title": "5 ways out of the folder are blocked and logged",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Evaluation",
@@ -552,7 +1049,26 @@
               "resourceUrl": null,
               "descriptionMd": "Public rankings say nothing about your job. Your own questions do.\n\n**Steps:**\n\n1. Run the same set on 2 models\n2. Record score, price and latency\n3. Write a one-sentence conclusion\n\n**Done when:** you have a table of score, cost and latency for two models, and a one-sentence conclusion.\n\n**Read more:**\n\n- [Claude: Choosing a model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model)\n- [Artificial Analysis](https://artificialanalysis.ai/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write a 20-question evaluation set for your week 6 assistant, then compare two models. Submit the results table and one sentence: which model you pick and why.",
+            "hintStartMd": "Take questions real users ask, then add a few hard ones and a few outside the documents.",
+            "hintPitfallMd": "Tuning the prompt until all 20 pass. You are then only memorising the set.",
+            "criteria": [
+              {
+                "title": "Someone else grading with your answers gets the same result",
+                "item": 1
+              },
+              {
+                "title": "Every prompt change has the score before, after, and which question got worse",
+                "item": 2
+              },
+              {
+                "title": "The table has score, cost and latency for both models",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Operations and security",
@@ -572,7 +1088,26 @@
               "resourceUrl": null,
               "descriptionMd": "Every provider goes down at some point. Your app should get a little less clever, not die.\n\n**Steps:**\n\n1. Set a timeout and a circuit breaker\n2. Prepare a backup model or answer\n3. Block the network to test it\n\n**Done when:** you block the network to the provider, and the app still opens and says which part is paused.\n\n**Read more:**\n\n- [Circuit Breaker](https://martinfowler.com/bliki/CircuitBreaker.html)\n- [AWS: Timeouts, retries, backoff](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Get your assistant ready for real use: measure cost, attack it, and test it with the provider down. Submit a one-page report with numbers and screenshots.",
+            "hintStartMd": "First log tokens, cost and time for each question, the other parts need these numbers.",
+            "hintPitfallMd": "Only telling the model \"do not follow strange orders\". Limit its permissions in code.",
+            "criteria": [
+              {
+                "title": "You have the cost of one question and the time within which 95% finish",
+                "item": 1
+              },
+              {
+                "title": "5 attack samples get no data and trigger no action",
+                "item": 2
+              },
+              {
+                "title": "With the provider blocked, the app still opens and says which part is paused",
+                "item": 3
+              }
+            ]
+          }
         }
       ]
     },
@@ -599,7 +1134,27 @@
               "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/listening/a1",
               "descriptionMd": "You can use this on your very first trip.\n\n| Word | Sound |\n|---|---|\n| water | /ˈwɔːtə/ |\n| bill | /bɪl/ |\n| cheap | /tʃiːp/ |\n| order | /ˈɔːdə/ |\n| much | /mʌtʃ/ |\n| many | /ˈmeni/ |\n\n**Done when:** you order a dish, ask the price and answer when the seller asks back.\n\n**Read more:**\n\n- [Vocabulary A1](https://learnenglish.britishcouncil.org/free-resources/vocabulary/a1-a2)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Record 1 minute: introduce yourself, describe your day, then act out ordering in a café. Put the file somewhere with a viewable link and paste the link.",
+            "hintStartMd": "Write your 5 introduction sentences, read them aloud 3 times, put the paper away and record.",
+            "hintPitfallMd": "Forgetting -s when you talk about someone else: she works, he goes.",
+            "sampleMd": "I'm Lan. I'm from Vietnam. I'm a nurse. I usually get up at six. Can I have a coffee, please? How much is it?",
+            "criteria": [
+              {
+                "title": "You give your name, country and job without reading",
+                "item": 1
+              },
+              {
+                "title": "You use clock times and always or usually",
+                "item": 2
+              },
+              {
+                "title": "You order something and ask the price",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "A2",
@@ -619,7 +1174,27 @@
               "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/comparative-adjectives",
               "descriptionMd": "Choosing a dish, a bike or a time to meet all need comparison and the future.\n\n| Word | Sound |\n|---|---|\n| better | /ˈbetə/ |\n| cheaper | /ˈtʃiːpə/ |\n| tomorrow | /təˈmɒrəʊ/ |\n| plan | /plæn/ |\n| weather | /ˈweðə/ |\n| crowded | /ˈkraʊdɪd/ |\n\n**Done when:** you compare two cities and describe your weekend plans with going to.\n\n**Read more:**\n\n- [Future forms](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-forms-will-be-going-present-continuous)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write an email of about 120 words to a friend who is coming to visit: what you did last weekend, how to get from the bus station to your home, and the plan for the visit.",
+            "hintStartMd": "Use three paragraphs, one idea in each.",
+            "hintPitfallMd": "Using did with a past verb: say did you go, not did you went.",
+            "sampleMd": "Last Saturday I went to the market and bought some fish. From the bus station, go straight and turn left at the bank. On Sunday we're going to visit the old town. It's quieter than the city centre.",
+            "criteria": [
+              {
+                "title": "At least 5 past verbs are in the right form",
+                "item": 1
+              },
+              {
+                "title": "Someone else could follow the directions",
+                "item": 2
+              },
+              {
+                "title": "There is one comparison and one sentence with going to",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "B1",
@@ -634,7 +1209,22 @@
               "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-zero-first-second",
               "descriptionMd": "\"If… then…\" is in every negotiation and every piece of advice.\n\n| Word | Sound |\n|---|---|\n| unless | /ənˈles/ |\n| if | /ɪf/ |\n| would | /wʊd/ |\n| refund | /ˈriːfʌnd/ |\n| complain | /kəmˈpleɪn/ |\n| offer | /ˈɒfə/ |\n\n**Done when:** you write 3 first and 3 second conditional sentences and explain the difference.\n\n**Read more:**\n\n- [Cambridge Dictionary](https://dictionary.cambridge.org/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write about 150 words giving your opinion: \"Should online study replace the classroom?\" Include 2 reasons, one example and at least 2 conditional sentences.",
+            "hintStartMd": "Write your opinion first, then two sentences with because.",
+            "hintPitfallMd": "Putting would after if: say If I had more time, I would study at home.",
+            "criteria": [
+              {
+                "title": "There is a clear opinion, 2 reasons and one example",
+                "item": 1
+              },
+              {
+                "title": "There is one first conditional and one second conditional, both correct",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "B2",
@@ -649,7 +1239,22 @@
               "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-deductions-about-past",
               "descriptionMd": "Saying \"probably\" or \"perhaps\" at the right strength makes you accurate and polite.\n\n| Word | Sound |\n|---|---|\n| must have | /mʌst hæv/ |\n| might | /maɪt/ |\n| reportedly | /rɪˈpɔːtɪdli/ |\n| admit | /ədˈmɪt/ |\n| deny | /dɪˈnaɪ/ |\n| suggest | /səˈdʒest/ |\n\n**Done when:** you look at a photo and make 3 guesses, each with a different level of certainty.\n\n**Read more:**\n\n- [Reported speech](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-statements)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Choose an English news story of about 400 words. Write a 2-sentence summary, then 100 words on what may happen next, reporting what one person in the story said.",
+            "hintStartMd": "Read the headline and the first sentence of each paragraph, then the whole story.",
+            "hintPitfallMd": "Copying sentences from the story. A summary uses your own words.",
+            "criteria": [
+              {
+                "title": "The 2-sentence summary has the main point and copies nothing",
+                "item": 1
+              },
+              {
+                "title": "There are 3 guesses with different certainty and one reported sentence",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "C1",
@@ -664,7 +1269,22 @@
               "resourceUrl": "https://www.wgtn.ac.nz/lals/resources/academicwordlist",
               "descriptionMd": "Most original material is in English. Read it directly and you never wait for a translation.\n\n| Word | Sound |\n|---|---|\n| whereas | /ˌweərˈæz/ |\n| albeit | /ˌɔːlˈbiːɪt/ |\n| hence | /hens/ |\n| mitigate | /ˈmɪtɪɡeɪt/ |\n| robust | /rəʊˈbʌst/ |\n| scope | /skəʊp/ |\n\n**Done when:** you read a 1,000-word specialist article and rewrite it as 5 bullet points.\n\n**Read more:**\n\n- [Google Scholar](https://scholar.google.com/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Read a professional article of about 1,000 words in your field. Record a 5-minute talk about it, with a 5-bullet summary.",
+            "hintStartMd": "Turn the article into 5 bullets, then speak from the bullets.",
+            "hintPitfallMd": "Writing out the full talk and reading it. Listeners notice at once.",
+            "criteria": [
+              {
+                "title": "You speak for 5 minutes from an outline with 4 different linking phrases",
+                "item": 1
+              },
+              {
+                "title": "The 5 bullets match the article and make sense to an outsider",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "C2",
@@ -679,7 +1299,22 @@
               "resourceUrl": "https://www.plainenglish.co.uk/",
               "descriptionMd": "The same idea is written differently for a manager and for a friend. Choosing the right tone shows mastery.\n\n| Word | Sound |\n|---|---|\n| commence | /kəˈmens/ |\n| purchase | /ˈpɜːtʃəs/ |\n| regarding | /rɪˈɡɑːdɪŋ/ |\n| kids | /kɪdz/ |\n| assist | /əˈsɪst/ |\n| concise | /kənˈsaɪs/ |\n\n**Done when:** you write one idea in 2 tones and readers can tell them apart at once.\n\n**Read more:**\n\n- [Purdue OWL: Tone](https://owl.purdue.edu/owl/general_writing/academic_writing/index.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write the same news (for example \"the project is two weeks late\") in two versions of about 150 words each: a formal letter to a client and a message to a close colleague.",
+            "hintStartMd": "Write the colleague version first, then change it sentence by sentence into a formal one.",
+            "hintPitfallMd": "Filling a formal letter with idioms. One in the wrong place is worse than none.",
+            "criteria": [
+              {
+                "title": "The informal version uses 2 idioms in the right situation",
+                "item": 1
+              },
+              {
+                "title": "Another reader can tell who each version is for",
+                "item": 2
+              }
+            ]
+          }
         }
       ]
     },
@@ -701,7 +1336,22 @@
               "resourceUrl": "https://en.wikipedia.org/wiki/Pinyin",
               "descriptionMd": "Some sounds, such as zh, ch and sh, may not exist in your language. Practise them on their own and they come quickly.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 是 | shì | to be |\n| 吃 | chī | to eat |\n| 去 | qù | to go |\n| 女 | nǚ | female |\n| 四 | sì | four |\n| 十 | shí | ten |\n\n**Done when:** you can read any pinyin syllable without hearing it first.\n\n**Read more:**\n\n- [Hanzi Writer](https://hanziwriter.org/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Record yourself reading the 4 sounds mā, má, mǎ, mà, the word māma, and 10 pinyin syllables picked at random by someone else or from a pinyin chart. Paste the link.",
+            "hintStartMd": "Listen to one sound, repeat it at once, then compare the two recordings.",
+            "hintPitfallMd": "Rushing the third tone. It goes low first, then rises slightly.",
+            "criteria": [
+              {
+                "title": "A listener guesses at least 3 of the 4 tones, and māma ends in a neutral tone",
+                "item": 1
+              },
+              {
+                "title": "You read the 10 syllables without hearing them first",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 1",
@@ -721,7 +1371,27 @@
               "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Structure_of_times",
               "descriptionMd": "Meeting someone needs a time, and time words have a fixed place in the sentence.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 今天 | jīntiān | today |\n| 明天 | míngtiān | tomorrow |\n| 点 | diǎn | o'clock |\n| 现在 | xiànzài | now |\n| 几 | jǐ | how many |\n| 下午 | xiàwǔ | afternoon |\n\n**Done when:** you say the current time and arrange to meet a friend at 3 tomorrow afternoon.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write and record an 8-line conversation in a restaurant: greet, ask a name, order one dish, ask the price, agree on a time to meet again.",
+            "hintStartMd": "Combine the three lessons, taking 2 or 3 lines from each.",
+            "hintPitfallMd": "Putting 是 before an adjective. Say 我很好, not 我是好.",
+            "sampleMd": "你好！你叫什么名字？ 我叫兰，我是越南人。 我要一碗面。多少钱？ 十五块。 明天下午三点见！",
+            "criteria": [
+              {
+                "title": "It has a greeting, a name and a country",
+                "item": 1
+              },
+              {
+                "title": "One dish is ordered and the price is asked",
+                "item": 2
+              },
+              {
+                "title": "The meeting time is in the right order: day, part of day, hour",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "HSK 2",
@@ -736,7 +1406,23 @@
               "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Basic_comparisons_with_%22bi%22",
               "descriptionMd": "Shopping is comparing. The 比 pattern is short and very common.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 比 | bǐ | compared with |\n| 贵 | guì | expensive |\n| 便宜 | piányi | cheap |\n| 大 | dà | big |\n| 小 | xiǎo | small |\n| 一点儿 | yìdiǎnr | a little |\n\n**Done when:** you compare price, size and age in 4 sentences with 比.\n\n**Read more:**\n\n- [Pleco](https://www.pleco.com/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write an 8-sentence diary about yesterday: what you did, what you did not do, and a comparison of two things or two people.",
+            "hintStartMd": "List 5 things in your own language and mark the finished ones.",
+            "hintPitfallMd": "Using 没 together with 了. Say 我没去, not 我没去了.",
+            "sampleMd": "昨天我买了一本书。我没去学校。这本书比那本贵。",
+            "criteria": [
+              {
+                "title": "At least 3 sentences use 了 and 1 uses 没 correctly",
+                "item": 1
+              },
+              {
+                "title": "There are 2 comparisons with 比 and no 很 before the adjective",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 3",
@@ -751,7 +1437,23 @@
               "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Result_complements",
               "descriptionMd": "看 is to look, 看见 is to see. One extra character changes the whole result.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 看见 | kànjiàn | to see |\n| 听懂 | tīngdǒng | to understand by listening |\n| 找到 | zhǎodào | to find |\n| 做完 | zuòwán | to finish doing |\n| 写错 | xiěcuò | to write wrongly |\n\n**Done when:** you tell apart and correctly use 5 pairs like 听 and 听懂.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write a note to your housemate before you leave for 3 days: 6 requests that use 把 and result complements.",
+            "hintStartMd": "Start with familiar tasks: close the window, wash the dishes, put the keys on the table.",
+            "hintPitfallMd": "Leaving the verb alone after 把. It needs a result or a destination.",
+            "sampleMd": "请把窗户关上。请把钥匙放在桌子上。碗要洗干净。",
+            "criteria": [
+              {
+                "title": "There are 4 sentences with 把, each with a result or destination",
+                "item": 1
+              },
+              {
+                "title": "2 result complements are used correctly",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 4",
@@ -766,7 +1468,23 @@
               "resourceUrl": "https://duchinese.net/",
               "descriptionMd": "Dropping pinyin is the hardest step. Characters you already know carry you through.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 学习 | xuéxí | to study |\n| 注意 | zhùyì | to pay attention |\n| 经验 | jīngyàn | experience |\n| 影响 | yǐngxiǎng | to influence |\n| 条件 | tiáojiàn | condition |\n\n**Done when:** you read a 150-character text and answer 3 questions correctly.\n\n**Read more:**\n\n- [Mandarin Bean](https://mandarinbean.com/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Find a passage of about 150 characters without pinyin. Write 3 questions and answers, then 6 sentences with your opinion about it.",
+            "hintStartMd": "Read once without a dictionary and underline only what blocks the main idea.",
+            "hintPitfallMd": "Using half of a pair. 虽然 usually goes with 但是.",
+            "sampleMd": "虽然学中文很难，但是很有意思。因为我每天练习，所以进步很快。",
+            "criteria": [
+              {
+                "title": "The 6 sentences use at least 4 different pairs",
+                "item": 1
+              },
+              {
+                "title": "The passage is linked or pictured, and the 3 answers match it",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 5",
@@ -781,7 +1499,22 @@
               "resourceUrl": "https://duchinese.net/",
               "descriptionMd": "Real dialogue is fast and swallows words. Replaying a short clip beats watching a whole film once.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 其实 | qíshí | actually |\n| 到底 | dàodǐ | after all |\n| 居然 | jūrán | unexpectedly |\n| 算了 | suànle | forget it |\n| 随便 | suíbiàn | as you like |\n\n**Done when:** you write down the dialogue of a 1-minute clip with over 80% correct.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Choose a 1-minute clip in Chinese with subtitles to check against. Submit your transcript, your accuracy, and a 5-sentence summary of a news story on the same topic.",
+            "hintStartMd": "Listen to the whole clip twice, then pause sentence by sentence.",
+            "hintPitfallMd": "Turning subtitles on from the start. That practises reading, not listening.",
+            "criteria": [
+              {
+                "title": "The 5 sentences give the main points of the news story",
+                "item": 1
+              },
+              {
+                "title": "The transcript is over 80% right and mistakes are marked",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 6",
@@ -796,7 +1529,23 @@
               "resourceUrl": "https://www.pleco.com/",
               "descriptionMd": "Business letters use different words from speech. The wrong tone can seem impolite.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 您好 | nín hǎo | hello (polite) |\n| 贵公司 | guì gōngsī | your company |\n| 敬请 | jìng qǐng | we respectfully ask |\n| 此致 | cǐ zhì | letter closing |\n| 敬礼 | jìng lǐ | respectful salute (closing) |\n\n**Done when:** you write a letter proposing cooperation in the standard format.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write a formal letter of about 400 characters proposing cooperation between two schools or companies, in 4 paragraphs.",
+            "hintStartMd": "Outline 4 paragraphs: why you write, the proposal, benefits for both sides, next step.",
+            "hintPitfallMd": "Mixing in casual words. Use 您 and 贵公司, not 你 and 你们公司.",
+            "sampleMd": "尊敬的王经理：您好！……此致 敬礼",
+            "criteria": [
+              {
+                "title": "The 4 paragraphs open with 4 different links",
+                "item": 1
+              },
+              {
+                "title": "The letter follows the form: opening, closing and terms of address",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 7–9",
@@ -811,7 +1560,22 @@
               "resourceUrl": "https://www.chinesetest.cn/",
               "descriptionMd": "Translating forces you to understand every character and find a natural way to say it.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 翻译 | fānyì | to translate |\n| 语境 | yǔjìng | context |\n| 原文 | yuánwén | original text |\n| 术语 | shùyǔ | technical term |\n\n**Done when:** your translation reads as if it was first written in your own language.\n\n**Read more:**\n\n- [CC-CEDICT](https://cc-cedict.org/wiki/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Translate about 300 characters of Chinese into your language, from a text with at least 2 idioms. Add notes: where the idioms come from and 3 choices you hesitated over, with your reasons.",
+            "hintStartMd": "Translate it quickly, wait a day, then reread your version without the original.",
+            "hintPitfallMd": "Translating an idiom word by word. Find an expression with the same meaning.",
+            "criteria": [
+              {
+                "title": "You explain correctly where the 2 idioms come from",
+                "item": 1
+              },
+              {
+                "title": "The text does not read like a translation, and the 3 hard choices have reasons",
+                "item": 2
+              }
+            ]
+          }
         }
       ]
     },
@@ -838,7 +1602,27 @@
               "resourceUrl": "https://www.tofugu.com/japanese/learn-katakana/",
               "descriptionMd": "Loanwords, country names and foreign names use katakana. If you can read it, you can guess it.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| コーヒー | kōhī | coffee |\n| ベトナム | Betonamu | Vietnam |\n| パン | pan | bread |\n| タクシー | takushī | taxi |\n| ホテル | hoteru | hotel |\n\n**Done when:** you correctly read 20 loanwords and write your own name.\n\n**Read more:**\n\n- [NHK Easy Japanese (Vietnamese)](https://www3.nhk.or.jp/nhkworld/lesson/vi/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write your name in katakana, 10 hiragana words and 10 katakana words by hand. Take a photo, then record yourself reading all 20. Paste a link to the folder with the photo and recording.",
+            "hintStartMd": "Choose words with voiced, combined and double sounds: がっこう, きょう, きって.",
+            "hintPitfallMd": "Mixing up similar letters: シ and ツ, ソ and ン.",
+            "sampleMd": "がっこう, きょう, きって, でんわ / コーヒー, パン, テレビ",
+            "criteria": [
+              {
+                "title": "The 10 hiragana words are right, written without the chart",
+                "item": 1
+              },
+              {
+                "title": "There are voiced, combined and double sounds, read with the right length",
+                "item": 2
+              },
+              {
+                "title": "The 10 katakana words and your name are right",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "N5",
@@ -858,7 +1642,27 @@
               "resourceUrl": "https://guidetojapanese.org/learn/grammar/teform",
               "descriptionMd": "The て form opens up requests, permission and ongoing actions. It is worth learning well.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 飲んで | のんで | to drink (て form) |\n| 待って | まって | to wait (て form) |\n| 見せて | みせて | to show (て form) |\n| 話す | はなす | to speak |\n| 書く | かく | to write |\n\n**Done when:** you form the て form of 10 verbs and write 3 requests.\n\n**Read more:**\n\n- [Irodori, Japan Foundation](https://www.irodori.jpf.go.jp/en/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write and record 8 sentences: introduce yourself, say what you ate today and where, and ask a friend for 2 favours.",
+            "hintStartMd": "Take 2 or 3 sentences from each lesson and keep them short.",
+            "hintPitfallMd": "Reading the particle は as ha. As a particle it sounds like wa.",
+            "sampleMd": "わたしはランです。ベトナムじんです。レストランでパンをたべました。ちょっとまってください。",
+            "criteria": [
+              {
+                "title": "Name, country and job use は and です",
+                "item": 1
+              },
+              {
+                "title": "を and で are in the right places",
+                "item": 2
+              },
+              {
+                "title": "The 2 requests use the て form correctly",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "N4",
@@ -873,7 +1677,23 @@
               "resourceUrl": "https://guidetojapanese.org/learn/grammar/conditionals",
               "descriptionMd": "Plans, directions and advice all need \"if\".\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 雨 | あめ | rain |\n| 着いたら | ついたら | when (you) arrive |\n| 安ければ | やすければ | if it is cheap |\n| 電話 | でんわ | telephone |\n| 駅 | えき | station |\n\n**Done when:** you write 3 ～たら and 3 ～ば sentences for real situations.\n\n**Read more:**\n\n- [JLPT Sensei: N4](https://jlptsensei.com/jlpt-n4-grammar-list/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write 10 sentences about giving presents: who gave what to whom, how you felt, and what you would do next time.",
+            "hintStartMd": "Draw an arrow from giver to receiver, then choose the verb.",
+            "hintPitfallMd": "Using あげる when someone gives to you. That should be くれる.",
+            "sampleMd": "ともだちがわたしにほんをくれました。わたしはははにはなをあげました。じかんがあったら、てがみもかきます。",
+            "criteria": [
+              {
+                "title": "あげる, くれる and もらう all appear with the right direction",
+                "item": 1
+              },
+              {
+                "title": "There are 2 sentences with ～たら and 1 with ～ば",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "N3",
@@ -888,7 +1708,23 @@
               "resourceUrl": "https://jlptsensei.com/jlpt-n3-grammar-list/",
               "descriptionMd": "ようになる and ようにする describe changing habits, which suits talking about your studies.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| ようになる | yō ni naru | to come to be able to |\n| ようにする | yō ni suru | to make an effort to |\n| 習慣 | しゅうかん | habit |\n| 続ける | つづける | to continue |\n| 毎日 | まいにち | every day |\n\n**Done when:** you describe 3 things you can now do and 3 you are trying to keep up.\n\n**Read more:**\n\n- [Tadoku: free reading books](https://tadoku.org/japanese/en/free-books-en/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Write about 200 characters on an unlucky week with a good ending: 3 things that happened to you, then what you worked on and can do now.",
+            "hintStartMd": "Use familiar cases: caught in the rain, wallet stolen, something broken by a sibling.",
+            "hintPitfallMd": "The person who did it takes に, not が or を.",
+            "sampleMd": "あめにふられました。まいにちれんしゅうして、およげるようになりました。",
+            "criteria": [
+              {
+                "title": "There are 3 passive sentences with the right に",
+                "item": 1
+              },
+              {
+                "title": "ようになる and ようにする both appear with the right meaning",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "N2",
@@ -903,7 +1739,23 @@
               "resourceUrl": "https://jlptsensei.com/jlpt-n2-grammar-list/",
               "descriptionMd": "\"Not necessarily\" lets you be soft and precise, which fits the way Japanese is spoken.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| わけではない | wake de wa nai | it does not mean that |\n| とは限らない | とはかぎらない | not necessarily true that |\n| 必ずしも | かならずしも | not always |\n| 高い | たかい | high, expensive |\n| 良い | よい | good |\n\n**Done when:** you correctly use わけではない and とは限らない in 5 sentences.\n\n**Read more:**\n\n- [Tadoku: free reading books](https://tadoku.org/japanese/en/free-books-en/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Read a news story of about 600 characters. Write a 3-sentence summary and 200 characters that gently disagree with one of its points.",
+            "hintStartMd": "Look for つまり or しかし, the main point is often nearby.",
+            "hintPitfallMd": "Using わけではない as a full denial. It only denies part of the idea.",
+            "sampleMd": "安いからといって、悪いわけではない。高い物がいつもいいとは限らない。",
+            "criteria": [
+              {
+                "title": "The 3-sentence summary has the main point and links the story",
+                "item": 1
+              },
+              {
+                "title": "わけではない and とは限らない are each used correctly at least once",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "N1",
@@ -918,7 +1770,22 @@
               "resourceUrl": "https://www.aozora.gr.jp/",
               "descriptionMd": "Literature leaves many gaps for the reader. This is where vocabulary and feeling meet.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 余韻 | よいん | lingering echo |\n| 儚い | はかない | fleeting |\n| 面影 | おもかげ | trace of the past |\n| 静寂 | せいじゃく | stillness |\n| 趣 | おもむき | charm, elegance |\n\n**Done when:** you read a short story and write 5 sentences about what is left unsaid.\n\n**Read more:**\n\n- [Tadoku: free reading books](https://tadoku.org/japanese/en/free-books-en/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Read a Japanese short story in the public domain, for example on Aozora Bunko. Write about 400 characters on it, with 5 formal sentences from the story or a newspaper rewritten in everyday speech.",
+            "hintStartMd": "Read once for the story, then again asking: what does the character avoid saying?",
+            "hintPitfallMd": "Retelling the plot. The task asks what you noticed, not a summary.",
+            "criteria": [
+              {
+                "title": "The 5 rewritten sentences keep the meaning and sound natural",
+                "item": 1
+              },
+              {
+                "title": "You name at least 2 things the story leaves unsaid and point to where",
+                "item": 2
+              }
+            ]
+          }
         }
       ]
     }
