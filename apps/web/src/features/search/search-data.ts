@@ -26,7 +26,6 @@ export function buildQuickActions(locale: Locale): SearchHit[] {
   return [
     { id: "act-dashboard", group: "actions", title: searchText(locale, "actDashboard"), href: "/dashboard" },
     { id: "act-roadmaps", group: "actions", title: searchText(locale, "actRoadmaps"), href: "/roadmaps" },
-    { id: "act-templates", group: "actions", title: searchText(locale, "actTemplates"), href: "/roadmaps/templates" },
     { id: "act-notes", group: "actions", title: searchText(locale, "actNotes"), href: "/notes" },
     { id: "act-errors", group: "actions", title: searchText(locale, "actErrorLogs"), href: "/error-logs" },
     { id: "act-new-error", group: "actions", title: searchText(locale, "actNewError"), href: "/error-logs/new" },
