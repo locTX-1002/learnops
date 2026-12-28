@@ -23,6 +23,8 @@ const JOURNEY_START = -0.55;
 const JOURNEY_ENDS = [1.4, 2.45, 2.4, 1.36] as const;
 
 const NARROW_WIDTH = 900;
+/** Thanh đầu trang cao 4.5rem. Cuộn dây nằm dưới nó, để không chui qua tên app và các nút. */
+export const HEADER_HEIGHT = 72;
 
 export interface Palette {
   ropes: Color[];
@@ -33,6 +35,23 @@ export interface Palette {
   shadow: number;
   car: Color;
   window: Color;
+}
+
+/** Chữ chạy theo chiều sợi dây, nên sợi nào đi từ phải sang trái là chữ lộn ngược. Đảo đầu sợi nào ngược nhiều hơn xuôi. */
+export function readLeftToRight({ position }: Pose) {
+  let forward = 0;
+  for (let i = 1; i < POINTS; i++) {
+    const [dx, z] = [position[i * 3]! - position[i * 3 - 3]!, position[i * 3 + 2]!];
+    // Đoạn nằm phía trước mới dễ đọc, đoạn khuất phía sau tính ít hơn.
+    forward += dx * (z < 0 ? 0.3 : 1);
+  }
+  if (forward >= 0) return;
+  for (let i = 0, k = POINTS - 1; i < k; i++, k--) {
+    for (let axis = 0; axis < 3; axis++) {
+      const [a, b] = [i * 3 + axis, k * 3 + axis];
+      [position[a], position[b]] = [position[b]!, position[a]!];
+    }
+  }
 }
 
 const colors = (values: string[]) => values.map((value) => new Color(value));
@@ -89,6 +108,7 @@ export class RopeScenes {
   private readonly w: number;
   private readonly h: number;
   private knotPoses?: Pose[];
+  /** Tính theo toạ độ màn hình. */
   private readonly knotCenter: { x: number; y: number; size: number };
   private readonly lines: Pose[];
   private readonly table: Table;
@@ -98,12 +118,10 @@ export class RopeScenes {
     this.h = engine.height;
     this.narrow = this.w < NARROW_WIDTH;
     this.radius = this.narrow ? 12.5 : clamp(this.w * 0.0148, 15, 26);
-    const cx = this.w * (this.narrow ? 0.5 : 0.7);
-    const cy = this.h * (this.narrow ? 0.73 : 0.52);
-    const size = this.narrow
-      ? Math.min(this.w * 0.4, this.h * 0.22)
-      : Math.min(this.w * 0.235, this.h * 0.4);
-    this.knotCenter = { x: engine.worldX(cx), y: engine.worldY(cy), size };
+    const below = this.h - HEADER_HEIGHT;
+    this.knotCenter = this.narrow
+      ? { x: this.w * 0.5, y: this.h * 0.73, size: Math.min(this.w * 0.4, this.h * 0.22) }
+      : { x: this.w * 0.7, y: HEADER_HEIGHT + below * 0.53, size: Math.min(this.w * 0.235, below * 0.37) };
     this.lines = this.buildLines();
     this.table = this.buildTable();
   }
@@ -127,14 +145,12 @@ export class RopeScenes {
   }
 
   private buildKnot() {
-    const { size } = this.knotCenter;
-    const cx = this.w * (this.narrow ? 0.5 : 0.7);
-    const cy = this.h * (this.narrow ? 0.73 : 0.52);
+    const { x: cx, y: cy, size } = this.knotCenter;
     const shapes = [
-      { waves: [1, 2, 3], from: [0.5, -0.2], to: [1.15, 0.3] },
+      { waves: [1, 2, 3], from: this.narrow ? [0.5, -0.2] : [0.56, 1.2], to: [1.15, 0.3] },
       { waves: [2, 1, 3], from: [1.15, 0.16], to: [1.15, 0.97] },
       { waves: [2, 3, 1], from: [1.15, 0.78], to: [0.62, 1.22] },
-      { waves: [1, 2, 2], from: [0.44, 1.2], to: [0.78, -0.2] },
+      { waves: [1, 2, 2], from: [0.44, 1.2], to: this.narrow ? [0.78, -0.2] : [1.15, 0.52] },
     ];
     const poses = shapes.map(({ waves, from, to }, s) => {
       const pose = new Pose();
@@ -170,7 +186,19 @@ export class RopeScenes {
       return pose;
     });
     separate(poses, this.radius * 2.25, 26);
+    if (!this.narrow) poses.forEach((pose) => this.keepBelowHeader(pose));
+    poses.forEach(readLeftToRight);
     return poses;
+  }
+
+  /** Ép dần phần nhô cao xuống, thay vì cắt ngang, để đường cong vẫn trơn. Chừa thêm chỗ cho lúc cuộn dây đung đưa. */
+  private keepBelowHeader({ position }: Pose) {
+    const top = this.engine.worldY(HEADER_HEIGHT + this.radius * 2.6);
+    const room = this.radius * 3;
+    for (let j = 1; j < position.length; j += 3) {
+      const over = position[j]! - (top - room);
+      if (over > 0) position[j] = top - room + room * (1 - Math.exp(-over / room));
+    }
   }
 
   private buildLines() {
@@ -269,7 +297,8 @@ export class RopeScenes {
     phase: { straighten: number; map: number; braid: number },
     palette: Palette,
   ) {
-    const { narrow, radius, knotCenter: center, w, h } = this;
+    const { narrow, radius, w, h } = this;
+    const center = { x: this.engine.worldX(this.knotCenter.x), y: this.engine.worldY(this.knotCenter.y) };
     const { straighten, map, braid } = phase;
     const yaw = Math.sin(motion.time * 0.16) * 0.22 + (motion.still ? 0 : straighten * 0.5);
     const nod = Math.sin(motion.time * 0.11 + 1) * 0.1;
