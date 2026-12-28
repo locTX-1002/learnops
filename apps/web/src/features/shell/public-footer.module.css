@@ -6,7 +6,7 @@
 
 .link {
   font-size: 0.9rem;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }

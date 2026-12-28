@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { forwardDataExport } from "@/server/export-route";
 import type { BffRuntime } from "@/server/bff-runtime";
-import { SESSION_COOKIE_NAME } from "@/server/session-cookie";
+import { generateSessionCookie, SESSION_COOKIE_NAME } from "@/server/session-cookie";
+
+const VALID_COOKIE = generateSessionCookie();
 
 function createFakeRuntime(): BffRuntime {
   return {
@@ -48,7 +50,7 @@ function validSession() {
 
 function exportReq() {
   return new Request("https://learnops.test/bff/me/export", {
-    headers: { cookie: `${SESSION_COOKIE_NAME}=valid-cookie` },
+    headers: { cookie: `${SESSION_COOKIE_NAME}=${VALID_COOKIE}` },
   });
 }
 

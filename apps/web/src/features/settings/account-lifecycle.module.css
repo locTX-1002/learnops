@@ -12,7 +12,7 @@
 }
 
 .muted {
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   font-size: 0.92rem;
   line-height: 1.5;
 }
@@ -38,7 +38,7 @@
   gap: 0.75rem;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm, 6px);
 }
 
 .sessionMeta {
@@ -81,13 +81,13 @@
 
 .dangerSection {
   padding: 1rem;
-  border: 1px solid var(--danger, #b42318);
-  border-radius: 8px;
+  border: 1px solid var(--bad);
+  border-radius: var(--radius);
 }
 
 .dangerButton {
-  background: var(--danger, #b42318);
-  color: #fff;
+  background: var(--bad);
+  color: var(--on-accent);
   border: 1px solid transparent;
 }
 
@@ -95,7 +95,7 @@
   margin-top: 0.5rem;
   padding: 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm, 6px);
   background: var(--surface, var(--paper));
   display: grid;
   gap: 0.6rem;
@@ -106,7 +106,7 @@
   margin: 3rem auto;
   padding: 1.5rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   display: grid;
   gap: 1rem;
 }
