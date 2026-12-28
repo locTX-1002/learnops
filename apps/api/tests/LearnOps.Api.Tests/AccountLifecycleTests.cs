@@ -96,11 +96,11 @@ public sealed class AccountLifecycleTests(AccountLifecycleTests.LifecycleHost ho
         var userB = await database.AddUserAsync(Ct);
         var sessionA = await CreateSessionAsync(userA.Id, "ExportBrowser");
 
+        var rA = new Roadmap { UserId = userA.Id, Title = "Lộ trình A", CreatedAt = BaseTime, UpdatedAt = BaseTime };
+        var rTrash = new Roadmap { UserId = userA.Id, Title = "Đã xóa", DeletedAt = BaseTime, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+        var rB = new Roadmap { UserId = userB.Id, Title = "Lộ trình B bí mật", CreatedAt = BaseTime, UpdatedAt = BaseTime };
         await using (var db = database.CreateContext())
         {
-            var rA = new Roadmap { UserId = userA.Id, Title = "Lộ trình A", CreatedAt = BaseTime, UpdatedAt = BaseTime };
-            var rTrash = new Roadmap { UserId = userA.Id, Title = "Đã xóa", DeletedAt = BaseTime, CreatedAt = BaseTime, UpdatedAt = BaseTime };
-            var rB = new Roadmap { UserId = userB.Id, Title = "Lộ trình B bí mật", CreatedAt = BaseTime, UpdatedAt = BaseTime };
             db.Roadmaps.AddRange(rA, rTrash, rB);
             db.Notes.AddRange(
                 new Note { UserId = userA.Id, Title = "Ghi chú ASP.NET", ContentMd = "# Hello LearnOps", CreatedAt = BaseTime, UpdatedAt = BaseTime },
@@ -126,9 +126,9 @@ public sealed class AccountLifecycleTests(AccountLifecycleTests.LifecycleHost ho
             Assert.Contains(entryNames, name => name.StartsWith("notes/", StringComparison.Ordinal) && name.EndsWith(".md", StringComparison.Ordinal));
 
             var roadmapsText = await ReadZipEntryAsync(archive, "roadmaps.json");
-            Assert.Contains("Lộ trình A", roadmapsText);
-            Assert.DoesNotContain("Đã xóa", roadmapsText);
-            Assert.DoesNotContain("Lộ trình B bí mật", roadmapsText);
+            Assert.Contains(rA.Id.ToString(), roadmapsText);
+            Assert.DoesNotContain(rTrash.Id.ToString(), roadmapsText);
+            Assert.DoesNotContain(rB.Id.ToString(), roadmapsText);
 
             var mdEntry = archive.Entries.Single(e => e.FullName.EndsWith(".md", StringComparison.Ordinal));
             var mdText = await ReadZipEntryAsync(archive, mdEntry.FullName);
