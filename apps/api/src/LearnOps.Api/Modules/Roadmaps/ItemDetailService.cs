@@ -38,6 +38,7 @@ public sealed class ItemDetailService(
         }
 
         var blockingHomeworkId = await db.GetBlockingHomeworkIdAsync(userId, item.RoadmapId, item.WeekId, cancellationToken);
+        var place = await BuildPlaceAsync(userId, item.RoadmapId, item.WeekId, item.Id, cancellationToken);
 
         // Gọi tuần tự vì hai reader dùng chung DbContext scoped của request.
         var notes = await notesReader.ListByItemAsync(userId, itemId, cancellationToken);
@@ -54,6 +55,67 @@ public sealed class ItemDetailService(
             item.RowVersion,
             blockingHomeworkId,
             notes.Select(n => new ItemNoteResponse(n.Id, n.DisplayTitle)).ToList(),
-            errorLogs.Select(e => new ItemErrorLogResponse(e.Id, e.Symptom)).ToList());
+            errorLogs.Select(e => new ItemErrorLogResponse(e.Id, e.Symptom)).ToList(),
+            place);
+    }
+
+    private async Task<LessonPlaceResponse?> BuildPlaceAsync(
+        Guid userId,
+        Guid roadmapId,
+        Guid weekId,
+        Guid itemId,
+        CancellationToken cancellationToken)
+    {
+        var weeks = await db.Weeks.AsNoTracking()
+            .Where(w => w.UserId == userId && w.RoadmapId == roadmapId)
+            .OrderBy(w => w.Position)
+            .ThenBy(w => w.Id)
+            .Select(w => new { w.Id, w.Position })
+            .ToListAsync(cancellationToken);
+
+        var currentWeek = weeks.FirstOrDefault(w => w.Id == weekId);
+        if (currentWeek is null)
+        {
+            return null;
+        }
+
+        var weekIds = weeks.Select(w => w.Id).ToArray();
+        var weekItems = await db.Items.AsNoTracking()
+            .Where(i => i.UserId == userId && weekIds.Contains(i.WeekId))
+            .OrderBy(i => i.Position)
+            .ThenBy(i => i.Id)
+            .Select(i => new { i.Id, i.WeekId, i.Title })
+            .ToListAsync(cancellationToken);
+
+        var itemsByWeek = weekItems.ToLookup(i => i.WeekId);
+        var orderedLessons = weeks.SelectMany(w => itemsByWeek[w.Id]).ToList();
+        var currentWeekItems = itemsByWeek[weekId].ToList();
+        var itemIndex = currentWeekItems.FindIndex(i => i.Id == itemId) + 1;
+        if (itemIndex == 0)
+        {
+            return null;
+        }
+
+        var flatIndex = orderedLessons.FindIndex(i => i.Id == itemId);
+        var next = flatIndex >= 0 && flatIndex + 1 < orderedLessons.Count
+            ? orderedLessons[flatIndex + 1]
+            : null;
+
+        Guid? weekHomeworkId = null;
+        if (itemIndex == currentWeekItems.Count)
+        {
+            weekHomeworkId = await db.Homeworks.AsNoTracking()
+                .Where(h => h.WeekId == weekId && h.UserId == userId && h.SubmittedAt == null)
+                .Select(h => (Guid?)h.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        return new LessonPlaceResponse(
+            currentWeek.Position,
+            itemIndex,
+            currentWeekItems.Count,
+            next?.Id,
+            next?.Title,
+            weekHomeworkId);
     }
 }
