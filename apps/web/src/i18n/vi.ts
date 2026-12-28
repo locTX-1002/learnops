@@ -27,6 +27,7 @@ export const vi = {
 
   "nav.login": "Đăng nhập",
   "nav.signup": "Tạo tài khoản",
+  "landing.continue": "Học tiếp",
 
   "field.email": "Email",
   "field.password": "Mật khẩu",

@@ -29,6 +29,7 @@ export const en: Record<MessageKey, string> = {
 
   "nav.login": "Sign in",
   "nav.signup": "Create account",
+  "landing.continue": "Continue learning",
 
   "field.email": "Email",
   "field.password": "Password",
