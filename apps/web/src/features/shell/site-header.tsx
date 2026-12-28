@@ -45,7 +45,9 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
       </SceneLink>
       <div className="site-tools">
         <DisplayControls signedIn={signedIn} />
-        {pathname === "/" && <SceneLink href="/login">{t("nav.login")}</SceneLink>}
+        {pathname === "/" && (
+          <SceneLink href={signedIn ? "/dashboard" : "/login"}>{t(signedIn ? "landing.continue" : "nav.login")}</SceneLink>
+        )}
       </div>
     </header>
   );
