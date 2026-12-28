@@ -43,7 +43,7 @@ export function AiConsentDialog({
           </p>
         )}
         <div className={styles.actions}>
-          <button type="button" disabled={busy} onClick={() => void accept()}>
+          <button type="button" className="button" disabled={busy} onClick={() => void accept()}>
             {t("ai.consentAccept")}
           </button>
           <button type="button" className="quiet" disabled={busy} onClick={onCancel}>

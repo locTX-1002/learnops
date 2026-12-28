@@ -64,7 +64,7 @@ export function NoteQuizPanel({ noteId }: { noteId: string }) {
     <section aria-labelledby="note-ai-quiz" className={styles.quizPanel}>
       <div className={styles.row}>
         <h2 id="note-ai-quiz">{t("ai.quizTitle")}</h2>
-        <button type="button" disabled={busy || status.regionBlocked} onClick={() => void generate()}>
+        <button type="button" className="button" disabled={busy || status.regionBlocked} onClick={() => void generate()}>
           {busy ? t("ai.generating") : t("ai.generateQuiz")}
         </button>
       </div>

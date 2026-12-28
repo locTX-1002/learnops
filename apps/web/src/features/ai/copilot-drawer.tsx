@@ -151,7 +151,7 @@ export function CopilotDrawer({
               />
             </details>
             <div className={styles.actions}>
-              <button type="submit" disabled={streaming || !prompt.trim()}>
+              <button type="submit" className="button" disabled={streaming || !prompt.trim()}>
                 {t("ai.send")}
               </button>
               {streaming && (
