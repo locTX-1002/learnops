@@ -28,10 +28,11 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
 {
     private static readonly DateTimeOffset BaseTime = new(2026, 12, 26, 10, 0, 0, TimeSpan.Zero);
 
-    private static readonly string[] ExpectedTemplateIds = ["fullstack-dotnet", "devops", "ai-engineer"];
-    private static readonly int[] ExpectedWeekCounts = [10, 10, 9];
-    private static readonly int[] ExpectedItemCounts = [29, 28, 25];
-    private static readonly string[] ExpectedTitles = ["Fullstack .NET", "DevOps", "AI Engineer"];
+    private static readonly string[] ExpectedTemplateIds = ["fullstack-dotnet", "devops", "ai-engineer", "english", "chinese", "japanese"];
+    private static readonly int[] ExpectedWeekCounts = [10, 10, 9, 6, 8, 6];
+    private static readonly int[] ExpectedItemCounts = [29, 28, 25, 14, 17, 14];
+    private static readonly string[] ExpectedViTitles = ["Fullstack .NET", "DevOps", "AI Engineer", "Tiếng Anh", "Tiếng Trung", "Tiếng Nhật"];
+    private static readonly string[] ExpectedEnTitles = ["Fullstack .NET", "DevOps", "AI Engineer", "English", "Chinese", "Japanese"];
 
     private readonly DatabaseFixture database;
     private readonly TemplateHost host;
@@ -76,7 +77,7 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             viItems = (await resA.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("items");
         }
 
-        Assert.Equal(3, viItems.GetArrayLength());
+        Assert.Equal(6, viItems.GetArrayLength());
         AssertTemplatesMatchJson(viItems, expectedVi);
         Assert.Equal("Từ thiết kế, API .NET, giao diện Next.js tới đưa app lên mạng.", viItems[0].GetProperty("description").GetString());
         Assert.Equal("Linux và mạng cơ bản", viItems[1].GetProperty("weeks")[0].GetProperty("name").GetString());
@@ -91,7 +92,7 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             enItems = (await resB.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("items");
         }
 
-        Assert.Equal(3, enItems.GetArrayLength());
+        Assert.Equal(6, enItems.GetArrayLength());
         AssertTemplatesMatchJson(enItems, expectedEn);
         Assert.NotEqual(
             viItems[1].GetProperty("description").GetString(),
@@ -253,8 +254,15 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
                 weeks[1].GetProperty("items")[0].GetProperty("title").GetString());
         }
 
-        // Kiểm hai mẫu còn lại cũng tạo đủ số tuần và số mục.
-        foreach (var (templateId, weekCount, itemCount) in new[] { ("fullstack-dotnet", 10, 29), ("ai-engineer", 9, 25) })
+        // Kiểm các mẫu còn lại cũng tạo đủ số tuần và số mục.
+        foreach (var (templateId, weekCount, itemCount) in new[]
+        {
+            ("fullstack-dotnet", 10, 29),
+            ("ai-engineer", 9, 25),
+            ("english", 6, 14),
+            ("chinese", 8, 17),
+            ("japanese", 6, 14),
+        })
         {
             using var res = await PostFromTemplateAsync(tokenA, templateId);
             Assert.Equal(HttpStatusCode.Created, res.StatusCode);
@@ -467,8 +475,8 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
 
         Assert.Equal(ExpectedTemplateIds, vi.Select(t => t.Id).ToArray());
         Assert.Equal(ExpectedTemplateIds, en.Select(t => t.Id).ToArray());
-        Assert.Equal(ExpectedTitles, vi.Select(t => t.Title).ToArray());
-        Assert.Equal(ExpectedTitles, en.Select(t => t.Title).ToArray());
+        Assert.Equal(ExpectedViTitles, vi.Select(t => t.Title).ToArray());
+        Assert.Equal(ExpectedEnTitles, en.Select(t => t.Title).ToArray());
         Assert.Equal(ExpectedWeekCounts, vi.Select(t => t.WeekCount).ToArray());
         Assert.Equal(ExpectedItemCounts, vi.Select(t => t.ItemCount).ToArray());
 
@@ -522,11 +530,12 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             }
         }
 
-        // Fullstack .NET đủ link và mô tả cho cả 29 mục, DevOps 8 link, AI Engineer 8 link.
-        Assert.Equal(45, totalLinks);
-        Assert.All(new[] { vi[0], en[0] }.SelectMany(t => t.Weeks).SelectMany(w => w.Items), item =>
+        // Fullstack .NET 29 link, DevOps 8, AI Engineer 8, ba khóa ngoại ngữ 45. Mục nào cũng có mô tả.
+        Assert.Equal(90, totalLinks);
+        Assert.All(new[] { vi[0], en[0] }.SelectMany(t => t.Weeks).SelectMany(w => w.Items), item => Assert.NotNull(item.ResourceUrl));
+        Assert.All(vi.Concat(en).SelectMany(t => t.Weeks).SelectMany(w => w.Items), item =>
         {
-            Assert.NotNull(item.ResourceUrl);
+            Assert.NotNull(item.DescriptionMd);
             Assert.InRange(item.DescriptionMd!.Length, 1, RoadmapPolicy.MaxItemDescriptionLength);
         });
 

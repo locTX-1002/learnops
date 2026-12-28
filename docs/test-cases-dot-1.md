@@ -247,7 +247,7 @@ Mỗi NFR một test theo cột "Cách đo" của SRS mục 5. NFR-10 xem TC-128
 
 | TC | Tầng | Tiền điều kiện | Bước | Kết quả mong đợi |
 |---|---|---|---|---|
-| TC-154 | I | A để giao diện tiếng Việt, B tiếng Anh | Mỗi người gọi danh sách mẫu; gọi lại khi chưa đăng nhập | Mỗi người thấy đủ 3 mẫu theo ngôn ngữ của mình, kèm tuần và mục; số tuần, số mục khớp nội dung; chưa đăng nhập thì 401 |
+| TC-154 | I | A để giao diện tiếng Việt, B tiếng Anh | Mỗi người gọi danh sách mẫu; gọi lại khi chưa đăng nhập | Mỗi người thấy đủ 6 mẫu theo ngôn ngữ của mình, kèm tuần và mục; số tuần, số mục khớp nội dung; chưa đăng nhập thì 401 |
 | TC-155 | I | Đăng nhập A | Dùng mẫu `devops` 2 lần, rồi mở từng lộ trình; B mở lộ trình của A | Có 2 lộ trình độc lập, đủ tuần và mục đúng thứ tự, mọi mục `todo`, 0%; link và mô tả của từng mục khớp mẫu theo ngôn ngữ người tạo; B nhận 404 |
 | TC-156 | I | A và B cùng dùng mẫu `devops` | A đổi tên tuần 1, xóa tuần 2, tích xong 1 mục; xem lại danh sách mẫu và lộ trình của B; A đổi giao diện sang tiếng Anh | Mẫu và lộ trình của B không đổi; phần trăm của A tính đúng (BR-21); lộ trình của A vẫn giữ tiếng Việt |
 | TC-157 | I | Đăng nhập A | a) Dùng mẫu `khong-co` b) Giả lập DB lỗi khi đang ghi mục | a) 404 `not_found` b) 500; không còn dòng `roadmaps`, `weeks`, `items` nào của lần đó |

@@ -11,22 +11,22 @@
             {
               "title": "Write user stories with acceptance criteria",
               "resourceUrl": "https://www.atlassian.com/agile/project-management/user-stories",
-              "descriptionMd": "A user story says who needs what and why. Acceptance criteria turn it into conditions you can check, so you know when to stop coding.\n\n**Done when:** you have 5 user stories for your app, each with at least 2 Given/When/Then criteria, one of them for a failure case.\n\n**Read more:**\n\n- [Acceptance criteria](https://www.atlassian.com/work-management/project-management/acceptance-criteria)\n- [Gherkin: Given, When, Then](https://cucumber.io/docs/gherkin/reference/)"
+              "descriptionMd": "A user story says who needs what and why. Acceptance criteria turn it into conditions you can check, so you know when to stop coding.\n\n**Steps:**\n\n1. List 3 kinds of users\n2. Write 5 stories as \"As a…, I want…, so that…\"\n3. Add 2 Given/When/Then criteria to each story\n\n**Done when:** you have 5 user stories for your app, each with at least 2 Given/When/Then criteria, one of them for a failure case.\n\n**Read more:**\n\n- [Acceptance criteria](https://www.atlassian.com/work-management/project-management/acceptance-criteria)\n- [Gherkin: Given, When, Then](https://cucumber.io/docs/gherkin/reference/)"
             },
             {
               "title": "Draw an ERD for your app",
               "resourceUrl": "https://mermaid.js.org/syntax/entityRelationshipDiagram.html",
-              "descriptionMd": "An ERD shows which tables your app stores and how they connect. Fixing a wrong relationship on paper costs far less than fixing it with live data.\n\n**Done when:** every user story maps to a table that holds its data, and every foreign key states what happens to the child when the parent is deleted.\n\n**Read more:**\n\n- [DBML](https://dbml.dbdiagram.io/docs/)\n- [PostgreSQL: Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)"
+              "descriptionMd": "An ERD shows which tables your app stores and how they connect. Fixing a wrong relationship on paper costs far less than fixing it with live data.\n\n**Steps:**\n\n1. Underline the nouns in your 5 stories\n2. Draw tables, primary keys and foreign keys\n3. Note what happens to the child when the parent is deleted\n\n**Done when:** every user story maps to a table that holds its data, and every foreign key states what happens to the child when the parent is deleted.\n\n**Read more:**\n\n- [DBML](https://dbml.dbdiagram.io/docs/)\n- [PostgreSQL: Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)"
             },
             {
               "title": "Draw C4 level 1 and 2 diagrams",
               "resourceUrl": "https://c4model.com/",
-              "descriptionMd": "C4 draws a system one zoom level at a time. Level 1 shows the app and its users, level 2 shows the web, API and DB and how they call each other.\n\n**Done when:** someone new to the app can look at both diagrams and tell you who uses it, how many parts run separately and which part calls which.\n\n**Read more:**\n\n- [Container diagram](https://c4model.com/diagrams/container)\n- [Mermaid: C4 diagrams](https://mermaid.js.org/syntax/c4.html)"
+              "descriptionMd": "C4 draws a system one zoom level at a time. Level 1 shows the app and its users, level 2 shows the web, API and DB and how they call each other.\n\n**Steps:**\n\n1. Draw level 1: users and the app\n2. Draw level 2: web, API, DB\n3. Label every arrow with its protocol\n\n**Done when:** someone new to the app can look at both diagrams and tell you who uses it, how many parts run separately and which part calls which.\n\n**Read more:**\n\n- [Container diagram](https://c4model.com/diagrams/container)\n- [Mermaid: C4 diagrams](https://mermaid.js.org/syntax/c4.html)"
             },
             {
               "title": "Write your first ADR",
               "resourceUrl": "https://adr.github.io/",
-              "descriptionMd": "An ADR is a short page that records one technical decision and its reason. Months later you will not have to guess why you chose it.\n\n**Done when:** you have one ADR for your database choice, with at least 2 options, the reason for your pick and one drawback you accept.\n\n**Read more:**\n\n- [MADR](https://adr.github.io/madr/)\n- [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)"
+              "descriptionMd": "An ADR is a short page that records one technical decision and its reason. Months later you will not have to guess why you chose it.\n\n**Steps:**\n\n1. Pick a decision you already made\n2. Write the context and 2 options\n3. Write why you chose it and what you gave up\n\n**Done when:** you have one ADR for your database choice, with at least 2 options, the reason for your pick and one drawback you accept.\n\n**Read more:**\n\n- [MADR](https://adr.github.io/madr/)\n- [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)"
             }
           ]
         },
@@ -36,17 +36,17 @@
             {
               "title": "Build CRUD endpoints with ASP.NET Core",
               "resourceUrl": "https://learn.microsoft.com/aspnet/core/tutorials/min-web-api",
-              "descriptionMd": "CRUD means create, read, update and delete, which almost every app needs. Building one full set teaches you routes, status codes and JSON.\n\n**Done when:** your API has all 5 endpoints for one resource and returns 201 on create, 404 when missing and 204 on delete.\n\n**Read more:**\n\n- [Minimal APIs quick reference](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis)\n- [HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods)"
+              "descriptionMd": "CRUD means create, read, update and delete, which almost every app needs. Building one full set teaches you routes, status codes and JSON.\n\n**Steps:**\n\n1. Create the project with dotnet new webapi\n2. Write 5 endpoints for one kind of data\n3. Call each endpoint and check the status code\n\n**Done when:** your API has all 5 endpoints for one resource and returns 201 on create, 404 when missing and 204 on delete.\n\n**Read more:**\n\n- [Minimal APIs quick reference](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis)\n- [HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods)"
             },
             {
               "title": "Persist data with EF Core and migrations",
               "resourceUrl": "https://learn.microsoft.com/ef/core/get-started/overview/first-app",
-              "descriptionMd": "EF Core lets you work with tables through C# classes. Migrations record every schema change, so another machine can rebuild the same database.\n\n**Done when:** you can drop the database, rerun the migrations and the app works again. Data survives an API restart.\n\n**Read more:**\n\n- [Migrations Overview](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)\n- [Npgsql: EF Core for PostgreSQL](https://www.npgsql.org/efcore/)"
+              "descriptionMd": "EF Core lets you work with tables through C# classes. Migrations record every schema change, so another machine can rebuild the same database.\n\n**Steps:**\n\n1. Declare the entity and the DbContext\n2. Create and run the first migration\n3. Restart the app and check the data is still there\n\n**Done when:** you can drop the database, rerun the migrations and the app works again. Data survives an API restart.\n\n**Read more:**\n\n- [Migrations Overview](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)\n- [Npgsql: EF Core for PostgreSQL](https://www.npgsql.org/efcore/)"
             },
             {
               "title": "Return errors using ProblemDetails",
               "resourceUrl": "https://learn.microsoft.com/aspnet/core/fundamentals/error-handling-api",
-              "descriptionMd": "ProblemDetails is the standard JSON shape for errors. When every error looks the same, the UI needs only one place to show them.\n\n**Done when:** invalid input returns 400 with an error per field, and unexpected failures return 500 without leaking a stack trace.\n\n**Read more:**\n\n- [RFC 9457: Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)"
+              "descriptionMd": "ProblemDetails is the standard JSON shape for errors. When every error looks the same, the UI needs only one place to show them.\n\n**Steps:**\n\n1. Turn on ProblemDetails for the whole app\n2. Return field errors when input is wrong\n3. Try 400, 404 and 500, and check no code details leak\n\n**Done when:** invalid input returns 400 with an error per field, and unexpected failures return 500 without leaking a stack trace.\n\n**Read more:**\n\n- [RFC 9457: Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)"
             }
           ]
         },
@@ -56,17 +56,17 @@
             {
               "title": "Write unit tests with xUnit",
               "resourceUrl": "https://xunit.net/docs/getting-started/v3/getting-started",
-              "descriptionMd": "A unit test checks one small piece of logic in milliseconds. It lets you change code without fearing that old behavior breaks.\n\n**Done when:** you have tests for one rule in your app: a valid case, an invalid case and one right at the limit. Break the rule on purpose and a test fails.\n\n**Read more:**\n\n- [Unit testing best practices](https://learn.microsoft.com/dotnet/core/testing/unit-testing-best-practices)"
+              "descriptionMd": "A unit test checks one small piece of logic in milliseconds. It lets you change code without fearing that old behavior breaks.\n\n**Steps:**\n\n1. Create an xUnit project\n2. Test a valid case, an invalid case and a boundary case\n3. Break one line of code and check the test turns red\n\n**Done when:** you have tests for one rule in your app: a valid case, an invalid case and one right at the limit. Break the rule on purpose and a test fails.\n\n**Read more:**\n\n- [Unit testing best practices](https://learn.microsoft.com/dotnet/core/testing/unit-testing-best-practices)"
             },
             {
               "title": "Write integration tests with Testcontainers",
               "resourceUrl": "https://dotnet.testcontainers.org/",
-              "descriptionMd": "Testcontainers starts a real PostgreSQL in Docker for your test run. Fake databases often skip foreign keys and constraints, so tests pass when they should not.\n\n**Done when:** one test creates data through the API and reads it back from a real database. Another machine needs only Docker to run it.\n\n**Read more:**\n\n- [Testcontainers: PostgreSQL](https://dotnet.testcontainers.org/modules/postgres/)\n- [Integration tests in ASP.NET Core](https://learn.microsoft.com/aspnet/core/test/integration-tests)"
+              "descriptionMd": "Testcontainers starts a real PostgreSQL in Docker for your test run. Fake databases often skip foreign keys and constraints, so tests pass when they should not.\n\n**Steps:**\n\n1. Install Testcontainers for PostgreSQL\n2. Start the DB and run migrations inside the test\n3. Create a record through the API, then read it back\n\n**Done when:** one test creates data through the API and reads it back from a real database. Another machine needs only Docker to run it.\n\n**Read more:**\n\n- [Testcontainers: PostgreSQL](https://dotnet.testcontainers.org/modules/postgres/)\n- [Integration tests in ASP.NET Core](https://learn.microsoft.com/aspnet/core/test/integration-tests)"
             },
             {
               "title": "Test that one user cannot read another user's data",
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html",
-              "descriptionMd": "This flaw is called IDOR: change the id in the URL and you see someone else's data. It is common and easy to miss because the app still seems to work.\n\n**Done when:** for every read, update and delete by id, a test signs in as B, requests an id owned by A and gets 404.\n\n**Read more:**\n\n- [OWASP API1:2023, Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)"
+              "descriptionMd": "This flaw is called IDOR: change the id in the URL and you see someone else's data. It is common and easy to miss because the app still seems to work.\n\n**Steps:**\n\n1. Create accounts A and B in the test\n2. Let A create data and B request A's id\n3. Check for 404 on read, update and delete\n\n**Done when:** for every read, update and delete by id, a test signs in as B, requests an id owned by A and gets 404.\n\n**Read more:**\n\n- [OWASP API1:2023, Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)"
             }
           ]
         },
@@ -76,17 +76,17 @@
             {
               "title": "Types, unions, and generics in TypeScript",
               "resourceUrl": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
-              "descriptionMd": "TypeScript catches type mistakes before you open a browser. Unions describe data that comes in several shapes, and generics let one function serve many types.\n\n**Done when:** you can write a union type for an API result (success or error), and TypeScript complains when you forget the error branch.\n\n**Read more:**\n\n- [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)\n- [Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html)"
+              "descriptionMd": "TypeScript catches type mistakes before you open a browser. Unions describe data that comes in several shapes, and generics let one function serve many types.\n\n**Steps:**\n\n1. Turn on strict in tsconfig\n2. Write a union for success and failure\n3. Write one generic function used with 2 types\n\n**Done when:** you can write a union type for an API result (success or error), and TypeScript complains when you forget the error branch.\n\n**Read more:**\n\n- [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)\n- [Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html)"
             },
             {
               "title": "Components, props, and state",
               "resourceUrl": "https://react.dev/learn",
-              "descriptionMd": "React splits the UI into components. Props are data passed down by a parent. State is what a component remembers, and changing it redraws the screen.\n\n**Done when:** you can build a list with add and remove buttons and explain why each piece of state lives in its component.\n\n**Read more:**\n\n- [Thinking in React](https://react.dev/learn/thinking-in-react)\n- [State: a component's memory](https://react.dev/learn/state-a-components-memory)"
+              "descriptionMd": "React splits the UI into components. Props are data passed down by a parent. State is what a component remembers, and changing it redraws the screen.\n\n**Steps:**\n\n1. Split the screen into components\n2. Pass data down with props\n3. Keep state in the closest shared parent\n\n**Done when:** you can build a list with add and remove buttons and explain why each piece of state lives in its component.\n\n**Read more:**\n\n- [Thinking in React](https://react.dev/learn/thinking-in-react)\n- [State: a component's memory](https://react.dev/learn/state-a-components-memory)"
             },
             {
               "title": "Build a form with validation",
               "resourceUrl": "https://react.dev/reference/react-dom/components/form",
-              "descriptionMd": "Forms are where users make most mistakes. Validate in the browser for quick feedback, but check again in the API because anyone can call it directly.\n\n**Done when:** each error appears next to its field, typed data survives a failed submit and the form works with the keyboard alone.\n\n**Read more:**\n\n- [Client-side form validation](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation)\n- [Zod](https://zod.dev/)"
+              "descriptionMd": "Forms are where users make most mistakes. Validate in the browser for quick feedback, but check again in the API because anyone can call it directly.\n\n**Steps:**\n\n1. Build a form with 3 labelled fields\n2. Show each error next to its field\n3. Use the form with the keyboard only\n\n**Done when:** each error appears next to its field, typed data survives a failed submit and the form works with the keyboard alone.\n\n**Read more:**\n\n- [Client-side form validation](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation)\n- [Zod](https://zod.dev/)"
             }
           ]
         },
@@ -96,17 +96,17 @@
             {
               "title": "List and detail pages",
               "resourceUrl": "https://nextjs.org/learn",
-              "descriptionMd": "A list that opens a detail page appears in almost every app. You will meet dynamic routes, server-side data fetching and navigation.\n\n**Done when:** clicking an item opens the right detail page, and pasting that URL into a new tab works too.\n\n**Read more:**\n\n- [Fetching Data](https://nextjs.org/docs/app/getting-started/fetching-data)\n- [Dynamic Route Segments](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)"
+              "descriptionMd": "A list that opens a detail page appears in almost every app. You will meet dynamic routes, server-side data fetching and navigation.\n\n**Steps:**\n\n1. Build a list page that reads from the API\n2. Add an [id] route for the detail page\n3. Paste the detail URL into a new tab\n\n**Done when:** clicking an item opens the right detail page, and pasting that URL into a new tab works too.\n\n**Read more:**\n\n- [Fetching Data](https://nextjs.org/docs/app/getting-started/fetching-data)\n- [Dynamic Route Segments](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)"
             },
             {
               "title": "Handle all 4 states: loading, empty, error, data",
               "resourceUrl": "https://nextjs.org/docs/app/getting-started/error-handling",
-              "descriptionMd": "While coding you mostly see the state with data. Real users also meet slow networks, empty lists and failing APIs.\n\n**Done when:** you have stopped the API, throttled the network and used an empty account to see all 4 states, and none shows a blank page.\n\n**Read more:**\n\n- [loading.js](https://nextjs.org/docs/app/api-reference/file-conventions/loading)\n- [Suspense](https://react.dev/reference/react/Suspense)"
+              "descriptionMd": "While coding you mostly see the state with data. Real users also meet slow networks, empty lists and failing APIs.\n\n**Steps:**\n\n1. Build a loading placeholder\n2. Build an empty screen with a create button\n3. Stop the API and look at the error screen\n\n**Done when:** you have stopped the API, throttled the network and used an empty account to see all 4 states, and none shows a blank page.\n\n**Read more:**\n\n- [loading.js](https://nextjs.org/docs/app/api-reference/file-conventions/loading)\n- [Suspense](https://react.dev/reference/react/Suspense)"
             },
             {
               "title": "Test UI flows with Playwright",
               "resourceUrl": "https://playwright.dev/docs/intro",
-              "descriptionMd": "Playwright opens a real browser and clicks like a user. It catches problems that function tests miss, such as a covered button.\n\n**Done when:** one test covers creating and then viewing data, finds buttons by visible name rather than CSS class, and passes 5 times in a row.\n\n**Read more:**\n\n- [Best Practices](https://playwright.dev/docs/best-practices)\n- [Locators](https://playwright.dev/docs/locators)"
+              "descriptionMd": "Playwright opens a real browser and clicks like a user. It catches problems that function tests miss, such as a covered button.\n\n**Steps:**\n\n1. Install Playwright\n2. Write a test that creates data and views it\n3. Run the test 5 times in a row\n\n**Done when:** one test covers creating and then viewing data, finds buttons by visible name rather than CSS class, and passes 5 times in a row.\n\n**Read more:**\n\n- [Best Practices](https://playwright.dev/docs/best-practices)\n- [Locators](https://playwright.dev/docs/locators)"
             }
           ]
         },
@@ -116,17 +116,17 @@
             {
               "title": "Understand sessions versus tokens",
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
-              "descriptionMd": "A session keeps sign-in state on the server, so you can end it at once. A JWT carries its own data and needs no lookup, but is hard to revoke before it expires.\n\n**Done when:** you can answer what happens on the server at sign-out, and how long a leaked token stays usable.\n\n**Read more:**\n\n- [Introduction to JSON Web Tokens](https://jwt.io/introduction)"
+              "descriptionMd": "A session keeps sign-in state on the server, so you can end it at once. A JWT carries its own data and needs no lookup, but is hard to revoke before it expires.\n\n**Steps:**\n\n1. Draw the path of one sign-in\n2. Compare sessions and JWTs on 3 criteria\n3. Write down how to revoke each one\n\n**Done when:** you can answer what happens on the server at sign-out, and how long a leaked token stays usable.\n\n**Read more:**\n\n- [Introduction to JSON Web Tokens](https://jwt.io/introduction)"
             },
             {
               "title": "Sign in with HttpOnly cookies",
               "resourceUrl": "https://learn.microsoft.com/aspnet/core/security/authentication/cookie",
-              "descriptionMd": "JavaScript cannot read an HttpOnly cookie, so a script injected into your page cannot steal the session. A token in localStorage has no such guard.\n\n**Done when:** DevTools shows HttpOnly, Secure and SameSite on the cookie, and document.cookie does not reveal it.\n\n**Read more:**\n\n- [Using HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies)\n- [Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)"
+              "descriptionMd": "JavaScript cannot read an HttpOnly cookie, so a script injected into your page cannot steal the session. A token in localStorage has no such guard.\n\n**Steps:**\n\n1. Set the cookie with HttpOnly, Secure and SameSite\n2. Check the cookie in DevTools\n3. Type document.cookie and see whether it shows up\n\n**Done when:** DevTools shows HttpOnly, Secure and SameSite on the cookie, and document.cookie does not reveal it.\n\n**Read more:**\n\n- [Using HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies)\n- [Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)"
             },
             {
               "title": "Prevent CSRF and rate limit attempts",
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
-              "descriptionMd": "CSRF happens when another site uses a visitor's cookie to send commands to your app. Limiting attempts stops automated password guessing.\n\n**Done when:** a write request with a foreign Origin gets 403, and repeated failed sign-ins get 429 with a wait time.\n\n**Read more:**\n\n- [Rate limiting middleware](https://learn.microsoft.com/aspnet/core/performance/rate-limit)\n- [Set-Cookie: SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)"
+              "descriptionMd": "CSRF happens when another site uses a visitor's cookie to send commands to your app. Limiting attempts stops automated password guessing.\n\n**Steps:**\n\n1. Check Origin on write requests\n2. Limit failed sign-in attempts\n3. Go over the limit and get a 429\n\n**Done when:** a write request with a foreign Origin gets 403, and repeated failed sign-ins get 429 with a wait time.\n\n**Read more:**\n\n- [Rate limiting middleware](https://learn.microsoft.com/aspnet/core/performance/rate-limit)\n- [Set-Cookie: SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)"
             }
           ]
         },
@@ -136,12 +136,12 @@
             {
               "title": "Write a multi-stage Dockerfile",
               "resourceUrl": "https://docs.docker.com/build/building/multi-stage/",
-              "descriptionMd": "A multi-stage Dockerfile builds with the SDK, then copies only the output into a small image. It downloads faster and leaves less to attack.\n\n**Done when:** the final image has no SDK, runs as a non-root user, and you have noted its size before and after.\n\n**Read more:**\n\n- [Docker: get started](https://docs.docker.com/get-started/)\n- [Building best practices](https://docs.docker.com/build/building/best-practices/)"
+              "descriptionMd": "A multi-stage Dockerfile builds with the SDK, then copies only the output into a small image. It downloads faster and leaves less to attack.\n\n**Steps:**\n\n1. Write a Dockerfile with build and run stages\n2. Add a .dockerignore\n3. Note the size before and after\n\n**Done when:** the final image has no SDK, runs as a non-root user, and you have noted its size before and after.\n\n**Read more:**\n\n- [Docker: get started](https://docs.docker.com/get-started/)\n- [Building best practices](https://docs.docker.com/build/building/best-practices/)"
             },
             {
               "title": "Run web, API, and DB with docker compose",
               "resourceUrl": "https://docs.docker.com/compose/gettingstarted/",
-              "descriptionMd": "Docker Compose describes the whole system in one file. A newcomer runs one command and gets the web, API and DB in the same versions as yours.\n\n**Done when:** a fresh clone works after docker compose up, and the API starts only once the DB is ready.\n\n**Read more:**\n\n- [Control startup order](https://docs.docker.com/compose/how-tos/startup-order/)"
+              "descriptionMd": "Docker Compose describes the whole system in one file. A newcomer runs one command and gets the web, API and DB in the same versions as yours.\n\n**Steps:**\n\n1. Declare web, api and db in compose\n2. Add a healthcheck for the db\n3. Delete the folder, clone again and start with one command\n\n**Done when:** a fresh clone works after docker compose up, and the API starts only once the DB is ready.\n\n**Read more:**\n\n- [Control startup order](https://docs.docker.com/compose/how-tos/startup-order/)"
             }
           ]
         },
@@ -151,12 +151,12 @@
             {
               "title": "Build and test on every pull request",
               "resourceUrl": "https://docs.github.com/actions",
-              "descriptionMd": "CI builds and tests on a clean machine for every pull request. It catches \"works on my machine\" problems before they reach the main branch.\n\n**Done when:** a pull request with a failing test cannot be merged, and the whole run takes under 10 minutes.\n\n**Read more:**\n\n- [Building and testing .NET](https://docs.github.com/en/actions/tutorials/build-and-test-code/net)\n- [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)"
+              "descriptionMd": "CI builds and tests on a clean machine for every pull request. It catches \"works on my machine\" problems before they reach the main branch.\n\n**Steps:**\n\n1. Create a workflow that runs on pull requests\n2. Open a PR with a failing test\n3. Require green CI before merging\n\n**Done when:** a pull request with a failing test cannot be merged, and the whole run takes under 10 minutes.\n\n**Read more:**\n\n- [Building and testing .NET](https://docs.github.com/en/actions/tutorials/build-and-test-code/net)\n- [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)"
             },
             {
               "title": "Scan dependencies for vulnerabilities",
               "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
-              "descriptionMd": "Most code in your app comes from other people's libraries. Scanners compare the versions you use with published vulnerabilities.\n\n**Done when:** CI fails on high-severity issues, Dependabot opens update pull requests, and you have handled at least one alert.\n\n**Read more:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
+              "descriptionMd": "Most code in your app comes from other people's libraries. Scanners compare the versions you use with published vulnerabilities.\n\n**Steps:**\n\n1. Turn on Dependabot\n2. Add a package scan to CI\n3. Resolve one alert\n\n**Done when:** CI fails on high-severity issues, Dependabot opens update pull requests, and you have handled at least one alert.\n\n**Read more:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
             }
           ]
         },
@@ -166,17 +166,17 @@
             {
               "title": "Deploy the live app over HTTPS",
               "resourceUrl": "https://render.com/docs/web-services",
-              "descriptionMd": "Going live exposes problems your machine hides: missing variables, wrong time zones, wrong addresses. HTTPS encrypts traffic and is required for Secure cookies.\n\n**Done when:** someone else can open the app on their phone over https, and the API has a /health address that shows it is alive.\n\n**Read more:**\n\n- [Docker on Render](https://render.com/docs/docker)\n- [Let's Encrypt: how it works](https://letsencrypt.org/how-it-works/)"
+              "descriptionMd": "Going live exposes problems your machine hides: missing variables, wrong time zones, wrong addresses. HTTPS encrypts traffic and is required for Secure cookies.\n\n**Steps:**\n\n1. Deploy the app to a service with HTTPS\n2. Add a /health address\n3. Open the app on your phone\n\n**Done when:** someone else can open the app on their phone over https, and the API has a /health address that shows it is alive.\n\n**Read more:**\n\n- [Docker on Render](https://render.com/docs/docker)\n- [Let's Encrypt: how it works](https://letsencrypt.org/how-it-works/)"
             },
             {
               "title": "Manage secrets outside source control",
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
-              "descriptionMd": "A committed password stays in Git history even after you delete the file. Once leaked it must be replaced, because removing the commit is not enough.\n\n**Done when:** the repo holds only a .env.example without real values, secrets live on the hosting platform, and you have scanned Git history with a tool such as gitleaks.\n\n**Read more:**\n\n- [Safe storage of app secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)\n- [Using secrets in GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)"
+              "descriptionMd": "A committed password stays in Git history even after you delete the file. Once leaked it must be replaced, because removing the commit is not enough.\n\n**Steps:**\n\n1. Move every secret to the hosting service\n2. Keep a .env.example without values\n3. Scan the Git history with gitleaks\n\n**Done when:** the repo holds only a .env.example without real values, secrets live on the hosting platform, and you have scanned Git history with a tool such as gitleaks.\n\n**Read more:**\n\n- [Safe storage of app secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)\n- [Using secrets in GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)"
             },
             {
               "title": "Run database migrations safely on release",
               "resourceUrl": "https://learn.microsoft.com/ef/core/managing-schemas/migrations/applying",
-              "descriptionMd": "During a release, old and new code may share one database for a while. Dropping or renaming a column at once breaks the old version.\n\n**Done when:** migrations run before the app switches version, and you can rename a column over several releases without any downtime.\n\n**Read more:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)"
+              "descriptionMd": "During a release, old and new code may share one database for a while. Dropping or renaming a column at once breaks the old version.\n\n**Steps:**\n\n1. Add the new column as nullable\n2. Make the code write both columns\n3. Drop the old column in a later release\n\n**Done when:** migrations run before the app switches version, and you can rename a column over several releases without any downtime.\n\n**Read more:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)"
             }
           ]
         },
@@ -186,17 +186,17 @@
             {
               "title": "Structured logging with trace IDs",
               "resourceUrl": "https://learn.microsoft.com/aspnet/core/fundamentals/logging/",
-              "descriptionMd": "Structured logs store each field separately, so you can filter instead of searching text. A trace ID follows one request through the web and API to link its log lines.\n\n**Done when:** from the code on an error screen you can find that request's log lines, and no log contains a password or token.\n\n**Read more:**\n\n- [OpenTelemetry .NET](https://opentelemetry.io/docs/languages/dotnet/)\n- [W3C Trace Context](https://www.w3.org/TR/trace-context/)"
+              "descriptionMd": "Structured logs store each field separately, so you can filter instead of searching text. A trace ID follows one request through the web and API to link its log lines.\n\n**Steps:**\n\n1. Switch logs to JSON\n2. Attach a trace code to every request\n3. Find the log from the code on the error screen\n\n**Done when:** from the code on an error screen you can find that request's log lines, and no log contains a password or token.\n\n**Read more:**\n\n- [OpenTelemetry .NET](https://opentelemetry.io/docs/languages/dotnet/)\n- [W3C Trace Context](https://www.w3.org/TR/trace-context/)"
             },
             {
               "title": "Set up error alerts",
               "resourceUrl": "https://learn.microsoft.com/aspnet/core/host-and-deploy/health-checks",
-              "descriptionMd": "You should learn that the app is down before a user tells you. Too many alerts are also harmful, because you start ignoring all of them.\n\n**Done when:** you stop the app or a background job on purpose and get an email within the time you set, while normal days send none.\n\n**Read more:**\n\n- [Healthchecks.io](https://healthchecks.io/docs/)\n- [Google SRE: Monitoring](https://sre.google/sre-book/monitoring-distributed-systems/)"
+              "descriptionMd": "You should learn that the app is down before a user tells you. Too many alerts are also harmful, because you start ignoring all of them.\n\n**Steps:**\n\n1. Check /health every 5 minutes\n2. Stop the app and wait for the email\n3. Remove an alert nobody acts on\n\n**Done when:** you stop the app or a background job on purpose and get an email within the time you set, while normal days send none.\n\n**Read more:**\n\n- [Healthchecks.io](https://healthchecks.io/docs/)\n- [Google SRE: Monitoring](https://sre.google/sre-book/monitoring-distributed-systems/)"
             },
             {
               "title": "Back up and test restoring the DB",
               "resourceUrl": "https://www.postgresql.org/docs/current/backup.html",
-              "descriptionMd": "A backup you have never restored may not work. A trial restore also tells you how long it takes to get the app running again.\n\n**Done when:** you have restored a backup into an empty database, the app reads data from it, and you have written down how many minutes it took.\n\n**Read more:**\n\n- [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)\n- [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)"
+              "descriptionMd": "A backup you have never restored may not work. A trial restore also tells you how long it takes to get the app running again.\n\n**Steps:**\n\n1. Take a backup with pg_dump\n2. Restore it into an empty DB\n3. Time it and write the number down\n\n**Done when:** you have restored a backup into an empty database, the app reads data from it, and you have written down how many minutes it took.\n\n**Read more:**\n\n- [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)\n- [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)"
             }
           ]
         }
@@ -210,79 +210,191 @@
         {
           "name": "Linux and networking basics",
           "items": [
-            { "title": "Use the CLI, file permissions, and processes", "resourceUrl": null },
-            { "title": "Understand DNS, ports, HTTP, and TLS", "resourceUrl": null },
-            { "title": "Write an automation shell script", "resourceUrl": null }
+            {
+              "title": "Use the CLI, file permissions, and processes",
+              "resourceUrl": null,
+              "descriptionMd": "Servers rarely have a graphical screen. The command line is how you read files, change permissions and find the process eating the machine.\n\n**Steps:**\n\n1. Move between folders and follow a log with tail -f\n2. Change file permissions with chmod and explain them\n3. Find and stop a process\n\n**Done when:** you find the process using the most memory, stop it, and explain permission 640.\n\n**Read more:**\n\n- [Ubuntu: Command line for beginners](https://ubuntu.com/tutorials/command-line-for-beginners)\n- [Linux Journey](https://labex.io/linuxjourney)"
+            },
+            {
+              "title": "Understand DNS, ports, HTTP, and TLS",
+              "resourceUrl": null,
+              "descriptionMd": "Most \"the site won't open\" incidents sit in one of these four places. Knowing the order lets you find the cause in minutes.\n\n**Steps:**\n\n1. Look up a domain with dig or nslookup\n2. Run curl -v and read every line\n3. See which ports are open on your machine\n\n**Done when:** you use dig and curl -v to point out each step from domain name to response.\n\n**Read more:**\n\n- [MDN: How the web works](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works)\n- [Cloudflare: What is DNS](https://www.cloudflare.com/learning/dns/what-is-dns/)"
+            },
+            {
+              "title": "Write an automation shell script",
+              "resourceUrl": null,
+              "descriptionMd": "Anything you do by hand three times should go to the machine. A script also records exactly what was run.\n\n**Steps:**\n\n1. Start the file with set -euo pipefail\n2. Take the folder name as a parameter\n3. Run shellcheck and fix every warning\n\n**Done when:** the script works when run twice in a row, and stops as soon as a command fails.\n\n**Read more:**\n\n- [Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html)\n- [ShellCheck](https://www.shellcheck.net/)"
+            }
           ]
         },
         {
           "name": "Docker basics",
           "items": [
-            { "title": "Write a Dockerfile for an API", "resourceUrl": "https://docs.docker.com/get-started/" },
-            { "title": "Run multiple containers with docker compose", "resourceUrl": null },
-            { "title": "Reduce image size", "resourceUrl": null }
+            {
+              "title": "Write a Dockerfile for an API",
+              "resourceUrl": "https://docs.docker.com/get-started/",
+              "descriptionMd": "A Dockerfile records how to build your app's environment, so everyone who builds it gets the same thing.\n\n**Steps:**\n\n1. Pick a base image with an explicit version\n2. Copy dependency files first, code later\n3. Add a non-root USER\n\n**Done when:** someone else can build and run the API with two commands, and the app does not run as root.\n\n**Read more:**\n\n- [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)"
+            },
+            {
+              "title": "Run multiple containers with docker compose",
+              "resourceUrl": null,
+              "descriptionMd": "Real apps have a web, an API and a DB. Compose describes all of them in one file and starts them with one command.\n\n**Steps:**\n\n1. Declare api and db in compose.yaml\n2. Attach a volume to the db\n3. Add a healthcheck and depends_on\n\n**Done when:** you stop everything, delete the containers, run one command, and the app works with its data intact.\n\n**Read more:**\n\n- [Docker Compose](https://docs.docker.com/compose/)\n- [Compose file reference](https://docs.docker.com/reference/compose-file/)"
+            },
+            {
+              "title": "Reduce image size",
+              "resourceUrl": null,
+              "descriptionMd": "A small image downloads and deploys faster, and carries less unused software with holes in it.\n\n**Steps:**\n\n1. Separate the build and run stages\n2. Switch to a small base image\n3. Inspect the layers with docker history\n\n**Done when:** you have a table of sizes before and after, showing which change saved the most.\n\n**Read more:**\n\n- [Multi-stage builds](https://docs.docker.com/build/building/multi-stage/)\n- [Building best practices](https://docs.docker.com/build/building/best-practices/)"
+            }
           ]
         },
         {
           "name": "CI",
           "items": [
-            { "title": "Run build and tests on every pull request", "resourceUrl": "https://docs.github.com/actions" },
-            { "title": "Use caching to speed up CI", "resourceUrl": null },
-            { "title": "Push container images to a registry", "resourceUrl": null }
+            {
+              "title": "Run build and tests on every pull request",
+              "resourceUrl": "https://docs.github.com/actions",
+              "descriptionMd": "A bug found in a pull request costs far less than one found by a user.\n\n**Steps:**\n\n1. Create a workflow with on: pull_request\n2. Run the build, then the tests\n3. Turn on branch protection\n\n**Done when:** opening a PR starts CI by itself, and a failing test locks the merge button.\n\n**Read more:**\n\n- [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)"
+            },
+            {
+              "title": "Use caching to speed up CI",
+              "resourceUrl": null,
+              "descriptionMd": "Slow CI makes people avoid small pushes. Most of the time usually goes into downloading libraries again.\n\n**Steps:**\n\n1. Time each step\n2. Add a cache keyed on the lock file hash\n3. Run again and compare the minutes\n\n**Done when:** you have the minutes before and after, and the cache refreshes when the lock file changes.\n\n**Read more:**\n\n- [Caching dependencies](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)\n- [Docker build cache](https://docs.docker.com/build/cache/)"
+            },
+            {
+              "title": "Push container images to a registry",
+              "resourceUrl": null,
+              "descriptionMd": "Build once and use that same image everywhere. Rebuilding per environment can give different results.\n\n**Steps:**\n\n1. Sign in to the registry with the workflow token\n2. Tag the image with the commit SHA\n3. Pull it to your machine and run it\n\n**Done when:** from any commit, you can find its exact image in the registry.\n\n**Read more:**\n\n- [GitHub Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)\n- [Publishing Docker images](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)"
+            }
           ]
         },
         {
           "name": "CD",
           "items": [
-            { "title": "Deploy automatically to staging", "resourceUrl": null },
-            { "title": "Roll back when a new release fails", "resourceUrl": null },
-            { "title": "Run migrations before switching releases", "resourceUrl": null }
+            {
+              "title": "Deploy automatically to staging",
+              "resourceUrl": null,
+              "descriptionMd": "Manual deploys lose steps. A machine does it the same way every time.\n\n**Steps:**\n\n1. Create a staging environment\n2. Deploy the image by SHA\n3. Call /health after the deploy\n\n**Done when:** you merge to the main branch, and minutes later the test environment runs that exact commit.\n\n**Read more:**\n\n- [GitHub: Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)\n- [Continuous Delivery](https://martinfowler.com/bliki/ContinuousDelivery.html)"
+            },
+            {
+              "title": "Roll back when a new release fails",
+              "resourceUrl": null,
+              "descriptionMd": "When a new version breaks, going back is faster than a quick fix. Look for the cause later.\n\n**Steps:**\n\n1. Record the running SHA on every deploy\n2. Deploy a broken version on purpose\n3. Roll back and time it\n\n**Done when:** you return to the previous version in under 5 minutes and write the command in your runbook.\n\n**Read more:**\n\n- [Blue Green Deployment](https://martinfowler.com/bliki/BlueGreenDeployment.html)\n- [Canary Release](https://martinfowler.com/bliki/CanaryRelease.html)"
+            },
+            {
+              "title": "Run migrations before switching releases",
+              "resourceUrl": null,
+              "descriptionMd": "A new version needs its new column. The DB must have that column before the version takes requests.\n\n**Steps:**\n\n1. Make the migration its own step\n2. Only add, do not delete yet\n3. Drop the old column in the next release\n\n**Done when:** you ship a table change during which the old and new versions both keep working.\n\n**Read more:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)\n- [PostgreSQL: CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html)"
+            }
           ]
         },
         {
           "name": "Cloud",
           "items": [
-            { "title": "Provision server, DB, and domain with HTTPS", "resourceUrl": null },
-            { "title": "Apply least privilege to cloud accounts", "resourceUrl": null },
-            { "title": "Monitor cloud costs", "resourceUrl": null }
+            {
+              "title": "Provision server, DB, and domain with HTTPS",
+              "resourceUrl": null,
+              "descriptionMd": "This is the first time your app leaves your machine. You need to know where each piece lives to fix it.\n\n**Steps:**\n\n1. Create a server and a DB\n2. Point the domain at the server\n3. Turn on HTTPS and try to reach the DB from your machine\n\n**Done when:** the app opens on your domain over HTTPS, and the DB cannot be reached from outside.\n\n**Read more:**\n\n- [AWS: Getting started](https://aws.amazon.com/getting-started/)\n- [Azure fundamentals](https://learn.microsoft.com/training/paths/microsoft-azure-fundamentals-describe-cloud-concepts/)"
+            },
+            {
+              "title": "Apply least privilege to cloud accounts",
+              "resourceUrl": null,
+              "descriptionMd": "Leaking a key with full rights loses the whole system. Leaking one that reads a single place hurts far less.\n\n**Steps:**\n\n1. Turn on two-factor sign-in for the root account\n2. Create a separate account for deploys\n3. Try something outside its rights\n\n**Done when:** the deploy account can only deploy, and anything else it tries is refused.\n\n**Read more:**\n\n- [AWS IAM best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)\n- [Azure RBAC](https://learn.microsoft.com/azure/role-based-access-control/best-practices)"
+            },
+            {
+              "title": "Monitor cloud costs",
+              "resourceUrl": null,
+              "descriptionMd": "The cloud bills by the hour, even when you forget to switch things off. A surprise bill is the classic beginner mistake.\n\n**Steps:**\n\n1. Set a monthly budget with alerts\n2. Tag every resource\n3. Delete what you do not use\n\n**Done when:** you get an email at 50% and 90% of your budget, and you know which service costs the most.\n\n**Read more:**\n\n- [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)\n- [FinOps Framework](https://www.finops.org/framework/)"
+            }
           ]
         },
         {
           "name": "Infrastructure as Code",
           "items": [
-            { "title": "Recreate infrastructure with Terraform", "resourceUrl": "https://developer.hashicorp.com/terraform/tutorials" },
-            { "title": "Manage state files securely", "resourceUrl": null }
+            {
+              "title": "Recreate infrastructure with Terraform",
+              "resourceUrl": "https://developer.hashicorp.com/terraform/tutorials",
+              "descriptionMd": "Infrastructure written as files can be read back, reviewed and rebuilt.\n\n**Steps:**\n\n1. Declare a provider and one resource\n2. Run plan, read it closely, then apply\n3. Destroy it and build it again\n\n**Done when:** you run destroy, then apply, and the test environment comes back without a single manual click.\n\n**Read more:**\n\n- [Terraform: Recommended practices](https://developer.hashicorp.com/terraform/cloud-docs/recommended-practices)"
+            },
+            {
+              "title": "Manage state files securely",
+              "resourceUrl": null,
+              "descriptionMd": "State is Terraform's memory. Lose it and Terraform forgets what it created. Leak it and passwords leak too.\n\n**Steps:**\n\n1. Move state to a remote backend\n2. Turn on state locking\n3. Check that .gitignore blocks *.tfstate\n\n**Done when:** state lives in shared storage with locking and encryption, and when two people run at once, one waits.\n\n**Read more:**\n\n- [Terraform: State](https://developer.hashicorp.com/terraform/language/state)\n- [Backend configuration](https://developer.hashicorp.com/terraform/language/backend)"
+            }
           ]
         },
         {
           "name": "Reverse proxy",
           "items": [
-            { "title": "Run 2 app instances behind Nginx", "resourceUrl": "https://nginx.org/en/docs/beginners_guide.html" },
-            { "title": "Enable TLS and HTTPS redirects", "resourceUrl": null }
+            {
+              "title": "Run 2 app instances behind Nginx",
+              "resourceUrl": "https://nginx.org/en/docs/beginners_guide.html",
+              "descriptionMd": "With two copies of the app, one can fail while the other serves. Nginx stands in front and splits the requests.\n\n**Steps:**\n\n1. Declare an upstream with 2 servers\n2. Send 10 requests and check they are split\n3. Stop one copy while sending requests\n\n**Done when:** you stop one copy under constant traffic and no request fails.\n\n**Read more:**\n\n- [HTTP load balancing](https://nginx.org/en/docs/http/load_balancing.html)"
+            },
+            {
+              "title": "Enable TLS and HTTPS redirects",
+              "resourceUrl": null,
+              "descriptionMd": "Without TLS, anyone on the same Wi-Fi can read passwords.\n\n**Steps:**\n\n1. Get a Let's Encrypt certificate\n2. Redirect port 80 to 443\n3. Test the renewal in dry-run mode\n\n**Done when:** typing http:// moves to https://, the certificate renews itself, and SSL Labs grades you A or better.\n\n**Read more:**\n\n- [Certbot](https://certbot.eff.org/)\n- [Mozilla SSL Configuration](https://ssl-config.mozilla.org/)"
+            }
           ]
         },
         {
           "name": "Kubernetes",
           "items": [
-            { "title": "Understand pods, deployments, and services", "resourceUrl": "https://kubernetes.io/docs/tutorials/" },
-            { "title": "Configure health checks and resource limits", "resourceUrl": null },
-            { "title": "Update apps with zero downtime", "resourceUrl": null }
+            {
+              "title": "Understand pods, deployments, and services",
+              "resourceUrl": "https://kubernetes.io/docs/tutorials/",
+              "descriptionMd": "These three ideas are in every app on Kubernetes. Once they click, the rest gets easier.\n\n**Steps:**\n\n1. Start a cluster with kind or minikube\n2. Create a Deployment with 3 replicas\n3. Delete a pod and watch\n\n**Done when:** you delete a pod and explain why a new one shows up.\n\n**Read more:**\n\n- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)"
+            },
+            {
+              "title": "Configure health checks and resource limits",
+              "resourceUrl": null,
+              "descriptionMd": "Kubernetes only knows your app is healthy through health checks. Without limits, one greedy app takes the whole machine down.\n\n**Steps:**\n\n1. Add readinessProbe and livenessProbe\n2. Set requests and limits\n3. Freeze the app to test it\n\n**Done when:** a frozen app restarts by itself, and an app that is not ready gets no traffic.\n\n**Read more:**\n\n- [Probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)\n- [Resource management](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)"
+            },
+            {
+              "title": "Update apps with zero downtime",
+              "resourceUrl": null,
+              "descriptionMd": "Users should not notice a release. A rolling update replaces pods one at a time.\n\n**Steps:**\n\n1. Set maxUnavailable to 0\n2. Make the app shut down cleanly on SIGTERM\n3. Update while under load\n\n**Done when:** you send constant traffic during an update and count 0 failed requests.\n\n**Read more:**\n\n- [Performing a rolling update](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/)\n- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)"
+            }
           ]
         },
         {
           "name": "Monitoring",
           "items": [
-            { "title": "Collect metrics with Prometheus", "resourceUrl": "https://prometheus.io/docs/introduction/overview/" },
-            { "title": "Build Grafana dashboards", "resourceUrl": "https://grafana.com/tutorials/" },
-            { "title": "Define service objectives and alerts", "resourceUrl": null }
+            {
+              "title": "Collect metrics with Prometheus",
+              "resourceUrl": "https://prometheus.io/docs/introduction/overview/",
+              "descriptionMd": "Prometheus regularly asks your app for numbers and stores them over time, so you see what changed before it broke.\n\n**Steps:**\n\n1. Expose /metrics in the app\n2. Add the app to prometheus.yml\n3. Write a rate query for the request count\n\n**Done when:** you can open your app's /metrics and chart requests per second.\n\n**Read more:**\n\n- [Metric types](https://prometheus.io/docs/concepts/metric_types/)"
+            },
+            {
+              "title": "Build Grafana dashboards",
+              "resourceUrl": "https://grafana.com/tutorials/",
+              "descriptionMd": "Nobody has time to write queries during an incident. A good dashboard answers at once: what broke, and since when.\n\n**Steps:**\n\n1. Connect Grafana to Prometheus\n2. Chart traffic, errors and p95 latency\n3. Mark every deploy\n\n**Done when:** someone new to the app can look at the dashboard and say whether it is healthy.\n\n**Read more:**\n\n- [The four golden signals](https://sre.google/sre-book/monitoring-distributed-systems/)"
+            },
+            {
+              "title": "Define service objectives and alerts",
+              "resourceUrl": null,
+              "descriptionMd": "\"Always up\" cannot be measured. An SLO says how much failure is acceptable, so you know when to pause features and fix things.\n\n**Steps:**\n\n1. Pick a measure users can feel\n2. Set the SLO and work out the error budget\n3. Stop the app to test the alert\n\n**Done when:** you have one SLO, the minutes of failure it allows each month, and an alert when you spend them too fast.\n\n**Read more:**\n\n- [Google SRE: SLOs](https://sre.google/sre-book/service-level-objectives/)\n- [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/)"
+            }
           ]
         },
         {
           "name": "Security and reliability",
           "items": [
-            { "title": "Scan images and dependencies", "resourceUrl": "https://trivy.dev" },
-            { "title": "Practice database recovery drills", "resourceUrl": null },
-            { "title": "Write a post-incident report", "resourceUrl": null }
+            {
+              "title": "Scan images and dependencies",
+              "resourceUrl": "https://trivy.dev",
+              "descriptionMd": "New vulnerabilities are published every day. An image that was clean yesterday may not be today.\n\n**Steps:**\n\n1. Scan the image with Trivy\n2. Update the base image\n3. Add the scan to CI\n\n**Done when:** CI blocks images with serious holes that already have a fix, and a scan runs every week.\n\n**Read more:**\n\n- [OWASP Docker Security](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html)"
+            },
+            {
+              "title": "Practice database recovery drills",
+              "resourceUrl": null,
+              "descriptionMd": "An incident is no time to read the manual for the first time. A drill tells you whether the backup works and how long it takes.\n\n**Steps:**\n\n1. Get the latest backup\n2. Restore it into an empty DB\n3. Compare row counts and time it\n\n**Done when:** you restore to an empty machine, the app runs, and you have the real number of minutes.\n\n**Read more:**\n\n- [PostgreSQL: Backup](https://www.postgresql.org/docs/current/backup.html)\n- [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)"
+            },
+            {
+              "title": "Write a post-incident report",
+              "resourceUrl": null,
+              "descriptionMd": "You already paid for the incident. A good report turns it into something that does not happen again.\n\n**Steps:**\n\n1. Write the timeline minute by minute\n2. Ask \"why\" several times\n3. Give each action one owner and a deadline\n\n**Done when:** the report has a timeline, the impact, the cause, and actions with an owner for each.\n\n**Read more:**\n\n- [Google SRE: Postmortem culture](https://sre.google/sre-book/postmortem-culture/)\n- [Example postmortem](https://sre.google/sre-book/example-postmortem/)"
+            }
           ]
         }
       ]
@@ -295,71 +407,517 @@
         {
           "name": "Python",
           "items": [
-            { "title": "Syntax, data types, and functions", "resourceUrl": "https://docs.python.org/3/tutorial/" },
-            { "title": "Virtual environments and dependency management", "resourceUrl": null },
-            { "title": "Build a small API with FastAPI", "resourceUrl": null }
+            {
+              "title": "Syntax, data types, and functions",
+              "resourceUrl": "https://docs.python.org/3/tutorial/",
+              "descriptionMd": "Most AI libraries are written for Python. Lists, dicts and functions are enough to read most examples.\n\n**Steps:**\n\n1. Work through chapters 3 to 5 of the Python Tutorial\n2. Write a word-counting function\n3. Add type hints and run it\n\n**Done when:** you write a function that counts each word in a file, with type hints.\n\n**Read more:**\n\n- [Type hints](https://docs.python.org/3/library/typing.html)"
+            },
+            {
+              "title": "Virtual environments and dependency management",
+              "resourceUrl": null,
+              "descriptionMd": "Two projects may need two versions of the same library. Virtual environments keep them apart.\n\n**Steps:**\n\n1. Create a project with uv or venv\n2. Add a library and look at the lock file\n3. Delete .venv and rebuild it\n\n**Done when:** you delete the virtual environment, rebuild it from the lock file, and the program runs as before.\n\n**Read more:**\n\n- [uv](https://docs.astral.sh/uv/)\n- [venv](https://docs.python.org/3/library/venv.html)"
+            },
+            {
+              "title": "Build a small API with FastAPI",
+              "resourceUrl": null,
+              "descriptionMd": "A model in a notebook serves only you. An API lets a web page or another app use it.\n\n**Steps:**\n\n1. Write 2 endpoints\n2. Describe the input with Pydantic\n3. Write 3 tests with TestClient\n\n**Done when:** you see the API at /docs, and bad input returns a 422 naming the wrong field.\n\n**Read more:**\n\n- [FastAPI tutorial](https://fastapi.tiangolo.com/tutorial/)\n- [Pydantic](https://pydantic.dev/docs/validation/latest/get-started/)"
+            }
           ]
         },
         {
           "name": "Data and ML basics",
           "items": [
-            { "title": "Analyze a dataset with Pandas", "resourceUrl": "https://www.kaggle.com/learn" },
-            { "title": "Train a classification model", "resourceUrl": "https://developers.google.com/machine-learning/crash-course" },
-            { "title": "Understand train/test splits and overfitting", "resourceUrl": null }
+            {
+              "title": "Analyze a dataset with Pandas",
+              "resourceUrl": "https://www.kaggle.com/learn",
+              "descriptionMd": "A model learns from its data, so dirty data gives a wrong model. Looking at the data first always pays off.\n\n**Steps:**\n\n1. Load the file and check info and describe\n2. Count missing and duplicate values\n3. Draw one chart that answers one question\n\n**Done when:** you can state 3 facts about the dataset: how many rows have gaps, which column is skewed, which group is small.\n\n**Read more:**\n\n- [10 minutes to pandas](https://pandas.pydata.org/docs/user_guide/10min.html)"
+            },
+            {
+              "title": "Train a classification model",
+              "resourceUrl": "https://developers.google.com/machine-learning/crash-course",
+              "descriptionMd": "This is the basic loop of machine learning: split the data, train, measure. Large models follow it too.\n\n**Steps:**\n\n1. Split train and test\n2. Train a logistic regression\n3. Read the confusion matrix\n\n**Done when:** your model beats a simple guess, and you can say which group it gets wrong.\n\n**Read more:**\n\n- [scikit-learn: Getting started](https://scikit-learn.org/stable/getting_started.html)"
+            },
+            {
+              "title": "Understand train/test splits and overfitting",
+              "resourceUrl": null,
+              "descriptionMd": "A model can memorise. The test set is an exam it has never seen.\n\n**Steps:**\n\n1. Raise the model's complexity step by step\n2. Chart the train and test scores\n3. Add a validation set\n\n**Done when:** you chart the train and test scores and point to where overfitting starts.\n\n**Read more:**\n\n- [Overfitting, Google](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)\n- [Common pitfalls, scikit-learn](https://scikit-learn.org/stable/common_pitfalls.html)"
+            }
           ]
         },
         {
           "name": "How language models work",
           "items": [
-            { "title": "Tokens, context windows, and temperature", "resourceUrl": null },
-            { "title": "Core ideas of the Transformer", "resourceUrl": "https://huggingface.co/learn/llm-course" }
+            {
+              "title": "Tokens, context windows, and temperature",
+              "resourceUrl": null,
+              "descriptionMd": "Cost, speed and limits are all counted in tokens. Temperature decides whether answers are steady or varied.\n\n**Steps:**\n\n1. Count the tokens in a Vietnamese and an English passage\n2. Run one question at 3 temperatures\n3. Write down the differences\n\n**Done when:** you can estimate the tokens in a page of Vietnamese and explain why English differs.\n\n**Read more:**\n\n- [Hugging Face: Tokenizers](https://huggingface.co/learn/llm-course/chapter2/4)\n- [Claude: Context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows)"
+            },
+            {
+              "title": "Core ideas of the Transformer",
+              "resourceUrl": "https://huggingface.co/learn/llm-course",
+              "descriptionMd": "Once you know how attention works, you see why a model remembers the start of a sentence and why long context costs more.\n\n**Steps:**\n\n1. Read one illustrated explanation\n2. Redraw a sentence's path through the model\n3. Explain it to a friend\n\n**Done when:** you explain attention to someone outside AI in 1 minute, with an example.\n\n**Read more:**\n\n- [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)"
+            }
           ]
         },
         {
           "name": "Calling LLMs via API",
           "items": [
-            { "title": "Write prompts with examples and constraints", "resourceUrl": "https://www.promptingguide.ai" },
-            { "title": "Get JSON responses matching a schema", "resourceUrl": null },
-            { "title": "Handle errors, rate limits, and costs", "resourceUrl": null }
+            {
+              "title": "Write prompts with examples and constraints",
+              "resourceUrl": "https://www.promptingguide.ai",
+              "descriptionMd": "A model cannot read your mind. A role, constraints and one good example usually beat long instructions.\n\n**Steps:**\n\n1. Write a first version and score 10 samples\n2. Add 2 examples\n3. Score again and compare\n\n**Done when:** on the same 10 samples, the new prompt gets more right than the first, and you have the numbers.\n\n**Read more:**\n\n- [Claude: Prompt engineering](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview)"
+            },
+            {
+              "title": "Get JSON responses matching a schema",
+              "resourceUrl": null,
+              "descriptionMd": "Code needs structured data, not paragraphs. A schema means later steps do not have to guess.\n\n**Steps:**\n\n1. Describe the schema with Pydantic\n2. Turn on structured output\n3. Check the result before using it\n\n**Done when:** all 20 samples parse with Pydantic, and missing data comes back as null instead of being made up.\n\n**Read more:**\n\n- [Claude: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)\n- [JSON Schema](https://json-schema.org/learn/getting-started-step-by-step)"
+            },
+            {
+              "title": "Handle errors, rate limits, and costs",
+              "resourceUrl": null,
+              "descriptionMd": "External APIs will sometimes be slow, fail or run out of quota. Your app has to stay usable.\n\n**Steps:**\n\n1. Set a timeout\n2. Retry with growing waits\n3. Record the tokens of every call\n\n**Done when:** you simulate a 429, the app waits and retries, and after the last try it tells the user clearly.\n\n**Read more:**\n\n- [Claude: Errors](https://platform.claude.com/docs/en/api/errors)\n- [Claude: Rate limits](https://platform.claude.com/docs/en/api/rate-limits)"
+            }
           ]
         },
         {
           "name": "Tool use",
           "items": [
-            { "title": "Let the model call one of your functions", "resourceUrl": null },
-            { "title": "Validate inputs before running the function", "resourceUrl": null }
+            {
+              "title": "Let the model call one of your functions",
+              "resourceUrl": null,
+              "descriptionMd": "A model does not know today's price or your orders. Calling a function lets it fetch real data.\n\n**Steps:**\n\n1. Describe the function's name, purpose and parameters\n2. Write the loop that calls it and returns the result\n3. Try 10 questions and note the wrong calls\n\n**Done when:** the model calls the function when a question needs data, and does not when it does not.\n\n**Read more:**\n\n- [Claude: Tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)\n- [Writing tools for agents](https://www.anthropic.com/research/writing-tools-for-agents)"
+            },
+            {
+              "title": "Validate inputs before running the function",
+              "resourceUrl": null,
+              "descriptionMd": "Parameters written by a model can be wrong or planted by someone else. Check first, run second.\n\n**Steps:**\n\n1. Check types, ranges and permissions\n2. Return errors the model can understand\n3. Ask for confirmation before anything irreversible\n\n**Done when:** all 5 bad parameters you wrote are blocked, and the model gets an explanation it can act on.\n\n**Read more:**\n\n- [OWASP: LLM Top 10](https://genai.owasp.org/llm-top-10/)\n- [Pydantic validators](https://pydantic.dev/docs/validation/latest/concepts/validators/)"
+            }
           ]
         },
         {
           "name": "RAG",
           "items": [
-            { "title": "Chunk documents and create embeddings", "resourceUrl": null },
-            { "title": "Search semantically with pgvector", "resourceUrl": "https://github.com/pgvector/pgvector" },
-            { "title": "Answer with source citations", "resourceUrl": null }
+            {
+              "title": "Chunk documents and create embeddings",
+              "resourceUrl": null,
+              "descriptionMd": "Long documents must be split to find the right part. Split badly and answers lose half the meaning.\n\n**Steps:**\n\n1. Split by headings and paragraphs\n2. Create embeddings and store them with their source\n3. Compare 2 chunk sizes on 10 questions\n\n**Done when:** you try 2 ways of splitting on the same 10 questions and keep the one that finds more.\n\n**Read more:**\n\n- [Claude: Embeddings](https://platform.claude.com/docs/en/build-with-claude/embeddings)\n- [Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval)"
+            },
+            {
+              "title": "Search semantically with pgvector",
+              "resourceUrl": "https://github.com/pgvector/pgvector",
+              "descriptionMd": "If you already run PostgreSQL, you do not need another database just to search by meaning.\n\n**Steps:**\n\n1. Turn on the vector extension\n2. Store embeddings and find the 5 nearest passages\n3. Add an index and measure again\n\n**Done when:** asking for \"cancel an order\" finds the passage about \"returning an order\", in under 200 ms.\n\n**Read more:**\n\n- [PostgreSQL full text search](https://www.postgresql.org/docs/current/textsearch.html)"
+            },
+            {
+              "title": "Answer with source citations",
+              "resourceUrl": null,
+              "descriptionMd": "With sources, users can check for themselves. Without them, a right answer and an invented one look the same.\n\n**Steps:**\n\n1. Put passage ids in the prompt\n2. Ask for those ids in the answer\n3. Try 5 questions outside the documents\n\n**Done when:** clicking a citation opens the right passage, and 5 questions outside the documents get \"not found\".\n\n**Read more:**\n\n- [Claude: Citations](https://platform.claude.com/docs/en/build-with-claude/citations)\n- [Ragas](https://docs.ragas.io/en/stable/)"
+            }
           ]
         },
         {
           "name": "Agents and MCP",
           "items": [
-            { "title": "Agent design patterns", "resourceUrl": "https://www.anthropic.com/engineering/building-effective-agents" },
-            { "title": "Write a small MCP server", "resourceUrl": "https://modelcontextprotocol.io" },
-            { "title": "Restrict agent permissions", "resourceUrl": null }
+            {
+              "title": "Agent design patterns",
+              "resourceUrl": "https://www.anthropic.com/engineering/building-effective-agents",
+              "descriptionMd": "Most jobs need only a few fixed steps. Knowing the patterns helps you pick the simplest one that works.\n\n**Steps:**\n\n1. Read about 5 workflow patterns\n2. Draw a diagram for your problem\n3. Write down why you chose it\n\n**Done when:** for 3 problems, you pick a fitting pattern and say why an agent is not needed.\n\n**Read more:**\n\n- [Claude: Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)"
+            },
+            {
+              "title": "Write a small MCP server",
+              "resourceUrl": "https://modelcontextprotocol.io",
+              "descriptionMd": "MCP is a shared standard for connecting models to tools. Write it once and many apps can use it.\n\n**Steps:**\n\n1. Create a server with the official SDK\n2. Declare one tool that reads notes\n3. Test it with MCP Inspector\n\n**Done when:** an app that supports MCP sees your server and can call its tool.\n\n**Read more:**\n\n- [MCP: Build a server](https://modelcontextprotocol.io/docs/develop/build-server)"
+            },
+            {
+              "title": "Restrict agent permissions",
+              "resourceUrl": null,
+              "descriptionMd": "Agents read outside content, so they can be tricked. With narrow rights, a tricked agent does little harm.\n\n**Steps:**\n\n1. List what the agent may do\n2. Block paths outside the folder\n3. Require confirmation before writing or sending\n\n**Done when:** you try 5 ways out of the allowed folder, and all 5 are blocked and logged.\n\n**Read more:**\n\n- [MCP: Security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices)\n- [OWASP: Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)"
+            }
           ]
         },
         {
           "name": "Evaluation",
           "items": [
-            { "title": "Prepare 20 questions with reference answers", "resourceUrl": null },
-            { "title": "Run evaluations whenever a prompt changes", "resourceUrl": null },
-            { "title": "Compare two models on the same dataset", "resourceUrl": null }
+            {
+              "title": "Prepare 20 questions with reference answers",
+              "resourceUrl": null,
+              "descriptionMd": "Without a fixed set of questions, every change is just a feeling.\n\n**Steps:**\n\n1. Collect real questions\n2. Write the answers and the scoring rule\n3. Add 5 out-of-scope questions\n\n**Done when:** you have 20 questions with answers, sorted by type, and someone else scores them the way you do.\n\n**Read more:**\n\n- [Claude: Define success criteria](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests)\n- [Hugging Face: Evaluate](https://huggingface.co/docs/evaluate/index)"
+            },
+            {
+              "title": "Run evaluations whenever a prompt changes",
+              "resourceUrl": null,
+              "descriptionMd": "Fixing one question can break another. Running the whole set shows it at once.\n\n**Steps:**\n\n1. Write a script that runs the whole set\n2. Save scores with the prompt version\n3. Compare two runs\n\n**Done when:** every prompt change leaves a line with the score before, after, and the questions that dropped.\n\n**Read more:**\n\n- [promptfoo](https://www.promptfoo.dev/docs/intro/)\n- [Claude: Develop tests](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests)"
+            },
+            {
+              "title": "Compare two models on the same dataset",
+              "resourceUrl": null,
+              "descriptionMd": "Public rankings say nothing about your job. Your own questions do.\n\n**Steps:**\n\n1. Run the same set on 2 models\n2. Record score, price and latency\n3. Write a one-sentence conclusion\n\n**Done when:** you have a table of score, cost and latency for two models, and a one-sentence conclusion.\n\n**Read more:**\n\n- [Claude: Choosing a model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model)\n- [Artificial Analysis](https://artificialanalysis.ai/)"
+            }
           ]
         },
         {
           "name": "Operations and security",
           "items": [
-            { "title": "Monitor cost and latency", "resourceUrl": null },
-            { "title": "Defend against prompt injection", "resourceUrl": null },
-            { "title": "Add a fallback when a provider fails", "resourceUrl": null }
+            {
+              "title": "Monitor cost and latency",
+              "resourceUrl": null,
+              "descriptionMd": "One faulty loop can burn the budget overnight, and users leave when they wait too long.\n\n**Steps:**\n\n1. Record tokens in, tokens out and latency\n2. Set a quota per user\n3. Alert when the daily cost passes a mark\n\n**Done when:** you can answer: what does one question cost, and within how many seconds do 95% finish?\n\n**Read more:**\n\n- [Claude: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)\n- [OpenTelemetry: GenAI](https://opentelemetry.io/docs/specs/semconv/gen-ai/)"
+            },
+            {
+              "title": "Defend against prompt injection",
+              "resourceUrl": null,
+              "descriptionMd": "Documents from other people can carry instructions for the model. Nothing blocks this completely yet, so defend in layers.\n\n**Steps:**\n\n1. Write 5 attack samples\n2. Separate your instructions from outside data\n3. Block dangerous actions in code\n\n**Done when:** the 5 attacks you wrote get no data and trigger no action.\n\n**Read more:**\n\n- [OWASP: Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)\n- [Claude: Mitigate jailbreaks](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks)"
+            },
+            {
+              "title": "Add a fallback when a provider fails",
+              "resourceUrl": null,
+              "descriptionMd": "Every provider goes down at some point. Your app should get a little less clever, not die.\n\n**Steps:**\n\n1. Set a timeout and a circuit breaker\n2. Prepare a backup model or answer\n3. Block the network to test it\n\n**Done when:** you block the network to the provider, and the app still opens and says which part is paused.\n\n**Read more:**\n\n- [Circuit Breaker](https://martinfowler.com/bliki/CircuitBreaker.html)\n- [AWS: Timeouts, retries, backoff](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "english",
+      "title": "English",
+      "description": "From A1 to C2 on the European scale (CEFR): greetings, stories, then presenting and matching the register.",
+      "weeks": [
+        {
+          "name": "A1",
+          "items": [
+            {
+              "title": "Greetings and introducing yourself",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2",
+              "descriptionMd": "This is the first 30 seconds of every meeting. Get it smooth and the rest feels easier.\n\n| Word | Sound |\n|---|---|\n| name | /neɪm/ |\n| from | /frɒm/ |\n| student | /ˈstjuːdənt/ |\n| teacher | /ˈtiːtʃə/ |\n| meet | /miːt/ |\n| friend | /frend/ |\n\n**Done when:** you give your name, country and job in 5 sentences without looking at notes.\n\n**Read more:**\n\n- [VOA: Let's Learn English](https://learningenglish.voanews.com/p/5644.html)"
+            },
+            {
+              "title": "My day",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple",
+              "descriptionMd": "Daily habits use the present simple, the most common tense in English.\n\n| Word | Sound |\n|---|---|\n| breakfast | /ˈbrekfəst/ |\n| wake up | /weɪk ʌp/ |\n| usually | /ˈjuːʒuəli/ |\n| work | /wɜːk/ |\n| evening | /ˈiːvnɪŋ/ |\n| early | /ˈɜːli/ |\n\n**Done when:** you describe a day in 6 sentences, with times and with always or usually.\n\n**Read more:**\n\n- [BBC Learning English](https://www.bbc.co.uk/learningenglish/english/features/6-minute-english)"
+            },
+            {
+              "title": "Ordering and asking prices",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/listening/a1",
+              "descriptionMd": "You can use this on your very first trip.\n\n| Word | Sound |\n|---|---|\n| water | /ˈwɔːtə/ |\n| bill | /bɪl/ |\n| cheap | /tʃiːp/ |\n| order | /ˈɔːdə/ |\n| much | /mʌtʃ/ |\n| many | /ˈmeni/ |\n\n**Done when:** you order a dish, ask the price and answer when the seller asks back.\n\n**Read more:**\n\n- [Vocabulary A1](https://learnenglish.britishcouncil.org/free-resources/vocabulary/a1-a2)"
+            }
+          ]
+        },
+        {
+          "name": "A2",
+          "items": [
+            {
+              "title": "Talking about what happened",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/past-continuous-past-simple",
+              "descriptionMd": "You talk about yesterday every day. The past simple is the frame of every story.\n\n| Word | Sound |\n|---|---|\n| went | /went/ |\n| bought | /bɔːt/ |\n| yesterday | /ˈjestədeɪ/ |\n| ago | /əˈɡəʊ/ |\n| trip | /trɪp/ |\n| arrive | /əˈraɪv/ |\n\n**Done when:** you describe last weekend in 8 sentences with the right past forms.\n\n**Read more:**\n\n- [VOA Learning English](https://learningenglish.voanews.com/)"
+            },
+            {
+              "title": "Asking for and giving directions",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/speaking/a2",
+              "descriptionMd": "Your map will run out of battery one day. If you can ask a stranger, you are never lost.\n\n| Word | Sound |\n|---|---|\n| straight | /streɪt/ |\n| corner | /ˈkɔːnə/ |\n| opposite | /ˈɒpəzɪt/ |\n| cross | /krɒs/ |\n| station | /ˈsteɪʃən/ |\n| near | /nɪə/ |\n\n**Done when:** you give directions from your home to the market in 5 sentences.\n\n**Read more:**\n\n- [Prepositions of place](https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place)"
+            },
+            {
+              "title": "Comparing and planning",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/comparative-adjectives",
+              "descriptionMd": "Choosing a dish, a bike or a time to meet all need comparison and the future.\n\n| Word | Sound |\n|---|---|\n| better | /ˈbetə/ |\n| cheaper | /ˈtʃiːpə/ |\n| tomorrow | /təˈmɒrəʊ/ |\n| plan | /plæn/ |\n| weather | /ˈweðə/ |\n| crowded | /ˈkraʊdɪd/ |\n\n**Done when:** you compare two cities and describe your weekend plans with going to.\n\n**Read more:**\n\n- [Future forms](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-forms-will-be-going-present-continuous)"
+            }
+          ]
+        },
+        {
+          "name": "B1",
+          "items": [
+            {
+              "title": "Giving opinions and reasons",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b1",
+              "descriptionMd": "From this level on you do more than describe: you persuade.\n\n| Word | Sound |\n|---|---|\n| however | /haʊˈevə/ |\n| reason | /ˈriːzən/ |\n| agree | /əˈɡriː/ |\n| opinion | /əˈpɪnjən/ |\n| advantage | /ədˈvɑːntɪdʒ/ |\n| example | /ɪɡˈzɑːmpəl/ |\n\n**Done when:** you speak for 1 minute on a topic with an opinion, 2 reasons and an example.\n\n**Read more:**\n\n- [BBC 6 Minute English](https://www.bbc.co.uk/learningenglish/english/features/6-minute-english)"
+            },
+            {
+              "title": "Conditional sentences",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-zero-first-second",
+              "descriptionMd": "\"If… then…\" is in every negotiation and every piece of advice.\n\n| Word | Sound |\n|---|---|\n| unless | /ənˈles/ |\n| if | /ɪf/ |\n| would | /wʊd/ |\n| refund | /ˈriːfʌnd/ |\n| complain | /kəmˈpleɪn/ |\n| offer | /ˈɒfə/ |\n\n**Done when:** you write 3 first and 3 second conditional sentences and explain the difference.\n\n**Read more:**\n\n- [Cambridge Dictionary](https://dictionary.cambridge.org/)"
+            }
+          ]
+        },
+        {
+          "name": "B2",
+          "items": [
+            {
+              "title": "Reading news for the main idea",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/reading/b2",
+              "descriptionMd": "Reading fast and still getting the point helps you study and work.\n\n| Word | Sound |\n|---|---|\n| claim | /kleɪm/ |\n| evidence | /ˈevɪdəns/ |\n| despite | /dɪˈspaɪt/ |\n| increase | /ˈɪnkriːs/ |\n| issue | /ˈɪʃuː/ |\n| source | /sɔːs/ |\n\n**Done when:** you read a 400-word article in 4 minutes and sum it up in 2 sentences.\n\n**Read more:**\n\n- [Purdue OWL](https://owl.purdue.edu/owl/general_writing/index.html)"
+            },
+            {
+              "title": "Guessing and reporting",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-deductions-about-past",
+              "descriptionMd": "Saying \"probably\" or \"perhaps\" at the right strength makes you accurate and polite.\n\n| Word | Sound |\n|---|---|\n| must have | /mʌst hæv/ |\n| might | /maɪt/ |\n| reportedly | /rɪˈpɔːtɪdli/ |\n| admit | /ədˈmɪt/ |\n| deny | /dɪˈnaɪ/ |\n| suggest | /səˈdʒest/ |\n\n**Done when:** you look at a photo and make 3 guesses, each with a different level of certainty.\n\n**Read more:**\n\n- [Reported speech](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-statements)"
+            }
+          ]
+        },
+        {
+          "name": "C1",
+          "items": [
+            {
+              "title": "Presenting fluently",
+              "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1",
+              "descriptionMd": "At this level people notice how you lead them more than your grammar.\n\n| Word | Sound |\n|---|---|\n| furthermore | /ˌfɜːðəˈmɔː/ |\n| compelling | /kəmˈpelɪŋ/ |\n| nuance | /ˈnjuːɑːns/ |\n| elaborate | /ɪˈlæbəreɪt/ |\n| outline | /ˈaʊtlaɪn/ |\n| notion | /ˈnəʊʃən/ |\n\n**Done when:** you speak for 5 minutes from an outline, without reading, and link ideas with 4 different phrases.\n\n**Read more:**\n\n- [TED Talks](https://www.ted.com/talks)"
+            },
+            {
+              "title": "Reading specialist texts",
+              "resourceUrl": "https://www.wgtn.ac.nz/lals/resources/academicwordlist",
+              "descriptionMd": "Most original material is in English. Read it directly and you never wait for a translation.\n\n| Word | Sound |\n|---|---|\n| whereas | /ˌweərˈæz/ |\n| albeit | /ˌɔːlˈbiːɪt/ |\n| hence | /hens/ |\n| mitigate | /ˈmɪtɪɡeɪt/ |\n| robust | /rəʊˈbʌst/ |\n| scope | /skəʊp/ |\n\n**Done when:** you read a 1,000-word specialist article and rewrite it as 5 bullet points.\n\n**Read more:**\n\n- [Google Scholar](https://scholar.google.com/)"
+            }
+          ]
+        },
+        {
+          "name": "C2",
+          "items": [
+            {
+              "title": "Implied meaning and idioms",
+              "resourceUrl": "https://dictionary.cambridge.org/",
+              "descriptionMd": "At high levels you can know every word and still miss the point. The meaning is in the context.\n\n| Word | Sound |\n|---|---|\n| tongue-in-cheek | /ˌtʌŋ ɪn ˈtʃiːk/ |\n| understatement | /ˈʌndəˌsteɪtmənt/ |\n| subtle | /ˈsʌtəl/ |\n| wry | /raɪ/ |\n| poignant | /ˈpɔɪnjənt/ |\n| hindsight | /ˈhaɪndsaɪt/ |\n\n**Done when:** you explain 5 idioms and use each in the right situation.\n\n**Read more:**\n\n- [BBC: The English We Speak](https://www.bbc.co.uk/learningenglish/english/features/the-english-we-speak)"
+            },
+            {
+              "title": "Matching the register",
+              "resourceUrl": "https://www.plainenglish.co.uk/",
+              "descriptionMd": "The same idea is written differently for a manager and for a friend. Choosing the right tone shows mastery.\n\n| Word | Sound |\n|---|---|\n| commence | /kəˈmens/ |\n| purchase | /ˈpɜːtʃəs/ |\n| regarding | /rɪˈɡɑːdɪŋ/ |\n| kids | /kɪdz/ |\n| assist | /əˈsɪst/ |\n| concise | /kənˈsaɪs/ |\n\n**Done when:** you write one idea in 2 tones and readers can tell them apart at once.\n\n**Read more:**\n\n- [Purdue OWL: Tone](https://owl.purdue.edu/owl/general_writing/academic_writing/index.html)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chinese",
+      "title": "Chinese",
+      "description": "From pinyin to HSK 7–9: pronunciation, conversation, then news. A fluent Chinese speaker has not reviewed this content yet.",
+      "weeks": [
+        {
+          "name": "Pinyin",
+          "items": [
+            {
+              "title": "The four tones and the neutral tone",
+              "resourceUrl": "https://chinese.yabla.com/chinese-pinyin-chart.php",
+              "descriptionMd": "The wrong tone is the wrong word: 妈 is mother, 马 is horse. Learning it right first is easier than fixing it later.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 妈 | mā | mother |\n| 麻 | má | hemp, numb |\n| 马 | mǎ | horse |\n| 骂 | mà | to scold |\n| 吗 | ma | question particle |\n\n**Done when:** you hear 10 syllables and pick the right tone at least 8 times.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
+            },
+            {
+              "title": "Initials and finals",
+              "resourceUrl": "https://en.wikipedia.org/wiki/Pinyin",
+              "descriptionMd": "Some sounds, such as zh, ch and sh, may not exist in your language. Practise them on their own and they come quickly.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 是 | shì | to be |\n| 吃 | chī | to eat |\n| 去 | qù | to go |\n| 女 | nǚ | female |\n| 四 | sì | four |\n| 十 | shí | ten |\n\n**Done when:** you can read any pinyin syllable without hearing it first.\n\n**Read more:**\n\n- [Hanzi Writer](https://hanziwriter.org/)"
+            }
+          ]
+        },
+        {
+          "name": "HSK 1",
+          "items": [
+            {
+              "title": "Greetings, names and countries",
+              "resourceUrl": "https://www.chinesetest.cn/",
+              "descriptionMd": "The 是 pattern lets you introduce yourself on day one.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 你好 | nǐ hǎo | hello |\n| 我 | wǒ | I, me |\n| 叫 | jiào | to be called |\n| 越南人 | Yuènán rén | Vietnamese person |\n| 谢谢 | xièxie | thank you |\n| 不 | bù | not |\n\n**Done when:** you greet someone and say your name and country in 4 sentences.\n\n**Read more:**\n\n- [Grammar A1](https://resources.allsetlearning.com/chinese/grammar/A1_grammar_points)"
+            },
+            {
+              "title": "Ordering and asking prices",
+              "resourceUrl": "https://www.pleco.com/",
+              "descriptionMd": "Learn by doing: walk in, order tea, pay.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 茶 | chá | tea |\n| 水 | shuǐ | water |\n| 想 | xiǎng | to want |\n| 喝 | hē | to drink |\n| 多少钱 | duōshao qián | how much money |\n| 杯 | bēi | cup |\n\n**Done when:** you order one item, ask the price and understand the number you hear.\n\n**Read more:**\n\n- [Grammar: 想](https://resources.allsetlearning.com/chinese/grammar/Expressing_%22would_like_to%22_with_%22xiang%22)"
+            },
+            {
+              "title": "Dates and times",
+              "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Structure_of_times",
+              "descriptionMd": "Meeting someone needs a time, and time words have a fixed place in the sentence.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 今天 | jīntiān | today |\n| 明天 | míngtiān | tomorrow |\n| 点 | diǎn | o'clock |\n| 现在 | xiànzài | now |\n| 几 | jǐ | how many |\n| 下午 | xiàwǔ | afternoon |\n\n**Done when:** you say the current time and arrange to meet a friend at 3 tomorrow afternoon.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
+            }
+          ]
+        },
+        {
+          "name": "HSK 2",
+          "items": [
+            {
+              "title": "Finished actions with 了",
+              "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Uses_of_%22le%22",
+              "descriptionMd": "了 is everywhere. Understand it and sentences become much easier to read.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 买 | mǎi | to buy |\n| 卖 | mài | to sell |\n| 了 | le | particle for a finished action |\n| 昨天 | zuótiān | yesterday |\n| 已经 | yǐjīng | already |\n| 东西 | dōngxi | thing |\n\n**Done when:** you describe 5 things you did yesterday, using 了 and 没 correctly.\n\n**Read more:**\n\n- [Grammar A2](https://resources.allsetlearning.com/chinese/grammar/A2_grammar_points)"
+            },
+            {
+              "title": "Comparing with 比",
+              "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Basic_comparisons_with_%22bi%22",
+              "descriptionMd": "Shopping is comparing. The 比 pattern is short and very common.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 比 | bǐ | compared with |\n| 贵 | guì | expensive |\n| 便宜 | piányi | cheap |\n| 大 | dà | big |\n| 小 | xiǎo | small |\n| 一点儿 | yìdiǎnr | a little |\n\n**Done when:** you compare price, size and age in 4 sentences with 比.\n\n**Read more:**\n\n- [Pleco](https://www.pleco.com/)"
+            }
+          ]
+        },
+        {
+          "name": "HSK 3",
+          "items": [
+            {
+              "title": "Sentences with 把",
+              "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Using_%22ba%22_sentences",
+              "descriptionMd": "Chinese speakers often use 把 to say what they do to a specific thing.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 把 | bǎ | marker that moves the object forward |\n| 放 | fàng | to put |\n| 行李 | xíngli | luggage |\n| 门 | mén | door |\n| 关 | guān | to close |\n| 上 | shàng | on, above |\n\n**Done when:** you write 5 sentences asking someone to put, bring or close something.\n\n**Read more:**\n\n- [Grammar B1](https://resources.allsetlearning.com/chinese/grammar/B1_grammar_points)"
+            },
+            {
+              "title": "Result complements",
+              "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Result_complements",
+              "descriptionMd": "看 is to look, 看见 is to see. One extra character changes the whole result.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 看见 | kànjiàn | to see |\n| 听懂 | tīngdǒng | to understand by listening |\n| 找到 | zhǎodào | to find |\n| 做完 | zuòwán | to finish doing |\n| 写错 | xiěcuò | to write wrongly |\n\n**Done when:** you tell apart and correctly use 5 pairs like 听 and 听懂.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
+            }
+          ]
+        },
+        {
+          "name": "HSK 4",
+          "items": [
+            {
+              "title": "Joining two clauses",
+              "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/B2_grammar_points",
+              "descriptionMd": "Long sentences need connectors, and Chinese connectors often come in pairs.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 虽然 | suīrán | although |\n| 但是 | dànshì | but |\n| 不但 | búdàn | not only |\n| 而且 | érqiě | but also |\n| 因为 | yīnwèi | because |\n| 所以 | suǒyǐ | therefore |\n\n**Done when:** you write 6 sentences, each with a different pair of connectors.\n\n**Read more:**\n\n- [HSK](https://www.chinesetest.cn/)"
+            },
+            {
+              "title": "Reading short texts without pinyin",
+              "resourceUrl": "https://duchinese.net/",
+              "descriptionMd": "Dropping pinyin is the hardest step. Characters you already know carry you through.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 学习 | xuéxí | to study |\n| 注意 | zhùyì | to pay attention |\n| 经验 | jīngyàn | experience |\n| 影响 | yǐngxiǎng | to influence |\n| 条件 | tiáojiàn | condition |\n\n**Done when:** you read a 150-character text and answer 3 questions correctly.\n\n**Read more:**\n\n- [Mandarin Bean](https://mandarinbean.com/)"
+            }
+          ]
+        },
+        {
+          "name": "HSK 5",
+          "items": [
+            {
+              "title": "News and function words",
+              "resourceUrl": "https://www.thechairmansbao.com/",
+              "descriptionMd": "Newspapers use function words from written Chinese, far from everyday speech.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 于 | yú | at, in (written) |\n| 以 | yǐ | with, in order to |\n| 则 | zé | then, while |\n| 由于 | yóuyú | due to |\n| 从而 | cóng'ér | thereby |\n\n**Done when:** you read a short news story and sum it up in 5 sentences.\n\n**Read more:**\n\n- [Grammar C1](https://resources.allsetlearning.com/chinese/grammar/C1_grammar_points)"
+            },
+            {
+              "title": "Watching films and catching the meaning",
+              "resourceUrl": "https://duchinese.net/",
+              "descriptionMd": "Real dialogue is fast and swallows words. Replaying a short clip beats watching a whole film once.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 其实 | qíshí | actually |\n| 到底 | dàodǐ | after all |\n| 居然 | jūrán | unexpectedly |\n| 算了 | suànle | forget it |\n| 随便 | suíbiàn | as you like |\n\n**Done when:** you write down the dialogue of a 1-minute clip with over 80% correct.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
+            }
+          ]
+        },
+        {
+          "name": "HSK 6",
+          "items": [
+            {
+              "title": "Linking paragraphs",
+              "resourceUrl": "https://www.chinesetest.cn/",
+              "descriptionMd": "A long text is good because its paragraphs connect, not because its words are hard.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 首先 | shǒuxiān | first of all |\n| 此外 | cǐwài | in addition |\n| 总之 | zǒngzhī | in short |\n| 换句话说 | huàn jù huà shuō | in other words |\n| 综上所述 | zōng shàng suǒ shù | to sum up the above |\n\n**Done when:** you write 4 paragraphs, each opening with a different kind of link.\n\n**Read more:**\n\n- [Grammar C1](https://resources.allsetlearning.com/chinese/grammar/C1_grammar_points)"
+            },
+            {
+              "title": "Formal writing",
+              "resourceUrl": "https://www.pleco.com/",
+              "descriptionMd": "Business letters use different words from speech. The wrong tone can seem impolite.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 您好 | nín hǎo | hello (polite) |\n| 贵公司 | guì gōngsī | your company |\n| 敬请 | jìng qǐng | we respectfully ask |\n| 此致 | cǐ zhì | letter closing |\n| 敬礼 | jìng lǐ | respectful salute (closing) |\n\n**Done when:** you write a letter proposing cooperation in the standard format.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
+            }
+          ]
+        },
+        {
+          "name": "HSK 7–9",
+          "items": [
+            {
+              "title": "Four-character idioms",
+              "resourceUrl": "https://en.wikipedia.org/wiki/Chengyu",
+              "descriptionMd": "An idiom packs a whole story into four characters.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 画蛇添足 | huà shé tiān zú | to draw legs on a snake (overdo it) |\n| 守株待兔 | shǒu zhū dài tù | to wait by a stump for a hare |\n| 对牛弹琴 | duì niú tán qín | to play the lute to a cow |\n| 一举两得 | yì jǔ liǎng dé | to kill two birds with one stone |\n\n**Done when:** you tell the origin of 5 idioms and use each in a correct sentence.\n\n**Read more:**\n\n- [Pleco](https://www.pleco.com/)"
+            },
+            {
+              "title": "Translation and research",
+              "resourceUrl": "https://www.chinesetest.cn/",
+              "descriptionMd": "Translating forces you to understand every character and find a natural way to say it.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 翻译 | fānyì | to translate |\n| 语境 | yǔjìng | context |\n| 原文 | yuánwén | original text |\n| 术语 | shùyǔ | technical term |\n\n**Done when:** your translation reads as if it was first written in your own language.\n\n**Read more:**\n\n- [CC-CEDICT](https://cc-cedict.org/wiki/)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "japanese",
+      "title": "Japanese",
+      "description": "From kana to N1: introductions, grammar, then news. A fluent Japanese speaker has not reviewed this content yet.",
+      "weeks": [
+        {
+          "name": "Kana",
+          "items": [
+            {
+              "title": "Basic hiragana",
+              "resourceUrl": "https://www.tofugu.com/japanese/learn-hiragana/",
+              "descriptionMd": "Every Japanese sentence has hiragana. Learn this table and you can read aloud.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| あ | a | the sound a |\n| い | i | the sound i |\n| さ | sa | the sound sa |\n| ち | chi | the sound chi |\n| ぬ | nu | the sound nu |\n| め | me | the sound me |\n\n**Done when:** you type 40 of 46 characters correctly in 3 minutes.\n\n**Read more:**\n\n- [NHK Easy Japanese (Vietnamese)](https://www3.nhk.or.jp/nhkworld/lesson/vi/)"
+            },
+            {
+              "title": "Voiced, combined and double sounds",
+              "resourceUrl": "https://www.tofugu.com/japanese/learn-hiragana/",
+              "descriptionMd": "One long or double sound changes the meaning: おばさん is aunt, おばあさん is grandmother.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| がっこう | gakkō | school |\n| おばさん | obasan | aunt |\n| おばあさん | obāsan | grandmother |\n| きっぷ | kippu | ticket |\n| ちゃ | cha | tea |\n\n**Done when:** you correctly read 20 real words with voiced, combined and double sounds.\n\n**Read more:**\n\n- [Tae Kim: Hiragana](https://guidetojapanese.org/learn/complete/hiragana)"
+            },
+            {
+              "title": "Katakana",
+              "resourceUrl": "https://www.tofugu.com/japanese/learn-katakana/",
+              "descriptionMd": "Loanwords, country names and foreign names use katakana. If you can read it, you can guess it.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| コーヒー | kōhī | coffee |\n| ベトナム | Betonamu | Vietnam |\n| パン | pan | bread |\n| タクシー | takushī | taxi |\n| ホテル | hoteru | hotel |\n\n**Done when:** you correctly read 20 loanwords and write your own name.\n\n**Read more:**\n\n- [NHK Easy Japanese (Vietnamese)](https://www3.nhk.or.jp/nhkworld/lesson/vi/)"
+            }
+          ]
+        },
+        {
+          "name": "N5",
+          "items": [
+            {
+              "title": "Introductions with は and です",
+              "resourceUrl": "https://guidetojapanese.org/learn/complete/stateofbeing",
+              "descriptionMd": "This one pattern covers names, jobs, countries and everything around you.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 私 | わたし | I, me |\n| 学生 | がくせい | student |\n| 人 | ひと | person |\n| 日本 | にほん | Japan |\n| 名前 | なまえ | name |\n\n**Done when:** you give your name, country and job in 4 sentences.\n\n**Read more:**\n\n- [NHK Easy Japanese (Vietnamese)](https://www3.nhk.or.jp/nhkworld/lesson/vi/)"
+            },
+            {
+              "title": "Eating and drinking with を and で",
+              "resourceUrl": "https://guidetojapanese.org/learn/complete/verb_particles",
+              "descriptionMd": "Particles are the skeleton of a Japanese sentence. The wrong one changes the meaning.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 食べる | たべる | to eat |\n| 飲む | のむ | to drink |\n| 水 | みず | water |\n| レストラン | resutoran | restaurant |\n| ください | kudasai | please give me |\n\n**Done when:** you fill in 8 of 10 sentences correctly with を, で or に.\n\n**Read more:**\n\n- [Irodori, Japan Foundation](https://www.irodori.jpf.go.jp/en/)"
+            },
+            {
+              "title": "Making requests with the て form",
+              "resourceUrl": "https://guidetojapanese.org/learn/grammar/teform",
+              "descriptionMd": "The て form opens up requests, permission and ongoing actions. It is worth learning well.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 飲んで | のんで | to drink (て form) |\n| 待って | まって | to wait (て form) |\n| 見せて | みせて | to show (て form) |\n| 話す | はなす | to speak |\n| 書く | かく | to write |\n\n**Done when:** you form the て form of 10 verbs and write 3 requests.\n\n**Read more:**\n\n- [Irodori, Japan Foundation](https://www.irodori.jpf.go.jp/en/)"
+            }
+          ]
+        },
+        {
+          "name": "N4",
+          "items": [
+            {
+              "title": "Giving and receiving",
+              "resourceUrl": "https://guidetojapanese.org/learn/complete/favors",
+              "descriptionMd": "Japanese makes clear who gives to whom and who owes thanks. Mistakes are easily misunderstood.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| あげる | ageru | to give (to others) |\n| くれる | kureru | to give (to me) |\n| もらう | morau | to receive |\n| 友達 | ともだち | friend |\n| 手伝う | てつだう | to help |\n\n**Done when:** you describe 5 times of giving and receiving with the right choice of あげる, くれる and もらう.\n\n**Read more:**\n\n- [Irodori, Japan Foundation](https://www.irodori.jpf.go.jp/en/)"
+            },
+            {
+              "title": "Conditionals: ～たら and ～ば",
+              "resourceUrl": "https://guidetojapanese.org/learn/grammar/conditionals",
+              "descriptionMd": "Plans, directions and advice all need \"if\".\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 雨 | あめ | rain |\n| 着いたら | ついたら | when (you) arrive |\n| 安ければ | やすければ | if it is cheap |\n| 電話 | でんわ | telephone |\n| 駅 | えき | station |\n\n**Done when:** you write 3 ～たら and 3 ～ば sentences for real situations.\n\n**Read more:**\n\n- [JLPT Sensei: N4](https://jlptsensei.com/jlpt-n4-grammar-list/)"
+            }
+          ]
+        },
+        {
+          "name": "N3",
+          "items": [
+            {
+              "title": "The passive",
+              "resourceUrl": "https://guidetojapanese.org/learn/grammar/causepass",
+              "descriptionMd": "Japanese often uses the passive to say that something affected you, even where other languages do not.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 降られる | ふられる | to be rained on |\n| 褒められる | ほめられる | to be praised |\n| 盗まれる | ぬすまれる | to be stolen from |\n| 上司 | じょうし | boss |\n| 注意 | ちゅうい | caution, attention |\n\n**Done when:** you describe 5 things that affected you, with the right particle に.\n\n**Read more:**\n\n- [JLPT Sensei: N3](https://jlptsensei.com/jlpt-n3-grammar-list/)"
+            },
+            {
+              "title": "Effort and change",
+              "resourceUrl": "https://jlptsensei.com/jlpt-n3-grammar-list/",
+              "descriptionMd": "ようになる and ようにする describe changing habits, which suits talking about your studies.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| ようになる | yō ni naru | to come to be able to |\n| ようにする | yō ni suru | to make an effort to |\n| 習慣 | しゅうかん | habit |\n| 続ける | つづける | to continue |\n| 毎日 | まいにち | every day |\n\n**Done when:** you describe 3 things you can now do and 3 you are trying to keep up.\n\n**Read more:**\n\n- [Tadoku: free reading books](https://tadoku.org/japanese/en/free-books-en/)"
+            }
+          ]
+        },
+        {
+          "name": "N2",
+          "items": [
+            {
+              "title": "Reading the news",
+              "resourceUrl": "https://news.web.nhk/news/easy/",
+              "descriptionMd": "News uses long sentences and many words of Chinese origin.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 対して | たいして | toward, regarding |\n| 影響 | えいきょう | influence |\n| 経済 | けいざい | economy |\n| 政府 | せいふ | government |\n| 増加 | ぞうか | increase |\n\n**Done when:** you read a 600-character story and answer 4 of 5 questions correctly.\n\n**Read more:**\n\n- [JLPT Sensei: N2](https://jlptsensei.com/jlpt-n2-grammar-list/)"
+            },
+            {
+              "title": "Partial negation",
+              "resourceUrl": "https://jlptsensei.com/jlpt-n2-grammar-list/",
+              "descriptionMd": "\"Not necessarily\" lets you be soft and precise, which fits the way Japanese is spoken.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| わけではない | wake de wa nai | it does not mean that |\n| とは限らない | とはかぎらない | not necessarily true that |\n| 必ずしも | かならずしも | not always |\n| 高い | たかい | high, expensive |\n| 良い | よい | good |\n\n**Done when:** you correctly use わけではない and とは限らない in 5 sentences.\n\n**Read more:**\n\n- [Tadoku: free reading books](https://tadoku.org/japanese/en/free-books-en/)"
+            }
+          ]
+        },
+        {
+          "name": "N1",
+          "items": [
+            {
+              "title": "Formal patterns",
+              "resourceUrl": "https://jlptsensei.com/jlpt-n1-grammar-list/",
+              "descriptionMd": "Speeches, commentary and contracts have their own patterns. Spot the pattern and you catch the tone.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| をもって | o motte | by, as of (formal) |\n| に至る | にいたる | to reach the point of |\n| ならでは | nara de wa | unique to |\n| いかに | ika ni | how, however much |\n| 本日 | ほんじつ | today (formal) |\n\n**Done when:** you spot 5 formal patterns and rewrite them in everyday language.\n\n**Read more:**\n\n- [Aozora Bunko](https://www.aozora.gr.jp/)"
+            },
+            {
+              "title": "Reading literature",
+              "resourceUrl": "https://www.aozora.gr.jp/",
+              "descriptionMd": "Literature leaves many gaps for the reader. This is where vocabulary and feeling meet.\n\n| Word | Reading | Meaning |\n|---|---|---|\n| 余韻 | よいん | lingering echo |\n| 儚い | はかない | fleeting |\n| 面影 | おもかげ | trace of the past |\n| 静寂 | せいじゃく | stillness |\n| 趣 | おもむき | charm, elegance |\n\n**Done when:** you read a short story and write 5 sentences about what is left unsaid.\n\n**Read more:**\n\n- [Tadoku: free reading books](https://tadoku.org/japanese/en/free-books-en/)"
+            }
           ]
         }
       ]
