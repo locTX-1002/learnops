@@ -147,3 +147,21 @@ test("TC-130 hai trang mở từ link email không gửi Referer", async ({ requ
     expect(response.headers()["referrer-policy"], path).toBe("no-referrer");
   }
 });
+
+test("trang không có: có tiêu đề tab, axe sạch", async ({ page }) => {
+  await page.goto("/khong-co-trang-nay");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Không có trang này");
+  await expect(page).toHaveTitle("Không có trang này, LearnOps");
+  await expectNoAxeViolations(page);
+});
+
+test("máy tìm kiếm chỉ đọc trang công khai; có biểu tượng tab", async ({ page, request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /\n");
+  expect(robots).toContain("Allow: /$");
+  await page.goto("/login");
+  const icon = await page.locator('link[rel="icon"]').first().getAttribute("href");
+  expect((await request.get(icon!)).headers()["content-type"]).toContain("image/svg+xml");
+  const preview = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect((await request.get(new URL(preview!).pathname)).headers()["content-type"]).toContain("image/png");
+});

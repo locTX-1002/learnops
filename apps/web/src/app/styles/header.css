@@ -11,6 +11,9 @@
   padding: 0 var(--gutter);
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.04em;
@@ -27,11 +30,16 @@
 .public .site-tools {
   border-radius: var(--radius);
   background: var(--paper);
-  padding: 0.15rem 0.5rem;
+  padding: 0 0.5rem;
   margin-inline: -0.5rem;
   transition: background-color 0.4s var(--ease);
 }
+.site-tools :is(a, button) {
+  min-height: 2.75rem;
+}
 .site-tools a {
+  display: inline-flex;
+  align-items: center;
   padding: 0.4rem 0.5rem;
   font-weight: 600;
   text-decoration: none;
@@ -52,6 +60,7 @@
   transform: none;
 }
 .motion-toggle {
+  min-height: 2.75rem;
   position: fixed;
   right: 1rem;
   bottom: 1rem;
