@@ -9,6 +9,8 @@ import { RoadmapRope } from "@/features/dashboard/roadmap-rope";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { JourneyMap } from "@/features/journey/journey-map";
 import { canAffordRopes } from "@/features/ropes/rope-budget";
+import { downloadMarkdown, roadmapToMarkdown, safeFilename } from "@/features/study/export-markdown";
+import { studyText } from "@/features/study/study-texts";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { ActionsMenu } from "./actions-menu";
 import { CourseSwitcher } from "./course-switcher";
@@ -169,6 +171,12 @@ export function RoadmapEditor({ id }: { id: string }) {
         >
           <button type="button" onClick={() => setRenaming(true)}>
             {t("roadmap.rename")}
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadMarkdown(safeFilename(roadmap.title), roadmapToMarkdown(roadmap, locale))}
+          >
+            {studyText(locale, "exportMarkdown")}
           </button>
           <button type="button" onClick={() => void trashRoadmap(roadmap.title)}>
             {t("roadmap.delete")}
