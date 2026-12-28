@@ -127,12 +127,20 @@ describe("forwardDataExport", () => {
   });
 
   it("returns 401 when retry after refresh is still unauthenticated", async () => {
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify({ status: 401, code: "unauthenticated" }), {
-        status: 401,
-        headers: { "content-type": "application/problem+json" },
-      }),
-    );
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 401, code: "unauthenticated" }), {
+          status: 401,
+          headers: { "content-type": "application/problem+json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 401, code: "unauthenticated" }), {
+          status: 401,
+          headers: { "content-type": "application/problem+json" },
+        }),
+      );
     const runtime = createFakeRuntime();
     vi.mocked(runtime.store.findByCookieHash).mockResolvedValue({ status: "ok", session: validSession() });
     vi.mocked(runtime.store.findById).mockResolvedValue({ status: "ok", session: validSession() });
