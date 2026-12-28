@@ -1,7 +1,6 @@
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Common.Http;
 using LearnOps.Api.Modules.Accounts.Sessions;
-using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
 using Microsoft.Extensions.Localization;
 
