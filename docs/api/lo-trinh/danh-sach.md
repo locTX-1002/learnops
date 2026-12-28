@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Danh sách lộ trình của người dùng (không gồm thùng rác), mới sửa lên trước (sửa tuần hoặc mục bên trong cũng tính), kèm phần trăm. Một người có nhiều lộ trình; số lượng nhỏ nên chưa phân trang. Liên quan: FR-03.
+Danh sách lộ trình của người dùng (không gồm thùng rác), mới sửa lên trước (sửa tuần hoặc mục bên trong cũng tính), kèm phần trăm, trạng thái và bài nên học tiếp. Có cả khóa đang tạm dừng: trang Khóa học hiện mọi khóa, nút đổi khóa chỉ hiện khóa đang học. Một người có nhiều lộ trình; số lượng nhỏ nên chưa phân trang. Liên quan: FR-03, FR-18, BR-55, BR-57, BR-58, TC-229, TC-231.
 
 ## API Specification
 
@@ -31,7 +31,15 @@ Không có body.
       "percent": 41,
       "doneCount": 10,
       "totalCount": 24,
-      "updatedAt": "2026-12-18T10:00:00Z"
+      "updatedAt": "2026-12-18T10:00:00Z",
+      "templateId": "fullstack-dotnet",
+      "status": "studying",
+      "nextStep": {
+        "type": "item",
+        "id": "3b1f8c2a-6d4e-4f1a-9c7b-2e5d8a0f1b3c",
+        "title": "Quan hệ một-nhiều",
+        "weekPosition": 2
+      }
     }
   ]
 }
@@ -40,6 +48,10 @@ Không có body.
 | Field           | Description                   | Data Type | Examples |
 | --------------- | ----------------------------- | --------- | -------- |
 | items[].percent | BR-21, làm tròn xuống; `null` nếu chưa có mục | int?      | `41`     |
+| items[].templateId | Mã khóa mẫu; `null` là lộ trình tự tạo (BR-55) | string? | `devops` |
+| items[].status | Trạng thái khóa, tính lúc đọc: `done` là 100% và nộp hết bài tập (BR-58) | string | `studying`, `paused`, `done` |
+| items[].nextStep | Bài nên học tiếp (BR-57); `null` là đã học hết hoặc chưa có mục | object? | |
+| items[].nextStep.type | Loại: mục học hoặc bài tập của tuần. Là bài tập thì `title` bằng `null` | string | `item`, `homework` |
 
 ## Validation
 
@@ -62,7 +74,7 @@ flowchart TD
   c0{"Phiên hợp lệ?"}
   c0 -- Không --> f0["Trả 401"] --> k([Kết thúc])
   c0 -- Có --> ok0
-  ok0["Đọc roadmaps của user, bỏ thùng rác"] --> ok1
+  ok0["Đọc lộ trình của user, bỏ thùng rác,<br/>tính trạng thái và bài nên học tiếp"] --> ok1
   ok1["Trả 200"] --> k
 ```
 
@@ -80,7 +92,7 @@ sequenceDiagram
   B->>F: GET /roadmaps
   F->>A: GET /api/roadmaps
   alt Phiên hợp lệ
-    A->>D: Đọc roadmaps + đếm mục
+    A->>D: Đọc lộ trình, tuần, mục, bài tập
     A-->>F: 200 + danh sách
     F-->>B: Hiện danh sách
 

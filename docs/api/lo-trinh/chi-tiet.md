@@ -30,6 +30,8 @@ Không có body. `id` trên URL.
   "percent": 41,
   "doneCount": 10,
   "totalCount": 24,
+  "templateId": "fullstack-dotnet",
+  "status": "studying",
   "weeks": [
     {
       "id": "8c7b6a5f-4e3d-4c2b-9a1f-0e9d8c7b6a5f",
@@ -61,6 +63,8 @@ Không có body. `id` trên URL.
 | Field                     | Description                                  | Data Type | Examples                      |
 | ------------------------- | -------------------------------------------- | --------- | ----------------------------- |
 | structureVersion          | Phiên bản cấu trúc lộ trình đang giữ (BR-23) | int       | `5`                           |
+| templateId | Mã khóa mẫu; `null` là lộ trình tự tạo (BR-55) | string? | `devops` |
+| status | Trạng thái khóa, tính lúc đọc: `done` là 100% và nộp hết bài tập (BR-58) | string | `studying`, `paused`, `done` |
 | weeks[].version           | Phiên bản của tuần                           | int       | `4`                           |
 | weeks[].percent           | `null` nếu tuần không còn mục                | int?      | `50`                          |
 | weeks[].isOpen | `false` khi tuần đứng trước còn bài tập chưa nộp: chưa tích xong mục được | bool | `true` |

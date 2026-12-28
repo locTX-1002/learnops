@@ -21,7 +21,7 @@ The API is built feature by feature. Each feature ships as one pull request with
 | Weeks and learning items (add, rename, edit, progress) | Merged |
 | Notes (full-text search, autosave with conflict check, soft delete) | Merged |
 | Error log (search, tags, autosave with conflict check, soft delete) | Merged |
-| Roadmap templates (3 templates, Vietnamese and English) | Merged |
+| Roadmap templates (6 templates with weekly homework, Vietnamese and English) | In review |
 | Dashboard (current week, progress per week, errors in 7 days) | Merged |
 | Move, reorder and delete in roadmaps (deletes go to the trash) | Merged |
 | Undo, trash list, restore and permanent delete | Merged |
@@ -124,13 +124,13 @@ All documents are in Vietnamese.
 
 | Document | Version |
 |---|---|
-| [Software requirements (SRS)](docs/srs.md) | v1.24 awaiting approval; v1.22 approved (28/12/2026) |
-| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.22: rounds 24 to 32 awaiting review |
-| [ERD](docs/erd.dbml) | 0.17 awaiting approval; 0.16 approved (27/12/2026) |
+| [Software requirements (SRS)](docs/srs.md) | v1.25 awaiting approval; v1.22 approved (28/12/2026) |
+| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.23: rounds 24 to 32 awaiting review |
+| [ERD](docs/erd.dbml) | 0.18 awaiting approval; 0.16 approved (27/12/2026) |
 | [C4 architecture](docs/kien-truc/c4.md) | 0.4 approved (21/12/2026) |
-| [API design, phase 1](docs/api/README.md) | 0.10: 28 of 52 APIs approved, 5 of them gain `displayName` |
+| [API design, phase 1](docs/api/README.md) | 0.11: 28 of 56 APIs approved, 5 of them gain `displayName` |
 | [STRIDE threat model for authentication](docs/bao-mat/stride-dang-nhap.md) | 0.2 approved (21/12/2026) |
-| [Sample roadmaps](docs/lo-trinh-mau.md) | 0.2 awaiting approval; 0.1 approved (21/12/2026) |
+| [Sample roadmaps](docs/lo-trinh-mau.md) | 0.3 awaiting approval; 0.1 approved (21/12/2026) |
 | [Architecture decision records](docs/adr/) | ADR 0001–0008 accepted |
 
 How AI agents work in this repository: [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md).

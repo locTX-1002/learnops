@@ -15,7 +15,7 @@ internal static class RoadmapLocks
         // EFCore.NamingConventions ánh xạ record sang cột snake_case trong SqlQuery.
         var rows = await db.Database
             .SqlQuery<LockedRoadmap>(
-                $"SELECT title, structure_version, updated_at FROM roadmaps WHERE id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL FOR NO KEY UPDATE")
+                $"SELECT title, structure_version, updated_at, paused_at FROM roadmaps WHERE id = {roadmapId} AND user_id = {userId} AND deleted_at IS NULL FOR NO KEY UPDATE")
             .ToListAsync(cancellationToken);
         return rows.FirstOrDefault();
     }
@@ -121,7 +121,7 @@ internal static class RoadmapLocks
     }
 }
 
-internal sealed record LockedRoadmap(string Title, int StructureVersion, DateTimeOffset UpdatedAt);
+internal sealed record LockedRoadmap(string Title, int StructureVersion, DateTimeOffset UpdatedAt, DateTimeOffset? PausedAt);
 
 internal sealed record LockedRoadmapTree(IReadOnlyList<Guid> WeekIds, IReadOnlyList<Guid> ItemIds);
 

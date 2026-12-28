@@ -415,6 +415,8 @@ public sealed class HomeworkTests(TrashTestBase.TrashHost host) : TrashTestBase(
                 id = "mau",
                 title = "T",
                 description = "D",
+                category = "programming",
+                level = "beginner",
                 weeks = new[]
                 {
                     new

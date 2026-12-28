@@ -16,6 +16,7 @@ public sealed class RoadmapsConfiguration :
     public void Configure(EntityTypeBuilder<Roadmap> builder)
     {
         builder.Property(x => x.Title).HasMaxLength(200);
+        builder.Property(x => x.TemplateId).HasMaxLength(100);
         builder.Property(x => x.StructureVersion).HasDefaultValue(0).IsConcurrencyToken();
         builder.HasAlternateKey(x => new { x.Id, x.UserId });
         builder.HasIndex(x => new { x.UserId, x.DeletedAt });

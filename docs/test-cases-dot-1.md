@@ -1,8 +1,8 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.22 · Ngày: 28/12/2026 · Dựa trên: SRS v1.24 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem; vòng 32 (TC-212 đến TC-224 bài tập về nhà), chờ Lộc xem
+Phiên bản: 0.23 · Ngày: 28/12/2026 · Dựa trên: SRS v1.25 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem; vòng 32 (TC-212 đến TC-224 bài tập về nhà), chờ Lộc xem
 
-Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 17, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
+Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 17, 18, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
 Dữ liệu seed chung: tài khoản **A** `a@learnops.test` và **B** `b@learnops.test`, mật khẩu `Learn@2026x`, đã xác minh email.
 
@@ -338,3 +338,19 @@ TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 đ�
 | TC-222 | I | Lộ trình không có bài tập | Mở lộ trình | Mọi tuần mở |
 | TC-223 | I | Tuần 1 có bài tập | a) Thêm bài tập thứ hai b) Xóa rồi hoàn tác c) Xóa, thêm bài mới, khôi phục bài cũ d) Xóa cả tuần khi đang có bài tập đã xóa riêng e) Xóa vĩnh viễn f) Job chạy khi quá 30 ngày | a) 409 `homework_exists` b) Bài về đủ, tuần sau đóng lại c) 409, bài cũ vẫn ở Thùng rác d) Bài đã xóa riêng ẩn theo tuần, tuần về thì hiện lại e), f) Mất hẳn cùng tiêu chí, bài khác còn nguyên |
 | TC-224 | I | Tuần 1 có bài tập | a) Xong hết mục tuần 1, chưa nộp b) Nộp khi tuần 1 còn một mục c) Xong hết tuần 2 d) Xong nốt mục bỏ qua | Tuần hiện tại lần lượt là: a) tuần 1 b) tuần 2 c) tuần 1 d) không còn tuần nào (BR-50) |
+
+## Vòng 33: chọn và học nhiều khóa (FR-18)
+
+| Mã | Tầng | Điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-225 | E | Có khóa chưa học, đang học, tạm dừng, đã xong | Từ trang Ghi chú bấm "Khóa học" | Một chạm tới trang; mỗi khóa ghi đúng trạng thái; thanh dưới điện thoại vẫn đủ bốn mục |
+| TC-226 | E | 6 khóa mẫu | a) Lọc Ngoại ngữ b) Thêm trình độ và số tuần c) Gõ "tieng nhat" d) Lọc không khớp khóa nào | a, b) Chỉ còn khóa khớp mọi điều kiện c) Ra Tiếng Nhật d) Nói không có khóa khớp, có nút bỏ lọc |
+| TC-227 | I | a) Chưa học khóa X b) Đang học X c) Hai yêu cầu cùng lúc d) X đang tạm dừng e) X nằm trong Thùng rác | Lên tàu khóa X | a) 201, lộ trình mới b) 200, trả lộ trình đang có c) Chỉ một lộ trình được tạo d) 200, X đang học trở lại e) 201, bản trong Thùng rác không đổi (BR-56) |
+| TC-228 | I | Đang học X được 40% | a) Bắt đầu lại b) Lỗi giữa chừng | a) Lộ trình mới 0%; lộ trình cũ tạm dừng, vẫn 40% b) Không tạo gì, lộ trình cũ vẫn đang học |
+| TC-229 | I | Tuần hiện tại lần lượt: có mục đang làm; chỉ có mục chưa làm; hết mục, chưa nộp bài; khóa đã xong; khóa chưa có mục | Đọc bài nên học tiếp | Mục đang làm đầu tiên; mục chưa làm đầu tiên; bài tập; không có; không có (BR-57) |
+| TC-230 | E | Đang mở bài của khóa A, khóa B đang học | a) Đổi sang B bằng chuột, bàn phím và ở màn 360 px b) B vừa bị xóa ở tab khác | a) Tới bài nên học tiếp của B trong hai chạm; Esc đóng danh sách và trả con trỏ về nút b) Báo khóa không còn, tải lại danh sách |
+| TC-231 | I+E | Đang học X được 40% | a) Tạm dừng b) Hoàn tác c) Tạm dừng rồi bấm "Học tiếp" d) Tạm dừng hai lần | a) X rời Tổng quan và nút đổi khóa, vẫn 40%, thứ tự danh sách không đổi b, c) X đang học trở lại d) 200, thời điểm tạm dừng giữ nguyên (BR-58) |
+| TC-232 | I | Lộ trình của A | B tạm dừng, học tiếp, bắt đầu lại | 404, dữ liệu của A không đổi (NFR-02) |
+| TC-233 | I+E | Chưa học khóa X | a) Xem thử một bài b) Mã khóa hoặc số thứ tự bài không có | a) Đọc được mô tả và link, không tạo lộ trình, không có ô tích b) 404 |
+| TC-234 | E | 3 khóa đang học, 1 khóa đã xong | a) Mở Tổng quan b) Lên tàu khóa thứ tư | a) Một bản đồ của khóa sửa gần nhất, hai dòng gọn cho hai khóa kia b) Lộ trình được tạo và có một câu nhắc (BR-59) |
+| TC-235 | I | Lộ trình cũ: tạo từ mẫu còn nhật ký; tạo từ mẫu không còn nhật ký; tự tạo | Chạy migration | Có mã mẫu; không có mã; không có mã. Tên và tiến độ không đổi (BR-55) |

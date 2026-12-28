@@ -4,6 +4,8 @@
       "id": "fullstack-dotnet",
       "title": "Fullstack .NET",
       "description": "Từ thiết kế, API .NET, giao diện Next.js tới đưa app lên mạng.",
+      "category": "programming",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Đặc tả và thiết kế",
@@ -28,7 +30,30 @@
               "resourceUrl": "https://adr.github.io/",
               "descriptionMd": "ADR là một trang ngắn ghi một quyết định kỹ thuật và lý do. Vài tháng sau, bạn không phải đoán vì sao ngày đó chọn như vậy.\n\n**Các bước:**\n\n1. Chọn một quyết định đã làm\n2. Ghi bối cảnh và 2 phương án\n3. Ghi lý do chọn và điều chấp nhận mất\n\n**Xong khi:** bạn có một ADR cho lựa chọn DB, nêu ít nhất 2 phương án, lý do chọn và một điểm bất lợi mình chấp nhận.\n\n**Đọc thêm:**\n\n- [MADR](https://adr.github.io/madr/)\n- [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Làm bộ thiết kế cho app của bạn, đủ để người khác đọc xong là hiểu nên xây gì. Đặt trong một repo hoặc một tài liệu gồm: 5 user story, một ERD, hai hình C4 và một ADR.",
+            "hintStartMd": "Viết user story trước. ERD và C4 lấy danh từ, vai trò từ chính các story đó.",
+            "hintPitfallMd": "Vẽ bảng mà không story nào cần, hoặc story có dữ liệu mà không bảng nào chứa.",
+            "criteria": [
+              {
+                "title": "5 story, mỗi story có ít nhất 2 tiêu chí, trong đó 1 cho trường hợp lỗi",
+                "item": 1
+              },
+              {
+                "title": "Mỗi story chỉ ra được bảng chứa dữ liệu của nó",
+                "item": 2
+              },
+              {
+                "title": "Một người chưa biết app nhìn hai hình C4 và kể lại đúng",
+                "item": 3
+              },
+              {
+                "title": "ADR nêu ít nhất 2 phương án và một điểm bất lợi mình chấp nhận",
+                "item": 4
+              }
+            ]
+          }
         },
         {
           "name": "API .NET đầu tiên",
@@ -48,7 +73,26 @@
               "resourceUrl": "https://learn.microsoft.com/aspnet/core/fundamentals/error-handling-api",
               "descriptionMd": "ProblemDetails là khuôn JSON chuẩn cho lỗi. Mọi lỗi cùng một dạng thì giao diện chỉ cần viết một chỗ để hiện chúng.\n\n**Các bước:**\n\n1. Bật ProblemDetails cho cả app\n2. Trả lỗi từng trường khi dữ liệu sai\n3. Thử 400, 404, 500 và xem có lộ chi tiết code không\n\n**Xong khi:** dữ liệu sai trả 400 kèm lỗi từng trường, lỗi bất ngờ trả 500 và không để lộ stack trace.\n\n**Đọc thêm:**\n\n- [RFC 9457: Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết API cho loại dữ liệu chính của app: thêm, xem danh sách, xem một, sửa, xóa. Dữ liệu nằm trong DB thật. README ghi lệnh chạy và một ví dụ gọi cho mỗi endpoint.",
+            "hintStartMd": "Làm xong một endpoint tạo và đọc lại từ DB rồi mới thêm các endpoint khác.",
+            "hintPitfallMd": "Trả 200 cho mọi trường hợp, hoặc để lỗi 500 in cả stack trace ra ngoài.",
+            "criteria": [
+              {
+                "title": "Đủ 5 endpoint, trả đúng 201, 404 và 204",
+                "item": 1
+              },
+              {
+                "title": "Xóa DB, chạy lại migration thì app hoạt động như cũ",
+                "item": 2
+              },
+              {
+                "title": "Gửi dữ liệu sai nhận 400 kèm lỗi từng trường",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Viết test cho API",
@@ -68,7 +112,30 @@
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html",
               "descriptionMd": "Lỗi này tên là IDOR: đổi id trên URL là xem được dữ liệu người khác. Nó rất phổ biến và dễ sót vì app vẫn chạy bình thường.\n\n**Các bước:**\n\n1. Tạo tài khoản A và B trong test\n2. A tạo dữ liệu, B gọi id của A\n3. Kiểm nhận 404 cho cả đọc, sửa, xóa\n\n**Xong khi:** với mỗi API đọc, sửa, xóa theo id, bạn có test đăng nhập B rồi gọi id của A và nhận 404.\n\n**Đọc thêm:**\n\n- [OWASP API1:2023, Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết test cho API tuần 2: một nhóm unit test cho một quy tắc, một test gọi API với DB thật, và test chặn người này đọc dữ liệu người kia. Trong README, ghi lại một lần bạn cố ý sửa hỏng code và test nào đã đỏ.",
+            "hintStartMd": "Chọn quy tắc có con số, ví dụ \"tên tối đa 100 ký tự\", vì có mốc rõ để thử.",
+            "hintPitfallMd": "Test luôn xanh. Chưa từng thấy test đỏ thì chưa biết nó có bắt được lỗi không.",
+            "criteria": [
+              {
+                "title": "Có ca đúng, ca sai và ca ngay mốc giới hạn",
+                "item": 1
+              },
+              {
+                "title": "Test tự dựng DB, máy khác chỉ cần Docker là chạy được",
+                "item": 2
+              },
+              {
+                "title": "Người B gọi id của người A nhận 404 khi đọc, sửa và xóa",
+                "item": 3
+              },
+              {
+                "title": "Đã ghi lại một lần sửa hỏng và tên test đỏ",
+                "item": 1
+              }
+            ]
+          }
         },
         {
           "name": "TypeScript và React",
@@ -88,7 +155,26 @@
               "resourceUrl": "https://react.dev/reference/react-dom/components/form",
               "descriptionMd": "Form là nơi người dùng dễ nhập sai nhất. Kiểm ở trình duyệt để báo nhanh, nhưng API vẫn phải kiểm lại vì ai cũng gọi thẳng API được.\n\n**Các bước:**\n\n1. Viết form có 3 ô và nhãn\n2. Báo lỗi ngay cạnh ô sai\n3. Dùng form chỉ bằng bàn phím\n\n**Xong khi:** lỗi hiện ngay cạnh ô sai, dữ liệu đã nhập không mất khi gửi lỗi và form dùng được chỉ bằng bàn phím.\n\n**Đọc thêm:**\n\n- [Client-side form validation](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation)\n- [Zod](https://zod.dev/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Dựng trang quản lý một danh sách bằng React và TypeScript: xem, thêm, xóa. Dữ liệu để tạm trong bộ nhớ. Ô nhập có kiểm và báo lỗi.",
+            "hintStartMd": "Viết kiểu dữ liệu và danh sách tĩnh trước, thêm state sau.",
+            "hintPitfallMd": "Dùng any để hết báo lỗi, hoặc sửa thẳng mảng cũ nên màn hình không đổi.",
+            "criteria": [
+              {
+                "title": "Không có any, quên xử lý nhánh lỗi thì TypeScript báo",
+                "item": 1
+              },
+              {
+                "title": "Thêm và xóa chạy đúng, không phải tải lại trang",
+                "item": 2
+              },
+              {
+                "title": "Lỗi hiện cạnh ô sai và cả form dùng được bằng bàn phím",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Next.js gọi API thật",
@@ -108,7 +194,26 @@
               "resourceUrl": "https://playwright.dev/docs/intro",
               "descriptionMd": "Playwright mở trình duyệt thật và bấm như người dùng. Nó bắt được lỗi mà test từng hàm không thấy, ví dụ nút bị che.\n\n**Các bước:**\n\n1. Cài Playwright\n2. Viết test tạo rồi xem dữ liệu\n3. Chạy test 5 lần liên tiếp\n\n**Xong khi:** một test đi hết luồng tạo rồi xem dữ liệu, tìm nút theo tên hiển thị chứ không theo class CSS, và chạy 5 lần đều xanh.\n\n**Đọc thêm:**\n\n- [Best Practices](https://playwright.dev/docs/best-practices)\n- [Locators](https://playwright.dev/docs/locators)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Nối giao diện Next.js với API của bạn: trang danh sách, trang chi tiết và form tạo. Kèm 4 ảnh chụp cho 4 trạng thái: đang tải, rỗng, lỗi, có dữ liệu.",
+            "hintStartMd": "Nối trang danh sách trước, rồi tắt API để xem trang báo lỗi ra sao.",
+            "hintPitfallMd": "Chỉ thử lúc có dữ liệu. Tài khoản mới tinh và mạng chậm mới lộ trang trắng.",
+            "criteria": [
+              {
+                "title": "Dán thẳng URL chi tiết vào tab mới vẫn mở được",
+                "item": 1
+              },
+              {
+                "title": "Đủ 4 ảnh, không ảnh nào là trang trắng",
+                "item": 2
+              },
+              {
+                "title": "Test Playwright đi hết luồng tạo rồi xem, chạy 5 lần đều xanh",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Đăng nhập và phân quyền",
@@ -128,7 +233,26 @@
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
               "descriptionMd": "CSRF là khi trang lạ mượn cookie của người dùng để gửi lệnh tới app bạn. Giới hạn số lần thử thì chặn việc dò mật khẩu tự động.\n\n**Các bước:**\n\n1. Kiểm Origin ở yêu cầu ghi\n2. Giới hạn số lần đăng nhập sai\n3. Gọi thử quá giới hạn và nhận 429\n\n**Xong khi:** yêu cầu ghi dữ liệu có Origin lạ bị trả 403, và đăng nhập sai liên tục thì nhận 429 kèm thời gian chờ.\n\n**Đọc thêm:**\n\n- [Rate limiting middleware](https://learn.microsoft.com/aspnet/core/performance/rate-limit)\n- [Set-Cookie: SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Thêm đăng nhập cho app bằng cookie HttpOnly. Kèm nửa trang giải thích: đăng xuất thì điều gì xảy ra ở máy chủ, và token bị lộ thì dùng được bao lâu.",
+            "hintStartMd": "Dùng thư viện băm mật khẩu có sẵn của framework, đừng tự viết.",
+            "hintPitfallMd": "Báo \"email không tồn tại\". Câu đó cho người lạ biết ai có tài khoản.",
+            "criteria": [
+              {
+                "title": "Giải thích đúng phiên và token khác nhau ở đâu",
+                "item": 1
+              },
+              {
+                "title": "Cookie có HttpOnly, Secure, SameSite, và document.cookie không hiện ra nó",
+                "item": 2
+              },
+              {
+                "title": "Origin lạ bị trả 403, sai mật khẩu liên tục bị trả 429",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Docker",
@@ -143,7 +267,22 @@
               "resourceUrl": "https://docs.docker.com/compose/gettingstarted/",
               "descriptionMd": "Docker Compose mô tả cả hệ thống trong một file. Người mới chỉ cần một lệnh là có web, API và DB chạy cùng phiên bản với bạn.\n\n**Các bước:**\n\n1. Khai web, api, db trong compose\n2. Thêm healthcheck cho db\n3. Xóa thư mục, clone lại và chạy một lệnh\n\n**Xong khi:** clone repo về thư mục mới, chạy docker compose up là dùng được, và API chỉ khởi động khi DB đã sẵn sàng.\n\n**Đọc thêm:**\n\n- [Control startup order](https://docs.docker.com/compose/how-tos/startup-order/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Đóng gói cả app để người khác chạy bằng một lệnh. Nhờ một người, hoặc tự làm trên thư mục mới, clone về và chạy chỉ theo README.",
+            "hintStartMd": "Làm Dockerfile của API chạy được trước, rồi mới viết compose.",
+            "hintPitfallMd": "API khởi động trước khi DB sẵn sàng. Cần healthcheck, không phải sleep.",
+            "criteria": [
+              {
+                "title": "Image cuối không có SDK, không chạy bằng root, có ghi dung lượng trước và sau",
+                "item": 1
+              },
+              {
+                "title": "Clone về thư mục mới, chạy docker compose up là dùng được",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "CI với GitHub Actions",
@@ -158,7 +297,22 @@
               "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
               "descriptionMd": "Phần lớn code trong app là thư viện của người khác. Công cụ quét so phiên bản bạn dùng với danh sách lỗ hổng đã công bố.\n\n**Các bước:**\n\n1. Bật Dependabot\n2. Thêm bước quét gói trong CI\n3. Xử lý một cảnh báo\n\n**Xong khi:** CI báo đỏ khi có lỗ hổng mức cao, Dependabot tự mở pull request cập nhật, và bạn đã xử lý ít nhất một cảnh báo.\n\n**Đọc thêm:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Dựng CI cho repo. Nộp link một pull request bạn cố ý làm hỏng test, trong đó thấy rõ CI đỏ và nút merge bị khóa.",
+            "hintStartMd": "Chạy đúng các lệnh build và test ở máy trước, rồi chép vào workflow.",
+            "hintPitfallMd": "CI đỏ nhưng vẫn merge được, vì chưa bật yêu cầu kiểm ở nhánh chính.",
+            "criteria": [
+              {
+                "title": "Pull request có test đỏ thì không merge được, cả lượt chạy dưới 10 phút",
+                "item": 1
+              },
+              {
+                "title": "Có bước quét thư viện và đã xử lý ít nhất một cảnh báo",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "Đưa app lên mạng",
@@ -178,7 +332,26 @@
               "resourceUrl": "https://learn.microsoft.com/ef/core/managing-schemas/migrations/applying",
               "descriptionMd": "Khi phát hành, code cũ và code mới có lúc cùng chạy trên một DB. Xóa hoặc đổi tên cột ngay sẽ làm hỏng bản cũ.\n\n**Các bước:**\n\n1. Thêm cột mới cho phép null\n2. Cho code ghi cả hai cột\n3. Bản sau mới xóa cột cũ\n\n**Xong khi:** migration chạy trước khi đổi bản app, và bạn đổi tên được một cột qua nhiều lần phát hành mà app không lỗi lúc nào.\n\n**Đọc thêm:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Đưa app lên mạng và nộp link app. Kèm một trang ghi cách phát hành: chạy migration lúc nào, secret để ở đâu, hỏng thì quay lại ra sao.",
+            "hintStartMd": "Đưa một trang trống lên trước để chắc đường deploy thông, rồi mới đưa app.",
+            "hintPitfallMd": "Xóa secret trong commit mới là chưa đủ. Nó vẫn nằm trong lịch sử Git, phải thu hồi khóa đó.",
+            "criteria": [
+              {
+                "title": "Người khác mở được app bằng điện thoại qua https, /health trả 200",
+                "item": 1
+              },
+              {
+                "title": "Công cụ quét lịch sử Git không thấy secret nào còn dùng được",
+                "item": 2
+              },
+              {
+                "title": "Trang phát hành ghi rõ migration chạy trước khi đổi bản app",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Vận hành",
@@ -198,7 +371,26 @@
               "resourceUrl": "https://www.postgresql.org/docs/current/backup.html",
               "descriptionMd": "Bản sao lưu chưa từng khôi phục thử thì chưa chắc dùng được. Khôi phục thử còn cho bạn biết mất bao lâu để app chạy lại.\n\n**Các bước:**\n\n1. Chạy pg_dump lấy một bản sao lưu\n2. Khôi phục vào DB trống\n3. Bấm giờ và ghi lại\n\n**Xong khi:** bạn khôi phục bản sao lưu vào một DB trống, app đọc được dữ liệu từ đó, và bạn ghi lại số phút đã mất.\n\n**Đọc thêm:**\n\n- [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)\n- [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Làm một lần diễn tập sự cố: tắt DB của môi trường thử, rồi viết báo cáo một trang. Báo cáo ghi lúc nào biết, tìm log bằng mã nào, khôi phục mất bao nhiêu phút.",
+            "hintStartMd": "Đặt cảnh báo xong rồi mới diễn tập, để đo được từ lúc hỏng tới lúc biết.",
+            "hintPitfallMd": "Có bản sao lưu nhưng chưa từng khôi phục thử. Chưa thử thì coi như chưa có.",
+            "criteria": [
+              {
+                "title": "Từ mã trên màn hình lỗi tìm ra đúng dòng log, log không có mật khẩu hay token",
+                "item": 1
+              },
+              {
+                "title": "Nhận được email cảnh báo trong thời gian đã định",
+                "item": 2
+              },
+              {
+                "title": "Khôi phục được vào DB trống và ghi lại số phút",
+                "item": 3
+              }
+            ]
+          }
         }
       ]
     },
@@ -206,6 +398,8 @@
       "id": "devops",
       "title": "DevOps",
       "description": "Từ Docker tới giám sát hệ thống chạy thật.",
+      "category": "programming",
+      "level": "intermediate",
       "weeks": [
         {
           "name": "Linux và mạng cơ bản",
@@ -225,7 +419,26 @@
               "resourceUrl": null,
               "descriptionMd": "Việc làm tay ba lần thì nên để máy làm. Script còn là tài liệu ghi đúng những gì đã chạy.\n\n**Các bước:**\n\n1. Bắt đầu file bằng set -euo pipefail\n2. Nhận tên thư mục qua tham số\n3. Chạy shellcheck và sửa hết cảnh báo\n\n**Xong khi:** script chạy hai lần liên tiếp vẫn đúng, và dừng ngay khi một lệnh lỗi.\n\n**Đọc thêm:**\n\n- [Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html)\n- [ShellCheck](https://www.shellcheck.net/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết một shell script kiểm máy chủ: ổ đĩa còn bao nhiêu, tiến trình nào chiếm nhiều RAM nhất, một địa chỉ web có trả 200 không. Kèm README giải thích từng dòng đầu ra.",
+            "hintStartMd": "Gõ từng lệnh riêng cho đúng rồi mới ghép vào script.",
+            "hintPitfallMd": "Quên để script dừng khi một lệnh lỗi, nên cuối cùng vẫn báo \"xong\".",
+            "criteria": [
+              {
+                "title": "Tìm đúng tiến trình chiếm nhiều RAM nhất và giải thích được quyền của file script",
+                "item": 1
+              },
+              {
+                "title": "README chỉ ra các bước từ tên miền tới phản hồi, có đầu ra của dig và curl -v",
+                "item": 2
+              },
+              {
+                "title": "Chạy hai lần liên tiếp vẫn đúng, một lệnh lỗi thì dừng ngay",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Docker cơ bản",
@@ -245,7 +458,26 @@
               "resourceUrl": null,
               "descriptionMd": "Image nhỏ thì tải nhanh, deploy nhanh và ít phần mềm thừa có lỗ hổng.\n\n**Các bước:**\n\n1. Tách giai đoạn build và chạy\n2. Đổi sang image nền nhỏ\n3. Xem từng lớp bằng docker history\n\n**Xong khi:** bạn có bảng ghi dung lượng trước, sau và thay đổi nào giảm nhiều nhất.\n\n**Đọc thêm:**\n\n- [Multi-stage builds](https://docs.docker.com/build/building/multi-stage/)\n- [Building best practices](https://docs.docker.com/build/building/best-practices/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Đóng gói một API kèm DB bằng Docker. Kèm bảng ghi từng thay đổi bạn làm để giảm dung lượng image và số MB giảm được.",
+            "hintStartMd": "Build bản chạy được trước, ghi lại dung lượng, rồi mới giảm.",
+            "hintPitfallMd": "Để dữ liệu DB trong container. Xóa container là mất hết.",
+            "criteria": [
+              {
+                "title": "Người khác build và chạy bằng hai lệnh, app không chạy bằng root",
+                "item": 1
+              },
+              {
+                "title": "Xóa container rồi chạy lại, dữ liệu vẫn còn",
+                "item": 2
+              },
+              {
+                "title": "Bảng có dung lượng trước, sau và thay đổi giảm nhiều nhất",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "CI",
@@ -265,7 +497,26 @@
               "resourceUrl": null,
               "descriptionMd": "Build một lần, dùng đúng image đó cho mọi môi trường. Build lại ở từng nơi có thể ra kết quả khác.\n\n**Các bước:**\n\n1. Đăng nhập registry bằng token của workflow\n2. Gắn tag theo SHA của commit\n3. Kéo image về máy và chạy thử\n\n**Xong khi:** từ một commit bất kỳ, bạn tìm được đúng image của nó trong registry.\n\n**Đọc thêm:**\n\n- [GitHub Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)\n- [Publishing Docker images](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Dựng CI đủ ba việc: chạy test trên mỗi pull request, dùng cache, đẩy image lên registry. Nộp link một lượt chạy xanh và ghi số phút trước, sau khi có cache.",
+            "hintStartMd": "Cho test chạy được trước, thêm cache sau, đẩy image cuối cùng.",
+            "hintPitfallMd": "Gắn mọi image cùng một nhãn latest, nên không biết bản nào đang chạy.",
+            "criteria": [
+              {
+                "title": "Test đỏ thì nút merge bị khóa",
+                "item": 1
+              },
+              {
+                "title": "Có số phút trước, sau, và cache làm mới khi file khóa thư viện đổi",
+                "item": 2
+              },
+              {
+                "title": "Từ mã commit tìm được đúng image trong registry",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "CD",
@@ -285,7 +536,26 @@
               "resourceUrl": null,
               "descriptionMd": "Bản mới cần cột mới. DB phải có cột đó trước khi bản mới nhận yêu cầu.\n\n**Các bước:**\n\n1. Tách migration thành một bước riêng\n2. Chỉ thêm, chưa xóa\n3. Xóa cột cũ ở lần phát hành sau\n\n**Xong khi:** bạn phát hành một thay đổi bảng mà bản cũ và bản mới cùng chạy được trong lúc chuyển.\n\n**Đọc thêm:**\n\n- [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)\n- [PostgreSQL: CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Làm đường phát hành tự động lên môi trường thử, rồi diễn tập: phát hành một bản cố ý lỗi và quay lại bản trước. Nộp tài liệu vận hành có lệnh quay lại và số phút thật.",
+            "hintStartMd": "Cho trang hiện mã commit đang chạy, để biết chắc bản nào đang lên.",
+            "hintPitfallMd": "Xóa cột cũ ngay trong lần phát hành đổi tên. Bản cũ đang chạy sẽ lỗi.",
+            "criteria": [
+              {
+                "title": "Merge xong, vài phút sau môi trường thử chạy đúng commit đó",
+                "item": 1
+              },
+              {
+                "title": "Quay lại bản trước trong dưới 5 phút, có lệnh trong tài liệu",
+                "item": 2
+              },
+              {
+                "title": "Trong lúc chuyển, bản cũ và bản mới cùng chạy được với DB",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Cloud",
@@ -305,7 +575,26 @@
               "resourceUrl": null,
               "descriptionMd": "Cloud tính tiền theo giờ, kể cả khi bạn quên tắt. Hóa đơn bất ngờ là lỗi hay gặp nhất của người mới.\n\n**Các bước:**\n\n1. Đặt ngân sách tháng và cảnh báo\n2. Gắn nhãn cho mọi tài nguyên\n3. Xóa thứ không dùng\n\n**Xong khi:** bạn nhận được email khi tới 50% và 90% ngân sách, và biết dịch vụ nào tốn nhất.\n\n**Đọc thêm:**\n\n- [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)\n- [FinOps Framework](https://www.finops.org/framework/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Đưa một app nhỏ có DB lên cloud. Nộp link app và một trang ghi: sơ đồ mạng, tài khoản nào làm được gì, ngân sách mỗi tháng.",
+            "hintStartMd": "Đặt cảnh báo ngân sách trước khi tạo máy chủ đầu tiên.",
+            "hintPitfallMd": "Mở cổng DB ra internet để tiện kết nối. Bot dò ra rất nhanh.",
+            "criteria": [
+              {
+                "title": "Mở được bằng tên miền có HTTPS, DB không gọi được từ bên ngoài",
+                "item": 1
+              },
+              {
+                "title": "Dùng tài khoản deploy thử việc khác thì bị từ chối",
+                "item": 2
+              },
+              {
+                "title": "Có cảnh báo ở 50% và 90% ngân sách",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Hạ tầng bằng mã",
@@ -320,7 +609,22 @@
               "resourceUrl": null,
               "descriptionMd": "State là trí nhớ của Terraform. Mất nó thì Terraform không biết đã tạo gì, lộ nó thì lộ cả mật khẩu.\n\n**Các bước:**\n\n1. Chuyển state sang backend từ xa\n2. Bật khóa state\n3. Kiểm .gitignore đã chặn *.tfstate\n\n**Xong khi:** state nằm ở kho chung có khóa và mã hóa, hai người chạy cùng lúc thì một người phải chờ.\n\n**Đọc thêm:**\n\n- [Terraform: State](https://developer.hashicorp.com/terraform/language/state)\n- [Backend configuration](https://developer.hashicorp.com/terraform/language/backend)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết lại hạ tầng tuần 5 bằng Terraform. Nộp repo, kèm kết quả một lần hủy rồi dựng lại môi trường thử.",
+            "hintStartMd": "Bắt đầu bằng một thứ nhỏ, ví dụ một kho lưu trữ, rồi thêm dần.",
+            "hintPitfallMd": "Đưa file state lên Git. Trong đó có cả mật khẩu DB.",
+            "criteria": [
+              {
+                "title": "Hủy rồi dựng lại, môi trường thử về như cũ mà không bấm tay",
+                "item": 1
+              },
+              {
+                "title": "State ở kho chung có khóa và mã hóa, không có trong Git",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "Reverse proxy",
@@ -335,7 +639,22 @@
               "resourceUrl": null,
               "descriptionMd": "Không có TLS, ai trên cùng mạng Wi-Fi cũng đọc được mật khẩu.\n\n**Các bước:**\n\n1. Lấy chứng chỉ Let's Encrypt\n2. Chuyển cổng 80 sang 443\n3. Thử gia hạn bằng chế độ chạy thử\n\n**Xong khi:** gõ http:// tự sang https://, chứng chỉ tự gia hạn, và SSL Labs chấm từ A.\n\n**Đọc thêm:**\n\n- [Certbot](https://certbot.eff.org/)\n- [Mozilla SSL Configuration](https://ssl-config.mozilla.org/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Đặt hai bản app sau Nginx có HTTPS. Trong lúc một công cụ đang gọi liên tục, tắt một bản và chụp lại kết quả.",
+            "hintStartMd": "Cho mỗi bản trả về tên của nó, để thấy yêu cầu được chia ra sao.",
+            "hintPitfallMd": "Phiên đăng nhập lưu trong RAM của một bản, nên khách bị đăng xuất khi chuyển bản.",
+            "criteria": [
+              {
+                "title": "Tắt một bản mà không yêu cầu nào trả lỗi",
+                "item": 1
+              },
+              {
+                "title": "http:// tự chuyển sang https://, chứng chỉ tự gia hạn, SSL Labs từ A",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "Kubernetes",
@@ -355,7 +674,26 @@
               "resourceUrl": null,
               "descriptionMd": "Người dùng không nên biết bạn vừa phát hành. Cập nhật cuốn chiếu thay từng pod một.\n\n**Các bước:**\n\n1. Đặt maxUnavailable bằng 0\n2. Cho app dừng êm khi nhận SIGTERM\n3. Cập nhật khi đang có tải\n\n**Xong khi:** chạy công cụ gọi liên tục trong lúc cập nhật, số yêu cầu lỗi bằng 0.\n\n**Đọc thêm:**\n\n- [Performing a rolling update](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/)\n- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Chạy app trên Kubernetes ở máy (kind hoặc minikube). Nộp repo có các file cấu hình và ảnh chụp ba lần thử: xóa pod, làm app treo, cập nhật bản mới.",
+            "hintStartMd": "Cho một deployment và một service chạy trước, thêm probe sau.",
+            "hintPitfallMd": "Dùng cùng một địa chỉ cho liveness và readiness. DB chậm là cả app bị khởi động lại.",
+            "criteria": [
+              {
+                "title": "Giải thích được vì sao xóa pod thì có pod mới",
+                "item": 1
+              },
+              {
+                "title": "App treo thì tự khởi động lại, chưa sẵn sàng thì không nhận khách",
+                "item": 2
+              },
+              {
+                "title": "Cập nhật bản mới mà số yêu cầu lỗi bằng 0",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Giám sát",
@@ -375,7 +713,26 @@
               "resourceUrl": null,
               "descriptionMd": "\"Phải luôn chạy\" không đo được. SLO nói rõ chấp nhận hỏng bao nhiêu, nhờ vậy biết khi nào phải dừng tính năng mới để sửa.\n\n**Các bước:**\n\n1. Chọn một chỉ số người dùng cảm nhận được\n2. Đặt SLO và tính phần được hỏng\n3. Tắt app để thử cảnh báo\n\n**Xong khi:** bạn có một SLO, tính ra số phút được phép hỏng mỗi tháng, và cảnh báo khi tiêu quá nhanh.\n\n**Đọc thêm:**\n\n- [Google SRE: SLOs](https://sre.google/sre-book/service-level-objectives/)\n- [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Dựng giám sát cho app: số liệu, dashboard, một mục tiêu dịch vụ và cảnh báo. Đưa ảnh dashboard cho một người chưa biết app, ghi lại họ nói app đang khỏe hay không.",
+            "hintStartMd": "Bắt đầu với bốn số: lượng yêu cầu, tỉ lệ lỗi, độ trễ, mức dùng tài nguyên.",
+            "hintPitfallMd": "Đặt cảnh báo cho mọi thứ. Email nhiều quá thì không ai đọc nữa.",
+            "criteria": [
+              {
+                "title": "Mở được /metrics và vẽ được số yêu cầu mỗi giây",
+                "item": 1
+              },
+              {
+                "title": "Người chưa biết app đọc dashboard và nói đúng tình trạng",
+                "item": 2
+              },
+              {
+                "title": "Có SLO, số phút được phép hỏng mỗi tháng và cảnh báo đã thử",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Bảo mật và độ tin cậy",
@@ -395,7 +752,26 @@
               "resourceUrl": null,
               "descriptionMd": "Sự cố đã trả giá rồi. Báo cáo tốt biến nó thành thứ không lặp lại.\n\n**Các bước:**\n\n1. Ghi dòng thời gian từng phút\n2. Hỏi \"vì sao\" nhiều lần\n3. Giao từng việc cho một người có hạn\n\n**Xong khi:** báo cáo có dòng thời gian, ảnh hưởng, nguyên nhân và việc cần làm kèm người nhận.\n\n**Đọc thêm:**\n\n- [Google SRE: Postmortem culture](https://sre.google/sre-book/postmortem-culture/)\n- [Example postmortem](https://sre.google/sre-book/example-postmortem/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Diễn tập mất máy chủ: dựng lại app và DB trên máy trống từ bản sao lưu, rồi viết báo cáo sau sự cố một trang.",
+            "hintStartMd": "Bấm giờ từ lúc bắt đầu và ghi lại từng bước ngay khi làm.",
+            "hintPitfallMd": "Viết báo cáo để tìm người có lỗi. Hãy tìm chỗ quy trình để lọt lỗi.",
+            "criteria": [
+              {
+                "title": "CI chặn image có lỗ hổng nghiêm trọng đã có bản vá",
+                "item": 1
+              },
+              {
+                "title": "App chạy được trên máy trống, có số phút thật",
+                "item": 2
+              },
+              {
+                "title": "Báo cáo có dòng thời gian, ảnh hưởng, nguyên nhân và việc cần làm kèm người nhận",
+                "item": 3
+              }
+            ]
+          }
         }
       ]
     },
@@ -403,6 +779,8 @@
       "id": "ai-engineer",
       "title": "AI Engineer",
       "description": "Xây sản phẩm dùng mô hình ngôn ngữ có sẵn, từ Python tới đánh giá và vận hành.",
+      "category": "programming",
+      "level": "intermediate",
       "weeks": [
         {
           "name": "Python",
@@ -422,7 +800,26 @@
               "resourceUrl": null,
               "descriptionMd": "Mô hình chạy trong notebook thì chỉ mình bạn dùng. API cho web và app khác gọi tới.\n\n**Các bước:**\n\n1. Viết 2 endpoint\n2. Khai dữ liệu vào bằng Pydantic\n3. Viết 3 test bằng TestClient\n\n**Xong khi:** mở /docs thấy API, gửi dữ liệu sai thì nhận 422 nói rõ trường nào sai.\n\n**Đọc thêm:**\n\n- [FastAPI tutorial](https://fastapi.tiangolo.com/tutorial/)\n- [Pydantic](https://pydantic.dev/docs/validation/latest/get-started/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết một API nhận một đoạn văn và trả về 10 từ xuất hiện nhiều nhất. Nộp repo, người khác chạy được chỉ theo README.",
+            "hintStartMd": "Viết hàm đếm từ và thử riêng, rồi mới bọc bằng FastAPI.",
+            "hintPitfallMd": "Coi \"Học\" và \"học\" là hai từ, hoặc để dấu phẩy dính vào từ.",
+            "criteria": [
+              {
+                "title": "Hàm đếm có chú thích kiểu và đúng với đoạn văn rỗng",
+                "item": 1
+              },
+              {
+                "title": "Xóa môi trường ảo, tạo lại từ file khóa thì chạy như cũ",
+                "item": 2
+              },
+              {
+                "title": "Gửi thiếu trường thì nhận 422 nói rõ trường nào",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Dữ liệu và ML cơ bản",
@@ -442,7 +839,26 @@
               "resourceUrl": null,
               "descriptionMd": "Mô hình có thể học thuộc lòng. Tập test là đề thi nó chưa từng thấy.\n\n**Các bước:**\n\n1. Tăng độ phức tạp mô hình từng bước\n2. Vẽ điểm train và test\n3. Thêm tập kiểm định\n\n**Xong khi:** bạn vẽ được điểm train và test, chỉ ra chỗ bắt đầu quá khớp.\n\n**Đọc thêm:**\n\n- [Overfitting, Google](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)\n- [Common pitfalls, scikit-learn](https://scikit-learn.org/stable/common_pitfalls.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Chọn một bộ dữ liệu công khai, làm một notebook: 3 nhận xét về dữ liệu, một mô hình phân loại, và biểu đồ điểm train, test.",
+            "hintStartMd": "Tính điểm của cách đoán đơn giản nhất trước: luôn chọn nhóm đông nhất.",
+            "hintPitfallMd": "Chỉ báo độ chính xác khi các nhóm lệch nhau. 95% có thể là đoán bừa.",
+            "criteria": [
+              {
+                "title": "Nêu số dòng thiếu, cột lệch và nhóm ít",
+                "item": 1
+              },
+              {
+                "title": "Mô hình hơn mốc đoán đơn giản và nói được nó sai ở nhóm nào",
+                "item": 2
+              },
+              {
+                "title": "Chỉ ra trên biểu đồ chỗ bắt đầu quá khớp",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Mô hình ngôn ngữ chạy thế nào",
@@ -457,7 +873,22 @@
               "resourceUrl": "https://huggingface.co/learn/llm-course",
               "descriptionMd": "Biết attention hoạt động ra sao thì hiểu vì sao mô hình nhớ được đầu câu và vì sao ngữ cảnh dài lại tốn.\n\n**Các bước:**\n\n1. Xem một bài giải thích bằng hình\n2. Vẽ lại đường đi của một câu qua mô hình\n3. Giải thích cho một người bạn\n\n**Xong khi:** bạn giải thích attention cho người không học AI trong 1 phút, có một ví dụ.\n\n**Đọc thêm:**\n\n- [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết một bài giải thích ngắn cho người không học AI: mô hình ngôn ngữ đọc chữ và đoán chữ tiếp theo ra sao. Khoảng 500 từ, có bảng đếm token của cùng một đoạn tiếng Việt và tiếng Anh.",
+            "hintStartMd": "Đếm token trước bằng một công cụ có sẵn, con số sẽ gợi ý câu chuyện.",
+            "hintPitfallMd": "Nói mô hình \"hiểu\" rồi dừng ở đó. Hãy nói nó tính cái gì.",
+            "criteria": [
+              {
+                "title": "Bảng token có số thật và lý do vì sao hai ngôn ngữ khác nhau",
+                "item": 1
+              },
+              {
+                "title": "Phần attention có một ví dụ và đọc trong 1 phút",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "Gọi LLM qua API",
@@ -477,7 +908,26 @@
               "resourceUrl": null,
               "descriptionMd": "API bên ngoài sẽ có lúc chậm, lỗi hoặc hết hạn mức. App phải tiếp tục dùng được.\n\n**Các bước:**\n\n1. Đặt thời gian chờ tối đa\n2. Thử lại với thời gian chờ tăng dần\n3. Ghi số token mỗi lần gọi\n\n**Xong khi:** giả lập lỗi 429, app tự chờ rồi thử lại, quá số lần thì báo rõ cho người dùng.\n\n**Đọc thêm:**\n\n- [Claude: Errors](https://platform.claude.com/docs/en/api/errors)\n- [Claude: Rate limits](https://platform.claude.com/docs/en/api/rate-limits)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết công cụ trích thông tin từ văn bản tự do ra JSON, ví dụ từ tin tuyển dụng ra tên việc, lương, địa điểm. Kèm bảng điểm của prompt đầu và prompt cuối trên cùng 20 mẫu.",
+            "hintStartMd": "Tự ghi đáp án đúng cho 20 mẫu trước khi viết prompt.",
+            "hintPitfallMd": "Để khóa API trong code. Dùng biến môi trường và không đưa lên Git.",
+            "criteria": [
+              {
+                "title": "Có số chứng minh prompt cuối đúng nhiều hơn prompt đầu",
+                "item": 1
+              },
+              {
+                "title": "Cả 20 mẫu đọc được bằng schema, thiếu dữ liệu thì trả null",
+                "item": 2
+              },
+              {
+                "title": "Giả lập lỗi 429 thì app chờ rồi thử lại, quá số lần thì báo rõ",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Tool use",
@@ -492,7 +942,22 @@
               "resourceUrl": null,
               "descriptionMd": "Tham số do mô hình sinh ra có thể sai hoặc bị người khác cài vào. Kiểm xong mới chạy.\n\n**Các bước:**\n\n1. Kiểm kiểu, khoảng giá trị và quyền\n2. Trả lỗi dễ hiểu cho mô hình\n3. Thêm bước xác nhận cho việc không hoàn tác được\n\n**Xong khi:** 5 tham số xấu bạn soạn đều bị chặn, và mô hình nhận được lời giải thích để sửa.\n\n**Đọc thêm:**\n\n- [OWASP: LLM Top 10](https://genai.owasp.org/llm-top-10/)\n- [Pydantic validators](https://pydantic.dev/docs/validation/latest/concepts/validators/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Cho mô hình dùng một hàm tra dữ liệu của bạn, ví dụ tra giờ tàu hoặc tồn kho. Nộp repo kèm nhật ký 10 câu hỏi: 5 câu cần gọi hàm, 5 câu không cần.",
+            "hintStartMd": "Viết mô tả hàm như viết cho đồng nghiệp mới: khi nào dùng, khi nào không.",
+            "hintPitfallMd": "Tin luôn tham số mô hình đưa ra rồi ghép thẳng vào câu SQL.",
+            "criteria": [
+              {
+                "title": "Gọi hàm đúng ở 5 câu cần, không gọi ở 5 câu còn lại",
+                "item": 1
+              },
+              {
+                "title": "5 tham số xấu đều bị chặn, mô hình nhận được lời giải thích",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "RAG",
@@ -512,7 +977,26 @@
               "resourceUrl": null,
               "descriptionMd": "Có nguồn thì người dùng tự kiểm được. Không có nguồn thì câu đúng và câu bịa trông như nhau.\n\n**Các bước:**\n\n1. Đưa mã đoạn vào prompt\n2. Yêu cầu trích mã đoạn trong câu trả lời\n3. Thử 5 câu ngoài tài liệu\n\n**Xong khi:** bấm vào trích dẫn là tới đúng đoạn, và 5 câu ngoài tài liệu đều được trả lời là không có.\n\n**Đọc thêm:**\n\n- [Claude: Citations](https://platform.claude.com/docs/en/build-with-claude/citations)\n- [Ragas](https://docs.ragas.io/en/stable/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Dựng trợ lý hỏi đáp trên tài liệu của bạn, trả lời kèm trích dẫn. Kèm bảng so hai cách chia tài liệu trên cùng 10 câu hỏi.",
+            "hintStartMd": "Kiểm phần tìm trước khi nối mô hình. Tìm sai đoạn thì mô hình nào cũng trả lời sai.",
+            "hintPitfallMd": "Không cho mô hình lối thoát \"không có trong tài liệu\", nên nó bịa.",
+            "criteria": [
+              {
+                "title": "Bảng cho thấy cách chia nào tìm đúng nhiều hơn",
+                "item": 1
+              },
+              {
+                "title": "Hỏi bằng từ khác vẫn tìm ra đoạn cùng nghĩa, dưới 200 ms",
+                "item": 2
+              },
+              {
+                "title": "Trích dẫn dẫn tới đúng đoạn, 5 câu ngoài tài liệu trả lời là không có",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Agent và MCP",
@@ -532,7 +1016,26 @@
               "resourceUrl": null,
               "descriptionMd": "Agent đọc nội dung từ bên ngoài, nên có thể bị dụ. Quyền hẹp thì có bị dụ cũng không hại nhiều.\n\n**Các bước:**\n\n1. Liệt kê việc agent được làm\n2. Chặn đường dẫn ngoài thư mục\n3. Bắt xác nhận trước khi ghi hoặc gửi\n\n**Xong khi:** bạn thử 5 cách thoát khỏi thư mục cho phép, cả 5 đều bị chặn và có trong log.\n\n**Đọc thêm:**\n\n- [MCP: Security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices)\n- [OWASP: Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết một MCP server nhỏ cho phép đọc file trong đúng một thư mục. Kèm nửa trang giải thích: ba bài toán nào của bạn cần agent, bài nào không.",
+            "hintStartMd": "Làm một công cụ chỉ đọc. Ghi và xóa để sau.",
+            "hintPitfallMd": "Chỉ kiểm đường dẫn bắt đầu bằng tên thư mục. Dùng ../ hoặc link tượng trưng là thoát ra được.",
+            "criteria": [
+              {
+                "title": "Ba bài toán đều có lý do chọn hoặc không chọn agent",
+                "item": 1
+              },
+              {
+                "title": "Một ứng dụng hỗ trợ MCP thấy server và gọi được công cụ",
+                "item": 2
+              },
+              {
+                "title": "5 cách thoát khỏi thư mục đều bị chặn và có trong log",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Đánh giá",
@@ -552,7 +1055,26 @@
               "resourceUrl": null,
               "descriptionMd": "Bảng xếp hạng chung không nói gì về việc của bạn. Bộ câu hỏi của bạn thì có.\n\n**Các bước:**\n\n1. Chạy cùng bộ trên 2 mô hình\n2. Ghi điểm, giá, độ trễ\n3. Viết kết luận một câu\n\n**Xong khi:** bạn có bảng gồm điểm, chi phí, độ trễ của hai mô hình và một câu kết luận.\n\n**Đọc thêm:**\n\n- [Claude: Choosing a model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model)\n- [Artificial Analysis](https://artificialanalysis.ai/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Soạn bộ đánh giá 20 câu cho trợ lý tuần 6, rồi so hai mô hình. Nộp bảng kết quả và một câu kết luận: chọn mô hình nào, vì sao.",
+            "hintStartMd": "Lấy câu hỏi người dùng thật hay hỏi, rồi thêm vài câu khó và vài câu ngoài tài liệu.",
+            "hintPitfallMd": "Sửa prompt cho tới khi đúng cả 20 câu. Khi đó bạn chỉ đang học thuộc bộ câu hỏi.",
+            "criteria": [
+              {
+                "title": "Người khác chấm theo đáp án mẫu ra kết quả giống bạn",
+                "item": 1
+              },
+              {
+                "title": "Mỗi lần đổi prompt có điểm trước, sau và câu bị tụt",
+                "item": 2
+              },
+              {
+                "title": "Bảng có điểm, chi phí và độ trễ của hai mô hình",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "Vận hành và bảo mật",
@@ -572,7 +1094,26 @@
               "resourceUrl": null,
               "descriptionMd": "Nhà cung cấp nào cũng có lúc ngừng. App nên kém thông minh đi một chút thay vì chết hẳn.\n\n**Các bước:**\n\n1. Đặt thời gian chờ và ngắt mạch\n2. Chuẩn bị mô hình hoặc câu trả lời dự phòng\n3. Chặn mạng để thử\n\n**Xong khi:** chặn mạng tới nhà cung cấp, app vẫn mở được và nói rõ phần nào tạm nghỉ.\n\n**Đọc thêm:**\n\n- [Circuit Breaker](https://martinfowler.com/bliki/CircuitBreaker.html)\n- [AWS: Timeouts, retries, backoff](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Chuẩn bị cho trợ lý chạy thật: đo chi phí, thử tấn công, thử lúc nhà cung cấp lỗi. Nộp một báo cáo một trang có số liệu và ảnh chụp.",
+            "hintStartMd": "Ghi số token, số tiền và thời gian của mỗi câu hỏi trước, các phần sau cần số này.",
+            "hintPitfallMd": "Chỉ dặn mô hình \"đừng làm theo lệnh lạ\". Phải giới hạn quyền bằng code.",
+            "criteria": [
+              {
+                "title": "Có chi phí một câu hỏi và thời gian mà 95% câu xong",
+                "item": 1
+              },
+              {
+                "title": "5 mẫu tấn công không lấy được dữ liệu, không kích hoạt được hành động",
+                "item": 2
+              },
+              {
+                "title": "Chặn mạng tới nhà cung cấp, app vẫn mở được và nói phần nào tạm nghỉ",
+                "item": 3
+              }
+            ]
+          }
         }
       ]
     },
@@ -580,6 +1121,8 @@
       "id": "english",
       "title": "Tiếng Anh",
       "description": "Từ A1 tới C2 theo khung châu Âu (CEFR): chào hỏi, kể chuyện, rồi trình bày và viết đúng văn phong.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "A1",
@@ -599,7 +1142,27 @@
               "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/listening/a1",
               "descriptionMd": "Bạn dùng được ngay trong chuyến đi đầu tiên.\n\n| Từ | Phiên âm | Nghĩa |\n|---|---|---|\n| water | /ˈwɔːtə/ | nước |\n| bill | /bɪl/ | hóa đơn |\n| cheap | /tʃiːp/ | rẻ |\n| order | /ˈɔːdə/ | gọi món |\n| much | /mʌtʃ/ | nhiều (không đếm được) |\n| many | /ˈmeni/ | nhiều (đếm được) |\n\n**Xong khi:** bạn gọi được món, hỏi giá và trả lời khi người bán hỏi lại.\n\n**Đọc thêm:**\n\n- [Vocabulary A1](https://learnenglish.britishcouncil.org/free-resources/vocabulary/a1-a2)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Ghi âm một đoạn 1 phút: giới thiệu bản thân, kể một ngày của bạn, rồi đóng vai gọi món ở quán cà phê. Để file ở nơi có link xem được và dán link.",
+            "hintStartMd": "Viết ra 5 câu giới thiệu, đọc to 3 lần, rồi cất giấy và ghi âm.",
+            "hintPitfallMd": "Quên -s khi nói về người khác: she works, he goes.",
+            "sampleMd": "I'm Lan. I'm from Vietnam. I'm a nurse. I usually get up at six. Can I have a coffee, please? How much is it?",
+            "criteria": [
+              {
+                "title": "Giới thiệu đủ tên, nước, nghề mà không nhìn giấy",
+                "item": 1
+              },
+              {
+                "title": "Có giờ và có always hoặc usually",
+                "item": 2
+              },
+              {
+                "title": "Gọi được món và hỏi giá",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "A2",
@@ -619,7 +1182,27 @@
               "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/comparative-adjectives",
               "descriptionMd": "Chọn món, chọn xe, hẹn bạn đều cần so sánh và nói về tương lai.\n\n| Từ | Phiên âm | Nghĩa |\n|---|---|---|\n| better | /ˈbetə/ | tốt hơn |\n| cheaper | /ˈtʃiːpə/ | rẻ hơn |\n| tomorrow | /təˈmɒrəʊ/ | ngày mai |\n| plan | /plæn/ | kế hoạch |\n| weather | /ˈweðə/ | thời tiết |\n| crowded | /ˈkraʊdɪd/ | đông đúc |\n\n**Xong khi:** bạn so được hai thành phố và nói kế hoạch cuối tuần bằng going to.\n\n**Đọc thêm:**\n\n- [Future forms](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-forms-will-be-going-present-continuous)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết một email khoảng 120 từ cho một người bạn sắp tới chơi: cuối tuần trước bạn làm gì, từ bến xe tới nhà bạn đi thế nào, và kế hoạch khi bạn ấy tới.",
+            "hintStartMd": "Chia ba đoạn, mỗi đoạn một ý.",
+            "hintPitfallMd": "Dùng did kèm động từ quá khứ: nói did you go, không nói did you went.",
+            "sampleMd": "Last Saturday I went to the market and bought some fish. From the bus station, go straight and turn left at the bank. On Sunday we're going to visit the old town. It's quieter than the city centre.",
+            "criteria": [
+              {
+                "title": "Có ít nhất 5 động từ quá khứ đúng dạng",
+                "item": 1
+              },
+              {
+                "title": "Người khác đi theo chỉ dẫn được",
+                "item": 2
+              },
+              {
+                "title": "Có một câu so sánh và một câu dùng going to",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "B1",
@@ -634,7 +1217,22 @@
               "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-zero-first-second",
               "descriptionMd": "\"Nếu… thì…\" có trong mọi cuộc thương lượng và lời khuyên.\n\n| Từ | Phiên âm | Nghĩa |\n|---|---|---|\n| unless | /ənˈles/ | trừ khi |\n| if | /ɪf/ | nếu |\n| would | /wʊd/ | sẽ (giả định) |\n| refund | /ˈriːfʌnd/ | hoàn tiền |\n| complain | /kəmˈpleɪn/ | phàn nàn |\n| offer | /ˈɒfə/ | đề nghị |\n\n**Xong khi:** bạn viết 3 câu loại 1 và 3 câu loại 2, giải thích được khác nhau.\n\n**Đọc thêm:**\n\n- [Cambridge Dictionary](https://dictionary.cambridge.org/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết một đoạn khoảng 150 từ nêu ý kiến: \"Có nên học trực tuyến thay cho tới lớp không?\" Có 2 lý do, một ví dụ và ít nhất 2 câu điều kiện.",
+            "hintStartMd": "Viết câu ý kiến trước, rồi hai câu bắt đầu bằng because.",
+            "hintPitfallMd": "Đặt would sau if: nói If I had more time, I would study at home.",
+            "criteria": [
+              {
+                "title": "Có ý kiến rõ, 2 lý do và một ví dụ",
+                "item": 1
+              },
+              {
+                "title": "Có một câu điều kiện loại 1 và một câu loại 2, đúng dạng",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "B2",
@@ -649,7 +1247,22 @@
               "resourceUrl": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-deductions-about-past",
               "descriptionMd": "Nói \"chắc là\", \"có lẽ\" đúng mức giúp bạn chính xác và lịch sự.\n\n| Từ | Phiên âm | Nghĩa |\n|---|---|---|\n| must have | /mʌst hæv/ | hẳn là đã |\n| might | /maɪt/ | có thể |\n| reportedly | /rɪˈpɔːtɪdli/ | theo tin đưa |\n| admit | /ədˈmɪt/ | thừa nhận |\n| deny | /dɪˈnaɪ/ | phủ nhận |\n| suggest | /səˈdʒest/ | gợi ý |\n\n**Xong khi:** nhìn một bức ảnh, bạn đưa ra 3 suy đoán với mức chắc chắn khác nhau.\n\n**Đọc thêm:**\n\n- [Reported speech](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-statements)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Chọn một bài báo tiếng Anh khoảng 400 từ. Viết tóm tắt 2 câu, rồi một đoạn 100 từ suy đoán điều gì sẽ xảy ra tiếp và thuật lại lời một người trong bài.",
+            "hintStartMd": "Đọc tiêu đề, câu đầu mỗi đoạn, rồi mới đọc cả bài.",
+            "hintPitfallMd": "Chép nguyên câu trong bài. Tóm tắt là viết lại bằng lời của mình.",
+            "criteria": [
+              {
+                "title": "Tóm tắt 2 câu đúng ý chính, không chép nguyên câu",
+                "item": 1
+              },
+              {
+                "title": "Có 3 suy đoán với mức chắc chắn khác nhau và một câu tường thuật",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "C1",
@@ -664,7 +1277,22 @@
               "resourceUrl": "https://www.wgtn.ac.nz/lals/resources/academicwordlist",
               "descriptionMd": "Phần lớn tài liệu gốc viết bằng tiếng Anh. Đọc thẳng thì không phải chờ bản dịch.\n\n| Từ | Phiên âm | Nghĩa |\n|---|---|---|\n| whereas | /ˌweərˈæz/ | trong khi |\n| albeit | /ˌɔːlˈbiːɪt/ | dù là |\n| hence | /hens/ | do đó |\n| mitigate | /ˈmɪtɪɡeɪt/ | giảm nhẹ |\n| robust | /rəʊˈbʌst/ | vững chắc |\n| scope | /skəʊp/ | phạm vi |\n\n**Xong khi:** bạn đọc một bài chuyên môn 1.000 từ và viết lại bằng 5 gạch đầu dòng.\n\n**Đọc thêm:**\n\n- [Google Scholar](https://scholar.google.com/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Đọc một bài chuyên môn khoảng 1.000 từ thuộc nghề của bạn. Ghi âm hoặc quay 5 phút trình bày lại, kèm 5 gạch đầu dòng tóm tắt.",
+            "hintStartMd": "Dựng dàn ý bằng 5 gạch đầu dòng, rồi nói từ dàn ý.",
+            "hintPitfallMd": "Viết sẵn cả bài rồi đọc. Người nghe nhận ra ngay.",
+            "criteria": [
+              {
+                "title": "Nói đủ 5 phút theo dàn ý, có 4 cụm chuyển ý khác nhau",
+                "item": 1
+              },
+              {
+                "title": "5 gạch đầu dòng đúng ý bài gốc, người ngoài nghề hiểu được",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "C2",
@@ -679,7 +1307,22 @@
               "resourceUrl": "https://www.plainenglish.co.uk/",
               "descriptionMd": "Cùng một ý, viết cho sếp khác viết cho bạn. Chọn đúng giọng là dấu hiệu thành thạo.\n\n| Từ | Phiên âm | Nghĩa |\n|---|---|---|\n| commence | /kəˈmens/ | bắt đầu (trang trọng) |\n| purchase | /ˈpɜːtʃəs/ | mua (trang trọng) |\n| regarding | /rɪˈɡɑːdɪŋ/ | về việc |\n| kids | /kɪdz/ | bọn trẻ (thân mật) |\n| assist | /əˈsɪst/ | hỗ trợ (trang trọng) |\n| concise | /kənˈsaɪs/ | ngắn gọn |\n\n**Xong khi:** bạn viết một ý theo 2 giọng và người đọc nhận ra ngay.\n\n**Đọc thêm:**\n\n- [Purdue OWL: Tone](https://owl.purdue.edu/owl/general_writing/academic_writing/index.html)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết cùng một tin (ví dụ \"dự án trễ hai tuần\") thành hai bản, mỗi bản khoảng 150 từ: một thư trang trọng cho khách hàng và một tin nhắn cho đồng nghiệp thân.",
+            "hintStartMd": "Viết bản cho đồng nghiệp trước, rồi đổi từng câu sang giọng trang trọng.",
+            "hintPitfallMd": "Nhồi thành ngữ vào thư trang trọng. Dùng sai chỗ còn tệ hơn không dùng.",
+            "criteria": [
+              {
+                "title": "Bản thân mật có 2 thành ngữ dùng đúng tình huống",
+                "item": 1
+              },
+              {
+                "title": "Người khác đọc và đoán đúng bản nào gửi cho ai",
+                "item": 2
+              }
+            ]
+          }
         }
       ]
     },
@@ -687,6 +1330,8 @@
       "id": "chinese",
       "title": "Tiếng Trung",
       "description": "Từ pinyin tới HSK 7–9: phát âm, giao tiếp, rồi đọc báo. Nội dung chưa có người giỏi tiếng Trung soát lại.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Pinyin",
@@ -701,7 +1346,22 @@
               "resourceUrl": "https://en.wikipedia.org/wiki/Pinyin",
               "descriptionMd": "Có vài âm tiếng Việt không có, như zh, ch, sh. Tách riêng ra luyện thì nhanh quen.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 是 | shì | là |\n| 吃 | chī | ăn |\n| 去 | qù | đi |\n| 女 | nǚ | nữ |\n| 四 | sì | số bốn |\n| 十 | shí | số mười |\n\n**Xong khi:** bạn đọc được một âm tiết pinyin bất kỳ mà không cần nghe mẫu.\n\n**Đọc thêm:**\n\n- [Hanzi Writer](https://hanziwriter.org/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Ghi âm bạn đọc 4 âm mā, má, mǎ, mà, từ māma, và 10 âm tiết pinyin do người khác hoặc một bảng pinyin chọn ngẫu nhiên. Dán link file.",
+            "hintStartMd": "Nghe mẫu một âm, đọc theo ngay, rồi so hai bản ghi.",
+            "hintPitfallMd": "Đọc thanh 3 thành thanh hỏi hay ngã tiếng Việt. Thanh 3 xuống thấp rồi mới lên nhẹ.",
+            "criteria": [
+              {
+                "title": "Người nghe đoán đúng ít nhất 3 trong 4 thanh, māma có thanh nhẹ ở cuối",
+                "item": 1
+              },
+              {
+                "title": "Đọc được 10 âm tiết mà không nghe mẫu trước",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 1",
@@ -721,7 +1381,27 @@
               "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Structure_of_times",
               "descriptionMd": "Hẹn gặp cần giờ, và thứ tự từ chỉ thời gian khác tiếng Việt.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 今天 | jīntiān | hôm nay |\n| 明天 | míngtiān | ngày mai |\n| 点 | diǎn | giờ |\n| 现在 | xiànzài | bây giờ |\n| 几 | jǐ | mấy |\n| 下午 | xiàwǔ | buổi chiều |\n\n**Xong khi:** bạn nói được giờ hiện tại và hẹn bạn lúc 3 giờ chiều mai.\n\n**Đọc thêm:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết và ghi âm một hội thoại 8 câu ở quán: chào nhau, hỏi tên, gọi một món, hỏi giá, hẹn gặp lại lúc mấy giờ.",
+            "hintStartMd": "Ghép từ ba bài của tuần, mỗi bài lấy 2 tới 3 câu.",
+            "hintPitfallMd": "Đặt 是 trước tính từ. Nói 我很好, không nói 我是好.",
+            "sampleMd": "你好！你叫什么名字？ 我叫兰，我是越南人。 我要一碗面。多少钱？ 十五块。 明天下午三点见！",
+            "criteria": [
+              {
+                "title": "Có chào, tên và nước",
+                "item": 1
+              },
+              {
+                "title": "Gọi được một món và hỏi giá",
+                "item": 2
+              },
+              {
+                "title": "Giờ hẹn đúng thứ tự: ngày, buổi, giờ",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "HSK 2",
@@ -736,7 +1416,23 @@
               "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Basic_comparisons_with_%22bi%22",
               "descriptionMd": "Mua bán là so sánh. Cấu trúc 比 ngắn và rất hay gặp.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 比 | bǐ | so với |\n| 贵 | guì | đắt |\n| 便宜 | piányi | rẻ |\n| 大 | dà | to |\n| 小 | xiǎo | nhỏ |\n| 一点儿 | yìdiǎnr | một chút |\n\n**Xong khi:** bạn so được giá, cỡ, tuổi bằng 4 câu có 比.\n\n**Đọc thêm:**\n\n- [Pleco](https://www.pleco.com/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết nhật ký 8 câu về hôm qua: việc đã làm, việc chưa làm, và so sánh hai món đồ hoặc hai người.",
+            "hintStartMd": "Liệt kê 5 việc bằng tiếng mẹ đẻ, chọn việc nào đã xong.",
+            "hintPitfallMd": "Dùng 没 cùng 了. Nói 我没去, không nói 我没去了.",
+            "sampleMd": "昨天我买了一本书。我没去学校。这本书比那本贵。",
+            "criteria": [
+              {
+                "title": "Có ít nhất 3 câu dùng 了 và 1 câu dùng 没 đúng",
+                "item": 1
+              },
+              {
+                "title": "Có 2 câu so sánh với 比, không có 很 trước tính từ",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 3",
@@ -751,7 +1447,23 @@
               "resourceUrl": "https://resources.allsetlearning.com/chinese/grammar/Result_complements",
               "descriptionMd": "看 là nhìn, 看见 là nhìn thấy. Một chữ thêm vào là đổi cả kết quả.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 看见 | kànjiàn | nhìn thấy |\n| 听懂 | tīngdǒng | nghe hiểu |\n| 找到 | zhǎodào | tìm thấy |\n| 做完 | zuòwán | làm xong |\n| 写错 | xiěcuò | viết sai |\n\n**Xong khi:** bạn phân biệt và dùng đúng 5 cặp như 听 và 听懂.\n\n**Đọc thêm:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết lời nhắn cho người ở cùng nhà trước khi bạn đi vắng 3 ngày: 6 câu nhờ việc, có dùng 把 và bổ ngữ kết quả.",
+            "hintStartMd": "Bắt đầu bằng việc quen thuộc: đóng cửa sổ, rửa bát, để chìa khóa lên bàn.",
+            "hintPitfallMd": "Để động từ đứng một mình sau 把. Phải có kết quả hoặc nơi đến.",
+            "sampleMd": "请把窗户关上。请把钥匙放在桌子上。碗要洗干净。",
+            "criteria": [
+              {
+                "title": "Có 4 câu 把, câu nào cũng có kết quả hoặc nơi đến",
+                "item": 1
+              },
+              {
+                "title": "Có 2 bổ ngữ kết quả dùng đúng",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 4",
@@ -766,7 +1478,23 @@
               "resourceUrl": "https://duchinese.net/",
               "descriptionMd": "Bỏ pinyin là bước khó nhất. Người Việt có lợi thế nhờ âm Hán Việt.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 学习 | xuéxí | học tập (HỌC TẬP) |\n| 注意 | zhùyì | chú ý (CHÚ Ý) |\n| 经验 | jīngyàn | kinh nghiệm (KINH NGHIỆM) |\n| 影响 | yǐngxiǎng | ảnh hưởng (ẢNH HƯỞNG) |\n| 条件 | tiáojiàn | điều kiện (ĐIỀU KIỆN) |\n\n**Xong khi:** bạn đọc đoạn 150 chữ và trả lời đúng 3 câu hỏi.\n\n**Đọc thêm:**\n\n- [Mandarin Bean](https://mandarinbean.com/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Tìm một đoạn văn khoảng 150 chữ không có pinyin. Viết 3 câu hỏi và trả lời, rồi viết 6 câu nêu ý kiến của bạn về đoạn đó.",
+            "hintStartMd": "Đọc một lượt không tra từ, gạch chân chỗ chặn bạn hiểu ý chính.",
+            "hintPitfallMd": "Dùng một nửa cặp từ nối. 虽然 thường đi cùng 但是.",
+            "sampleMd": "虽然学中文很难，但是很有意思。因为我每天练习，所以进步很快。",
+            "criteria": [
+              {
+                "title": "6 câu dùng ít nhất 4 cặp từ nối khác nhau",
+                "item": 1
+              },
+              {
+                "title": "Có link hoặc ảnh đoạn văn, 3 câu trả lời khớp với đoạn",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 5",
@@ -781,7 +1509,22 @@
               "resourceUrl": "https://duchinese.net/",
               "descriptionMd": "Lời thoại thật nhanh và nuốt chữ. Nghe nhiều lần một đoạn ngắn tốt hơn nghe một lần cả phim.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 其实 | qíshí | thật ra |\n| 到底 | dàodǐ | rốt cuộc |\n| 居然 | jūrán | không ngờ lại |\n| 算了 | suànle | thôi bỏ đi |\n| 随便 | suíbiàn | tùy ý |\n\n**Xong khi:** bạn chép được lời thoại một đoạn 1 phút, đúng trên 80%.\n\n**Đọc thêm:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Chọn một đoạn phim tiếng Trung dài 1 phút có phụ đề để đối chiếu. Nộp bản chép lời của bạn, tỉ lệ đúng, và 5 câu tóm tắt một bài báo cùng chủ đề.",
+            "hintStartMd": "Nghe cả đoạn 2 lần rồi mới dừng từng câu để chép.",
+            "hintPitfallMd": "Bật phụ đề từ đầu. Khi đó bạn đang luyện đọc, không luyện nghe.",
+            "criteria": [
+              {
+                "title": "5 câu tóm tắt đúng ý chính của bài báo",
+                "item": 1
+              },
+              {
+                "title": "Bản chép đúng trên 80%, có đánh dấu chỗ sai",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 6",
@@ -796,7 +1539,23 @@
               "resourceUrl": "https://www.pleco.com/",
               "descriptionMd": "Thư công việc dùng từ khác lời nói. Dùng sai giọng dễ bị coi là thiếu lịch sự.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 您好 | nín hǎo | kính chào |\n| 贵公司 | guì gōngsī | quý công ty |\n| 敬请 | jìng qǐng | kính mong |\n| 此致 | cǐ zhì | lời kết thư |\n| 敬礼 | jìng lǐ | kính chào (cuối thư) |\n\n**Xong khi:** bạn viết một thư đề nghị hợp tác đúng khuôn.\n\n**Đọc thêm:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết một thư trang trọng khoảng 400 chữ đề nghị hợp tác giữa hai trường hoặc hai công ty, gồm 4 đoạn.",
+            "hintStartMd": "Lập dàn ý 4 đoạn: lý do viết, đề nghị, lợi ích hai bên, bước tiếp theo.",
+            "hintPitfallMd": "Lẫn từ nói thường vào thư. Dùng 您 và 贵公司, không dùng 你 và 你们公司.",
+            "sampleMd": "尊敬的王经理：您好！……此致 敬礼",
+            "criteria": [
+              {
+                "title": "4 đoạn mở bằng 4 cách nối khác nhau",
+                "item": 1
+              },
+              {
+                "title": "Đúng khuôn thư: lời chào đầu, lời kết và cách xưng hô",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "HSK 7–9",
@@ -811,7 +1570,22 @@
               "resourceUrl": "https://www.chinesetest.cn/",
               "descriptionMd": "Dịch buộc bạn hiểu tới từng chữ, và chọn cách nói tự nhiên ở tiếng kia.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 翻译 | fānyì | dịch (PHIÊN DỊCH) |\n| 语境 | yǔjìng | ngữ cảnh (NGỮ CẢNH) |\n| 原文 | yuánwén | nguyên văn (NGUYÊN VĂN) |\n| 术语 | shùyǔ | thuật ngữ (THUẬT NGỮ) |\n\n**Xong khi:** bản dịch của bạn đọc như viết bằng tiếng Việt từ đầu.\n\n**Đọc thêm:**\n\n- [CC-CEDICT](https://cc-cedict.org/wiki/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Dịch một đoạn khoảng 300 chữ tiếng Trung sang tiếng Việt, đoạn có ít nhất 2 thành ngữ. Kèm ghi chú: nguồn gốc thành ngữ và 3 chỗ bạn phân vân, vì sao chọn cách dịch đó.",
+            "hintStartMd": "Dịch nhanh cả đoạn, để qua một ngày rồi đọc lại bản dịch mà không nhìn bản gốc.",
+            "hintPitfallMd": "Dịch từng chữ của thành ngữ. Hãy tìm cách nói có cùng ý.",
+            "criteria": [
+              {
+                "title": "Kể đúng nguồn gốc của 2 thành ngữ",
+                "item": 1
+              },
+              {
+                "title": "Người đọc không thấy đây là bản dịch, 3 chỗ phân vân có lý do",
+                "item": 2
+              }
+            ]
+          }
         }
       ]
     },
@@ -819,6 +1593,8 @@
       "id": "japanese",
       "title": "Tiếng Nhật",
       "description": "Từ bảng chữ kana tới N1: tự giới thiệu, ngữ pháp, rồi đọc báo. Nội dung chưa có người giỏi tiếng Nhật soát lại.",
+      "category": "languages",
+      "level": "beginner",
       "weeks": [
         {
           "name": "Kana",
@@ -838,7 +1614,27 @@
               "resourceUrl": "https://www.tofugu.com/japanese/learn-katakana/",
               "descriptionMd": "Từ vay mượn, tên nước, tên người nước ngoài viết bằng katakana. Đọc được là đoán được nghĩa.\n\n| Từ | Cách đọc | Nghĩa |\n|---|---|---|\n| コーヒー | kōhī | cà phê |\n| ベトナム | Betonamu | Việt Nam |\n| パン | pan | bánh mì |\n| タクシー | takushī | taxi |\n| ホテル | hoteru | khách sạn |\n\n**Xong khi:** bạn đọc đúng 20 từ vay mượn và viết được tên mình.\n\n**Đọc thêm:**\n\n- [NHK Easy Japanese](https://www3.nhk.or.jp/nhkworld/lesson/vi/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết tay tên bạn bằng katakana, 10 từ hiragana và 10 từ katakana. Chụp ảnh, rồi ghi âm bạn đọc cả 20 từ. Dán link thư mục có ảnh và file ghi âm.",
+            "hintStartMd": "Chọn từ có âm đục, âm ghép và âm ngắt: がっこう, きょう, きって.",
+            "hintPitfallMd": "Lẫn các chữ gần giống nhau: シ và ツ, ソ và ン.",
+            "sampleMd": "がっこう, きょう, きって, でんわ / コーヒー, パン, テレビ",
+            "criteria": [
+              {
+                "title": "10 từ hiragana viết đúng, không nhìn bảng chữ",
+                "item": 1
+              },
+              {
+                "title": "Có từ âm đục, âm ghép, âm ngắt và đọc đúng độ dài",
+                "item": 2
+              },
+              {
+                "title": "10 từ katakana và tên bạn đúng",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "N5",
@@ -858,7 +1654,27 @@
               "resourceUrl": "https://guidetojapanese.org/learn/grammar/teform",
               "descriptionMd": "Thể て mở ra nhờ vả, xin phép, nói việc đang làm. Đáng học kỹ.\n\n| Từ | Cách đọc | Nghĩa |\n|---|---|---|\n| 飲んで | のんで | uống (thể て) |\n| 待って | まって | chờ (thể て) |\n| 見せて | みせて | cho xem (thể て) |\n| 話す | はなす | nói |\n| 書く | かく | viết |\n\n**Xong khi:** chia đúng thể て của 10 động từ và viết 3 câu nhờ.\n\n**Đọc thêm:**\n\n- [Irodori, Japan Foundation](https://www.irodori.jpf.go.jp/en/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết và ghi âm một đoạn 8 câu: giới thiệu bản thân, hôm nay ăn gì ở đâu, và nhờ một người bạn 2 việc.",
+            "hintStartMd": "Mỗi bài trong tuần góp 2 tới 3 câu, giữ câu ngắn.",
+            "hintPitfallMd": "Đọc trợ từ は thành ha. Khi làm trợ từ nó đọc là wa.",
+            "sampleMd": "わたしはランです。ベトナムじんです。レストランでパンをたべました。ちょっとまってください。",
+            "criteria": [
+              {
+                "title": "Có tên, nước, nghề với は và です",
+                "item": 1
+              },
+              {
+                "title": "を, で dùng đúng chỗ",
+                "item": 2
+              },
+              {
+                "title": "2 câu nhờ dùng thể て đúng",
+                "item": 3
+              }
+            ]
+          }
         },
         {
           "name": "N4",
@@ -873,7 +1689,23 @@
               "resourceUrl": "https://guidetojapanese.org/learn/grammar/conditionals",
               "descriptionMd": "Hẹn hò, chỉ đường, khuyên nhủ đều cần \"nếu\".\n\n| Từ | Cách đọc | Nghĩa |\n|---|---|---|\n| 雨 | あめ | mưa (VŨ) |\n| 着いたら | ついたら | khi đến nơi |\n| 安ければ | やすければ | nếu rẻ |\n| 電話 | でんわ | điện thoại (ĐIỆN THOẠI) |\n| 駅 | えき | nhà ga |\n\n**Xong khi:** bạn viết 3 câu ～たら và 3 câu ～ば cho tình huống thật.\n\n**Đọc thêm:**\n\n- [JLPT Sensei: N4](https://jlptsensei.com/jlpt-n4-grammar-list/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết 10 câu về một dịp tặng quà: ai cho ai cái gì, bạn cảm thấy ra sao, và lần sau nếu có dịp thì bạn sẽ làm gì.",
+            "hintStartMd": "Vẽ mũi tên từ người cho tới người nhận, rồi mới chọn động từ.",
+            "hintPitfallMd": "Dùng あげる khi người khác cho mình. Khi đó phải là くれる.",
+            "sampleMd": "ともだちがわたしにほんをくれました。わたしはははにはなをあげました。じかんがあったら、てがみもかきます。",
+            "criteria": [
+              {
+                "title": "Có đủ あげる, くれる, もらう và đúng hướng cho nhận",
+                "item": 1
+              },
+              {
+                "title": "Có 2 câu ～たら và 1 câu ～ば",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "N3",
@@ -888,7 +1720,23 @@
               "resourceUrl": "https://jlptsensei.com/jlpt-n3-grammar-list/",
               "descriptionMd": "ようになる và ようにする nói về thói quen đang đổi, rất hợp để kể việc học.\n\n| Từ | Cách đọc | Nghĩa |\n|---|---|---|\n| ようになる | yō ni naru | trở nên có thể |\n| ようにする | yō ni suru | cố gắng để |\n| 習慣 | しゅうかん | thói quen (TẬP QUÁN) |\n| 続ける | つづける | tiếp tục |\n| 毎日 | まいにち | mỗi ngày (MỖI NHẬT) |\n\n**Xong khi:** bạn kể 3 điều mình đã làm được và 3 điều đang cố giữ.\n\n**Đọc thêm:**\n\n- [Tadoku, sách đọc miễn phí](https://tadoku.org/japanese/en/free-books-en/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Viết một bài khoảng 200 chữ kể một tuần xui xẻo nhưng kết thúc tốt: 3 việc xảy đến với bạn, rồi điều bạn đã cố gắng và nay làm được.",
+            "hintStartMd": "Lấy ví dụ quen: bị mưa ướt, bị mất ví, bị em làm hỏng đồ.",
+            "hintPitfallMd": "Người gây ra việc đi với に, không phải が hay を.",
+            "sampleMd": "あめにふられました。まいにちれんしゅうして、およげるようになりました。",
+            "criteria": [
+              {
+                "title": "Có 3 câu bị động, trợ từ に đúng",
+                "item": 1
+              },
+              {
+                "title": "Có ようになる và ようにする, dùng đúng nghĩa",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "N2",
@@ -903,7 +1751,23 @@
               "resourceUrl": "https://jlptsensei.com/jlpt-n2-grammar-list/",
               "descriptionMd": "\"Không hẳn là\" giúp bạn nói mềm và chính xác, rất hợp cách nói của người Nhật.\n\n| Từ | Cách đọc | Nghĩa |\n|---|---|---|\n| わけではない | wake de wa nai | không hẳn là |\n| とは限らない | とはかぎらない | chưa chắc là |\n| 必ずしも | かならずしも | không nhất thiết |\n| 高い | たかい | cao, đắt (CAO) |\n| 良い | よい | tốt |\n\n**Xong khi:** bạn dùng わけではない và とは限らない đúng trong 5 câu.\n\n**Đọc thêm:**\n\n- [Tadoku, sách đọc miễn phí](https://tadoku.org/japanese/en/free-books-en/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Đọc một bài báo khoảng 600 chữ. Viết tóm tắt 3 câu và một đoạn 200 chữ phản biện nhẹ một ý trong bài.",
+            "hintStartMd": "Tìm câu chứa つまり hoặc しかし, ý chính thường nằm gần đó.",
+            "hintPitfallMd": "Dùng わけではない như phủ định hoàn toàn. Nó chỉ phủ định một phần.",
+            "sampleMd": "安いからといって、悪いわけではない。高い物がいつもいいとは限らない。",
+            "criteria": [
+              {
+                "title": "Tóm tắt 3 câu đúng ý chính, có link bài gốc",
+                "item": 1
+              },
+              {
+                "title": "Dùng đúng わけではない và とは限らない, mỗi mẫu ít nhất một lần",
+                "item": 2
+              }
+            ]
+          }
         },
         {
           "name": "N1",
@@ -918,7 +1782,22 @@
               "resourceUrl": "https://www.aozora.gr.jp/",
               "descriptionMd": "Văn chương bỏ trống nhiều chỗ cho người đọc. Đây là nơi vốn từ và cảm nhận gặp nhau.\n\n| Từ | Cách đọc | Nghĩa |\n|---|---|---|\n| 余韻 | よいん | dư âm (DƯ VẬN) |\n| 儚い | はかない | mong manh |\n| 面影 | おもかげ | bóng dáng xưa |\n| 静寂 | せいじゃく | tĩnh lặng (TĨNH TỊCH) |\n| 趣 | おもむき | ý vị (THÚ) |\n\n**Xong khi:** bạn đọc một truyện ngắn và viết 5 câu về điều không được nói ra.\n\n**Đọc thêm:**\n\n- [Tadoku, sách đọc miễn phí](https://tadoku.org/japanese/en/free-books-en/)"
             }
-          ]
+          ],
+          "homework": {
+            "briefMd": "Đọc một truyện ngắn tiếng Nhật đã hết bản quyền, ví dụ trên Aozora Bunko. Viết cảm nhận khoảng 400 chữ, kèm 5 câu trang trọng trong truyện hoặc trong báo viết lại sang lối nói thường.",
+            "hintStartMd": "Đọc lần một để biết chuyện, lần hai để hỏi: nhân vật tránh nói điều gì?",
+            "hintPitfallMd": "Kể lại cốt truyện. Bài cần điều bạn nhận ra, không cần tóm tắt.",
+            "criteria": [
+              {
+                "title": "5 câu viết lại giữ đúng ý và nghe tự nhiên",
+                "item": 1
+              },
+              {
+                "title": "Nêu được ít nhất 2 điều truyện không nói thẳng, có dẫn chỗ trong truyện",
+                "item": 2
+              }
+            ]
+          }
         }
       ]
     }

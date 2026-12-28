@@ -18,6 +18,10 @@ public sealed partial class RoadmapTemplateCatalog
     public const int MaxWeeksPerTemplate = 12;
     public const int MaxItemsPerTemplate = 60;
 
+    /// <summary>Nhóm và trình độ đầu vào của khóa, dùng cho bộ lọc (FR-18).</summary>
+    private static readonly string[] Categories = ["programming", "languages"];
+    private static readonly string[] Levels = ["beginner", "intermediate", "advanced"];
+
     private const string ViResourceName = "LearnOps.Api.Modules.Roadmaps.Templates.roadmap-templates.vi.json";
     private const string EnResourceName = "LearnOps.Api.Modules.Roadmaps.Templates.roadmap-templates.en.json";
 
@@ -168,6 +172,9 @@ public sealed partial class RoadmapTemplateCatalog
             ValidateTextField(raw.Title, "title", RoadmapPolicy.MaxTitleLength, prefix, errors);
             ValidateTextField(raw.Description, "description", maxLength: null, prefix, errors);
 
+            ValidateChoice(raw.Category, "category", Categories, prefix, errors);
+            ValidateChoice(raw.Level, "level", Levels, prefix, errors);
+
             if (raw.Weeks is null || raw.Weeks.Count is 0 or > MaxWeeksPerTemplate)
             {
                 errors.Add($"{prefix}: số tuần phải từ 1 đến {MaxWeeksPerTemplate}.");
@@ -234,6 +241,8 @@ public sealed partial class RoadmapTemplateCatalog
                 raw.Id,
                 raw.Title ?? "",
                 raw.Description ?? "",
+                raw.Category ?? "",
+                raw.Level ?? "",
                 weeks.Count,
                 totalItems,
                 weeks));
@@ -292,6 +301,14 @@ public sealed partial class RoadmapTemplateCatalog
                 .Select(text => text is null ? "-" : string.Join(' ', MarkdownLinks(text)))
                 .Append(string.Join(',', homework.Criteria?.Select(c => c?.Item) ?? [])));
 
+    private static void ValidateChoice(string? value, string fieldName, string[] allowed, string prefix, List<string> errors)
+    {
+        if (!allowed.Contains(value, StringComparer.Ordinal))
+        {
+            errors.Add($"{prefix}: '{fieldName}' phải là một trong: {string.Join(", ", allowed)}.");
+        }
+    }
+
     private static void ValidateTextField(
         string? value,
         string fieldName,
@@ -342,6 +359,11 @@ public sealed partial class RoadmapTemplateCatalog
             {
                 errors.Add($"Mẫu #{t + 1}: mã vi '{viTemplate.Id}' khác mã en '{enTemplate.Id}'.");
                 continue;
+            }
+
+            if (viTemplate.Category != enTemplate.Category || viTemplate.Level != enTemplate.Level)
+            {
+                errors.Add($"Mẫu '{viTemplate.Id}': nhóm hoặc trình độ vi và en không khớp.");
             }
 
             if (viTemplate.Weeks.Count != enTemplate.Weeks.Count)
@@ -395,7 +417,8 @@ public sealed partial class RoadmapTemplateCatalog
 
     private sealed record RawTemplateFile(List<RawTemplate?>? Items);
 
-    private sealed record RawTemplate(string? Id, string? Title, string? Description, List<RawWeek?>? Weeks);
+    private sealed record RawTemplate(
+        string? Id, string? Title, string? Description, string? Category, string? Level, List<RawWeek?>? Weeks);
 
     private sealed record RawWeek(string? Name, List<RawItem?>? Items, RoadmapTemplateHomework? Homework);
 

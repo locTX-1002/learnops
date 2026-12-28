@@ -7,14 +7,17 @@ namespace LearnOps.Api.Modules.Roadmaps;
 
 public enum CreateFromTemplateStatus
 {
-    Ok,
+    Created,
+    Existing,
     Unauthenticated,
     NotFound,
 }
 
 public sealed record CreateFromTemplateResult(CreateFromTemplateStatus Status, CreateRoadmapResponse? Roadmap)
 {
-    public static CreateFromTemplateResult Ok(CreateRoadmapResponse roadmap) => new(CreateFromTemplateStatus.Ok, roadmap);
+    public static CreateFromTemplateResult Created(CreateRoadmapResponse roadmap) => new(CreateFromTemplateStatus.Created, roadmap);
+
+    public static CreateFromTemplateResult Existing(CreateRoadmapResponse roadmap) => new(CreateFromTemplateStatus.Existing, roadmap);
 
     public static CreateFromTemplateResult Unauthenticated() => new(CreateFromTemplateStatus.Unauthenticated, null);
 
@@ -34,6 +37,27 @@ public sealed class RoadmapTemplateService(
         return language is null ? null : new RoadmapTemplateListResponse(catalog.GetAll(language.Value));
     }
 
+    /// <summary>Đọc một bài của khóa mẫu để xem thử, không ghi gì vào DB (FR-18).</summary>
+    public async Task<RoadmapTemplateLessonResponse?> GetLessonAsync(
+        Guid userId, string templateId, int number, CancellationToken cancellationToken = default)
+    {
+        var language = await GetUserLanguageAsync(userId, cancellationToken) ?? UiLanguage.Vi;
+        if (!catalog.TryGet(language, templateId, out var template) || template is null)
+        {
+            return null;
+        }
+
+        var lesson = template.Weeks
+            .SelectMany((week, index) => week.Items.Select(item => (Week: week, WeekPosition: index + 1, Item: item)))
+            .ElementAtOrDefault(number - 1);
+        return lesson.Item is null
+            ? null
+            : new RoadmapTemplateLessonResponse(
+                template.Id, template.Title, number, template.ItemCount, lesson.WeekPosition, lesson.Week.Name,
+                lesson.Item.Title, lesson.Item.DescriptionMd, lesson.Item.ResourceUrl);
+    }
+
+    /// <summary>Lên tàu: khóa đã có lộ trình thì trả lộ trình đó, chưa có mới tạo (BR-56).</summary>
     public async Task<CreateFromTemplateResult> CreateFromTemplateAsync(
         Guid userId, string normalizedTemplateId, CancellationToken cancellationToken = default)
     {
@@ -49,12 +73,110 @@ public sealed class RoadmapTemplateService(
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockCourseAsync(userId, template.Id, cancellationToken);
 
+        while (await FindLatestAsync(userId, template.Id, cancellationToken) is { } existing)
+        {
+            // Dòng vừa bị cho vào thùng rác giữa lúc đọc và lúc khóa thì tìm lại.
+            if (await db.LockRoadmapAsync(userId, existing.Id, cancellationToken) is not { } locked)
+            {
+                continue;
+            }
+
+            if (locked.PausedAt is not null)
+            {
+                await SetPausedAsync(userId, existing.Id, locked.PausedAt, pausedAt: null, cancellationToken);
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+            return CreateFromTemplateResult.Existing(existing);
+        }
+
+        var created = await AddRoadmapAsync(userId, template, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return CreateFromTemplateResult.Created(created);
+    }
+
+    /// <summary>
+    /// Tạo lộ trình mới từ 0% cùng khóa mẫu và tạm dừng lộ trình cũ trong một transaction (BR-56).
+    /// NotFound: không có lộ trình, lộ trình tự tạo, hoặc mẫu không còn.
+    /// </summary>
+    public async Task<CreateFromTemplateResult> RestartAsync(
+        Guid userId, Guid roadmapId, CancellationToken cancellationToken = default)
+    {
+        var language = await GetUserLanguageAsync(userId, cancellationToken);
+        if (language is null)
+        {
+            return CreateFromTemplateResult.Unauthenticated();
+        }
+
+        // Mã mẫu không bao giờ đổi nên đọc trước khi khóa được; khóa khóa học trước, dòng lộ trình sau, giống lúc lên tàu.
+        var templateId = await db.Roadmaps.AsNoTracking()
+            .Where(r => r.Id == roadmapId && r.UserId == userId)
+            .Select(r => r.TemplateId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (templateId is null || !catalog.TryGet(language.Value, templateId, out var template) || template is null)
+        {
+            return CreateFromTemplateResult.NotFound();
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockCourseAsync(userId, templateId, cancellationToken);
+        if (await db.LockRoadmapAsync(userId, roadmapId, cancellationToken) is not { } old)
+        {
+            return CreateFromTemplateResult.NotFound();
+        }
+
+        if (old.PausedAt is null)
+        {
+            await SetPausedAsync(userId, roadmapId, before: null, time.GetUtcNow(), cancellationToken);
+        }
+        else if (await FindLatestAsync(userId, templateId, cancellationToken, onlyActive: true) is { } running)
+        {
+            // Bấm hai lần: lần đầu đã tạm dừng bản cũ và tạo bản mới, lần sau trả đúng bản đó.
+            return CreateFromTemplateResult.Existing(running);
+        }
+
+        var created = await AddRoadmapAsync(userId, template, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return CreateFromTemplateResult.Created(created);
+    }
+
+    // Hai yêu cầu cùng lúc cho một khóa phải xếp hàng, kể cả khi chưa có dòng nào để khóa.
+    private Task<int> LockCourseAsync(Guid userId, string templateId, CancellationToken cancellationToken)
+    {
+        var key = $"course:{userId}:{templateId}";
+        return db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
+    }
+
+    // Đang học trước, tạm dừng sau; cùng loại thì bản sửa gần nhất.
+    private Task<CreateRoadmapResponse?> FindLatestAsync(
+        Guid userId, string templateId, CancellationToken cancellationToken, bool onlyActive = false) =>
+        db.Roadmaps.AsNoTracking()
+            .Where(r => r.UserId == userId && r.TemplateId == templateId && (!onlyActive || r.PausedAt == null))
+            .OrderBy(r => r.PausedAt != null)
+            .ThenByDescending(r => r.UpdatedAt)
+            .ThenByDescending(r => r.Id)
+            .Select(r => new CreateRoadmapResponse(r.Id, r.Title, r.StructureVersion, r.CreatedAt))
+            .FirstOrDefaultAsync(cancellationToken);
+
+    private async Task SetPausedAsync(
+        Guid userId, Guid roadmapId, DateTimeOffset? before, DateTimeOffset? pausedAt, CancellationToken cancellationToken)
+    {
+        await db.SetRoadmapPausedAtAsync(userId, roadmapId, pausedAt, cancellationToken);
+        activityLog.RecordPause(userId, roadmapId, before, pausedAt, time.GetUtcNow());
+    }
+
+    private async Task<CreateRoadmapResponse> AddRoadmapAsync(
+        Guid userId, RoadmapTemplateResponse template, CancellationToken cancellationToken)
+    {
         var now = time.GetUtcNow();
         var roadmap = new Roadmap
         {
             UserId = userId,
             Title = template.Title,
+            TemplateId = template.Id,
             StructureVersion = 0,
             CreatedAt = now,
             UpdatedAt = now,
@@ -127,10 +249,7 @@ public sealed class RoadmapTemplateService(
             OccurredAt: now));
 
         await db.SaveChangesAsync(cancellationToken);
-        await tx.CommitAsync(cancellationToken);
-
-        return CreateFromTemplateResult.Ok(
-            new CreateRoadmapResponse(roadmap.Id, roadmap.Title, roadmap.StructureVersion, roadmap.CreatedAt));
+        return new CreateRoadmapResponse(roadmap.Id, roadmap.Title, roadmap.StructureVersion, roadmap.CreatedAt);
     }
 
     private void AddHomework(Week week, RoadmapTemplateHomework template, List<Guid> itemIds, DateTimeOffset now)

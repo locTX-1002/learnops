@@ -84,4 +84,16 @@ public static class RoadmapPolicy
         ItemStatus.Done => "done",
         _ => "todo",
     };
+
+    public const string StatusStudying = "studying";
+    public const string StatusPaused = "paused";
+    public const string StatusDone = "done";
+    public const string NextStepItem = "item";
+    public const string NextStepHomework = "homework";
+
+    /// <summary>Đã xong là 100% và nộp hết bài tập, tính lúc đọc (BR-58). Dấu tạm dừng hiện trước, kể cả khi khóa đã xong.</summary>
+    public static string DetermineStatus(DateTimeOffset? pausedAt, int doneCount, int totalCount, bool allHomeworkSubmitted) =>
+        pausedAt is not null ? StatusPaused
+        : totalCount > 0 && doneCount == totalCount && allHomeworkSubmitted ? StatusDone
+        : StatusStudying;
 }
