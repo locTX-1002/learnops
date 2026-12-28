@@ -37,11 +37,16 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
   );
   const { content, status, server, problem } = useAutosave(autosave, draftKey);
   const [view, setView] = useState<"write" | "preview">("write");
+  const [zen, setZen] = useState(false);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
   const [startEmpty] = useState(noteName(opened.content) === "");
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const name = noteName(content) || t("notes.blank");
   const inConflict = status === "conflict" || server !== null;
+  const wordCount = content.contentMd.trim() ? content.contentMd.trim().split(/\s+/).length : 0;
+  const byteSize = new TextEncoder().encode(content.contentMd).length;
+  const kbText = (byteSize / 1024).toFixed(byteSize > 0 && byteSize < 1024 ? 1 : 0);
+  const quizEstimate = Math.min(10, Math.max(3, Math.round(wordCount / 300)));
 
   async function trash() {
     // Lưu nốt trước khi xóa, để Hoàn tác trả lại đúng những chữ vừa gõ.
@@ -76,6 +81,16 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           onChange={(event) => autosave.edit({ title: event.target.value })}
         />
         <SaveStatus status={status} />
+        {!inConflict && (
+          <button
+            type="button"
+            className="quiet note-zen-toggle"
+            aria-pressed={zen}
+            onClick={() => setZen((value) => !value)}
+          >
+            {locale === "vi" ? "Tập trung" : "Focus"}
+          </button>
+        )}
         <ActionsMenu id="menu-note" label={t("roadmap.actionsFor", { name })}>
           <button type="button" onClick={() => void trash()}>
             {t("roadmap.delete")}
@@ -108,7 +123,7 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           ))}
         </div>
       )}
-      <div className="note-panes" data-view={inConflict ? "both" : view}>
+      <div className="note-panes" data-view={inConflict ? "both" : view} data-zen={!inConflict && zen ? "true" : undefined}>
         <div className="note-write">
           {inConflict && <h2>{t("note.mine")}</h2>}
           {!inConflict && (
@@ -135,6 +150,13 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           </section>
         )}
       </div>
+      <p className="note-meta">
+        <span>{locale === "vi" ? `${wordCount} từ` : `${wordCount} words`}</span>
+        <span>{kbText} / 200 KB</span>
+        {wordCount > 0 && (
+          <span>{locale === "vi" ? `Ước tính ~${quizEstimate} câu quiz AI` : `Est. ~${quizEstimate} AI quiz questions`}</span>
+        )}
+      </p>
     </>
   );
 }

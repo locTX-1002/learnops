@@ -157,10 +157,16 @@
     animation-delay: 0s !important;
     transition-duration: 0s !important;
   }
+  .roadmap-loading {
+    background: var(--surface);
+  }
 }
 [data-motion="off"] *,
 [data-motion="off"] ::before {
   animation-duration: 0s !important;
   animation-delay: 0s !important;
   transition-duration: 0s !important;
+}
+[data-motion="off"] .roadmap-loading {
+  background: var(--surface);
 }

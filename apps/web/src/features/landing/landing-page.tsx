@@ -61,6 +61,11 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
                 <span key={i}>{stop}</span>
               ))}
           </div>
+          <div className="station-rail" aria-hidden="true">
+            {["01", "02", "03", "04"].map((step) => (
+              <span key={step}>{step}</span>
+            ))}
+          </div>
         </div>
       </div>
     </div>

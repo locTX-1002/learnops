@@ -36,8 +36,13 @@
   padding: 0.5rem 0.8rem;
 }
 .records li {
-  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 0.4rem;
   overflow-wrap: anywhere;
+  transition: background-color 0.16s var(--ease);
+}
+.records li:hover {
+  background: var(--surface);
 }
 .records li > a {
   font-size: 1.15rem;
@@ -131,7 +136,35 @@
   letter-spacing: -0.02em;
 }
 .note-preview {
-  padding-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 1.25rem 1.4rem;
+}
+.note-panes[data-zen="true"] {
+  grid-template-columns: minmax(0, 48rem);
+  justify-content: center;
+}
+.note-panes[data-zen="true"] .note-preview {
+  display: none;
+}
+.note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin-top: 0.65rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.note-zen-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.note-zen-toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 .note-server > p {
   margin: 0.4rem 0;

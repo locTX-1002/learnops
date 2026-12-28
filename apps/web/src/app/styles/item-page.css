@@ -38,18 +38,34 @@
   overflow-wrap: anywhere;
 }
 .status-choice {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.4rem 1.6rem;
-  border: 0;
+  gap: 0.35rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   margin: 1.2rem 0 0;
-  padding: 0;
+  padding: 0.3rem;
 }
 .status-choice label {
   display: flex;
   align-items: center;
   min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: var(--radius);
   cursor: pointer;
+  transition:
+    background-color 0.16s var(--ease),
+    color 0.16s var(--ease);
+}
+.status-choice label:hover {
+  background: var(--ground);
+}
+.status-choice label:has(:checked) {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 700;
 }
 .status-choice input {
   width: 1.25rem;
@@ -79,6 +95,8 @@
   overflow-wrap: anywhere;
 }
 .markdown {
+  max-width: 65ch;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 .markdown > * + * {
@@ -106,6 +124,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow-sm);
   padding: 0.9rem;
 }
 .markdown code {
@@ -122,6 +141,9 @@
 }
 .markdown blockquote {
   margin-left: 0;
-  padding-left: 1.2rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--surface);
+  padding: 0.65rem 1rem;
   color: var(--ink-soft);
 }
