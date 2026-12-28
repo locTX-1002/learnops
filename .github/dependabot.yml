@@ -29,6 +29,9 @@ updates:
       # Kiểu của Node phải khớp bản Node đang chạy (24).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # typescript-eslint chỉ nhận TypeScript dưới 6.1. Bỏ dòng này khi nó hỗ trợ bản 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directories: [/apps/api, /apps/web]
     schedule: { interval: weekly }
