@@ -2,7 +2,17 @@ namespace LearnOps.Api.Modules.Roadmaps;
 
 public sealed record DashboardResponse(
     IReadOnlyList<DashboardRoadmapResponse> Roadmaps,
-    int ErrorLogsLast7Days);
+    int ErrorLogsLast7Days,
+    DashboardStudyActivityResponse? StudyActivity = null);
+
+public sealed record DashboardStudyActivityResponse(
+    int CurrentStreakDays,
+    int LongestStreakDays,
+    int ActiveDaysLast84Days,
+    int ActionsLast7Days,
+    IReadOnlyList<DashboardStudyDayResponse> Days);
+
+public sealed record DashboardStudyDayResponse(string Date, int Count);
 
 public sealed record DashboardRoadmapResponse(
     Guid Id,

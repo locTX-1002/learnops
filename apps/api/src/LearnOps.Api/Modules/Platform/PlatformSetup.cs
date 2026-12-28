@@ -20,6 +20,7 @@ public static class PlatformSetup
         services.AddScoped<IEmailQuota, EmailQuota>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddScoped<IActivityLog, ActivityLogWriter>();
+        services.AddScoped<IStudyActivityReader, StudyActivityReader>();
         services.AddScoped<TrashService>();
         services.AddHostedService<EmailWorker>();
         services.AddOpsAlerts(configuration);
