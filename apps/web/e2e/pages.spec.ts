@@ -1,4 +1,4 @@
-import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, mockBff, problem, test } from "./support";
+import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, mockBff, problem, test } from "./support";
 
 const NO_GPU_FIREFOX = "Firefox trên máy CI không có card đồ họa: vẽ bằng CPU quá 20 giây mỗi khung";
 const PAGES = ["/", "/login", "/signup", "/forgot-password"];
@@ -75,6 +75,19 @@ test("dây 3D vẽ được và đi liền từ trang giới thiệu sang đăng
   await expect(page).toHaveURL(/\/signup$/);
   await expect(ropes).toHaveAttribute("data-scene", "coil");
   await expect(ropes).toHaveAttribute("data-same", "yes");
+});
+
+test("trang giới thiệu: chưa đăng nhập có hai nút cạnh nhau, còn phiên thì mời học tiếp", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Tạo tài khoản" }).first()).toBeVisible();
+  await main.getByRole("link", { name: "Đăng nhập" }).first().click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await fakeSession(page);
+  await page.goto("/");
+  await expect(main.getByRole("link", { name: "Học tiếp" }).first()).toHaveAttribute("href", "/dashboard");
+  await expect(page.getByRole("link", { name: "Đăng nhập" })).toHaveCount(0);
 });
 
 test("cuộn trang giới thiệu lần lượt hiện bốn cảnh", async ({ page, browserName }) => {
