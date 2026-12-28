@@ -19,15 +19,20 @@ export function NoteQuizPanel({ noteId }: { noteId: string }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      callApi<AiStatus>("GET", "ai/status", localeRef.current),
-      callApi<{ items: AiQuestionSet[] }>("GET", `notes/${noteId}/ai-questions`, localeRef.current),
-    ]).then(([statusRes, listRes]) => {
-      if (!active) return;
-      if (statusRes.ok && typeof statusRes.data?.enabled === "boolean" && typeof statusRes.data?.usedPercent === "number") {
-        setStatus(statusRes.data);
+    callApi<AiStatus>("GET", "ai/status", localeRef.current).then((statusRes) => {
+      if (!active || !statusRes.ok) return;
+      if (typeof statusRes.data?.enabled !== "boolean" || typeof statusRes.data?.usedPercent !== "number") {
+        return;
       }
-      if (listRes.ok && Array.isArray(listRes.data?.items)) setSets(listRes.data.items);
+      setStatus(statusRes.data);
+      if (!statusRes.data.enabled) return;
+      return callApi<{ items: AiQuestionSet[] }>("GET", `notes/${noteId}/ai-questions`, localeRef.current).then(
+        (listRes) => {
+          if (active && listRes.ok && Array.isArray(listRes.data?.items)) {
+            setSets(listRes.data.items);
+          }
+        },
+      );
     });
     return () => {
       active = false;
