@@ -16,8 +16,8 @@ export type ToneKind = "good" | "amber" | "bad" | "accent";
 export interface StationMeta {
   id: StationId;
   order: number;
-  labelKey: HttpMicroscopeTextKey;
-  roleKey: HttpMicroscopeTextKey;
+  labelText: HttpMicroscopeTextKey;
+  roleText: HttpMicroscopeTextKey;
   shortCode: string;
   /** Position ratio (0..1) along the curved railway diorama track. */
   trackT: number;
@@ -32,7 +32,7 @@ export interface StationHop {
   requestBody: string;
   responseHeaders: string;
   responseBody: string;
-  noteKey: HttpMicroscopeTextKey;
+  noteText: HttpMicroscopeTextKey;
 }
 
 export interface HttpScenario {
@@ -41,9 +41,9 @@ export interface HttpScenario {
   statusText: string;
   tone: ToneKind;
   stopStation: StationId;
-  labelKey: HttpMicroscopeTextKey;
-  hintKey: HttpMicroscopeTextKey;
-  summaryKey: HttpMicroscopeTextKey;
+  labelText: HttpMicroscopeTextKey;
+  hintText: HttpMicroscopeTextKey;
+  summaryText: HttpMicroscopeTextKey;
   hops: Record<StationId, StationHop>;
 }
 
@@ -58,10 +58,10 @@ export interface PlayPayload {
 }
 
 export const STATIONS: readonly StationMeta[] = [
-  { id: "browser", order: 0, labelKey: "stationBrowser", roleKey: "stationBrowserRole", shortCode: "UI", trackT: 0.08 },
-  { id: "bff", order: 1, labelKey: "stationBff", roleKey: "stationBffRole", shortCode: "BFF", trackT: 0.36 },
-  { id: "api", order: 2, labelKey: "stationApi", roleKey: "stationApiRole", shortCode: ".NET", trackT: 0.64 },
-  { id: "db", order: 3, labelKey: "stationDb", roleKey: "stationDbRole", shortCode: "PG", trackT: 0.92 },
+  { id: "browser", order: 0, labelText: "stationBrowser", roleText: "stationBrowserRole", shortCode: "UI", trackT: 0.08 },
+  { id: "bff", order: 1, labelText: "stationBff", roleText: "stationBffRole", shortCode: "BFF", trackT: 0.36 },
+  { id: "api", order: 2, labelText: "stationApi", roleText: "stationApiRole", shortCode: ".NET", trackT: 0.64 },
+  { id: "db", order: 3, labelText: "stationDb", roleText: "stationDbRole", shortCode: "PG", trackT: 0.92 },
 ];
 
 export function stationIndex(id: StationId): number {
@@ -74,7 +74,7 @@ export function getStation(id: StationId): StationMeta {
 
 const SKIPPED_HEADERS = "(no hop)";
 
-function skippedHop(noteKey: HttpMicroscopeTextKey, path: string): StationHop {
+function skippedHop(noteText: HttpMicroscopeTextKey, path: string): StationHop {
   return {
     reached: false,
     stoppedHere: false,
@@ -84,7 +84,7 @@ function skippedHop(noteKey: HttpMicroscopeTextKey, path: string): StationHop {
     requestBody: "{}",
     responseHeaders: SKIPPED_HEADERS,
     responseBody: "{}",
-    noteKey,
+    noteText,
   };
 }
 
@@ -95,9 +95,9 @@ export const SCENARIOS: readonly HttpScenario[] = [
     statusText: "201 Created",
     tone: "good",
     stopStation: "db",
-    labelKey: "scenario201Label",
-    hintKey: "scenario201Hint",
-    summaryKey: "scenario201Summary",
+    labelText: "scenario201Label",
+    hintText: "scenario201Hint",
+    summaryText: "scenario201Summary",
     hops: {
       browser: {
         reached: true,
@@ -108,7 +108,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ title: "Learn HTTP flow", status: "todo", expectedVersion: 1 }, null, 2),
         responseHeaders: "HTTP/1.1 201 Created\nContent-Type: application/json",
         responseBody: JSON.stringify({ id: "itm_8f3a", title: "Learn HTTP flow", status: "todo", version: 1 }, null, 2),
-        noteKey: "note201Browser",
+        noteText: "note201Browser",
       },
       bff: {
         reached: true,
@@ -119,7 +119,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ title: "Learn HTTP flow", status: "todo", expectedVersion: 1 }, null, 2),
         responseHeaders: "HTTP/1.1 201 Created\nCache-Control: no-store",
         responseBody: JSON.stringify({ id: "itm_8f3a", title: "Learn HTTP flow", status: "todo", version: 1 }, null, 2),
-        noteKey: "note201Bff",
+        noteText: "note201Bff",
       },
       api: {
         reached: true,
@@ -130,7 +130,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ title: "Learn HTTP flow", status: "todo", expectedVersion: 1 }, null, 2),
         responseHeaders: "HTTP/1.1 201 Created\nLocation: /api/items/itm_8f3a",
         responseBody: JSON.stringify({ id: "itm_8f3a", title: "Learn HTTP flow", status: "todo", version: 1 }, null, 2),
-        noteKey: "note201Api",
+        noteText: "note201Api",
       },
       db: {
         reached: true,
@@ -141,7 +141,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: "INSERT INTO items (id, title, status, version)\nVALUES ('itm_8f3a', 'Learn HTTP flow', 'todo', 1);",
         responseHeaders: "Command: INSERT 0 1\nDuration: 4ms",
         responseBody: JSON.stringify({ id: "itm_8f3a", version: 1, committed: true }, null, 2),
-        noteKey: "note201Db",
+        noteText: "note201Db",
       },
     },
   },
@@ -151,9 +151,9 @@ export const SCENARIOS: readonly HttpScenario[] = [
     statusText: "400 Bad Request",
     tone: "amber",
     stopStation: "api",
-    labelKey: "scenario400Label",
-    hintKey: "scenario400Hint",
-    summaryKey: "scenario400Summary",
+    labelText: "scenario400Label",
+    hintText: "scenario400Hint",
+    summaryText: "scenario400Summary",
     hops: {
       browser: {
         reached: true,
@@ -164,7 +164,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ title: "   ", status: "todo", expectedVersion: 1 }, null, 2),
         responseHeaders: "HTTP/1.1 400 Bad Request\nContent-Type: application/problem+json",
         responseBody: JSON.stringify({ status: 400, code: "validation_error", errors: { title: ["required"] } }, null, 2),
-        noteKey: "note400Browser",
+        noteText: "note400Browser",
       },
       bff: {
         reached: true,
@@ -175,7 +175,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ title: "   ", status: "todo", expectedVersion: 1 }, null, 2),
         responseHeaders: "HTTP/1.1 400 Bad Request\nContent-Type: application/problem+json",
         responseBody: JSON.stringify({ status: 400, code: "validation_error", errors: { title: ["required"] } }, null, 2),
-        noteKey: "note400Bff",
+        noteText: "note400Bff",
       },
       api: {
         reached: true,
@@ -186,7 +186,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ title: "   ", status: "todo", expectedVersion: 1 }, null, 2),
         responseHeaders: "HTTP/1.1 400 Bad Request\nContent-Type: application/problem+json",
         responseBody: JSON.stringify({ status: 400, code: "validation_error", errors: { title: ["required"] } }, null, 2),
-        noteKey: "note400Api",
+        noteText: "note400Api",
       },
       db: skippedHop("note400Db", "INSERT INTO items"),
     },
@@ -197,9 +197,9 @@ export const SCENARIOS: readonly HttpScenario[] = [
     statusText: "401 Unauthorized",
     tone: "bad",
     stopStation: "bff",
-    labelKey: "scenario401Label",
-    hintKey: "scenario401Hint",
-    summaryKey: "scenario401Summary",
+    labelText: "scenario401Label",
+    hintText: "scenario401Hint",
+    summaryText: "scenario401Summary",
     hops: {
       browser: {
         reached: true,
@@ -210,7 +210,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ title: "Learn HTTP flow", status: "todo", expectedVersion: 1 }, null, 2),
         responseHeaders: "HTTP/1.1 401 Unauthorized\nSet-Cookie: __Host-sid=; Max-Age=0",
         responseBody: JSON.stringify({ status: 401, code: "session_expired" }, null, 2),
-        noteKey: "note401Browser",
+        noteText: "note401Browser",
       },
       bff: {
         reached: true,
@@ -221,7 +221,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ title: "Learn HTTP flow", status: "todo", expectedVersion: 1 }, null, 2),
         responseHeaders: "HTTP/1.1 401 Unauthorized\nWWW-Authenticate: Session",
         responseBody: JSON.stringify({ status: 401, code: "session_expired" }, null, 2),
-        noteKey: "note401Bff",
+        noteText: "note401Bff",
       },
       api: skippedHop("note401Api", "/api/items"),
       db: skippedHop("note401Db", "INSERT INTO items"),
@@ -233,9 +233,9 @@ export const SCENARIOS: readonly HttpScenario[] = [
     statusText: "409 Conflict",
     tone: "accent",
     stopStation: "db",
-    labelKey: "scenario409Label",
-    hintKey: "scenario409Hint",
-    summaryKey: "scenario409Summary",
+    labelText: "scenario409Label",
+    hintText: "scenario409Hint",
+    summaryText: "scenario409Summary",
     hops: {
       browser: {
         reached: true,
@@ -246,7 +246,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ id: "itm_8f3a", title: "Learn HTTP flow", expectedVersion: 2 }, null, 2),
         responseHeaders: "HTTP/1.1 409 Conflict\nContent-Type: application/problem+json",
         responseBody: JSON.stringify({ status: 409, code: "version_conflict", currentVersion: 3 }, null, 2),
-        noteKey: "note409Browser",
+        noteText: "note409Browser",
       },
       bff: {
         reached: true,
@@ -257,7 +257,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ id: "itm_8f3a", title: "Learn HTTP flow", expectedVersion: 2 }, null, 2),
         responseHeaders: "HTTP/1.1 409 Conflict\nContent-Type: application/problem+json",
         responseBody: JSON.stringify({ status: 409, code: "version_conflict", currentVersion: 3 }, null, 2),
-        noteKey: "note409Bff",
+        noteText: "note409Bff",
       },
       api: {
         reached: true,
@@ -268,7 +268,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: JSON.stringify({ id: "itm_8f3a", title: "Learn HTTP flow", expectedVersion: 2 }, null, 2),
         responseHeaders: "HTTP/1.1 409 Conflict\nContent-Type: application/problem+json",
         responseBody: JSON.stringify({ status: 409, code: "version_conflict", currentVersion: 3 }, null, 2),
-        noteKey: "note409Api",
+        noteText: "note409Api",
       },
       db: {
         reached: true,
@@ -279,7 +279,7 @@ export const SCENARIOS: readonly HttpScenario[] = [
         requestBody: "UPDATE items SET title = 'Learn HTTP flow', version = 3\nWHERE id = 'itm_8f3a' AND version = 2;",
         responseHeaders: "Command: UPDATE 0\nCurrent row version: 3",
         responseBody: JSON.stringify({ conflict: true, expectedVersion: 2, currentVersion: 3 }, null, 2),
-        noteKey: "note409Db",
+        noteText: "note409Db",
       },
     },
   },

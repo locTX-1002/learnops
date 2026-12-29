@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
-  buildPlayPayload,
   getScenario,
   getStation,
   isCorrectPrediction,
@@ -34,6 +33,7 @@ export function HttpMicroscopePage() {
   const [webglReady, setWebglReady] = useState(true);
   const [solved, setSolved] = useState<ReadonlySet<ScenarioId>>(() => new Set());
   const [misses, setMisses] = useState<Partial<Record<ScenarioId, number>>>({});
+  const [wrongGuesses, setWrongGuesses] = useState<Partial<Record<ScenarioId, StationId[]>>>({});
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -104,6 +104,11 @@ export function HttpMicroscopePage() {
         ...prev,
         [current.scenarioId]: (prev[current.scenarioId] ?? 0) + 1,
       }));
+      setWrongGuesses((prev) => {
+        const list = prev[current.scenarioId] ?? [];
+        if (list.includes(stationId)) return prev;
+        return { ...prev, [current.scenarioId]: [...list, stationId] };
+      });
       setFeedback({
         kind: "wrong",
         message: hmText(current.locale, "predictWrong", { guess: guessedName }),
@@ -124,6 +129,8 @@ export function HttpMicroscopePage() {
     import("./http-microscope-scene")
       .then((mod) => {
         if (cancelled || !canvasRef.current) return;
+        // Dọn cảnh cũ trước khi tạo cảnh mới để tránh rò ngữ cảnh WebGL.
+        sceneRef.current?.stop();
         sceneRef.current = mod.startHttpMicroscopeScene({
           canvas: canvasRef.current,
           labels: latestRef.current.stationLabels,
@@ -168,7 +175,11 @@ export function HttpMicroscopePage() {
     [misses],
   );
 
-  const playPayload = useMemo(() => buildPlayPayload(misses), [misses]);
+  const missedScenarios = useMemo(
+    () => SCENARIOS.filter((item) => (misses[item.id] ?? 0) > 0),
+    [misses],
+  );
+  const firstTryCount = SCENARIOS.length - missedScenarios.length;
 
   const handleModeChange = (nextMode: Mode) => {
     setMode(nextMode);
@@ -209,7 +220,7 @@ export function HttpMicroscopePage() {
     setSelectedStation(scenario.stopStation);
     setFeedback({
       kind: "info",
-      message: hmText(locale, scenario.summaryKey),
+      message: hmText(locale, scenario.summaryText),
     });
   };
 
@@ -242,7 +253,6 @@ export function HttpMicroscopePage() {
       <title>{`${hmText(locale, "pageTitle")}, LearnOps`}</title>
 
       <header className={styles.head}>
-        <span className={styles.eyebrow}>{hmText(locale, "eyebrow")}</span>
         <h1>{hmText(locale, "heading")}</h1>
         <p className={styles.subtitle}>{hmText(locale, "subtitle")}</p>
       </header>
@@ -267,13 +277,15 @@ export function HttpMicroscopePage() {
           </button>
         </div>
 
-        <span className={styles.scoreBadge} data-testid="hm-score">
-          {hmText(locale, "scoreSummary", {
-            solved: solved.size,
-            total: SCENARIOS.length,
-            misses: totalMisses,
-          })}
-        </span>
+        {(mode === "predict" || solved.size > 0 || totalMisses > 0) && (
+          <span className={styles.scoreBadge} data-testid="hm-score">
+            {hmText(locale, "scoreSummary", {
+              solved: solved.size,
+              total: SCENARIOS.length,
+              misses: totalMisses,
+            })}
+          </span>
+        )}
       </div>
 
       <section className={styles.stageCard} aria-label={hmText(locale, "stageLabel")}>
@@ -286,11 +298,6 @@ export function HttpMicroscopePage() {
           >
             {phaseText}
           </span>
-          {webglReady && (
-            <span className={styles.hudHint}>
-              {mode === "predict" ? hmText(locale, "stageHintPredict") : hmText(locale, "stageHint")}
-            </span>
-          )}
         </div>
 
         <div className={styles.viewport}>
@@ -327,6 +334,12 @@ export function HttpMicroscopePage() {
             </div>
           )}
         </div>
+
+        {webglReady && (
+          <p className={styles.hudHint}>
+            {mode === "predict" ? hmText(locale, "stageHintPredict") : hmText(locale, "stageHint")}
+          </p>
+        )}
 
         <div className={styles.stationRow} role="group" aria-label={hmText(locale, "stationsLabel")}>
           {STATIONS.map((item) => {
@@ -375,14 +388,14 @@ export function HttpMicroscopePage() {
               onClick={() => handleScenarioSelect(item.id)}
             >
               {mode === "predict" && !solved.has(item.id)
-                ? hmText(locale, item.labelKey).replace(/^\d{3}\s+/, "")
-                : hmText(locale, item.labelKey)}
+                ? hmText(locale, item.labelText).replace(/^\d{3}\s+/, "")
+                : hmText(locale, item.labelText)}
             </button>
           ))}
         </div>
 
         <div className={styles.actionRow}>
-          <button type="button" className={styles.primaryBtn} onClick={handleFire}>
+          <button type="button" className="button" onClick={handleFire}>
             {scenePhase === "done" ? hmText(locale, "replay") : hmText(locale, "fire")}
           </button>
           <button type="button" className={styles.secondaryBtn} onClick={handleReset}>
@@ -403,7 +416,7 @@ export function HttpMicroscopePage() {
           <div className={styles.feedback} data-kind="info">
             <strong>{hmText(locale, "predictPrompt")}</strong>
             <span>
-              {hmText(locale, "predictHintLabel")}: {hmText(locale, scenario.hintKey)}
+              {hmText(locale, "predictHintLabel")}: {hmText(locale, scenario.hintText)}
             </span>
           </div>
         )}
@@ -415,12 +428,42 @@ export function HttpMicroscopePage() {
         )}
 
         {solved.size === SCENARIOS.length && (
-          <div className={styles.payloadBox} role="status" aria-live="polite">
+          <div className={styles.summaryBox} data-testid="hm-summary" role="status" aria-live="polite">
             <h3>{hmText(locale, "predictSolvedAll")}</h3>
-            <p className={styles.payloadNote}>{hmText(locale, "payloadNote")}</p>
-            <pre className={styles.codeBox} tabIndex={0}>
-              {JSON.stringify(playPayload, null, 2)}
-            </pre>
+            {totalMisses === 0 ? (
+              <>
+                <p>{hmText(locale, "summaryPerfect", { total: SCENARIOS.length })}</p>
+                <p className={styles.summaryNote}>{hmText(locale, "summaryPerfectWhy")}</p>
+              </>
+            ) : (
+              <>
+                <p>
+                  {hmText(locale, "summaryWithMisses", {
+                    firstTry: firstTryCount,
+                    total: SCENARIOS.length,
+                    misses: totalMisses,
+                  })}
+                </p>
+                <p className={styles.summaryHeading}>{hmText(locale, "summaryMissedHeading")}</p>
+                <ul className={styles.summaryList}>
+                  {missedScenarios.map((item) => {
+                    const count = misses[item.id] ?? 0;
+                    const guessed = (wrongGuesses[item.id] ?? []).map((id) => stationLabels[id]).join(", ");
+                    return (
+                      <li key={item.id}>
+                        {hmText(locale, count === 1 ? "summaryMissOne" : "summaryMissMany", {
+                          scenario: hmText(locale, item.labelText),
+                          count,
+                          guessed,
+                          correct: stationLabels[item.stopStation],
+                          reason: hmText(locale, item.summaryText),
+                        })}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
           </div>
         )}
       </section>
@@ -436,14 +479,14 @@ export function HttpMicroscopePage() {
         <div className={styles.metaGrid}>
           <div className={styles.metaBox}>
             <span className={styles.metaLabel}>{hmText(locale, "inspectorRole")}</span>
-            <span>{hmText(locale, station.roleKey)}</span>
+            <span>{hmText(locale, station.roleText)}</span>
           </div>
           <div className={styles.metaBox}>
             <span className={styles.metaLabel}>{hmText(locale, "inspectorNote")}</span>
             <span>
               {isRevealed
-                ? hmText(locale, hop.noteKey)
-                : hmText(locale, scenario.hintKey)}
+                ? hmText(locale, hop.noteText)
+                : hmText(locale, scenario.hintText)}
             </span>
           </div>
         </div>

@@ -310,7 +310,8 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     return noopHandle();
   }
 
-  if (!renderer.getContext()) {
+  const gl = renderer.getContext();
+  if (!gl || gl.isContextLost()) {
     renderer.dispose();
     onUnavailable();
     return noopHandle();
@@ -1128,15 +1129,18 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     requestFrame();
   }
 
+  let disposed = false;
   let rafId = 0;
   let lastNow = performance.now();
 
   function requestFrame() {
-    if (!rafId) rafId = requestAnimationFrame(draw);
+    if (disposed || document.hidden || rafId) return;
+    rafId = requestAnimationFrame(draw);
   }
 
   function draw(now: number) {
     rafId = 0;
+    if (disposed || document.hidden) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
     const still = isStill();
@@ -1336,10 +1340,24 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     requestFrame();
   };
 
+  const handleVisibility = () => {
+    if (document.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      return;
+    }
+    // Tránh khung hình đầu sau khi mở lại tab bị nhảy bước thời gian.
+    lastNow = performance.now();
+    requestFrame();
+  };
+
   const watching = new MutationObserver(syncAppearance);
   watching.observe(root, { attributeFilter: ["data-theme", "data-motion"] });
   systemDark.addEventListener("change", syncAppearance, { signal: abort.signal });
   reducedMotion.addEventListener("change", requestFrame, { signal: abort.signal });
+  document.addEventListener("visibilitychange", handleVisibility, { signal: abort.signal });
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
     onUnavailable();
@@ -1406,13 +1424,18 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
       requestFrame();
     },
     stop() {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       abort.abort();
       watching.disconnect();
       resizing.disconnect();
       disposeObjectTree(scene);
+      sun.shadow.map?.dispose();
       renderer.dispose();
-      // Always release the WebGL context explicitly to avoid GPU leaks across route changes.
+      // Trả ngữ cảnh đồ họa ngay để không tích tụ context khi rời trang nhiều lần.
       renderer.forceContextLoss();
     },
   };
