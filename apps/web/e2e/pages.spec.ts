@@ -167,6 +167,8 @@ test("máy tìm kiếm chỉ đọc trang công khai; có biểu tượng tab", 
 });
 
 test("điện thoại: nút dừng chuyển động không che link ở chân trang", async ({ page }) => {
+  // Không có WebGL thì nút này tự ẩn.
+  await allowSoftwareWebGl(page);
   await page.setViewportSize({ width: 360, height: 740 });
   for (const path of ["/", "/login"]) {
     await page.goto(path);
