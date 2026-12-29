@@ -16,12 +16,14 @@ import { TrackLine } from "./track-line";
 export function RoadmapProgress({
   roadmap,
   color,
+  templateId,
   saving,
   onToggle,
   onNextWeek,
 }: {
   roadmap: DashboardRoadmap;
   color: number;
+  templateId: string | null;
   saving: ReadonlySet<string>;
   onToggle: (item: DashboardItem) => Promise<void>;
   onNextWeek: () => void;
@@ -117,6 +119,7 @@ export function RoadmapProgress({
           weeks={weeks}
           currentWeekId={currentWeek?.id ?? null}
           color={color}
+          templateId={templateId}
           items={currentWeek?.items ?? []}
           onToggle={onToggle}
           weekHref={weekHref}

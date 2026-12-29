@@ -125,6 +125,19 @@ function shell(from: number, to: number, steps: number, material: MeshStandardMa
   return mesh;
 }
 
+/** Gầm, bốn bánh mỗi cụm và khớp nối giữa hai toa. */
+function chassis(length: number, hasGangway: boolean): Mesh {
+  const mesh = new MeshBuilder();
+  for (const end of [-1, 1]) {
+    const z = end * (length / 2 - 3.2);
+    mesh.box([2.5, 0.5, 3.4], "#23282a", [0, 0.62, z]);
+    for (const x of [-1.1, 1.1]) for (const dz of [-1, 1]) mesh.tube(0.5, 0.5, 0.18, "#8d979a", [x, 0.42, z + dz], [0, 0, Math.PI / 2]);
+  }
+  mesh.box([2.1, 0.45, length * 0.34], "#3a4245", [0, 0.6, 0]);
+  if (hasGangway) mesh.block([2.3, 2.3, 0.9], "#23282a", [0, 2, -length / 2 - 0.2]);
+  return mesh.build(new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+}
+
 /** Toa sàn chở hàng, gốc tọa độ ở giữa toa. */
 function flatbed(color: string): Mesh {
   const length = CAR - NOSE;
@@ -154,6 +167,7 @@ export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize =
     if (index === 0) group.add(shell(0, NOSE, 40, noseSkin));
     group.add(shell(NOSE, CAR, 2, bodySkin));
     for (const part of group.children) part.position.z = (start + CAR) / 2;
+    group.add(chassis(CAR - start, index < CARS - 1));
     group.scale.setScalar(scale);
     return { group, length: (CAR - start) * scale };
   });

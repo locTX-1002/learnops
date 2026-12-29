@@ -10,7 +10,7 @@ import { createPending, restorePending } from "@/features/auth/pending-signup";
 import { safeReturnTo } from "@/features/auth/return-to";
 import { localeFromBrowser, MESSAGES, resolveLocale, translate, type MessageKey } from "@/i18n";
 import { buildContentSecurityPolicy } from "@/server/content-security-policy";
-import { resetWakeupForTest, wakeApi } from "@/server/api-wakeup";
+import { fetchWhenAwake, resetWakeupForTest, wakeApi } from "@/server/api-wakeup";
 
 describe("đa ngôn ngữ", () => {
   const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
@@ -209,5 +209,41 @@ describe("NFR-01 đánh thức API", () => {
     await wakeApi(0, fetchImpl);
     await wakeApi(1, fetchImpl);
     expect(calls).toBe(2);
+  });
+
+  it("Render trả 502 lúc API đang tỉnh thì gõ tiếp tới khi API chạy, và mọi nơi cùng chờ một lần gõ", async () => {
+    const statuses = [502, 502, 503, 200];
+    let calls = 0;
+    const fetchImpl = (async () => new Response(null, { status: statuses[calls++] })) as typeof fetch;
+    const noWait = async () => {};
+    await Promise.all([wakeApi(0, fetchImpl, noWait), wakeApi(0, fetchImpl, noWait)]);
+    expect(calls).toBe(4);
+    await wakeApi(1, fetchImpl, noWait);
+    expect(calls).toBe(4);
+  });
+
+  it("lệnh thật chỉ được gửi một lần, sau khi API đã tỉnh", async () => {
+    vitest.useFakeTimers();
+    const sent: string[] = [];
+    const statuses = [502, 200, 204, 204];
+    vitest.stubGlobal("fetch", async (url: string) => {
+      sent.push(url);
+      return new Response(null, { status: statuses[sent.length - 1] });
+    });
+    try {
+      const first = fetchWhenAwake("http://api.test/api/auth/refresh", { method: "POST" });
+      await vitest.advanceTimersByTimeAsync(2_000);
+      expect((await first).status).toBe(204);
+      await fetchWhenAwake("http://api.test/api/me");
+    } finally {
+      vitest.unstubAllGlobals();
+      vitest.useRealTimers();
+    }
+    expect(sent).toEqual([
+      "http://api.test/health",
+      "http://api.test/health",
+      "http://api.test/api/auth/refresh",
+      "http://api.test/api/me",
+    ]);
   });
 });

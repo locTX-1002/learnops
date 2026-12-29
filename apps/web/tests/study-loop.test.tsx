@@ -13,6 +13,7 @@ import {
   recordFocusCompletion,
   remainingSeconds,
   resetTimer,
+  resolveExpiredTimerOnLoad,
   startTimer,
   switchMode,
   todayVietnamDate,
@@ -132,6 +133,36 @@ describe("đồng hồ tập trung", () => {
       soundEnabled: true,
     });
     expect(todayVietnamDate(Date.parse("2026-12-27T18:30:00Z"))).toBe("2026-12-28");
+  });
+
+  it("không cộng nhầm phiên kết thúc tối hôm trước vào số phiên hôm nay", () => {
+    const yesterdayEndMs = Date.parse("2026-12-28T16:55:00Z"); // 23:55 ngày 28/12 giờ Việt Nam
+    const morningNowMs = Date.parse("2026-12-29T01:00:00Z"); // 08:00 ngày 29/12 giờ Việt Nam
+    const storedTimer = { mode: "focus" as const, remainingSec: 5, running: true, endsAtMs: yesterdayEndMs };
+    const storedMeta = { date: "2026-12-28", completedCount: 2, soundEnabled: true };
+
+    const overnight = resolveExpiredTimerOnLoad(storedTimer, storedMeta, morningNowMs);
+    expect(overnight.completed).toBe(true);
+    expect(overnight.state).toEqual({ mode: "focus", remainingSec: 0, running: false, endsAtMs: null });
+    expect(overnight.meta).toEqual({ date: "2026-12-29", completedCount: 0, soundEnabled: true });
+
+    const sameDayEndMs = Date.parse("2026-12-29T01:00:00Z"); // 08:00 ngày 29/12
+    const sameDayNowMs = Date.parse("2026-12-29T01:05:00Z"); // 08:05 ngày 29/12
+    const sameDay = resolveExpiredTimerOnLoad(
+      { mode: "focus15", remainingSec: 5, running: true, endsAtMs: sameDayEndMs },
+      { date: "2026-12-29", completedCount: 0, soundEnabled: false },
+      sameDayNowMs,
+    );
+    expect(sameDay.completed).toBe(true);
+    expect(sameDay.meta).toEqual({ date: "2026-12-29", completedCount: 1, soundEnabled: false });
+
+    const sameDayBreak = resolveExpiredTimerOnLoad(
+      { mode: "short", remainingSec: 5, running: true, endsAtMs: sameDayEndMs },
+      { date: "2026-12-29", completedCount: 1, soundEnabled: false },
+      sameDayNowMs,
+    );
+    expect(sameDayBreak.completed).toBe(true);
+    expect(sameDayBreak.meta.completedCount).toBe(1);
   });
 });
 

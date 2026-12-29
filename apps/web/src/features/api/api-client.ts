@@ -6,6 +6,29 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; problem: Problem
 
 export const PENDING_DELETION_EVENT = "learnops:pending-deletion";
 
+/** Bắn ra với `detail` là số lệnh đọc đang chờ quá lâu, thường vì máy chủ vừa ngủ dậy. */
+export const SLOW_READS_EVENT = "learnops:slow-reads";
+const SLOW_AFTER_MS = 4_000;
+let slowReads = 0;
+
+function countSlow(change: 1 | -1) {
+  slowReads += change;
+  window.dispatchEvent(new CustomEvent(SLOW_READS_EVENT, { detail: slowReads }));
+}
+
+/** Trả về hàm gọi khi lệnh đã xong. */
+function watchSlowRead(): () => void {
+  let isSlow = false;
+  const timer = setTimeout(() => {
+    isSlow = true;
+    countSlow(1);
+  }, SLOW_AFTER_MS);
+  return () => {
+    clearTimeout(timer);
+    if (isSlow) countSlow(-1);
+  };
+}
+
 let leavingToLogin = false;
 
 /** Đang bị đưa về đăng nhập vì hết phiên. Nháp đã giữ rồi, đừng chặn lại bằng hộp "Rời trang?". */
@@ -20,6 +43,7 @@ export async function callApi<T>(
   options?: { signal?: AbortSignal },
 ): Promise<ApiResult<T>> {
   let response: Response;
+  const finished = method === "GET" ? watchSlowRead() : undefined;
   try {
     response = await fetch(`/bff/api/${path}`, {
       method,
@@ -29,6 +53,8 @@ export async function callApi<T>(
     });
   } catch {
     return { ok: false, problem: { status: 0, code: options?.signal?.aborted ? "aborted" : "network", errors: {} } };
+  } finally {
+    finished?.();
   }
   const data: unknown = response.status === 204 ? {} : await response.json().catch(() => null);
   if (response.ok && data !== null) {

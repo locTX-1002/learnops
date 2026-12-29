@@ -33,6 +33,7 @@ export function JourneyMap({
   weeks,
   currentWeekId,
   color,
+  templateId,
   weekHref,
   items,
   onToggle,
@@ -42,6 +43,8 @@ export function JourneyMap({
   weeks: DashboardWeek[];
   currentWeekId: string | null;
   color: number;
+  /** Khóa mẫu mà lộ trình này được tạo từ đó. */
+  templateId: string | null;
   /** Nơi học của một tuần. */
   weekHref: (week: DashboardWeek) => string;
   /** Bài của tuần đang học, mỗi bài một thùng hàng kéo lên xuống tàu được. */
@@ -93,6 +96,7 @@ export function JourneyMap({
           tag: tagRef.current!,
           colors: TRAIN_COLORS[color % TRAIN_COLORS.length]!,
           finalLabel: finalLabel.toUpperCase(),
+          templateId,
           state: latest.current,
           onLost: () => unavailable.current(),
           onVisit: (station) => {
@@ -122,7 +126,7 @@ export function JourneyMap({
       running.current = undefined;
       setVisited(null);
     };
-  }, [weeks.length, color, finalLabel]);
+  }, [weeks.length, color, templateId, finalLabel]);
 
   useEffect(() => {
     if (visited === null) return;
@@ -139,7 +143,7 @@ export function JourneyMap({
       <div className="journey-stage">
         {/* Danh sách tuần bên cạnh đã nói đủ và có link, nên trình đọc màn hình bỏ qua hình và nhãn. */}
         {/* Cảnh dựng lại thì cần khung mới: khung cũ đã trả ngữ cảnh đồ họa. */}
-        <canvas key={`${weeks.length} ${color} ${finalLabel}`} ref={canvasRef} className="journey-canvas" aria-hidden="true" />
+        <canvas key={`${weeks.length} ${color} ${templateId} ${finalLabel}`} ref={canvasRef} className="journey-canvas" aria-hidden="true" />
         <div ref={labelsRef} className="journey-labels" aria-hidden="true">
           {weeks.map((week) => (
             <span key={week.id} data-state={week.id === currentWeekId ? "current" : week.state}>
