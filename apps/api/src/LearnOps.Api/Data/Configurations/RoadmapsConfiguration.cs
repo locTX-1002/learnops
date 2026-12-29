@@ -10,6 +10,7 @@ public sealed class RoadmapsConfiguration :
     IEntityTypeConfiguration<Roadmap>,
     IEntityTypeConfiguration<Week>,
     IEntityTypeConfiguration<Item>,
+    IEntityTypeConfiguration<ItemPlay>,
     IEntityTypeConfiguration<Homework>,
     IEntityTypeConfiguration<HomeworkCriterion>
 {
@@ -44,6 +45,8 @@ public sealed class RoadmapsConfiguration :
     {
         builder.Property(x => x.Title).HasMaxLength(200);
         builder.Property(x => x.ResourceUrl).HasMaxLength(2000);
+        builder.Property(x => x.PlayKey).HasMaxLength(40);
+        builder.HasAlternateKey(x => new { x.Id, x.UserId });
         builder.Property(x => x.Status).HasDefaultValue(ItemStatus.Todo);
         builder.Property(x => x.RowVersion).HasDefaultValue(0).IsConcurrencyToken();
         builder.HasIndex(x => new { x.WeekId, x.Position });
@@ -64,6 +67,19 @@ public sealed class RoadmapsConfiguration :
             .HasPrincipalKey(x => new { x.Id, x.RoadmapId, x.UserId })
             .HasConstraintName("items_prev_week_fk")
             .OnDelete(DeleteBehavior.ClientNoAction);
+    }
+
+    public void Configure(EntityTypeBuilder<ItemPlay> builder)
+    {
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.PlayKey).HasMaxLength(40);
+        builder.Property(x => x.Results).HasColumnType("jsonb");
+        builder.HasIndex(x => new { x.ItemId, x.UserId, x.FinishedAt });
+        builder.HasIndex(x => x.UserId);
+        builder.HasOne<Item>().WithMany()
+            .HasForeignKey(x => new { x.ItemId, x.UserId })
+            .HasPrincipalKey(x => new { x.Id, x.UserId })
+            .OnDelete(DeleteBehavior.Cascade);
     }
 
     public void Configure(EntityTypeBuilder<Homework> builder)

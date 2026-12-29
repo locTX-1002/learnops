@@ -87,6 +87,7 @@ app.MapRoadmapTemplateEndpoints();
 app.MapWeekEndpoints();
 app.MapItemEndpoints();
 app.MapHomeworkEndpoints();
+app.MapPlayEndpoints();
 app.MapNoteEndpoints();
 app.MapErrorLogEndpoints();
 app.MapAiEndpoints();

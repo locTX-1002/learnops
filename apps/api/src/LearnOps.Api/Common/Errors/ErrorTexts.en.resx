@@ -414,6 +414,12 @@
   <data name="homework.criteria_not_met" xml:space="preserve">
     <value>Tick every criterion before submitting.</value>
   </data>
+  <data name="play.results_invalid" xml:space="preserve">
+    <value>Provide 1 to {0} results, each with its own key and number of misses.</value>
+  </data>
+  <data name="play.track_invalid" xml:space="preserve">
+    <value>Provide 2 to {0} track points, each between 0 and {1}.</value>
+  </data>
   <data name="homework.is_met_required" xml:space="preserve">
     <value>Provide whether the criterion is met.</value>
   </data>
