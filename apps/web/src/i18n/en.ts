@@ -148,6 +148,7 @@ export const en: Record<MessageKey, string> = {
   "error.unknown": "Something unexpected went wrong. Try again in a few minutes.",
   "error.slow": "The server is waking up, this can take about a minute.",
   "error.later": "a few minutes",
+  "error.serverWaking": "The server was asleep and is starting up. Give it about half a minute; the page will load by itself.",
   "error.notFoundTitle": "This page does not exist",
   "error.notFoundBody": "The address is wrong or the page has moved.",
   "error.goHome": "Go to the home page",
