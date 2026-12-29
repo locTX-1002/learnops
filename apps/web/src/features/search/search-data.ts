@@ -34,6 +34,12 @@ export function buildQuickActions(locale: Locale): SearchHit[] {
     { id: "act-bug-hunt", group: "actions", title: searchText(locale, "actBugHunt"), href: "/practice/bug-hunt" },
     { id: "act-trash", group: "actions", title: searchText(locale, "actTrash"), href: "/trash" },
     { id: "act-settings", group: "actions", title: searchText(locale, "actSettings"), href: "/settings" },
+    {
+      id: "act-http-microscope",
+      group: "actions",
+      title: searchText(locale, "actHttpMicroscope"),
+      href: "/practice/http-microscope",
+    },
   ];
 }
 

@@ -28,6 +28,7 @@ export const SEARCH_TEXTS = {
     actBugHunt: "Tìm dòng lỗi trong 2 phút",
     actTrash: "Thùng rác",
     actSettings: "Cài đặt",
+    actHttpMicroscope: "Kính hiển vi HTTP và Auth",
   },
   en: {
     trigger: "Quick search",
@@ -56,6 +57,7 @@ export const SEARCH_TEXTS = {
     actBugHunt: "2-minute bug hunt",
     actTrash: "Trash",
     actSettings: "Settings",
+    actHttpMicroscope: "HTTP and Auth Microscope",
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 
