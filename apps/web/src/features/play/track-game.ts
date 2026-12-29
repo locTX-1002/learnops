@@ -48,6 +48,13 @@ interface Bit {
   vy: number;
   kind: number;
 }
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+}
 
 const lerp = (from: number, to: number, share: number) => from + (to - from) * share;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -65,10 +72,13 @@ export class TrackGame {
   cars: Car[] = [{ tone: null, offset: COACH, wanted: COACH }];
   smoke: Puff[] = [];
   bits: Bit[] = [];
+  sparks: Spark[] = [];
   stroke: Point[] | null = null;
   /** Vị trí đầu tàu và máy quay. */
   head = 0;
   camera = 60;
+  zoom = 1;
+  shake = 0;
   built = 0;
   greeter: Tone | null = null;
   boarding: { from: number; tone: Tone; x: number } | null = null;
@@ -76,6 +86,7 @@ export class TrackGame {
   demo: { tone: Tone; from: number; spoken: boolean } | null = null;
   now = 0;
   helped = false;
+  private hitStopUntil = 0;
   private speed = 0;
   private since = 0;
   private until = 0;
@@ -164,6 +175,10 @@ export class TrackGame {
 
   step(seconds: number, now: number, viewWidth: number) {
     this.now = now;
+    if (!this.still && now < this.hitStopUntil) {
+      this.shake = Math.max(0, this.shake - seconds * 12);
+      return;
+    }
     this.advance(seconds);
     this.follow(seconds, viewWidth);
     this.drift(seconds);
@@ -219,7 +234,10 @@ export class TrackGame {
         return;
       case "build":
         this.built = this.still ? 1 : Math.min(1, (this.now - this.since) / 650);
-        if (this.built === 1) this.enter("ride");
+        if (this.built === 1) {
+          this.burstSparks(gap + GAP / 2, this.trackY(gap + GAP / 2));
+          this.enter("ride");
+        }
         return;
       case "ride":
         return this.ride(gap, seconds);
@@ -265,6 +283,10 @@ export class TrackGame {
       this.enter("board", { key: "right", want });
     } else {
       this.sound.knock(150, 0.25);
+      if (!this.still) {
+        this.hitStopUntil = this.now + 60;
+        this.shake = 5;
+      }
       this.miss();
       this.wait(this.still ? 5000 : 3600);
       this.enter("oops", { key: "wrong", want, got });
@@ -318,6 +340,9 @@ export class TrackGame {
     };
     const target = targets[this.mode] ?? clamp(this.head - 20, middle, middle + 160);
     this.camera = this.still ? target : lerp(this.camera, target, Math.min(1, seconds * (this.mode === "back" ? 5 : 2.6)));
+    const targetZoom = this.mode === "draw" ? 1.14 : 1;
+    this.zoom = this.still ? targetZoom : lerp(this.zoom, targetZoom, Math.min(1, seconds * 3.8));
+    this.shake = this.still ? 0 : Math.max(0, this.shake - seconds * 12);
   }
 
   private drift(seconds: number) {
@@ -337,10 +362,27 @@ export class TrackGame {
       bit.y += bit.vy * seconds;
     }
     this.bits = this.bits.filter(({ y }) => y < 260);
+    for (const spark of this.sparks) {
+      spark.age += seconds;
+      spark.vy += seconds * 380;
+      spark.x += spark.vx * seconds;
+      spark.y += spark.vy * seconds;
+    }
+    this.sparks = this.sparks.filter(({ age }) => age < 0.6);
+  }
+
+  private burstSparks(x: number, y: number) {
+    if (this.still) return;
+    for (let i = 0; i < 10; i++) {
+      const spread = (i / 9 - 0.5) * 2;
+      this.sparks.push({ x, y, vx: spread * 120, vy: -90 - (i % 3) * 35, age: 0 });
+    }
   }
 
   private crumble(line: number[]) {
     if (this.still) return;
+    this.hitStopUntil = this.now + 60;
+    this.shake = 4.5;
     for (let step = 0; step <= STEPS; step += 2) {
       this.bits.push({
         x: gapAt(this.index) + (GAP * step) / STEPS,

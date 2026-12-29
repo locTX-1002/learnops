@@ -25,6 +25,8 @@ import {
   RingGeometry,
   Scene,
   SphereGeometry,
+  Sprite,
+  SpriteMaterial,
   TorusGeometry,
   Vector2,
   Vector3,
@@ -118,18 +120,18 @@ const DAY_THEME = {
 };
 
 const NIGHT_THEME = {
-  sky: "#101b2d",
-  fog: "#101b2d",
-  sun: 0.95,
-  sunColor: "#a9c7f2",
-  ambientSky: "#4c6a92",
-  ambientGround: "#1a2433",
-  ambient: 0.9,
-  ground: "#1d2b3a",
-  plinth: "#2d3c4f",
-  ballast: "#263241",
-  sleeper: "#3b2f2a",
-  rail: "#9bb0c4",
+  sky: "#17191a",
+  fog: "#1d2021",
+  sun: 1.05,
+  sunColor: "#ffe9b8",
+  ambientSky: "#6f7a75",
+  ambientGround: "#232627",
+  ambient: 0.96,
+  ground: "#222627",
+  plinth: "#2f3436",
+  ballast: "#2a2e30",
+  sleeper: "#3f322a",
+  rail: "#a7b1ac",
   lampGlow: 3.1,
 };
 
@@ -679,6 +681,21 @@ export function startLoadBalancerScene(
   propGroups.set("index", dbGroup);
   propHighlightMats.set("index", [indexRingMat, dbCoreMat]);
 
+  // Diegetic floating keycap badges (1=switch, 2=cache, 3=index, 4=ratelimit)
+  const addKeycap = (parent: Group, key: string, accent: string, y: number, z = 0) => {
+    const tex = trackTex(makeBadgeTexture(key, accent));
+    const mat = trackMat(new SpriteMaterial({ map: tex, fog: false, toneMapped: false, depthTest: false }));
+    const sprite = new Sprite(mat);
+    sprite.position.set(0, y, z);
+    sprite.scale.set(1.05, 1.05, 1);
+    sprite.renderOrder = 20;
+    parent.add(sprite);
+  };
+  addKeycap(switchGroup, "1", "#f5b700", 3.65, 1.48);
+  addKeycap(cacheGroup, "2", "#06b6d4", 3.05);
+  addKeycap(dbGroup, "3", "#eab308", 4.35);
+  addKeycap(gateGroup, "4", "#ef4444", 3.3, 1.35);
+
   // --- InstancedMesh Request Packet Pools ---
   const readGeo = trackGeo(new OctahedronGeometry(0.26, 0));
   const readMat = trackMat(
@@ -881,7 +898,7 @@ export function startLoadBalancerScene(
     camera.aspect = width / height;
     // Lùi camera sớm ở khung dọc/hẹp để thấy trọn 4 thiết bị tương tác.
     const narrow = camera.aspect < 1.5;
-    camera.position.set(0.2, narrow ? 18.2 : 14.2, narrow ? 30.0 : 22.4);
+    camera.position.set(0.2, narrow ? 15.6 : 12.2, narrow ? 25.5 : 19.0);
     camera.lookAt(0, 0.7, -0.2);
     camera.updateProjectionMatrix();
     requestDraw();

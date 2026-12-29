@@ -96,35 +96,35 @@ const DAY_THEME: ThemePalette = {
   lantern: "#fff4cf",
   labelBg: "rgba(255, 255, 255, 0.96)",
   labelBorder: "#64726b",
-  labelInk: "#17123a",
+  labelInk: "#1b1d1c",
 };
 
 const NIGHT_THEME: ThemePalette = {
-  sky: "#14122d",
-  fog: "#191738",
-  sun: 1.55,
-  sunColor: "#b8d0f8",
-  hemiSky: "#7e8fd4",
-  hemiGround: "#332c4d",
-  hemiIntensity: 1.15,
-  meadow: "#2b3c4f",
-  earth: "#3d3454",
-  ballast: "#4f4d66",
+  sky: "#17191a",
+  fog: "#1d2021",
+  sun: 1.65,
+  sunColor: "#ffe9b8",
+  hemiSky: "#a6b3ad",
+  hemiGround: "#3b352d",
+  hemiIntensity: 1.18,
+  meadow: "#27332d",
+  earth: "#3b342b",
+  ballast: "#474a48",
   sleeper: "#5d4638",
-  rail: "#aebad0",
+  rail: "#b5beb9",
   windowGlow: "#ffe09a",
-  lantern: "#ffe7b0",
-  labelBg: "rgba(32, 29, 58, 0.96)",
-  labelBorder: "#6a6496",
-  labelInk: "#f4f3fc",
+  lantern: "#ffc93d",
+  labelBg: "rgba(35, 38, 39, 0.96)",
+  labelBorder: "#6c7270",
+  labelInk: "#f4f2ec",
 };
 
 const TONE_HEX: Record<ToneKind | "request", string> = {
-  request: "#4338ca",
+  request: "#f5b700",
   good: "#0f9f79",
   amber: "#d97706",
   bad: "#d11a5a",
-  accent: "#6d5dfc",
+  accent: "#d99b00",
 };
 
 const PARTICLE_COUNT = 22;
@@ -183,7 +183,7 @@ function drawLabelCanvas(text: string, palette: ThemePalette, selected: boolean)
   ctx.fillStyle = palette.labelBg;
   ctx.fill();
   ctx.lineWidth = selected ? 7 : 4.5;
-  ctx.strokeStyle = selected ? "#5b50f0" : palette.labelBorder;
+  ctx.strokeStyle = selected ? "#d99b00" : palette.labelBorder;
   ctx.stroke();
 
   ctx.fillStyle = palette.labelInk;
@@ -200,9 +200,9 @@ function createScreenTexture(): CanvasTexture {
   canvas.height = 160;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#17123a";
+  ctx.fillStyle = "#17191a";
   ctx.fillRect(0, 0, 256, 160);
-  ctx.fillStyle = "#262152";
+  ctx.fillStyle = "#262a2b";
   ctx.fillRect(0, 0, 256, 28);
 
   const dots = ["#f43f5e", "#f59e0b", "#10b981"];
@@ -213,15 +213,15 @@ function createScreenTexture(): CanvasTexture {
     ctx.fill();
   });
 
-  ctx.fillStyle = "#3b3570";
+  ctx.fillStyle = "#3a4041";
   ctx.fillRect(66, 7, 174, 14);
-  ctx.fillStyle = "#a5b4fc";
+  ctx.fillStyle = "#ffc93d";
   ctx.font = "700 18px 'JetBrains Mono', monospace";
   ctx.fillText("POST /api/items", 18, 60);
 
   ctx.fillStyle = "#5fe0c4";
   ctx.fillRect(18, 78, 128, 10);
-  ctx.fillStyle = "#8f8aff";
+  ctx.fillStyle = "#f5b700";
   ctx.fillRect(18, 98, 180, 10);
   ctx.fillStyle = "#fbbf24";
   ctx.fillRect(18, 118, 96, 10);
@@ -524,7 +524,7 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     liftGroup.add(plinth);
 
     const baseRingMat = new MeshBasicMaterial({
-      color: "#5b50f0",
+      color: "#d99b00",
       transparent: true,
       opacity: id === selectedStation ? 0.92 : 0.16,
       side: DoubleSide,
@@ -535,7 +535,7 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     group.add(baseRing);
 
     const accentMat = new MeshStandardMaterial({
-      color: id === "browser" ? "#3b82f6" : id === "bff" ? "#0f766e" : id === "api" ? "#4f46e5" : "#0b6b54",
+      color: id === "browser" ? "#3b4244" : id === "bff" ? "#0f766e" : id === "api" ? "#c99200" : "#0b6b54",
       emissive: new Color("#000000"),
       emissiveIntensity: 0.08,
       roughness: 0.42,
@@ -1268,8 +1268,8 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
         : visual.hoverAmount + (goalHover - visual.hoverAmount) * Math.min(1, dt * 10);
       visual.liftGroup.position.y = visual.hoverAmount * 0.14;
       visual.baseRingMat.opacity = isSelected ? 0.92 : isHovered ? 0.62 : 0.14;
-      visual.baseRingMat.color.set(isSelected ? "#5b50f0" : isHovered ? "#0f9f79" : "#94a3b8");
-      visual.accentMat.emissive.set(isSelected || isHovered ? "#3a32e0" : "#000000");
+      visual.baseRingMat.color.set(isSelected ? "#f5b700" : isHovered ? "#0f9f79" : "#94a3b8");
+      visual.accentMat.emissive.set(isSelected || isHovered ? "#9e7200" : "#000000");
       visual.accentMat.emissiveIntensity = isSelected ? 0.24 : isHovered ? 0.18 : 0.06;
 
       if (visual.shakeStart >= 0) {

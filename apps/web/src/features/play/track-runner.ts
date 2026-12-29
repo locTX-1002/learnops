@@ -38,8 +38,9 @@ export function startTrack(canvas: HTMLCanvasElement, labels: SceneLabels, onVie
     const seconds = Math.min(0.04, (now - last) / 1000);
     last = now;
     if (!context || view.width === 0) return;
-    const { scale, ground } = sceneFrame(view);
-    game.step(seconds, now, view.width / scale);
+    const base = sceneFrame(view);
+    game.step(seconds, now, view.width / base.scale);
+    const { scale, ground } = sceneFrame(view, game.zoom);
     const isNight = root.dataset.theme === "dark" || (root.dataset.theme !== "light" && systemDark.matches);
     paintScene(context, game, view, isNight, labels, font);
     if (game.mode !== "draw") return;
@@ -66,7 +67,7 @@ export function startTrack(canvas: HTMLCanvasElement, labels: SceneLabels, onVie
 
   const pointAt = ({ clientX, clientY }: PointerEvent): Point => {
     const box = canvas.getBoundingClientRect();
-    const { scale, ground } = sceneFrame(view);
+    const { scale, ground } = sceneFrame(view, game.zoom);
     return [(clientX - box.left - view.width / 2) / scale + game.camera, (clientY - box.top - ground) / scale];
   };
   canvas.addEventListener("pointerdown", (event) => {
