@@ -52,7 +52,9 @@ Không có body.
     "nextItemId": "7d6c5b4a-3f2e-4d1c-8b9a-0f1e2d3c4b5a",
     "nextItemTitle": "Kiểm thử",
     "weekHomeworkId": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
-  }
+  },
+  "playKey": "erd-stations",
+  "lastPlay": null
 }
 ```
 
@@ -66,6 +68,8 @@ Không có body.
 | place.itemIndex, place.weekItemCount | Bài thứ mấy, đếm từ 1, trên tổng số bài của tuần     | int       | `3`, `3`         |
 | place.nextItemId, place.nextItemTitle | Bài đứng ngay sau, có thể sang tuần khác; `null` là bài cuối lộ trình | string? | `Kiểm thử` |
 | place.weekHomeworkId  | Bài tập chưa nộp của tuần, chỉ có khi đây là bài cuối tuần          | string?   |                  |
+| playKey | Mã màn chơi của bài (BR-60); `null` là bài không có màn chơi | string? | `tone-track` |
+| lastPlay | Lượt chơi mới nhất, cùng dạng với [Lưu lượt chơi](luu-luot-choi.md); `null` là chưa chơi | object? | |
 | descriptionMd         | Mô tả markdown gốc; `null` nếu chưa có                              | string?   | `Đọc docs EF Core` |
 
 ## Validation

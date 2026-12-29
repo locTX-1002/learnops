@@ -28,6 +28,7 @@ public static class RoadmapsSetup
         services.AddScoped<HomeworkService>();
         services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
         services.AddScoped<ItemDetailService>();
+        services.AddScoped<PlayService>();
         services.AddScoped<WeekService>();
         services.AddScoped<WeekDeleteService>();
         services.AddScoped<ItemService>();

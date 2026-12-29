@@ -269,3 +269,11 @@ Muốn học xong mỗi tuần phải làm bài rồi mới đi tiếp, Lộc đ
 - Mục "Khóa học" thay mục "Lộ trình" trên thanh chính, gộp khóa của bạn và sân ga vào một trang. Để cả hai mục thì hai trang gần giống nhau, dễ nhầm.
 - Không giới hạn số khóa học cùng lúc, chỉ nhắc nhẹ từ khóa thứ tư.
 - Lên tàu khóa đang học thì về bài đang dở. "Bắt đầu lại" tạo lộ trình mới và tạm dừng lộ trình cũ, không xóa.
+
+## Vòng 34 (29/12/2026)
+
+Lộc thấy học vẫn dễ chán vì vào bài chỉ có đọc rồi tích. Sau khi chơi thử màn "Kẻ đường ray" → **v1.26**, ERD 0.19:
+
+- Màn chơi nằm ngay đầu bài, trên phần bài giảng, bỏ qua được.
+- Chơi xong không tự tích bài, để luật nộp bài tập mở tuần giữ nguyên.
+- Lưu kết quả từng câu và đường ray đã kẻ. Chơi lại thì đường ray mới thay đường ray cũ, kết quả cũ vẫn giữ.

@@ -222,9 +222,14 @@ public sealed partial class RoadmapTemplateCatalog
                         errors.Add($"{itemPrefix}: resourceUrl phải là link https hợp lệ và tối đa {RoadmapPolicy.MaxResourceUrlLength} ký tự.");
                     }
 
+                    if (rawItem.Play is not null && !PlayPolicy.Keys.Contains(rawItem.Play, StringComparer.Ordinal))
+                    {
+                        errors.Add($"{itemPrefix}: không có màn chơi '{rawItem.Play}'.");
+                    }
+
                     ValidateMarkdown(rawItem.DescriptionMd, "descriptionMd", RoadmapPolicy.MaxItemDescriptionLength, itemPrefix, errors);
 
-                    items.Add(new RoadmapTemplateItemResponse(rawItem.Title ?? "", rawItem.ResourceUrl, rawItem.DescriptionMd));
+                    items.Add(new RoadmapTemplateItemResponse(rawItem.Title ?? "", rawItem.ResourceUrl, rawItem.DescriptionMd, rawItem.Play));
                     totalItems++;
                 }
 
@@ -395,6 +400,11 @@ public sealed partial class RoadmapTemplateCatalog
                         errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}, mục {i + 1}: link vi và en không khớp.");
                     }
 
+                    if (viItems[i].PlayKey != enItems[i].PlayKey)
+                    {
+                        errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}, mục {i + 1}: màn chơi vi và en không khớp.");
+                    }
+
                     if (!MarkdownLinks(viItems[i].DescriptionMd).SequenceEqual(MarkdownLinks(enItems[i].DescriptionMd), StringComparer.Ordinal)
                         || (viItems[i].DescriptionMd is null) != (enItems[i].DescriptionMd is null))
                     {
@@ -422,7 +432,7 @@ public sealed partial class RoadmapTemplateCatalog
 
     private sealed record RawWeek(string? Name, List<RawItem?>? Items, RoadmapTemplateHomework? Homework);
 
-    private sealed record RawItem(string? Title, string? ResourceUrl, string? DescriptionMd);
+    private sealed record RawItem(string? Title, string? ResourceUrl, string? DescriptionMd, string? Play);
 }
 
 internal sealed class RoadmapTemplateStore

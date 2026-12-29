@@ -124,9 +124,9 @@ All documents are in Vietnamese.
 
 | Document | Version |
 |---|---|
-| [Software requirements (SRS)](docs/srs.md) | v1.25 approved (28/12/2026) |
-| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.23: rounds 24 to 32 awaiting review |
-| [ERD](docs/erd.dbml) | 0.18 awaiting approval; 0.16 approved (27/12/2026) |
+| [Software requirements (SRS)](docs/srs.md) | v1.26 approved (29/12/2026) |
+| [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.24: rounds 24 to 32 awaiting review |
+| [ERD](docs/erd.dbml) | 0.19 approved (29/12/2026) |
 | [C4 architecture](docs/kien-truc/c4.md) | 0.4 approved (21/12/2026) |
 | [API design, phase 1](docs/api/README.md) | 0.11: 28 of 56 APIs approved, 5 of them gain `displayName` |
 | [STRIDE threat model for authentication](docs/bao-mat/stride-dang-nhap.md) | 0.2 approved (21/12/2026) |

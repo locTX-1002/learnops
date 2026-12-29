@@ -12,7 +12,9 @@ public sealed record ItemDetailResponse(
     Guid? BlockingHomeworkId,
     IReadOnlyList<ItemNoteResponse> Notes,
     IReadOnlyList<ItemErrorLogResponse> ErrorLogs,
-    LessonPlaceResponse? Place = null);
+    LessonPlaceResponse? Place = null,
+    string? PlayKey = null,
+    PlayResponse? LastPlay = null);
 
 public sealed record LessonPlaceResponse(
     int WeekPosition,

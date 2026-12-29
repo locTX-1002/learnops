@@ -17,6 +17,7 @@
             },
             {
               "title": "Vẽ ERD cho app của mình",
+              "play": "erd-stations",
               "resourceUrl": "https://mermaid.js.org/syntax/entityRelationshipDiagram.html",
               "descriptionMd": "ERD cho thấy app lưu những bảng nào và chúng nối với nhau ra sao. Sửa quan hệ sai trên hình rẻ hơn nhiều so với sửa khi đã có dữ liệu.\n\n**Các bước:**\n\n1. Gạch chân danh từ trong 5 story\n2. Vẽ bảng, khóa chính, khóa ngoại\n3. Ghi rõ xóa bảng cha thì bảng con ra sao\n\n**Xong khi:** mỗi user story đều chỉ ra được bảng chứa dữ liệu của nó, và mỗi khóa ngoại đã ghi rõ xóa bảng cha thì bảng con ra sao.\n\n**Đọc thêm:**\n\n- [DBML](https://dbml.dbdiagram.io/docs/)\n- [PostgreSQL: Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)"
             },
@@ -1338,6 +1339,7 @@
           "items": [
             {
               "title": "Bốn thanh và thanh nhẹ",
+              "play": "tone-track",
               "resourceUrl": "https://chinese.yabla.com/chinese-pinyin-chart.php",
               "descriptionMd": "Sai thanh là sai nghĩa: 妈 là mẹ, 马 là ngựa. Học đúng từ đầu dễ hơn sửa về sau.\n\n| Chữ | Pinyin | Nghĩa |\n|---|---|---|\n| 妈 | mā | mẹ |\n| 麻 | má | cây gai, tê |\n| 马 | mǎ | con ngựa |\n| 骂 | mà | mắng |\n| 吗 | ma | trợ từ hỏi |\n\n**Xong khi:** nghe 10 âm tiết và chọn đúng thanh ít nhất 8 lần.\n\n**Đọc thêm:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             },
