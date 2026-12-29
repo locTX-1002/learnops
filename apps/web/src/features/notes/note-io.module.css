@@ -1,0 +1,49 @@
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.importWrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ioBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.ioActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ioError {
+  margin-top: 0.5rem;
+  color: var(--bad);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+@media print {
+  .ioBar,
+  .ioError {
+    display: none;
+  }
+}
