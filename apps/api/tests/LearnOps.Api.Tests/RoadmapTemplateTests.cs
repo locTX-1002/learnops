@@ -538,8 +538,8 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             }
         }
 
-        // Fullstack .NET 29 link, DevOps 8, AI Engineer 8, ba khóa ngoại ngữ 45. Mục nào cũng có mô tả.
-        Assert.Equal(90, totalLinks);
+        // Fullstack .NET 29 link, DevOps 17, AI Engineer 8, ba khóa ngoại ngữ 45. Mục nào cũng có mô tả.
+        Assert.Equal(99, totalLinks);
         Assert.All(new[] { vi[0], en[0] }.SelectMany(t => t.Weeks).SelectMany(w => w.Items), item => Assert.NotNull(item.ResourceUrl));
         Assert.All(vi.Concat(en).SelectMany(t => t.Weeks).SelectMany(w => w.Items), item =>
         {

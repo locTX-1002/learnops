@@ -463,9 +463,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Package an API and its database with Docker. Include a table of each change you made to shrink the image and how many MB it saved.",
+            "briefMd": "The team behind `library-api`, a library's book loan app, just gained two people. Everyone has a different version of Node.js and PostgreSQL, so small things keep breaking. Package the API and its database with Docker so the project runs the same for anyone who clones it.\n\nYour files should make all of this work:\n\n- After `docker compose up -d --build`, `GET http://localhost:8080/health` returns `200`.\n- The API runs as a user other than `root`. Check with `docker compose exec api whoami`.\n- Database rows survive `docker compose down` followed by `docker compose up -d`.\n\nThen shrink the API image. Build at least three versions, and note the size of each from `docker images` and how many MB you saved.\n\nSubmit a repo link with `Dockerfile`, `compose.yaml`, `.dockerignore`, `.env.example`, and `README.md`. In the README, include the run commands, real output from the three checks, and the size table. Keep your real `.env` out of the repo.",
             "hintStartMd": "Build a working image first, note its size, then shrink it.",
-            "hintPitfallMd": "Keeping database files inside the container. Delete the container and they are gone.",
+            "hintPitfallMd": "`docker compose down -v` also deletes the volume, so every database row is gone. When you test whether data survives, run `docker compose down` without `-v`.",
             "criteria": [
               {
                 "title": "Someone else can build and run it with two commands, and the app does not run as root",

@@ -463,9 +463,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Đóng gói một API kèm DB bằng Docker. Kèm bảng ghi từng thay đổi bạn làm để giảm dung lượng image và số MB giảm được.",
+            "briefMd": "Đội làm `library-api`, app mượn sách của thư viện, vừa có hai người mới. Mỗi người cài một bản Node.js và PostgreSQL khác nhau nên app chạy lỗi vặt liên tục. Hãy đóng gói API và DB bằng Docker để ai kéo repo về cũng chạy giống nhau.\n\nBộ file của bạn cần làm được các việc sau:\n\n- `docker compose up -d --build` xong thì `GET http://localhost:8080/health` trả mã `200`.\n- API chạy bằng tài khoản khác `root`. Kiểm bằng `docker compose exec api whoami`.\n- Dữ liệu trong DB còn nguyên sau `docker compose down` rồi `docker compose up -d`.\n\nSau đó thu nhỏ image của API. Build ít nhất ba bản, ghi dung lượng từng bản theo `docker images` và số MB giảm được.\n\nNộp link repo có `Dockerfile`, `compose.yaml`, `.dockerignore`, `.env.example` và `README.md`. README có lệnh chạy, đầu ra thật của ba phép kiểm trên và bảng dung lượng. Không đưa file `.env` thật lên repo.",
             "hintStartMd": "Build bản chạy được trước, ghi lại dung lượng, rồi mới giảm.",
-            "hintPitfallMd": "Để dữ liệu DB trong container. Xóa container là mất hết.",
+            "hintPitfallMd": "`docker compose down -v` xóa luôn volume, nên dữ liệu DB mất hết. Khi thử dữ liệu còn hay mất, hãy dùng `docker compose down` không có `-v`.",
             "criteria": [
               {
                 "title": "Người khác build và chạy bằng hai lệnh, app không chạy bằng root",
