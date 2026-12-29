@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { Field, FormMessage, SubmitButton } from "@/features/auth/form-parts";
@@ -17,6 +17,8 @@ export function CreateRoadmap({
   onCreated: (id: string) => void | Promise<void>;
 }) {
   const { t, locale } = usePreferences();
+  // Trang Khóa học có thể hiện hai ô này cùng lúc: tự tạo, và tìm không thấy khóa.
+  const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState(initialTitle);
   const [wrong, setWrong] = useState(false);
@@ -43,7 +45,7 @@ export function CreateRoadmap({
   return (
     <form className="auth-form" noValidate onSubmit={submit}>
       <Field
-        id="new-roadmap"
+        id={id}
         label={t("dashboard.roadmapTitle")}
         type="text"
         autoComplete="off"

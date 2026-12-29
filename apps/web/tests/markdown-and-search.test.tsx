@@ -80,9 +80,8 @@ describe("tìm nhanh toàn cục và song ngữ feature-local", () => {
   it("khớp tiếng Việt có dấu và không dấu kể cả chữ đ", () => {
     expect(normalizeSearchText("Đường sắt Lộ trình")).toBe("duong sat lo trinh");
     const actions = buildQuickActions("vi");
-    expect(filterHits(actions, "lo trinh").map((hit) => hit.href)).toEqual(
-      expect.arrayContaining(["/roadmaps", "/roadmaps/templates"]),
-    );
+    expect(filterHits(actions, "lo trinh").map((hit) => hit.href)).toEqual(["/roadmaps"]);
+    expect(filterHits(actions, "khoa hoc").map((hit) => hit.href)).toEqual(["/roadmaps"]);
     expect(filterHits(actions, "khong ton tai")).toEqual([]);
   });
 

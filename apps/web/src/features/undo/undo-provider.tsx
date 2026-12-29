@@ -19,6 +19,16 @@ interface UndoContextValue {
   /** Tăng sau mỗi lần hoàn tác thành công, để trang đang mở tải lại dữ liệu. */
   undoneCount: number;
   offerUndo: (name: string, batch: TrashedBatch) => void;
+  /** Hoàn tác tạm dừng khóa: cho khóa học trở lại (FR-18). */
+  offerUndoPause: (title: string, roadmapId: string) => void;
+}
+
+interface Offer {
+  /** Lần đề nghị thứ mấy: tạm dừng lại đúng khóa vừa hoàn tác thì đồng hồ vẫn chạy lại từ đầu. */
+  key: number;
+  message: string;
+  path: string;
+  tooLate: string;
 }
 
 const UndoContext = createContext<UndoContextValue | null>(null);
@@ -31,17 +41,41 @@ export function useUndo(): UndoContextValue {
 
 /** Nằm ở khung chung: xóa lộ trình xong trang chuyển đi, nút Hoàn tác vẫn phải còn. */
 export function UndoProvider({ children }: { children: ReactNode }) {
-  const [offer, setOffer] = useState<{ name: string; batch: TrashedBatch } | null>(null);
+  const { t } = usePreferences();
+  const [offer, setOffer] = useState<Offer | null>(null);
   const [undoneCount, setUndoneCount] = useState(0);
-  const offerUndo = useCallback((name: string, batch: TrashedBatch) => setOffer({ name, batch }), []);
+  const show = useCallback(
+    (next: Omit<Offer, "key">) => setOffer((current) => ({ ...next, key: (current?.key ?? 0) + 1 })),
+    [],
+  );
+  const offerUndo = useCallback(
+    (name: string, { batchId, unlinkedNotes = 0, unlinkedErrorLogs = 0 }: TrashedBatch) => {
+      const unlinked = [
+        unlinkedNotes > 0 && t("dashboard.notes", { count: unlinkedNotes }),
+        unlinkedErrorLogs > 0 && t("dashboard.errors", { count: unlinkedErrorLogs }),
+      ].filter(Boolean);
+      const facts = unlinked.length > 0 ? ` ${t("undo.unlinked", { facts: unlinked.join(", ") })}` : "";
+      show({
+        message: t("undo.trashed", { name }) + facts,
+        path: `trash/batches/${batchId}/undo`,
+        tooLate: t("undo.tooLate"),
+      });
+    },
+    [show, t],
+  );
+  const offerUndoPause = useCallback(
+    (name: string, roadmapId: string) =>
+      show({ message: t("undo.paused", { name }), path: `roadmaps/${roadmapId}/resume`, tooLate: t("roadmap.gone") }),
+    [show, t],
+  );
   return (
-    <UndoContext value={{ undoneCount, offerUndo }}>
+    <UndoContext value={{ undoneCount, offerUndo, offerUndoPause }}>
       {children}
       <div className="undo-place" role="status">
         {offer && (
           <UndoBar
-            key={offer.batch.batchId}
-            {...offer}
+            key={offer.key}
+            offer={offer}
             onUndone={() => setUndoneCount((count) => count + 1)}
             onClose={() => setOffer(null)}
           />
@@ -52,13 +86,11 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 }
 
 function UndoBar({
-  name,
-  batch,
+  offer,
   onUndone,
   onClose,
 }: {
-  name: string;
-  batch: TrashedBatch;
+  offer: Offer;
   onUndone: () => void;
   onClose: () => void;
 }) {
@@ -89,7 +121,7 @@ function UndoBar({
   async function undo() {
     if (busy) return;
     setBusy(true);
-    const result = await callApi("POST", `trash/batches/${batch.batchId}/undo`, locale);
+    const result = await callApi("POST", offer.path, locale);
     if (result.ok) {
       onUndone();
       onClose();
@@ -100,16 +132,10 @@ function UndoBar({
     setBusy(false);
     setMessage(
       code === "undo_expired" || code === "undo_conflict" || code === "not_found"
-        ? t("undo.tooLate")
+        ? offer.tooLate
         : t(problemKey(result.problem), problemParams(result.problem, locale, t("error.later"))),
     );
   }
-
-  const { unlinkedNotes = 0, unlinkedErrorLogs = 0 } = batch;
-  const unlinked = [
-    unlinkedNotes > 0 && t("dashboard.notes", { count: unlinkedNotes }),
-    unlinkedErrorLogs > 0 && t("dashboard.errors", { count: unlinkedErrorLogs }),
-  ].filter(Boolean);
 
   return (
     <div
@@ -120,8 +146,7 @@ function UndoBar({
       onBlur={() => setFocused(false)}
     >
       <p>
-        {message ?? t("undo.trashed", { name })}
-        {!message && unlinked.length > 0 && ` ${t("undo.unlinked", { facts: unlinked.join(", ") })}`}
+        {message ?? offer.message}
       </p>
       {message ? (
         <button type="button" onClick={onClose}>

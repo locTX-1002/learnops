@@ -11,6 +11,7 @@ import { JourneyMap } from "@/features/journey/journey-map";
 import { canAffordRopes } from "@/features/ropes/rope-budget";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { ActionsMenu } from "./actions-menu";
+import { CourseSwitcher } from "./course-switcher";
 import { DeleteWeekDialog } from "./delete-week-dialog";
 import { InlineEdit } from "./inline-edit";
 import { ProblemMessage } from "./problem-message";
@@ -21,9 +22,9 @@ import {
   ropeColor,
   toRope,
   type RoadmapDetail,
-  type RoadmapSummary,
   type RoadmapWeek,
 } from "./roadmap-data";
+import { useRoadmapIds } from "./use-roadmap-ids";
 import { useWeekTitle } from "./use-week-title";
 import { weekFact } from "./week-fact";
 import { WeekSection, type WeekActions } from "./week-section";
@@ -34,19 +35,12 @@ export function RoadmapEditor({ id }: { id: string }) {
   const weekTitle = useWeekTitle();
   const { offerUndo } = useUndo();
   const { data: roadmap, problem, reload, change } = useEditable<RoadmapDetail>(`roadmaps/${id}`);
-  const [ids, setIds] = useState<string[]>([]);
+  const ids = useRoadmapIds() ?? [];
   const [renaming, setRenaming] = useState(false);
   const [drawn, setDrawn] = useState(() => typeof window !== "undefined" && canAffordRopes());
   const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
   /** Chưa bấm gì thì lộ trình có bài mở ra để học, lộ trình trống mở ra để soạn. */
   const [editChoice, setEditChoice] = useState<boolean | null>(null);
-
-  // Chỉ để chọn màu dây, nên hỏng thì thôi.
-  useEffect(() => {
-    void callApi<{ items: RoadmapSummary[] }>("GET", "roadmaps", "vi").then((result) => {
-      if (result.ok) setIds(result.data.items.map((item) => item.id));
-    });
-  }, []);
 
   // Mở từ thẻ ga: lúc trang vừa mở thì tuần chưa có, nên trình duyệt không tự cuộn tới được.
   const isLoaded = Boolean(roadmap);
@@ -152,6 +146,10 @@ export function RoadmapEditor({ id }: { id: string }) {
   return (
     <div className="roadmap">
       <title>{`${roadmap.title}, LearnOps`}</title>
+      <div className="lesson-place">
+        <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
+        <CourseSwitcher currentId={id} />
+      </div>
       <div className="roadmap-title">
         <h1 id="roadmap-title" tabIndex={-1}>
           {roadmap.title}

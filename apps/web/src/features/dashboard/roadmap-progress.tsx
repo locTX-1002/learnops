@@ -16,15 +16,12 @@ import { RoadmapRope } from "./roadmap-rope";
 export function RoadmapProgress({
   roadmap,
   color,
-  leading,
   saving,
   onToggle,
   onNextWeek,
 }: {
   roadmap: DashboardRoadmap;
   color: number;
-  /** Lộ trình đầu tiên vẽ thành hành trình 3D. Các lộ trình sau dùng hình nhẹ để không mở nhiều cảnh cùng lúc. */
-  leading: boolean;
   saving: ReadonlySet<string>;
   onToggle: (item: DashboardItem) => Promise<void>;
   onNextWeek: () => void;
@@ -41,8 +38,11 @@ export function RoadmapProgress({
   const weekDone = currentWeek !== null && weeks.find((week) => week.id === currentWeek.id)?.state === "done";
 
   // Trang chỉ vẽ phần này sau khi có dữ liệu ở trình duyệt, nên hỏi máy ngay lần đầu mà không lệch với bản máy chủ.
-  const [drawn, setDrawn] = useState(() => leading && weeks.length > 0 && canAffordRopes());
-  const next = currentWeek?.items.find((item) => item.status !== "done");
+  const [drawn, setDrawn] = useState(() => weeks.length > 0 && canAffordRopes());
+  // Cùng thứ tự với API (BR-57): mục đang làm trước, rồi mục chưa làm.
+  const next =
+    currentWeek?.items.find((item) => item.status === "in_progress") ??
+    currentWeek?.items.find((item) => item.status === "todo");
   const homeworkNext = !next && homework && isHomeworkDue({ homework }) ? homework : null;
 
   const title = (
@@ -57,6 +57,20 @@ export function RoadmapProgress({
         </p>
       )}
     </div>
+  );
+  const continueLink = (
+    <>
+      {next && (
+        <Link className="button journey-continue" href={`/items/${next.id}`}>
+          {t("journey.continue")}: {next.title}
+        </Link>
+      )}
+      {homeworkNext && (
+        <Link className="button journey-continue" href={`/homeworks/${homeworkNext.id}`}>
+          {t("homework.doNow")}
+        </Link>
+      )}
+    </>
   );
   const body = (
     <div className="roadmap-body">
@@ -110,16 +124,7 @@ export function RoadmapProgress({
             {currentWeek ? t("journey.at", { position: currentWeek.position }) : t("journey.arrived")}
           </p>
           {title}
-          {next && (
-            <Link className="button journey-continue" href={`/items/${next.id}`}>
-              {t("journey.continue")}: {next.title}
-            </Link>
-          )}
-          {homeworkNext && (
-            <Link className="button journey-continue" href={`/homeworks/${homeworkNext.id}`}>
-              {t("homework.doNow")}
-            </Link>
-          )}
+          {continueLink}
           {body}
         </JourneyMap>
       </section>
@@ -133,6 +138,7 @@ export function RoadmapProgress({
       ) : (
         <RoadmapRope weeks={weeks} currentWeekId={currentWeek?.id ?? null} color={color} />
       )}
+      {continueLink}
       {body}
     </section>
   );

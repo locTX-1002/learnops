@@ -6,12 +6,12 @@ import { useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { useEditable } from "@/features/api/use-editable";
 import { toResourceUrl } from "@/features/markdown/links";
-import { Markdown } from "@/features/markdown/markdown";
 import { NEW_PATH } from "@/features/error-logs/error-log-data";
 import { LockedNotice } from "@/features/homeworks/week-homework";
 import { useCreateNote } from "@/features/notes/use-create-note";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
+import { CourseSwitcher } from "@/features/roadmaps/course-switcher";
 import { InlineEdit } from "@/features/roadmaps/inline-edit";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { MAX_TITLE_LENGTH } from "@/features/roadmaps/roadmap-data";
@@ -19,7 +19,7 @@ import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { LessonScene } from "@/features/journey/lesson-scene";
 import { DescriptionEditor } from "./description-editor";
 import type { ItemDetail } from "./item-detail";
-import { splitGoal } from "./lesson-guide";
+import { LessonResource, LessonText } from "./lesson-text";
 import { useLessonPlace, type LessonPlace } from "./use-lesson-place";
 
 const STATUSES = [
@@ -77,8 +77,6 @@ export function ItemPage({ id }: { id: string }) {
   const isDone = item.status === "done";
   /** Tuần chưa mở thì xem trước được, chưa tích xong được (BR-51). */
   const locked = !isDone && !!item.blockingHomeworkId;
-  const link = item.resourceUrl && toResourceUrl(item.resourceUrl);
-  const guide = splitGoal(item.descriptionMd ?? "");
 
   async function finish() {
     if (!isDone && !locked && !(await update({ status: "done" }))) return;
@@ -90,10 +88,11 @@ export function ItemPage({ id }: { id: string }) {
     <LessonScene>
       <article className="item-page">
         <title>{`${item.title}, LearnOps`}</title>
-        <p className="lesson-place">
+        <div className="lesson-place">
           <Link href={roadmapHref}>{t("item.back")}</Link>
           {place && <span>{t("item.place", { week: place.week, index: place.index, count: place.count })}</span>}
-        </p>
+          <CourseSwitcher currentId={item.roadmapId} />
+        </div>
         <div className="roadmap-title">
           <h1>{item.title}</h1>
           <ActionsMenu id="menu-item" label={t("roadmap.actionsFor", { name: item.title })}>
@@ -158,11 +157,7 @@ export function ItemPage({ id }: { id: string }) {
               onCancel={stopEditing}
             />
           ) : (
-            (link && (
-              <a className="main-resource" href={link} target="_blank" rel="noopener noreferrer">
-                <strong>{new URL(link).hostname.replace(/^www\./, "")}</strong> <span>{link}</span>
-              </a>
-            )) || (item.resourceUrl && <p>{item.resourceUrl}</p>)
+            item.resourceUrl && <LessonResource url={item.resourceUrl} />
           )}
         </section>
         <section aria-labelledby="description-title">
@@ -181,18 +176,7 @@ export function ItemPage({ id }: { id: string }) {
               onClose={stopEditing}
             />
           ) : (
-            item.descriptionMd && (
-              <>
-                {guide.before && <Markdown source={guide.before} />}
-                {guide.goal && (
-                  <div className="lesson-goal">
-                    <h3>{t("item.goal")}</h3>
-                    <Markdown source={guide.goal} />
-                  </div>
-                )}
-                {guide.after && <Markdown source={guide.after} />}
-              </>
-            )
+            item.descriptionMd && <LessonText descriptionMd={item.descriptionMd} />
           )}
         </section>
         <section aria-labelledby="notes-title">
