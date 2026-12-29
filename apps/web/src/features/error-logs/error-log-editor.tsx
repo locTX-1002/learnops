@@ -80,19 +80,30 @@ export function ErrorLogEditor({
   const symptomRef = useRef<HTMLTextAreaElement>(null);
   const rootCauseRef = useRef<HTMLTextAreaElement>(null);
   const fixRef = useRef<HTMLTextAreaElement>(null);
+  const deletingRef = useRef(false);
   useLeaveWarning(() => mine !== null);
 
   const name = content.symptom.trim().split("\n")[0]!.slice(0, 80) || t("errorLog.new");
   const waiting = !hasSymptom(content);
 
   async function trash() {
-    const allSaved = await autosave.flush();
-    const result = await callApi<TrashedBatch>("DELETE", `error-logs/${id}`, locale);
-    if (!result.ok) return setActionProblem(result.problem);
-    autosave.stop();
-    if (allSaved) void drafts.remove(errorLogDraftKey(id!));
-    offerUndo(name, result.data);
-    router.push("/error-logs");
+    if (deletingRef.current || id === null) return;
+    deletingRef.current = true;
+    try {
+      const allSaved = await autosave.flush();
+      const result = await callApi<TrashedBatch>("DELETE", `error-logs/${id}`, locale);
+      if (!result.ok) {
+        deletingRef.current = false;
+        return setActionProblem(result.problem);
+      }
+      autosave.stop();
+      if (allSaved) void drafts.remove(errorLogDraftKey(id));
+      offerUndo(name, result.data);
+      router.push("/error-logs");
+    } catch (error) {
+      deletingRef.current = false;
+      throw error;
+    }
   }
 
   async function discardGone() {

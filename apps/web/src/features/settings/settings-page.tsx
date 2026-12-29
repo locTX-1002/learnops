@@ -17,6 +17,9 @@ import { SettingsFold } from "./settings-fold";
 export function SettingsPage() {
   const { t, locale, isDark, setLocale, setTheme } = usePreferences();
   const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const [me, setMe] = useState<SignedInUser | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
 
@@ -31,11 +34,11 @@ export function SettingsPage() {
 
   function chooseLanguage(uiLanguage: "vi" | "en") {
     setLocale(uiLanguage);
-    saveToAccount({ uiLanguage });
+    saveToAccount({ uiLanguage }, uiLanguage);
   }
   function chooseTheme(uiTheme: "light" | "dark") {
     setTheme(uiTheme);
-    saveToAccount({ uiTheme });
+    saveToAccount({ uiTheme }, locale);
   }
 
   return (

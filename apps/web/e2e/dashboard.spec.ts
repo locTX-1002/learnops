@@ -338,6 +338,8 @@ test.describe("hành trình đoàn tàu", () => {
   async function labelAt(page: Page, text: string) {
     const label = page.locator(".journey-labels > span").filter({ hasText: text });
     await expect(label).toBeVisible({ timeout: 30_000 });
+    // Trên điện thoại bản đồ nằm dưới thẻ Hôm nay: cuộn tới ga, tránh bấm trúng thanh điều hướng.
+    await label.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const box = (await label.boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2, top: box.y };
   }

@@ -84,6 +84,7 @@ app.MapMeEndpoints();
 
 // Học tập.
 app.MapDashboardEndpoints();
+app.MapTodayEndpoints();
 app.MapRoadmapEndpoints();
 app.MapRoadmapTemplateEndpoints();
 app.MapWeekEndpoints();

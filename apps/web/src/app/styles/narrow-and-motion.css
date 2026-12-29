@@ -127,6 +127,7 @@
     padding-left: 2.2rem;
   }
   .app-header .site-tools {
+    gap: 0.5rem;
     font-size: inherit;
   }
   .app-header .controls {
@@ -147,7 +148,11 @@
     min-height: calc(100dvh - 4rem);
     padding: 31vh 1.25rem 3rem;
   }
-  .public main:not(:has(.story)) + .motion-toggle {
+  /* Trang không có dây thì chỉ chừa chỗ cho thanh trên cùng. */
+  .public:not(:has(.ropes)) main {
+    padding-top: 4rem;
+  }
+  .public:has(.ropes) main:not(:has(.story)) ~ .motion-toggle {
     position: relative;
     right: auto;
     bottom: auto;

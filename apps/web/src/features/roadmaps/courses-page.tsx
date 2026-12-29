@@ -28,6 +28,11 @@ export function CoursesPage() {
       <title>{t("roadmaps.pageTitle")}</title>
       <div className="dashboard-head">
         <h1>{t("roadmaps.heading")}</h1>
+        {roadmaps && (
+          <a className="quiet" href="#new-roadmap-title">
+            {t("roadmaps.newTitle")}
+          </a>
+        )}
       </div>
       {actions.problem && <ProblemMessage problem={actions.problem} />}
       {loadProblem && (

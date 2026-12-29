@@ -63,7 +63,22 @@ public sealed partial class DatabaseSchemaTests(DatabaseFixture database)
         Assert.Equal(AccountStatus.Active, user.Status);
         Assert.Equal(Common.UiLanguage.Vi, user.UiLanguage);
         Assert.Equal(UiTheme.System, user.UiTheme);
+        Assert.Equal((short)1, user.DailyGoal);
         Assert.True(user.AiEnabled);
+    }
+
+    [Fact]
+    public async Task TC247_Rang_buoc_daily_goal_tu_choi_0_va_4()
+    {
+        var user = await database.AddUserAsync(Ct);
+
+        foreach (var bad in new short[] { 0, 4 })
+        {
+            await using var db = database.CreateContext();
+            var entity = await db.Users.SingleAsync(x => x.Id == user.Id, Ct);
+            entity.DailyGoal = bad;
+            await AssertRejectedAsync(db, PostgresErrorCodes.CheckViolation);
+        }
     }
 
     [Fact]

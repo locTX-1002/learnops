@@ -44,6 +44,7 @@ public sealed class DataExportService(
                 u.DisplayName,
                 u.UiLanguage,
                 u.UiTheme,
+                u.DailyGoal,
                 u.CreatedAt,
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -95,6 +96,7 @@ public sealed class DataExportService(
                         user.DisplayName,
                         UiLanguage = UserPreferences.FormatLanguage(user.UiLanguage),
                         UiTheme = UserPreferences.FormatTheme(user.UiTheme),
+                        user.DailyGoal,
                         user.CreatedAt,
                         ExportedAt = now,
                     },

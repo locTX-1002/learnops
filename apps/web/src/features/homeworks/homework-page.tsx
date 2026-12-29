@@ -28,6 +28,7 @@ export function HomeworkPage({ id }: { id: string }) {
   const { offerUndo } = useUndo();
   const { data: homework, problem, reload, change } = useEditable<HomeworkDetail>(`homeworks/${id}`);
   const [editing, setEditing] = useState(false);
+  const deletingRef = useRef(false);
 
   if (!homework) {
     return problem ? (
@@ -49,10 +50,20 @@ export function HomeworkPage({ id }: { id: string }) {
     null;
 
   async function trash() {
-    const result = await callApi<TrashedBatch>("DELETE", `homeworks/${id}`, locale);
-    if (!result.ok) return void reload();
-    offerUndo(t("homework.of", { week }), result.data);
-    router.push(roadmapHref);
+    if (deletingRef.current) return;
+    deletingRef.current = true;
+    try {
+      const result = await callApi<TrashedBatch>("DELETE", `homeworks/${id}`, locale);
+      if (!result.ok) {
+        deletingRef.current = false;
+        return void reload();
+      }
+      offerUndo(t("homework.of", { week }), result.data);
+      router.push(roadmapHref);
+    } catch (error) {
+      deletingRef.current = false;
+      throw error;
+    }
   }
 
   return (
@@ -186,6 +197,7 @@ function Submission({
   const linkRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const missingRef = useRef<HTMLDivElement>(null);
+  const submittingRef = useRef(false);
   const isSubmitted = homework.submittedAt !== null;
   const url = toSubmissionUrl(link);
   const unmet = homework.criteria.filter((criterion) => !criterion.isMet);
@@ -205,14 +217,19 @@ function Submission({
   }
 
   async function submit() {
-    if (busy) return;
+    if (busy || submittingRef.current) return;
     const lacking = { link: !url, criteria: unmet.length > 0 };
     setMissing(lacking);
     if (!url) return linkRef.current?.focus();
     if (lacking.criteria) return requestAnimationFrame(() => missingRef.current?.focus());
+    submittingRef.current = true;
     setBusy(true);
-    setJustSubmitted(await onSubmit(url));
-    setBusy(false);
+    try {
+      setJustSubmitted(await onSubmit(url));
+    } finally {
+      submittingRef.current = false;
+      setBusy(false);
+    }
   }
 
   return (

@@ -1,4 +1,5 @@
 using System.Globalization;
+using LearnOps.Api.Modules.Accounts.Contracts;
 using LearnOps.Api.Modules.Accounts.Emails;
 using LearnOps.Api.Modules.Accounts.Login;
 using LearnOps.Api.Modules.Accounts.Me;
@@ -47,6 +48,7 @@ public static class AccountsSetup
         services.AddScoped<ReauthenticationService>();
         services.AddScoped<PasswordChangeService>();
         services.AddScoped<MeService>();
+        services.AddScoped<IUserDailyGoalReader, UserDailyGoalReader>();
         services.AddScoped<DataExportService>();
         services.AddScoped<AccountDeletionService>();
     }

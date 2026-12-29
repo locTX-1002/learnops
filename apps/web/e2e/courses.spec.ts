@@ -285,3 +285,13 @@ test("mọi khóa đang tạm dừng: Tổng quan mời học lại, không mờ
   await expect(page.getByRole("button", { name: "Tạo lộ trình đầu tiên" })).toHaveCount(0);
   await expectNoAxeViolations(page);
 });
+
+test("bảng giờ: ô tìm và ba ô chọn cao bằng nhau, thẳng hàng", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await fakeCourses(page, []);
+  await page.goto("/roadmaps");
+  const controls = page.locator(".course-filters :is(input, select)");
+  await expect(controls).toHaveCount(4);
+  const edges = await controls.evaluateAll((all) => all.map((control) => control.getBoundingClientRect()).map(({ top, bottom }) => `${Math.round(top)} ${Math.round(bottom)}`));
+  expect(new Set(edges).size).toBe(1);
+});
