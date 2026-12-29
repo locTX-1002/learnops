@@ -27,7 +27,7 @@ Cần bảo vệ: mật khẩu, refresh token, cookie phiên, link và mã trong
 | S1 | Dò mật khẩu của một tài khoản | Khóa email + IP sau 5 lần, Turnstile sau 3 lần; xác thực lại và đổi mật khẩu dùng chung bộ đếm | TC-03a, TC-133, TC-149 |
 | S2 | Thử một mật khẩu trên nhiều tài khoản | 20 lần đăng nhập/phút mỗi IP, IPv6 gộp /64; chặn mật khẩu đã lộ | TC-107, TC-110, TC-04 |
 | S3 | Dò mã 6 số hoặc link | Mã khóa sau 5 lần (10 lần thì 24 giờ); link là chuỗi ngẫu nhiên dài; 30 lần/phút mỗi IP | TC-129, TC-151 |
-| S4 | Trộm và dùng lại refresh token | Token chỉ ở máy chủ, dùng một lần; dùng lại thì thu hồi phiên và gửi cảnh báo | TC-55, TC-58 |
+| S4 | Trộm và dùng lại refresh token | Token chỉ ở máy chủ, dùng một lần; dùng lại thì thu hồi phiên và gửi cảnh báo; 60 lần làm mới phiên/phút mỗi IP (bị 429 không thu hồi phiên) | TC-55, TC-58, TC-241 |
 | S5 | Đăng ký bằng email người khác | Chỉ tạo tài khoản sau khi mở được hộp thư | TC-103 |
 | S6 | Gọi thẳng API, tự khai IP | Bắt buộc khóa nội bộ, so thời gian cố định; bỏ header IP từ bên ngoài | TC-102, TC-136, TC-145 |
 
@@ -61,7 +61,7 @@ Token của link nằm trên query string khi trình duyệt mở trang BFF (`?t
 
 | # | Nguy cơ | Cách chặn | Test |
 |---|---|---|---|
-| D1 | Đốt hết hạn mức email | Turnstile, 5 lần đăng ký/giờ mỗi IP, 10 email/giờ mỗi IP, 3 email/giờ mỗi địa chỉ; để riêng 30 email/ngày cho đặt lại mật khẩu | TC-108, TC-134 |
+| D1 | Đốt hết hạn mức email | Turnstile, 5 lần đăng ký/giờ mỗi IP, 10 yêu cầu quên mật khẩu/phút mỗi IP, 10 email/giờ mỗi IP, 3 email/giờ mỗi địa chỉ; để riêng 30 email/ngày cho đặt lại mật khẩu | TC-108, TC-134, TC-242 |
 | D2 | Khóa tài khoản của người khác | Khóa theo cặp email + IP nên IP khác vẫn vào được; khóa nhập mã thì link vẫn dùng được | TC-03b, TC-129 |
 | D3 | Bắt API băm mật khẩu liên tục | Giới hạn IP chạy trước khi đọc DB; mật khẩu tối đa 128 ký tự | TC-107, TC-152 |
 | D4 | Turnstile lỗi làm chặn đăng ký, đăng nhập; HIBP lỗi làm chặn đặt mật khẩu | Quá 3 giây thì cho qua, ghi log | TC-04b, TC-133 |

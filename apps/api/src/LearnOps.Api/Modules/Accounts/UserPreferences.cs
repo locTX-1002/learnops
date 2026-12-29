@@ -7,6 +7,11 @@ public static class UserPreferences
 {
     public const int MinDisplayNameLength = 1;
     public const int MaxDisplayNameLength = 50;
+    public const short DefaultDailyGoal = 1;
+    public const short MinDailyGoal = 1;
+    public const short MaxDailyGoal = 3;
+
+    public static bool IsValidDailyGoal(int value) => value is >= MinDailyGoal and <= MaxDailyGoal;
 
     // Bỏ byte NUL (\0) vì cột varchar của PostgreSQL từ chối ký tự này (lỗi 22021), rồi cắt khoảng trắng hai đầu.
     public static string NormalizeDisplayName(string? raw) =>

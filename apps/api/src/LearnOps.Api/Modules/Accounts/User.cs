@@ -35,6 +35,8 @@ public sealed class User
 
     public UiTheme UiTheme { get; set; }
 
+    public short DailyGoal { get; set; } = UserPreferences.DefaultDailyGoal;
+
     public DateTimeOffset? AiConsentAt { get; set; }
 
     public bool AiEnabled { get; set; } = true;

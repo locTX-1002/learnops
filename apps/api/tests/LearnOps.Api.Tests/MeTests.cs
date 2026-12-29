@@ -55,6 +55,49 @@ public sealed class MeTests : IClassFixture<MeTests.MeHost>
         Assert.Throws<ArgumentOutOfRangeException>(() => UserPreferences.FormatTheme((UiTheme)99));
     }
 
+    [Fact]
+    public async Task TC247_Patch_dailyGoal_chap_nhan_1_den_3_va_tu_choi_0_va_4()
+    {
+        var initialUpdatedAt = BaseTime.AddDays(-1);
+        var user = await SeedUserAsync(NewEmail(), UiLanguage.Vi, UiTheme.Dark, initialUpdatedAt, "An");
+        var session = await LoginAsync(user.Email);
+
+        foreach (var bad in new[] { 0, 4, -1 })
+        {
+            using var badVi = await PatchPreferencesAsync(session.AccessToken, $"{{\"dailyGoal\":{bad}}}", acceptLanguage: "vi");
+            var bodyVi = await ProblemAssert.IsAsync(badVi, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.Equal(
+                "Mục tiêu ngày chỉ nhận 1, 2 hoặc 3.",
+                Assert.Single(bodyVi.GetProperty("errors").GetProperty("dailyGoal").EnumerateArray()).GetString());
+
+            using var badEn = await PatchPreferencesAsync(session.AccessToken, $"{{\"dailyGoal\":{bad}}}", acceptLanguage: "en");
+            var bodyEn = await ProblemAssert.IsAsync(badEn, HttpStatusCode.BadRequest, "validation_failed");
+            Assert.Equal(
+                "Daily goal must be 1, 2, or 3.",
+                Assert.Single(bodyEn.GetProperty("errors").GetProperty("dailyGoal").EnumerateArray()).GetString());
+        }
+
+        await using (var db = _database.CreateContext())
+        {
+            var unchanged = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
+            Assert.Equal((short)1, unchanged.DailyGoal);
+            Assert.Equal(UiTheme.Dark, unchanged.UiTheme);
+            Assert.Equal(initialUpdatedAt, unchanged.UpdatedAt);
+        }
+
+        foreach (var goal in new[] { 2, 3, 1 })
+        {
+            using var ok = await PatchPreferencesAsync(session.AccessToken, $"{{\"dailyGoal\":{goal}}}");
+            Assert.Equal(HttpStatusCode.NoContent, ok.StatusCode);
+
+            using var me = await GetMeAsync(session.AccessToken);
+            Assert.Equal(HttpStatusCode.OK, me.StatusCode);
+            var body = await me.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(goal, body.GetProperty("dailyGoal").GetInt32());
+            Assert.Equal("dark", body.GetProperty("uiTheme").GetString());
+        }
+    }
+
     // Đổi trường trả về của GET /api/me (thiếu/thừa trường, sai chữ thường, lộ user khác) thì đỏ.
     [Fact]
     public async Task Get_me_tra_200_du_va_chi_5_truong_theo_spec_dung_du_lieu_cua_A()
@@ -70,12 +113,13 @@ public sealed class MeTests : IClassFixture<MeTests.MeHost>
             Assert.Equal(HttpStatusCode.OK, resA.StatusCode);
             var body = await resA.Content.ReadFromJsonAsync<JsonElement>(Ct);
             var names = body.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
-            Assert.Equal(["createdAt", "deletionDueAt", "displayName", "email", "id", "status", "uiLanguage", "uiTheme"], names);
+            Assert.Equal(["createdAt", "dailyGoal", "deletionDueAt", "displayName", "email", "id", "status", "uiLanguage", "uiTheme"], names);
             Assert.Equal(userA.Id, body.GetProperty("id").GetGuid());
             Assert.Equal(userA.Email, body.GetProperty("email").GetString());
             Assert.Equal("An", body.GetProperty("displayName").GetString());
             Assert.Equal("vi", body.GetProperty("uiLanguage").GetString());
             Assert.Equal("system", body.GetProperty("uiTheme").GetString());
+            Assert.Equal(1, body.GetProperty("dailyGoal").GetInt32());
             Assert.Equal(BaseTime.AddDays(-2), body.GetProperty("createdAt").GetDateTimeOffset());
         }
 
@@ -242,14 +286,14 @@ public sealed class MeTests : IClassFixture<MeTests.MeHost>
         {
             var body = await ProblemAssert.IsAsync(emptyVi, HttpStatusCode.BadRequest, "validation_failed");
             Assert.Equal("Dữ liệu không hợp lệ", body.GetProperty("title").GetString());
-            Assert.Equal("Cần gửi ít nhất một trong displayName, uiLanguage hoặc uiTheme.", Assert.Single(body.GetProperty("errors").GetProperty("preferences").EnumerateArray()).GetString());
+            Assert.Equal("Cần gửi ít nhất một trong displayName, uiLanguage, uiTheme hoặc dailyGoal.", Assert.Single(body.GetProperty("errors").GetProperty("preferences").EnumerateArray()).GetString());
         }
 
         using (var emptyEn = await PatchPreferencesAsync(session.AccessToken, "{}", acceptLanguage: "en"))
         {
             var body = await ProblemAssert.IsAsync(emptyEn, HttpStatusCode.BadRequest, "validation_failed");
             Assert.Equal("Invalid data", body.GetProperty("title").GetString());
-            Assert.Equal("Provide at least one of displayName, uiLanguage or uiTheme.", Assert.Single(body.GetProperty("errors").GetProperty("preferences").EnumerateArray()).GetString());
+            Assert.Equal("Provide at least one of displayName, uiLanguage, uiTheme, or dailyGoal.", Assert.Single(body.GetProperty("errors").GetProperty("preferences").EnumerateArray()).GetString());
         }
 
         using (var bothNull = await PatchPreferencesAsync(session.AccessToken, "{\"uiLanguage\":null,\"uiTheme\":null}"))

@@ -1,0 +1,481 @@
+.card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.9rem;
+  min-height: 12.5rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.2rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  min-width: 0;
+}
+
+.titleGroup {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.statusText {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.goalArea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.goalLabel {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.goalGroup {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.goalBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+
+.goalBtn:hover {
+  border-color: var(--accent);
+}
+
+.goalBtn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.goalError {
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.35rem 0.65rem;
+  border-left: 3px solid var(--bad);
+  background: var(--paper);
+  border-radius: var(--radius-sm);
+}
+
+.body {
+  display: grid;
+  align-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* Ray ngang cho đoàn tàu ba toa ở màn >= 768px */
+.track {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding-bottom: 0.85rem;
+}
+
+.track::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0.15rem;
+  left: 0;
+  height: 0.4rem;
+  border-top: 2px solid var(--ink-soft);
+  background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 16px);
+  pointer-events: none;
+}
+
+.train {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.carItem {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.carItem + .carItem::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -0.75rem;
+  width: 0.75rem;
+  height: 3px;
+  background: var(--ink-soft);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.carLink {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 5.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease);
+}
+
+.carLink:hover {
+  border-color: var(--accent);
+}
+
+.carLink[data-done="true"] {
+  border-color: var(--good);
+  background: var(--surface);
+  box-shadow: inset 0 3px 0 var(--good);
+}
+
+.carTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.carKind {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.windows {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}
+
+.window {
+  width: 0.85rem;
+  height: 0.65rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 2px;
+  background: var(--ground);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.carLink[data-done="true"] .window {
+  border-color: var(--ink);
+  background: var(--action);
+}
+
+.carTitle {
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.carMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 0.5rem;
+  min-width: 0;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.carSub {
+  color: var(--ink-soft);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+.carState {
+  font-weight: 700;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.carLink[data-done="true"] .carState {
+  color: var(--good);
+}
+
+.wheels {
+  position: absolute;
+  right: 0.9rem;
+  bottom: -0.45rem;
+  left: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.wheel {
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+
+.emptyState {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--good);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.emptyText {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.emptyLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.errorState {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.errorText {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.retryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.skeletonRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.skeletonCar {
+  min-height: 5.75rem;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+/* Điện thoại (< 768px): xếp dọc gọn trong một thẻ, ray mỏng bên trái, không cuộn ngang */
+@media (max-width: 767px) {
+  .card {
+    min-height: 8.5rem;
+    margin-bottom: 1rem;
+    padding: 0.7rem 0.8rem;
+    gap: 0.55rem;
+  }
+
+  .head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .titleGroup {
+    display: contents;
+  }
+
+  .titleRow {
+    order: 1;
+  }
+
+  .goalArea {
+    order: 2;
+    flex: none;
+  }
+
+  .statusText {
+    order: 3;
+    flex: 1 0 100%;
+    font-size: 0.86rem;
+  }
+
+  .track {
+    padding-bottom: 0;
+    padding-left: 0.75rem;
+  }
+
+  .track::after {
+    top: 0.45rem;
+    right: auto;
+    bottom: 0.45rem;
+    left: 0.1rem;
+    width: 0.25rem;
+    height: auto;
+    border-top: 0;
+    border-left: 2px solid var(--ink-soft);
+    background: repeating-linear-gradient(180deg, var(--line) 0 5px, transparent 5px 12px);
+  }
+
+  .train {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .carItem + .carItem::before {
+    top: -0.45rem;
+    left: 1.25rem;
+    width: 3px;
+    height: 0.45rem;
+    transform: none;
+  }
+
+  .carLink {
+    min-height: 3.75rem;
+    padding: 0.45rem 0.65rem;
+    gap: 0.2rem;
+  }
+
+  .wheels {
+    display: none;
+  }
+
+  .skeletonRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .skeletonCar {
+    min-height: 3rem;
+  }
+
+  .errorState {
+    padding: 0.65rem 0.75rem;
+    gap: 0.45rem;
+  }
+
+  .emptyState {
+    padding: 0.7rem 0.8rem;
+    gap: 0.55rem;
+  }
+
+  .emptyLink,
+  .retryBtn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goalBtn,
+  .carLink,
+  .window {
+    transition: none;
+  }
+}
+
+:global([data-motion="off"]) .goalBtn,
+:global([data-motion="off"]) .carLink,
+:global([data-motion="off"]) .window {
+  transition: none;
+}

@@ -245,3 +245,30 @@ BEGIN
     RAISE EXCEPTION 'xóa tài khoản còn sót thẻ ôn hoặc lịch sử ôn';
   END IF;
 END $$;
+
+-- Bản 0.21 (nháp, FR-21): ràng buộc mục tiêu ngày users.daily_goal trong khoảng 1..3
+ALTER TABLE users ADD CONSTRAINT users_daily_goal_ck CHECK (daily_goal BETWEEN 1 AND 3);
+
+DO $$
+DECLARE u uuid := gen_random_uuid(); ok boolean;
+BEGIN
+  INSERT INTO users (id, email, display_name, email_verified_at, security_stamp, created_at, updated_at)
+  VALUES (u, 'today1@learnops.test', 'a', now(), 's', now(), now());
+  IF NOT EXISTS (SELECT 1 FROM users WHERE id = u AND daily_goal = 1) THEN
+    RAISE EXCEPTION 'mục tiêu ngày mặc định phải là 1';
+  END IF;
+  FOREACH ok IN ARRAY ARRAY[false, false] LOOP
+    NULL;
+  END LOOP;
+  BEGIN
+    UPDATE users SET daily_goal = 0 WHERE id = u;
+    RAISE EXCEPTION 'daily_goal = 0 không bị chặn';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE users SET daily_goal = 4 WHERE id = u;
+    RAISE EXCEPTION 'daily_goal = 4 không bị chặn';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  DELETE FROM users WHERE id = u;
+END $$;

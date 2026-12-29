@@ -14,5 +14,6 @@ it("mọi API giao diện gọi đều được cổng cho qua", () => {
       .flatMap((file) => [...readFileSync(path.join(FEATURES, file), "utf8").matchAll(CALL)].map((match) => match[1]!)),
   );
   expect([...called]).toEqual(expect.arrayContaining(["dashboard", "homeworks", "items", "notes", "roadmaps", "trash", "weeks"]));
+  expect(OPEN_RESOURCES.has("today")).toBe(true);
   expect([...called].filter((resource) => resource !== "auth" && !OPEN_RESOURCES.has(resource))).toEqual([]);
 });

@@ -28,6 +28,7 @@ export const OPEN_RESOURCES = new Set([
   "roadmap-templates",
   "roadmaps",
   "tags",
+  "today",
   "trash",
   "weeks",
 ]);
