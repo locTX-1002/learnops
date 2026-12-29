@@ -28,6 +28,7 @@ import {
   type ErrorLogContent,
   type ErrorLogDetail,
 } from "./error-log-data";
+import { PasteErrorButton } from "./paste-error-button";
 import { TagInput } from "./tag-input";
 
 /** openedId là null khi đang viết bản mới. */
@@ -75,6 +76,7 @@ export function ErrorLogEditor({
   /** Phần đang nhập lúc xung đột, giữ lại trên màn hình để chép sau khi tải bản máy chủ (BR-42). */
   const [mine, setMine] = useState<ErrorLogContent | null>(null);
   const [startEmpty] = useState(!hasSymptom(opened.content));
+  const symptomRef = useRef<HTMLTextAreaElement>(null);
   const rootCauseRef = useRef<HTMLTextAreaElement>(null);
   const fixRef = useRef<HTMLTextAreaElement>(null);
   useLeaveWarning(() => mine !== null);
@@ -152,9 +154,19 @@ export function ErrorLogEditor({
       </div>
       <div className="note-panes" data-view={view}>
         <div className="note-write error-fields">
+          <PasteErrorButton
+            empty={waiting}
+            onPaste={(symptom) => {
+              // Đọc phần vừa chép mất một nhịp; trong lúc đó người dùng có thể đã tự gõ.
+              if (hasSymptom(autosave.getState().content)) return;
+              autosave.edit({ symptom });
+              symptomRef.current?.focus();
+            }}
+          />
           <label>
             {t("errorLog.symptom")}
             <textarea
+              ref={symptomRef}
               className="symptom"
               rows={2}
               autoFocus={startEmpty}
@@ -202,7 +214,7 @@ export function ErrorLogEditor({
               onChange={(event) => autosave.edit({ fixMd: event.target.value })}
             />
           </div>
-          <TagInput tags={content.tags} onChange={(tags) => autosave.edit({ tags })} />
+          <TagInput symptom={content.symptom} tags={content.tags} onChange={(tags) => autosave.edit({ tags })} />
         </div>
         <section className="note-preview error-preview" aria-label={t("note.preview")}>
           <p className="error-symptom">{content.symptom.trim() || t("errorLog.symptomEmpty")}</p>

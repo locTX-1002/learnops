@@ -106,7 +106,7 @@ export function EditorToolbar({
           );
         })}
       </div>
-      {!compact && (
+      {!compact && value.trim() === "" && (
         <div className={styles.templates} role="group" aria-label={mdText(locale, "templatesLabel")}>
           {TEMPLATES.map(({ id, label }) => (
             <button key={id} type="button" className={styles.chip} onClick={() => applyTemplate(id)}>

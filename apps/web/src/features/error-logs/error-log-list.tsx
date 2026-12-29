@@ -15,13 +15,11 @@ import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { useUndo } from "@/features/undo/undo-provider";
 import { NEW_PATH, readErrorLogDraft, type ErrorLogSummary } from "./error-log-data";
-import { ERROR_LOG_PRESETS, ERROR_LOG_PRESET_TEXTS } from "./error-log-presets";
-import presetStyles from "./error-log-presets.module.css";
 
 type LogDraft = NonNullable<ReturnType<typeof readErrorLogDraft>>;
 
 export function ErrorLogList() {
-  const { t, locale } = usePreferences();
+  const { t } = usePreferences();
   const { undoneCount } = useUndo();
   const drafts = useDrafts();
   const params = useSearchParams();
@@ -54,19 +52,6 @@ export function ErrorLogList() {
         <Link className="button" href={NEW_PATH}>
           {t("errorLogs.add")}
         </Link>
-      </div>
-      <div className={presetStyles.presetStrip} role="group" aria-label={ERROR_LOG_PRESET_TEXTS[locale].stripLabel}>
-        <span className={presetStyles.presetLabel}>{ERROR_LOG_PRESET_TEXTS[locale].stripLabel}:</span>
-        {ERROR_LOG_PRESETS.map((preset) => {
-          const href = itemId
-            ? `${NEW_PATH}?preset=${preset.id}&itemId=${encodeURIComponent(itemId)}`
-            : `${NEW_PATH}?preset=${preset.id}`;
-          return (
-            <Link key={preset.id} href={href} className={presetStyles.chip}>
-              {preset.label[locale]}
-            </Link>
-          );
-        })}
       </div>
       <RecordsIntro
         intro="errorLogs.intro"

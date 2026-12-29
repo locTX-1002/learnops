@@ -114,12 +114,12 @@ export function applyMarkdownAction(
 
 const NOTE_TEMPLATES: Record<Locale, Record<NoteTemplateId, string>> = {
   vi: {
-    summary: "## Ý chính\n- \n- \n\n## Ví dụ\n```\n\n```\n\n## Câu hỏi còn vướng\n- ",
-    checklist: "## Checklist ôn tập\n- [ ] Nắm khái niệm cốt lõi\n- [ ] Tự viết lại ví dụ ngắn\n- [ ] Ghi lại lỗi hay gặp\n- [ ] Tự kiểm tra không nhìn tài liệu",
-    compare: "## So sánh\n\n| Tiêu chí | Phương án A | Phương án B |\n| --- | --- | --- |\n| Ưu điểm | | |\n| Nhược điểm | | |\n| Khi nào dùng | | |",
+    summary: "## Ý chính\n- \n\n## Ví dụ\n- \n\n## Chỗ chưa hiểu\n- ",
+    checklist: "## Ôn tập\n- [ ] Giải thích lại được bằng lời của mình\n- [ ] Tự làm lại một ví dụ ngắn\n- [ ] Ghi lại lỗi hay gặp\n- [ ] Làm lại mà không nhìn tài liệu",
+    compare: "## So sánh\n\n| Tiêu chí | Cách 1 | Cách 2 |\n| --- | --- | --- |\n| Ưu điểm | | |\n| Nhược điểm | | |\n| Khi nào dùng | | |",
   },
   en: {
-    summary: "## Key takeaways\n- \n- \n\n## Example\n```\n\n```\n\n## Open questions\n- ",
+    summary: "## Key takeaways\n- \n\n## Example\n- \n\n## Still unclear\n- ",
     checklist: "## Review checklist\n- [ ] Understand the core concept\n- [ ] Reproduce a minimal example\n- [ ] Note common pitfalls\n- [ ] Self-test without notes",
     compare: "## Comparison\n\n| Criteria | Option A | Option B |\n| --- | --- | --- |\n| Pros | | |\n| Cons | | |\n| When to use | | |",
   },
@@ -129,11 +129,11 @@ const NOTE_TEMPLATES: Record<Locale, Record<NoteTemplateId, string>> = {
 export function insertMarkdownTemplate(value: string, templateId: NoteTemplateId, locale: Locale = "vi"): EditResult {
   const template = NOTE_TEMPLATES[locale][templateId];
   const next = value.trim() === "" ? template : `${value.trimEnd()}\n\n${template}`;
-  return {
-    value: next,
-    selectionStart: next.length,
-    selectionEnd: next.length,
-  };
+  // Đặt con trỏ vào chỗ trống đầu tiên của mẫu để gõ được ngay.
+  const start = next.length - template.length;
+  const gap = /^- $/m.exec(template);
+  const cursor = gap ? start + gap.index + gap[0].length : next.length;
+  return { value: next, selectionStart: cursor, selectionEnd: cursor };
 }
 
 /** Phím tắt markdown trong textarea. Không chặn Tab để giữ chuẩn điều hướng bàn phím WCAG 2.1.2. */

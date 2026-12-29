@@ -4,13 +4,21 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { useApiData } from "@/features/api/use-api-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { addTags, MAX_TAG_LENGTH, MAX_TAGS } from "./error-log-data";
-import { computeQuickTagChips, ERROR_LOG_PRESET_TEXTS } from "./error-log-presets";
-import presetStyles from "./error-log-presets.module.css";
+import { PASTE_TEXTS, suggestTags } from "./error-paste";
+import styles from "./error-paste.module.css";
 
 const SUGGEST_AFTER_MS = 300;
 
 /** Nhập tag tự do, gợi ý từ tag đã dùng của chính người này (BR-31). Enter, dấu phẩy hoặc rời ô thì thêm. */
-export function TagInput({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+export function TagInput({
+  symptom,
+  tags,
+  onChange,
+}: {
+  symptom: string;
+  tags: string[];
+  onChange: (tags: string[]) => void;
+}) {
   const { t, locale } = usePreferences();
   const [typed, setTyped] = useState("");
   const [prefix, setPrefix] = useState("");
@@ -20,7 +28,7 @@ export function TagInput({ tags, onChange }: { tags: string[]; onChange: (tags: 
   }, [typed]);
   const { data } = useApiData<{ items: { name: string }[] }>(`tags?${new URLSearchParams({ prefix, limit: "10" })}`);
   const suggestions = data?.items.map((tag) => tag.name).filter((name) => !tags.includes(name)) ?? [];
-  const quickChips = computeQuickTagChips(tags, suggestions);
+  const quickChips = suggestTags(symptom, suggestions, tags);
 
   function add(text: string) {
     setTyped("");
@@ -80,9 +88,9 @@ export function TagInput({ tags, onChange }: { tags: string[]; onChange: (tags: 
             />
           </label>
           {quickChips.length > 0 && (
-            <div className={presetStyles.tagChips} role="group" aria-label={ERROR_LOG_PRESET_TEXTS[locale].quickTagsLabel}>
+            <div className={styles.chips} role="group" aria-label={PASTE_TEXTS[locale].tagsLabel}>
               {quickChips.map((chip) => (
-                <button key={chip} type="button" className={presetStyles.chip} onClick={() => add(chip)}>
+                <button key={chip} type="button" onClick={() => add(chip)}>
                   + {chip}
                 </button>
               ))}
