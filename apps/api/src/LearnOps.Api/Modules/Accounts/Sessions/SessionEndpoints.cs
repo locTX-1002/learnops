@@ -20,7 +20,8 @@ public static class SessionEndpoints
                 ? Results.Ok(result.Tokens)
                 : ApiProblemWriter.ToResult(ApiError.Unauthenticated, result.FailureReason);
         })
-        .Describe(ApiGroup.SignIn, "RefreshSession", "Đổi refresh token lấy cặp token mới; token cũ hết dùng được.");
+        .Describe(ApiGroup.SignIn, "RefreshSession", "Đổi refresh token lấy cặp token mới; token cũ hết dùng được.")
+        .RequireRateLimiting(WriteRateLimit.RefreshIpPolicy);
 
         endpoints.MapPost("/api/auth/logout", async (
             SessionService sessions,

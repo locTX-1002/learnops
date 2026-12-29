@@ -53,7 +53,8 @@ public static class PasswordResetEndpoints
                     return ApiProblemWriter.ToResult(ApiError.EmailQuotaExhausted, retryAfterSeconds: result.RetryAfterSeconds);
             }
         })
-        .Describe(ApiGroup.Password, "RequestPasswordReset", "Gửi link đặt lại khi quên mật khẩu.");
+        .Describe(ApiGroup.Password, "RequestPasswordReset", "Gửi link đặt lại khi quên mật khẩu.")
+        .RequireRateLimiting(WriteRateLimit.PasswordResetIpPolicy);
 
         endpoints.MapGet("/api/auth/password-reset/links/{token}", async (
             string token,
