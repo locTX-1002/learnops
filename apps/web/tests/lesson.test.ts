@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitGoal } from "@/features/items/lesson-guide";
+import { splitAnswers, splitGoal } from "@/features/items/lesson-guide";
 import { lessonPlace } from "@/features/items/use-lesson-place";
 import type { RoadmapDetail } from "@/features/roadmaps/roadmap-data";
 import { plainText } from "@/features/roadmaps/search-text";
@@ -29,6 +29,21 @@ describe("splitGoal", () => {
   it("mô tả tự viết thì giữ nguyên từng ký tự", () => {
     const own = "Ghi của tôi\n\n\n\nxong khi: nào cũng được";
     expect(splitGoal(own)).toEqual({ before: own, goal: "", after: "" });
+  });
+});
+
+describe("splitAnswers", () => {
+  it("tách đúng danh sách đáp án, giữ câu hỏi và phần sau", () => {
+    expect(splitAnswers("# Thử nhanh\n\n1. Hỏi?\n\n**Đáp án:**\n\n1. Đáp.\n\n**Video:** xem")).toEqual({
+      before: "# Thử nhanh\n\n1. Hỏi?",
+      answers: "1. Đáp.",
+      after: "**Video:** xem",
+    });
+    expect(splitAnswers("Q\n\n**Answers:**\n\n1. A").answers).toBe("1. A");
+  });
+
+  it("không có đáp án thì giữ nguyên từng ký tự", () => {
+    for (const own of ["A\n\n\n\nB", "A\n\n**Đáp án:**"]) expect(splitAnswers(own)).toEqual({ before: own, answers: "", after: "" });
   });
 });
 

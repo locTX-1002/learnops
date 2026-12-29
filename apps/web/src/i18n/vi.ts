@@ -299,6 +299,7 @@ export const vi = {
   "item.next": "Bài kế tiếp",
   "item.finishLast": "Xong bài cuối, về lộ trình",
   "item.goal": "Xong khi",
+  "item.answers": "Xem đáp án",
   "item.status": "Trạng thái",
   "item.todo": "Chưa làm",
   "item.inProgress": "Đang làm",

@@ -569,6 +569,11 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             BuildDescribed(new string('M', 9_970) + "[a](https://example.com/a)"),
             BuildDescribed("Text [b](https://example.com/a)"));
 
+        // Mỗi ngôn ngữ được chọn video riêng.
+        ValidateJsonPair(
+            BuildDescribed("[v](https://www.youtube.com/watch?v=aaaaaaaaaaa) [a](https://example.com/a)"),
+            BuildDescribed("[v](https://www.youtube.com/watch?v=bbbbbbbbbbb) [a](https://example.com/a)"));
+
         // Các bản sai cố ý phải chặn lúc khởi động.
         var invalidCases = new (string Name, string ViJson, string EnJson)[]
         {
@@ -616,6 +621,7 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             ("mo-ta-link-javascript", BuildDescribed("[a](javascript:alert)"), BuildDescribed("[a](javascript:alert)")),
             ("mo-ta-thieu-ban-en", BuildDescribed("Mô tả"), BuildDescribed(null)),
             ("mo-ta-lech-link", BuildDescribed("[a](https://example.com/a)"), BuildDescribed("[a](https://example.com/b)")),
+            ("mo-ta-thieu-video-en", BuildDescribed("[v](https://www.youtube.com/watch?v=aaaaaaaaaaa)"), BuildDescribed("Text")),
             ("nhom-la", BuildClassified("music", "beginner"), BuildClassified("music", "beginner")),
             ("thieu-nhom", BuildClassified(null, "beginner"), BuildClassified(null, "beginner")),
             ("trinh-do-la", BuildClassified("programming", "Beginner"), BuildClassified("programming", "Beginner")),
