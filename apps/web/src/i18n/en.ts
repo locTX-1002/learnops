@@ -357,6 +357,8 @@ export const en: Record<MessageKey, string> = {
   "note.detach": "Detach",
   "note.view": "View",
   "note.write": "Write",
+  "note.focus": "Focus",
+  "note.words": "{count} words",
   "note.preview": "Preview",
   "note.previewEmpty": "What you type appears here, formatted.",
   "note.previewLong": "This text is long, so the preview does not update by itself.",

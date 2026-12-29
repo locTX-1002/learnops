@@ -45,8 +45,6 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
   const inConflict = status === "conflict" || server !== null;
   const wordCount = content.contentMd.trim() ? content.contentMd.trim().split(/\s+/).length : 0;
   const byteSize = new TextEncoder().encode(content.contentMd).length;
-  const kbText = (byteSize / 1024).toFixed(byteSize > 0 && byteSize < 1024 ? 1 : 0);
-  const quizEstimate = Math.min(10, Math.max(3, Math.round(wordCount / 300)));
 
   async function trash() {
     // Lưu nốt trước khi xóa, để Hoàn tác trả lại đúng những chữ vừa gõ.
@@ -88,7 +86,7 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
             aria-pressed={zen}
             onClick={() => setZen((value) => !value)}
           >
-            {locale === "vi" ? "Tập trung" : "Focus"}
+            {t("note.focus")}
           </button>
         )}
         <ActionsMenu id="menu-note" label={t("roadmap.actionsFor", { name })}>
@@ -151,11 +149,8 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
         )}
       </div>
       <p className="note-meta">
-        <span>{locale === "vi" ? `${wordCount} từ` : `${wordCount} words`}</span>
-        <span>{kbText} / 200 KB</span>
-        {wordCount > 0 && (
-          <span>{locale === "vi" ? `Ước tính ~${quizEstimate} câu quiz AI` : `Est. ~${quizEstimate} AI quiz questions`}</span>
-        )}
+        <span>{t("note.words", { count: wordCount })}</span>
+        <span>{(byteSize / 1024).toFixed(1)} / 200 KB</span>
       </p>
     </>
   );

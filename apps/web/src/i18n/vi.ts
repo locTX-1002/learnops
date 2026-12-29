@@ -355,6 +355,8 @@ export const vi = {
   "note.detach": "Bỏ gắn",
   "note.view": "Chế độ xem",
   "note.write": "Soạn",
+  "note.focus": "Tập trung",
+  "note.words": "{count} từ",
   "note.preview": "Xem trước",
   "note.previewEmpty": "Chữ bạn gõ sẽ hiện ở đây dưới dạng đã trình bày.",
   "note.previewLong": "Nội dung dài nên bản xem trước không tự cập nhật.",

@@ -3,7 +3,6 @@
   --ground: #f3f6f3;
   --paper: #dce8df;
   --surface: #fff;
-  --surface-raised: #fff;
   --ink: #17123a;
   --ink-soft: #4b4766;
   --line: #b3bdba;
@@ -11,9 +10,7 @@
   --accent-soft: rgba(58, 50, 224, 0.1);
   --on-accent: #fff;
   --bad: #b3124a;
-  --bad-soft: rgba(179, 18, 74, 0.1);
   --good: #0b6b54;
-  --good-soft: rgba(11, 107, 84, 0.12);
   --shadow-sm: 0 1px 2px rgba(23, 18, 58, 0.06), 0 4px 12px rgba(23, 18, 58, 0.04);
   --level-1: #c4234f;
   --level-2: #c26a00;
@@ -30,7 +27,6 @@
     --ground: #15132a;
     --paper: #17123a;
     --surface: #201d3a;
-    --surface-raised: #272347;
     --ink: #eceaf8;
     --ink-soft: #b3aecf;
     --line: #3a3658;
@@ -38,9 +34,7 @@
     --accent-soft: rgba(143, 138, 255, 0.16);
     --on-accent: #15132a;
     --bad: #ff9dbc;
-    --bad-soft: rgba(255, 157, 188, 0.16);
     --good: #5fe0c4;
-    --good-soft: rgba(95, 224, 196, 0.16);
     --shadow-sm: 0 2px 10px rgba(5, 4, 15, 0.35);
     --level-1: #ff6f95;
     --level-2: #ffb21a;
@@ -51,7 +45,6 @@
   --ground: #15132a;
   --paper: #17123a;
   --surface: #201d3a;
-  --surface-raised: #272347;
   --ink: #eceaf8;
   --ink-soft: #b3aecf;
   --line: #3a3658;
@@ -59,9 +52,7 @@
   --accent-soft: rgba(143, 138, 255, 0.16);
   --on-accent: #15132a;
   --bad: #ff9dbc;
-  --bad-soft: rgba(255, 157, 188, 0.16);
   --good: #5fe0c4;
-  --good-soft: rgba(95, 224, 196, 0.16);
   --shadow-sm: 0 2px 10px rgba(5, 4, 15, 0.35);
   --level-1: #ff6f95;
   --level-2: #ffb21a;
@@ -72,7 +63,6 @@
     --ground: light-dark(#f3f6f3, #15132a);
     --paper: light-dark(#dce8df, #17123a);
     --surface: light-dark(#fff, #201d3a);
-    --surface-raised: light-dark(#fff, #272347);
     --ink: light-dark(#17123a, #eceaf8);
     --ink-soft: light-dark(#4b4766, #b3aecf);
     --line: light-dark(#b3bdba, #3a3658);
@@ -80,9 +70,7 @@
     --accent-soft: light-dark(rgba(58, 50, 224, 0.1), rgba(143, 138, 255, 0.16));
     --on-accent: light-dark(#fff, #15132a);
     --bad: light-dark(#b3124a, #ff9dbc);
-    --bad-soft: light-dark(rgba(179, 18, 74, 0.1), rgba(255, 157, 188, 0.16));
     --good: light-dark(#0b6b54, #5fe0c4);
-    --good-soft: light-dark(rgba(11, 107, 84, 0.12), rgba(95, 224, 196, 0.16));
     --level-1: light-dark(#c4234f, #ff6f95);
     --level-2: light-dark(#c26a00, #ffb21a);
     --level-3: light-dark(#5f8a12, #b7d84b);

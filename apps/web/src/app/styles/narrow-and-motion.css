@@ -34,6 +34,13 @@
   .note-panes[data-view="preview"] .note-write {
     display: none;
   }
+  /* Màn hẹp đã có nút Soạn và Xem trước, mỗi lần chỉ hiện một bên. */
+  .note-zen-toggle {
+    display: none;
+  }
+  .note-panes[data-zen="true"][data-view="preview"] .note-preview {
+    display: block;
+  }
   .note-panes[data-view="both"] textarea {
     min-height: 14rem;
   }
