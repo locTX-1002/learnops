@@ -301,6 +301,8 @@ export const en: Record<MessageKey, string> = {
   "item.editLink": "Edit link",
   "item.linkField": "Resource link, leave empty to remove",
   "item.linkWrong": "Enter a link that starts with http or https, up to 2,000 characters.",
+  "item.allNotes": "See all notes for this lesson",
+  "item.allErrors": "See all errors for this lesson",
   "item.description": "Description",
   "item.addDescription": "Add a description",
   "item.editDescription": "Edit description",

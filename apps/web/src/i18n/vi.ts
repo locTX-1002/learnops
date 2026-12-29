@@ -299,6 +299,8 @@ export const vi = {
   "item.editLink": "Sửa link",
   "item.linkField": "Link tài liệu, để trống để xóa",
   "item.linkWrong": "Nhập link bắt đầu bằng http hoặc https, tối đa 2.000 ký tự.",
+  "item.allNotes": "Xem mọi ghi chú của bài này",
+  "item.allErrors": "Xem mọi lỗi của bài này",
   "item.description": "Mô tả",
   "item.addDescription": "Thêm mô tả",
   "item.editDescription": "Sửa mô tả",

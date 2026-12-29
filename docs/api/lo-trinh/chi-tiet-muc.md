@@ -59,6 +59,7 @@ Không có body.
 | Field                 | Description                                                         | Data Type | Examples         |
 | --------------------- | ------------------------------------------------------------------- | --------- | ---------------- |
 | blockingHomeworkId | Bài tập chưa nộp gần đầu lộ trình nhất đang chặn tuần này (BR-50); `null` là tuần đang mở | string? | |
+| notes, errorLogs      | Tối đa 20 ghi chú sửa gần nhất và 20 lỗi mới nhất; đủ 20 thì xem hết ở danh sách lọc theo `itemId` | array | |
 | notes[].displayTitle  | Tiêu đề, hoặc dòng đầu nội dung nếu trống, như danh sách ghi chú (BR-34); ≤ 200 ký tự | string    | `Ghi chú Docker` |
 | errorLogs[].symptom   | Hiện tượng, cắt còn tối đa 200 ký tự                                | string    | `FK lỗi khi migrate` |
 | place.weekPosition    | Thứ tự của tuần trong lộ trình                                      | int       | `2`              |

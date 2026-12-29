@@ -22,6 +22,9 @@ import type { ItemDetail } from "./item-detail";
 import { LessonResource, LessonText } from "./lesson-text";
 import { useLessonPlace, type LessonPlace } from "./use-lesson-place";
 
+/** API trả tối đa từng này ghi chú và lỗi, mới nhất trước. */
+const LIST_LIMIT = 20;
+
 const STATUSES = [
   ["todo", "item.todo"],
   ["in_progress", "item.inProgress"],
@@ -198,6 +201,7 @@ export function ItemPage({ id }: { id: string }) {
               ))}
             </ul>
           )}
+          {item.notes.length >= LIST_LIMIT && <Link href={`/notes?itemId=${id}`}>{t("item.allNotes")}</Link>}
         </section>
         <section aria-labelledby="errors-title">
           <div className="section-head">
@@ -215,6 +219,7 @@ export function ItemPage({ id }: { id: string }) {
               ))}
             </ul>
           )}
+          {item.errorLogs.length >= LIST_LIMIT && <Link href={`/error-logs?itemId=${id}`}>{t("item.allErrors")}</Link>}
         </section>
         {place && (place.next || !locked) && (
           <p className="lesson-next">

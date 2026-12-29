@@ -66,6 +66,16 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("bài có nhiều ghi chú và lỗi: hiện 20 cái mới nhất kèm link xem hết của bài", async ({ page }) => {
+  await openItem(page, {
+    notes: Array.from({ length: 20 }, (_, i) => ({ id: `n${i}`, displayTitle: `Ghi chú ${i}` })),
+    errorLogs: Array.from({ length: 19 }, (_, i) => ({ id: `e${i}`, symptom: `Lỗi ${i}` })),
+  });
+  await expect(page.getByRole("link", { name: "Xem mọi ghi chú của bài này" })).toHaveAttribute("href", /^\/notes\?itemId=/);
+  await expect(page.getByRole("link", { name: "Xem mọi lỗi của bài này" })).toHaveCount(0);
+  await expectNoAxeViolations(page);
+});
+
 test("BR-43 mô tả tự lưu khi rời ô mà ô vẫn mở; bấm Xong chỉ gửi một lần rồi hiện bản đã trình bày", async ({ page }) => {
   const server = await openItem(page);
   await page.getByRole("button", { name: "Thêm mô tả" }).click();
