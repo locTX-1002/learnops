@@ -97,8 +97,10 @@
   cursor: default;
   opacity: 0.55;
 }
-.tools > button {
+.tools > :is(a, button) {
+  min-height: 2.75rem;
   padding: 0 0.9rem;
+  align-content: center;
 }
 .start {
   display: flex;
