@@ -16,6 +16,8 @@ export function LessonVideo({ video }: { video: LessonVideoInfo }) {
   }, [playing]);
 
   const embedUrl = `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0`;
+  // Bài viết "[tên clip](link) của <kênh>": đứng riêng một dòng thì cần thêm chủ ngữ.
+  const note = /^(của|by) /.test(video.note) ? `Video ${video.note}` : video.note;
   const metaText = [video.duration, video.language].filter(Boolean).join(", ");
 
   return (
@@ -76,7 +78,7 @@ export function LessonVideo({ video }: { video: LessonVideoInfo }) {
               {metaText ? ` (${metaText})` : ""}
             </p>
           )}
-          {video.note && <p className={styles.note}>{video.note}</p>}
+          {note && <p className={styles.note}>{note}</p>}
           <p className={styles.notice}>{t("item.videoNotice")}</p>
         </div>
         <a
