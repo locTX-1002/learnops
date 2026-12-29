@@ -92,3 +92,25 @@ test("đồng hồ tập trung: xong phiên 15p tự đếm 1 phiên và giữ l
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quan hệ một-nhiều");
   await expect(page.getByRole("region", { name: "Đồng hồ tập trung" }).locator("summary")).toContainText("1 phiên");
 });
+
+test("đồng hồ tập trung: phiên kết thúc ngày hôm trước không bị cộng vào hôm nay", async ({ page }) => {
+  await mockItemPage(page, "light");
+  await page.addInitScript(() => {
+    if (localStorage.getItem("learnops.focusTimer.v1")) return;
+    const yesterdayEndsAtMs = Date.now() - 86_400_000;
+    localStorage.setItem(
+      "learnops.focusTimer.v1",
+      JSON.stringify({ mode: "focus15", remainingSec: 2, running: true, endsAtMs: yesterdayEndsAtMs }),
+    );
+  });
+
+  await page.goto("/items/i1");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quan hệ một-nhiều");
+  const timerRegion = page.getByRole("region", { name: "Đồng hồ tập trung" });
+  const summary = timerRegion.locator("summary");
+  await expect(summary).toContainText("00:00");
+  await expect(summary).not.toContainText("1 phiên");
+
+  await summary.click();
+  await expect(timerRegion).toContainText("Hôm nay: 0 phiên");
+});

@@ -14,6 +14,7 @@ import {
   recordFocusCompletion,
   remainingSeconds,
   resetTimer,
+  resolveExpiredTimerOnLoad,
   startTimer,
   switchMode,
   todayVietnamDate,
@@ -50,14 +51,9 @@ export function FocusTimer() {
     const now = Date.now();
     const stored = readStoredTimer();
     const storedMeta = readStoredFocusMeta(now);
-    const expiredOnLoad = stored.running && stored.endsAtMs !== null && now >= stored.endsAtMs;
-    const nextState: FocusTimerState = expiredOnLoad
-      ? { ...stored, remainingSec: 0, running: false, endsAtMs: null }
-      : stored;
-    let nextMeta = storedMeta;
-    if (expiredOnLoad && stored.endsAtMs !== null && completedEndsAtRef.current !== stored.endsAtMs) {
+    const { state: nextState, meta: nextMeta, completed } = resolveExpiredTimerOnLoad(stored, storedMeta, now);
+    if (completed && stored.endsAtMs !== null && completedEndsAtRef.current !== stored.endsAtMs) {
       completedEndsAtRef.current = stored.endsAtMs;
-      nextMeta = recordFocusCompletion(storedMeta, stored.mode, todayVietnamDate(now));
       writeStoredTimer(nextState);
       writeStoredFocusMeta(nextMeta);
     }
@@ -90,8 +86,11 @@ export function FocusTimer() {
       setNowMs(current);
       if (endsAt !== null && current >= endsAt && completedEndsAtRef.current !== endsAt) {
         completedEndsAtRef.current = endsAt;
+        const today = todayVietnamDate(current);
         setState((prev) => ({ ...prev, remainingSec: 0, running: false, endsAtMs: null }));
-        setMeta((prev) => recordFocusCompletion(prev, activeMode, todayVietnamDate(current)));
+        if (todayVietnamDate(endsAt) === today) {
+          setMeta((prev) => recordFocusCompletion(prev, activeMode, today));
+        }
         if (soundEnabled) playFocusChime();
       }
     }, 1000);
