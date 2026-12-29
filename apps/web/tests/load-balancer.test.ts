@@ -14,6 +14,7 @@ import {
   resetSimulation,
   startSimulation,
   stepSimulation,
+  summarizeRound,
   TOTAL_DURATION_SECONDS,
   WAVES,
   type SimulationState,
@@ -148,6 +149,65 @@ describe("load-balancer simulation engine", () => {
     const running = startSimulation(createInitialState());
     expect(stepSimulation(running, Number.NaN)).toBe(running);
     expect(stepSimulation(running, Number.POSITIVE_INFINITY)).toBe(running);
+  });
+
+  it("summarizes won, partial-miss, early-fail, and latency-only fail rounds accurately", () => {
+    let won = startSimulation(createInitialState());
+    for (let tick = 0; tick < TOTAL_DURATION_SECONDS * 20 && won.phase === "running"; tick++) {
+      const target = WAVES[won.waveIndex]!.recommended;
+      if (won.controls.switchMode !== target.switchMode) won = applyControlProp(won, "switch");
+      if (won.controls.cacheEnabled !== target.cacheEnabled) won = applyControlProp(won, "cache");
+      if (won.controls.indexEnabled !== target.indexEnabled) won = applyControlProp(won, "index");
+      if (won.controls.rateLimitEnabled !== target.rateLimitEnabled) won = applyControlProp(won, "ratelimit");
+      won = stepSimulation(won, 0.1);
+    }
+    const clean = summarizeRound(won);
+    expect(clean.passedCount).toBe(4);
+    expect(clean.missedCount).toBe(0);
+    expect(clean.failedWaveId).toBeNull();
+    expect(clean.waves.every((w) => w.status === "passed")).toBe(true);
+
+    const partial = summarizeRound({
+      ...won,
+      waveMisses: { ...won.waveMisses, "redis-cache-shield": 4 },
+    });
+    expect(partial.passedCount).toBe(3);
+    expect(partial.missedCount).toBe(1);
+    expect(partial.waves[1]).toMatchObject({ id: "redis-cache-shield", status: "missed", misses: 4, stoppedHere: false });
+
+    const failedEarly = summarizeRound({
+      ...createInitialState(),
+      phase: "failed",
+      waveIndex: 0,
+      waveMisses: {
+        "round-robin-split": 12,
+        "redis-cache-shield": 0,
+        "db-index-boost": 0,
+        "rate-limit-guard": 0,
+      },
+    });
+    expect(failedEarly.passedCount).toBe(0);
+    expect(failedEarly.missedCount).toBe(1);
+    expect(failedEarly.failedWaveId).toBe("round-robin-split");
+    expect(failedEarly.waves[0]).toMatchObject({ status: "missed", misses: 12, stoppedHere: true });
+    expect(failedEarly.waves.slice(1).every((w) => w.status === "unreached")).toBe(true);
+
+    const failedByLatency = summarizeRound({
+      ...createInitialState(),
+      phase: "failed",
+      waveIndex: 2,
+      waveMisses: {
+        "round-robin-split": 0,
+        "redis-cache-shield": 0,
+        "db-index-boost": 0,
+        "rate-limit-guard": 0,
+      },
+    });
+    expect(failedByLatency.passedCount).toBe(2);
+    expect(failedByLatency.missedCount).toBe(1);
+    expect(failedByLatency.failedWaveId).toBe("db-index-boost");
+    expect(failedByLatency.waves[2]).toMatchObject({ status: "missed", misses: 0, stoppedHere: true });
+    expect(failedByLatency.waves[3]?.status).toBe("unreached");
   });
 });
 

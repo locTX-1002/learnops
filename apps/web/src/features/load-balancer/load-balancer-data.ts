@@ -457,3 +457,45 @@ export function buildPlaySubmission(state: SimulationState): PlaySubmission {
 export function totalMisses(state: SimulationState): number {
   return buildPlaySubmission(state).results.reduce((sum, item) => sum + item.misses, 0);
 }
+
+export type WaveOutcomeStatus = "passed" | "missed" | "unreached";
+
+export interface WaveOutcome {
+  id: WaveId;
+  status: WaveOutcomeStatus;
+  misses: number;
+  stoppedHere: boolean;
+}
+
+export interface RoundSummary {
+  passedCount: number;
+  missedCount: number;
+  totalWaves: number;
+  failedWaveId: WaveId | null;
+  waves: WaveOutcome[];
+}
+
+/** Tóm tắt kết quả từng đợt cho người học, tách riêng đợt chưa tới để không tính nhầm là đạt. */
+export function summarizeRound(state: SimulationState): RoundSummary {
+  const failed = state.phase === "failed";
+  const waves: WaveOutcome[] = WAVES.map((wave, index) => {
+    if (failed && index > state.waveIndex) {
+      return { id: wave.id, status: "unreached", misses: 0, stoppedHere: false };
+    }
+    const misses = clampMisses(state.waveMisses[wave.id]);
+    const stoppedHere = failed && index === state.waveIndex;
+    // Dừng vì độ trễ vẫn tính là đợt nghẽn dù số lượt lỡ 503 bằng 0.
+    if (stoppedHere || misses > 0) {
+      return { id: wave.id, status: "missed", misses, stoppedHere };
+    }
+    return { id: wave.id, status: "passed", misses: 0, stoppedHere: false };
+  });
+
+  return {
+    passedCount: waves.filter((wave) => wave.status === "passed").length,
+    missedCount: waves.filter((wave) => wave.status === "missed").length,
+    totalWaves: WAVES.length,
+    failedWaveId: failed ? WAVES[state.waveIndex]!.id : null,
+    waves,
+  };
+}

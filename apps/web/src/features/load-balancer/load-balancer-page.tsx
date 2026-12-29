@@ -5,14 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   applyControlProp,
-  buildPlaySubmission,
   createInitialState,
   pauseSimulation,
-  PLAY_KEY,
   PROP_IDS,
   resetSimulation,
   startSimulation,
   stepSimulation,
+  summarizeRound,
   TOTAL_DURATION_SECONDS,
   TOTAL_HEALTH,
   totalMisses,
@@ -28,6 +27,7 @@ import {
   switchModeLabelKey,
   waveBriefKey,
   waveTitleKey,
+  waveWhyKey,
   type LoadBalancerTextKey,
 } from "./load-balancer-texts";
 import styles from "./load-balancer.module.css";
@@ -128,7 +128,7 @@ export function LoadBalancerPage() {
     };
   }, [webglReady, handleToggleProp]);
 
-  // Fixed-cadence simulation loop (~10 Hz React updates while 3D scene runs smoothly at 60 FPS).
+  // Nhịp mô phỏng ~10 Hz cho React để cảnh 3D vẽ mượt 60 FPS; tab ẩn thì tạm ngừng đếm.
   useEffect(() => {
     if (sim.phase !== "running") return;
     let raf = 0;
@@ -136,6 +136,8 @@ export function LoadBalancerPage() {
     let acc = 0;
 
     const tick = (now: number) => {
+      raf = 0;
+      if (document.hidden) return;
       const dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
       lastTick = now;
       acc += dt;
@@ -151,8 +153,28 @@ export function LoadBalancerPage() {
       raf = requestAnimationFrame(tick);
     };
 
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const startLoop = () => {
+      if (raf !== 0 || document.hidden) return;
+      lastTick = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        acc = 0;
+      } else {
+        startLoop();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    startLoop();
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      cancelAnimationFrame(raf);
+    };
   }, [sim.phase]);
 
   // Keyboard shortcuts: 1-4 toggle props, Space toggles play/pause.
@@ -193,8 +215,26 @@ export function LoadBalancerPage() {
   const blockedRounded = Math.round(sim.metrics.blocked429Rps);
   const cacheHitRounded = Math.round(sim.metrics.cacheHitRps);
   const throughputRounded = Math.round(sim.metrics.throughputRps);
-  const submission = useMemo(() => buildPlaySubmission(sim), [sim]);
+  const summary = useMemo(() => summarizeRound(sim), [sim]);
   const missesSum = useMemo(() => totalMisses(sim), [sim]);
+
+  const summarySentence =
+    sim.phase === "failed" && summary.failedWaveId
+      ? tx("resultSummaryFailed", {
+          passed: summary.passedCount,
+          total: summary.totalWaves,
+          wave: tx(waveTitleKey(summary.failedWaveId)),
+        })
+      : summary.missedCount === 0
+        ? tx("resultSummaryAllGood", {
+            passed: summary.passedCount,
+            total: summary.totalWaves,
+          })
+        : tx("resultSummaryWonWithMisses", {
+            passed: summary.passedCount,
+            total: summary.totalWaves,
+            missed: summary.missedCount,
+          });
 
   const briefTone =
     sim.metrics.error503Rps > 0.5 || sim.metrics.latencyMs > 320
@@ -260,7 +300,7 @@ export function LoadBalancerPage() {
         <div className={styles.actions}>
           <button
             type="button"
-            className={styles.primaryBtn}
+            className={`button ${styles.primaryAction}`}
             onClick={handleStartOrTogglePause}
           >
             {primaryActionLabel}
@@ -276,17 +316,6 @@ export function LoadBalancerPage() {
         </div>
       </header>
 
-      <div className={styles.brief} data-tone={briefTone}>
-        <p className={styles.briefText} role="status" aria-live="polite">
-          <strong>{tx(waveTitleKey(currentWave.id))}:</strong>{" "}
-          {tx(waveBriefKey(currentWave.id))}
-        </p>
-        <span className={styles.hudChip}>
-          {tx("waveBadge", { current: sim.waveIndex + 1, total: WAVES.length })} ·{" "}
-          {tx("timerLabel", { left: waveLeft })}
-        </span>
-      </div>
-
       {webglReady ? (
         <section className={styles.arena} aria-label={tx("sceneLabel")}>
           <canvas
@@ -296,13 +325,6 @@ export function LoadBalancerPage() {
             aria-label={tx("sceneLabel")}
             data-testid="lb-canvas"
           />
-          <div className={styles.hudTop}>
-            <span className={styles.hudChip}>
-              {tx("waveBadge", { current: sim.waveIndex + 1, total: WAVES.length })} ·{" "}
-              {tx("timerLabel", { left: waveLeft })}
-            </span>
-            <span className={styles.hudChip}>{tx("hint3d")}</span>
-          </div>
           {hoveredProp && (
             <div className={styles.hudHover} data-testid="lb-hover-chip">
               <strong>{tx(propLabelKey(hoveredProp))}</strong>
@@ -366,6 +388,25 @@ export function LoadBalancerPage() {
         </section>
       )}
 
+      <div className={styles.brief} data-tone={briefTone}>
+        <p className={styles.briefText} role="status" aria-live="polite">
+          <strong>{tx(waveTitleKey(currentWave.id))}:</strong>{" "}
+          {tx(waveBriefKey(currentWave.id))}
+        </p>
+        <div className={styles.waveMeta}>
+          <span className={styles.hudChip} data-testid="lb-wave-badge">
+            {tx("waveBadge", { current: sim.waveIndex + 1, total: WAVES.length })} ·{" "}
+            {tx("timerLabel", { left: waveLeft })}
+          </span>
+          <progress
+            className={styles.meter}
+            max={TOTAL_DURATION_SECONDS}
+            value={Math.min(TOTAL_DURATION_SECONDS, Math.round(sim.totalElapsed))}
+            aria-label={tx("waveBadge", { current: sim.waveIndex + 1, total: WAVES.length })}
+          />
+        </div>
+      </div>
+
       <div className={styles.controls} role="group" aria-label={tx("sceneLabel")}>
         {PROP_IDS.map((propId, index) => {
           const status = getPropStatus(propId);
@@ -424,20 +465,7 @@ export function LoadBalancerPage() {
           )}
         </div>
 
-        <div className={styles.metric}>
-          <span className={styles.metricLabel}>
-            {tx("waveBadge", { current: sim.waveIndex + 1, total: WAVES.length })}
-          </span>
-          <span className={styles.metricValue}>{tx("timerLabel", { left: waveLeft })}</span>
-          <progress
-            className={styles.meter}
-            max={TOTAL_DURATION_SECONDS}
-            value={Math.min(TOTAL_DURATION_SECONDS, Math.round(sim.totalElapsed))}
-            aria-label={tx("waveBadge", { current: sim.waveIndex + 1, total: WAVES.length })}
-          />
-        </div>
-
-        <div className={`${styles.metric} ${styles.metricWide}`} data-tone={healthTone(sim.health)}>
+        <div className={styles.metric} data-tone={healthTone(sim.health)}>
           <span className={styles.metricLabel}>{tx("healthLabel")}</span>
           <span className={styles.metricValue}>{healthRounded}%</span>
           <progress
@@ -460,6 +488,7 @@ export function LoadBalancerPage() {
           <h2 id="lb-result-heading">
             {sim.phase === "won" ? tx("resultWinTitle") : tx("resultFailTitle")}
           </h2>
+          <p className={styles.resultSummary}>{summarySentence}</p>
           <div className={styles.resultStats}>
             <div className={styles.metric}>
               <span className={styles.metricLabel}>{tx("resultMissesLabel")}</span>
@@ -481,21 +510,33 @@ export function LoadBalancerPage() {
 
           <h3>{tx("resultWaveHeader")}</h3>
           <ul className={styles.resultList}>
-            {submission.results.map((item) => (
-              <li key={item.key} className={styles.resultItem}>
-                <span>{tx(waveTitleKey(item.key))}</span>
-                <strong>
-                  {item.misses === 0
-                    ? tx("resultZeroMiss")
-                    : tx("resultWaveMiss", { count: item.misses })}
-                </strong>
-              </li>
-            ))}
+            {summary.waves.map((wave) => {
+              const statusLabel =
+                wave.status === "passed"
+                  ? tx("resultWavePassed")
+                  : wave.status === "unreached"
+                    ? tx("resultWaveUnreached")
+                    : wave.misses > 0
+                      ? tx("resultWaveMissed", { count: wave.misses })
+                      : tx("resultWaveStopped");
+              return (
+                <li key={wave.id} className={styles.resultItem} data-status={wave.status}>
+                  <div className={styles.resultItemHead}>
+                    <span>{tx(waveTitleKey(wave.id))}</span>
+                    <strong className={styles.resultStatus} data-status={wave.status}>
+                      {statusLabel}
+                    </strong>
+                  </div>
+                  {wave.status === "missed" && (
+                    <p className={styles.resultWhy}>{tx(waveWhyKey(wave.id))}</p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
-          <p className={styles.resultHint}>{tx("resultPayloadHint", { playKey: PLAY_KEY })}</p>
           <div className={styles.actions}>
-            <button type="button" className={styles.primaryBtn} onClick={handleReplay}>
+            <button type="button" className={`button ${styles.primaryAction}`} onClick={handleReplay}>
               {tx("replay")}
             </button>
           </div>

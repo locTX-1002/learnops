@@ -5,9 +5,8 @@ export const LOAD_BALANCER_TEXTS = {
   vi: {
     pageTitle: "Điều độ ga tàu HTTP",
     heading: "Điều độ ga tàu HTTP",
-    subtitle: "Chạm trực tiếp vào thiết bị 3D hoặc dùng phím 1 đến 4 để giữ ga chạy mượt qua 4 đợt tải.",
+    subtitle: "Bạn chạm thiết bị 3D hoặc bấm phím 1 đến 4 để giữ ga chạy mượt.",
     sceneLabel: "Sân điều độ Load Balancer 3D tương tác",
-    hint3d: "Chạm thiết bị 3D hoặc bấm 1-4",
     fallbackNotice: "Đang hiển thị bảng điều độ 2D tương tác do thiết bị không bật WebGL.",
     fallbackLabel: "Bảng điều độ 2D",
     start: "Bắt đầu ca trực",
@@ -63,16 +62,23 @@ export const LOAD_BALANCER_TEXTS = {
     resultCacheLabel: "Trả từ đệm",
     resultBlockedLabel: "Bot đã chặn",
     resultWaveHeader: "Chi tiết từng đợt",
-    resultPayloadHint: "Ghi nhận theo định dạng {playKey} (giới hạn 0 đến 99 điểm lỡ mỗi đợt).",
-    resultZeroMiss: "Mượt (0 lỗi)",
-    resultWaveMiss: "{count} lỗi lỡ",
+    resultSummaryAllGood: "Bạn giữ ga chạy mượt qua cả {passed}/{total} đợt và không bỏ lỡ yêu cầu nào.",
+    resultSummaryWonWithMisses: "Bạn vượt mượt {passed}/{total} đợt, còn {missed} đợt bị nghẽn tải. Xem chi tiết bên dưới để biết sai ở đâu và vì sao.",
+    resultSummaryFailed: "Bạn giữ mượt {passed}/{total} đợt trước khi ca trực dừng ở {wave}. Xem lý do bên dưới để điều chỉnh ở lượt sau.",
+    resultWavePassed: "Đúng, qua mượt",
+    resultWaveMissed: "Bị nghẽn ({count} lượt lỡ)",
+    resultWaveStopped: "Ga dừng tại đợt này",
+    resultWaveUnreached: "Chưa tới đợt này",
+    resultWhyRoundRobin: "Vì toàn bộ yêu cầu dồn vào một máy chủ vượt quá sức chứa nên phát sinh lỗi 503. Bạn cần gạt cần chia tải sang Chia A/B để san đều cho cả hai máy chủ.",
+    resultWhyCache: "Vì yêu cầu đọc lặp lại quá nhiều làm nghẽn cả hai máy chủ. Bạn cần bật Đệm Redis để trả ngay các yêu cầu đọc trùng.",
+    resultWhyIndex: "Vì truy vấn SQL nặng phải quét toàn bảng khiến kho PostgreSQL chậm và kéo nghẽn ngược lại máy chủ. Bạn cần bật Chỉ mục DB để rút ngắn độ trễ.",
+    resultWhyRateLimit: "Vì luồng bot tràn vào cổng chiếm hết đường của yêu cầu thật. Bạn cần hạ Cổng chặn lũ để chặn bot bằng mã 429 ngay từ đầu tuyến.",
   },
   en: {
     pageTitle: "HTTP Railway Dispatch",
     heading: "HTTP Railway Dispatch",
-    subtitle: "Click the 3D yard props directly or press keys 1 to 4 to keep traffic smooth through 4 waves.",
+    subtitle: "Click the 3D yard props or press keys 1 to 4 to keep traffic smooth.",
     sceneLabel: "Interactive 3D Load Balancer dispatch yard",
-    hint3d: "Click 3D props or press 1-4",
     fallbackNotice: "Showing the interactive 2D dispatch board because WebGL is unavailable on this device.",
     fallbackLabel: "2D dispatch board",
     start: "Start shift",
@@ -128,9 +134,17 @@ export const LOAD_BALANCER_TEXTS = {
     resultCacheLabel: "Cache hits",
     resultBlockedLabel: "Bots blocked",
     resultWaveHeader: "Wave breakdown",
-    resultPayloadHint: "Recorded in {playKey} format (clamped 0 to 99 misses per wave).",
-    resultZeroMiss: "Clean (0 misses)",
-    resultWaveMiss: "{count} misses",
+    resultSummaryAllGood: "You kept the yard smooth across all {passed}/{total} waves with zero missed requests.",
+    resultSummaryWonWithMisses: "You cleared {passed}/{total} waves cleanly, while {missed} had congestion. Check below for where it happened and why.",
+    resultSummaryFailed: "You kept {passed}/{total} waves smooth before the shift stopped at {wave}. Review the cause below for your next run.",
+    resultWavePassed: "Passed smoothly",
+    resultWaveMissed: "Congested ({count} misses)",
+    resultWaveStopped: "Yard stopped here",
+    resultWaveUnreached: "Not reached yet",
+    resultWhyRoundRobin: "All traffic hit one server past capacity and caused 503 errors. Switch the track lever to Split A/B to balance both servers.",
+    resultWhyCache: "Repeated read requests overwhelmed both servers. Turn on the Redis cache to serve duplicate reads immediately.",
+    resultWhyIndex: "Heavy SQL queries triggered full-table scans that slowed PostgreSQL and backed up the servers. Enable the DB index ring to cut latency.",
+    resultWhyRateLimit: "A bot flood filled the entry rail and starved real requests. Lower the rate-limit gate to block bots with 429 at the entrance.",
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 
@@ -207,5 +221,18 @@ export function switchModeLabelKey(mode: SwitchMode): LoadBalancerTextKey {
       return "switchRR";
     case "server-b":
       return "switchB";
+  }
+}
+
+export function waveWhyKey(id: WaveId): LoadBalancerTextKey {
+  switch (id) {
+    case "round-robin-split":
+      return "resultWhyRoundRobin";
+    case "redis-cache-shield":
+      return "resultWhyCache";
+    case "db-index-boost":
+      return "resultWhyIndex";
+    case "rate-limit-guard":
+      return "resultWhyRateLimit";
   }
 }

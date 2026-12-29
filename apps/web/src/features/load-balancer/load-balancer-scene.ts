@@ -832,7 +832,7 @@ export function startLoadBalancerScene(
   };
 
   const requestDraw = () => {
-    if (stopped || rafId !== 0) return;
+    if (stopped || document.hidden || rafId !== 0) return;
     lastTime = performance.now();
     rafId = requestAnimationFrame(renderFrame);
   };
@@ -879,8 +879,8 @@ export function startLoadBalancerScene(
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // Slightly pull back on narrow portrait containers so all 4 interactive props stay visible.
-    const narrow = camera.aspect < 1.35;
+    // Lùi camera sớm ở khung dọc/hẹp để thấy trọn 4 thiết bị tương tác.
+    const narrow = camera.aspect < 1.5;
     camera.position.set(0.2, narrow ? 18.2 : 14.2, narrow ? 30.0 : 22.4);
     camera.lookAt(0, 0.7, -0.2);
     camera.updateProjectionMatrix();
@@ -892,10 +892,21 @@ export function startLoadBalancerScene(
     requestDraw();
   };
 
+  const handleVisibility = () => {
+    // Dừng hẳn vòng vẽ khi tab bị ẩn để không tốn pin và CPU.
+    if (document.hidden) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else {
+      requestDraw();
+    }
+  };
+
   const observer = new MutationObserver(handleAppearance);
   observer.observe(root, { attributeFilter: ["data-theme", "data-motion"] });
   darkQuery.addEventListener("change", handleAppearance, { signal: abort.signal });
   reducedQuery.addEventListener("change", requestDraw, { signal: abort.signal });
+  document.addEventListener("visibilitychange", handleVisibility, { signal: abort.signal });
   const resizer = new ResizeObserver(resize);
   resizer.observe(canvas);
   applyTheme();
@@ -1093,7 +1104,7 @@ export function startLoadBalancerScene(
 
   function renderFrame(now: number) {
     rafId = 0;
-    if (stopped) return;
+    if (stopped || document.hidden) return;
     const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
     const still = isStill();
@@ -1259,7 +1270,7 @@ export function startLoadBalancerScene(
       Math.abs((indexEnabled ? 1 : 0) - indexGlow) > 0.005 ||
       animatingPulse;
 
-    if (!still && (activePhase || propsSettling)) {
+    if (!still && !document.hidden && (activePhase || propsSettling)) {
       rafId = requestAnimationFrame(renderFrame);
     }
   }
@@ -1285,6 +1296,9 @@ export function startLoadBalancerScene(
       for (const geo of geometries) geo.dispose();
       for (const tex of textures) tex.dispose();
       for (const mat of materials) mat.dispose();
+      readMesh.dispose();
+      writeMesh.dispose();
+      floodMesh.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
