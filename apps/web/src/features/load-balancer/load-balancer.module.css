@@ -4,6 +4,11 @@
   min-width: 0;
 }
 
+/* Trang bài học tự thêm khoảng cách trên cho mỗi section; ở đây lưới đã lo khoảng cách. */
+.page > section {
+  margin-block: 0;
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;

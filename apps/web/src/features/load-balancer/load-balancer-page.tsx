@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   applyControlProp,
   createInitialState,
   pauseSimulation,
   PROP_IDS,
+  reachedResults,
   resetSimulation,
   startSimulation,
   stepSimulation,
@@ -16,6 +17,7 @@ import {
   TOTAL_HEALTH,
   totalMisses,
   WAVES,
+  type PlayResultItem,
   type PropId,
   type SimulationState,
 } from "./load-balancer-data";
@@ -53,8 +55,18 @@ function loadTone(load: number): "good" | "warn" | "bad" {
   return "good";
 }
 
-export function LoadBalancerPage() {
+export function LoadBalancerPage({
+  onComplete,
+  lessonFooter,
+}: {
+  onComplete?: (results: PlayResultItem[]) => void;
+  /** Có mặt khi trò chơi nằm trong bài học: phần này thay cho tiêu đề, nút và link của trang riêng. */
+  lessonFooter?: ReactNode;
+} = {}) {
   const { locale } = usePreferences();
+  const inLesson = lessonFooter !== undefined;
+  const isOver = (phase: SimulationState["phase"]) => phase === "won" || phase === "failed";
+  const sentRef = useRef(false);
   const tx = useCallback(
     (key: LoadBalancerTextKey, params?: Record<string, string | number>) =>
       loadBalancerText(locale, key, params),
@@ -74,6 +86,12 @@ export function LoadBalancerPage() {
     sceneRef.current?.update(toSceneSnapshot(sim));
   }, [sim]);
 
+  useEffect(() => {
+    if ((sim.phase !== "won" && sim.phase !== "failed") || sentRef.current) return;
+    sentRef.current = true;
+    onComplete?.(reachedResults(sim));
+  }, [sim, onComplete]);
+
   const handleToggleProp = useCallback((propId: PropId) => {
     setSim((prev) => applyControlProp(prev, propId));
     sceneRef.current?.pulseProp(propId);
@@ -87,6 +105,7 @@ export function LoadBalancerPage() {
   }, []);
 
   const handleReplay = useCallback(() => {
+    sentRef.current = false;
     setSim(startSimulation(resetSimulation()));
   }, []);
 
@@ -290,29 +309,35 @@ export function LoadBalancerPage() {
 
   return (
     <div className={styles.page}>
-      <title>{`${tx("pageTitle")}, LearnOps`}</title>
+      {!inLesson && <title>{`${tx("pageTitle")}, LearnOps`}</title>}
 
       <header className={styles.header}>
-        <div className={styles.headerCopy}>
-          <h1>{tx("heading")}</h1>
-          <p>{tx("subtitle")}</p>
-        </div>
+        {!inLesson && (
+          <div className={styles.headerCopy}>
+            <h1>{tx("heading")}</h1>
+            <p>{tx("subtitle")}</p>
+          </div>
+        )}
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={`button ${styles.primaryAction}`}
-            onClick={handleStartOrTogglePause}
-          >
-            {primaryActionLabel}
-          </button>
+          {!(inLesson && isOver(sim.phase)) && (
+            <button
+              type="button"
+              className={`button ${styles.primaryAction}`}
+              onClick={handleStartOrTogglePause}
+            >
+              {primaryActionLabel}
+            </button>
+          )}
           {(sim.phase === "running" || sim.phase === "paused") && (
             <button type="button" className={styles.secondaryBtn} onClick={handleReplay}>
               {tx("replay")}
             </button>
           )}
-          <Link href="/dashboard" className={styles.secondaryBtn}>
-            {tx("backToDashboard")}
-          </Link>
+          {!inLesson && (
+            <Link href="/dashboard" className={styles.secondaryBtn}>
+              {tx("backToDashboard")}
+            </Link>
+          )}
         </div>
       </header>
 
@@ -535,11 +560,15 @@ export function LoadBalancerPage() {
             })}
           </ul>
 
-          <div className={styles.actions}>
-            <button type="button" className={`button ${styles.primaryAction}`} onClick={handleReplay}>
-              {tx("replay")}
-            </button>
-          </div>
+          {inLesson ? (
+            lessonFooter
+          ) : (
+            <div className={styles.actions}>
+              <button type="button" className={`button ${styles.primaryAction}`} onClick={handleReplay}>
+                {tx("replay")}
+              </button>
+            </div>
+          )}
         </section>
       )}
     </div>

@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
+  buildPlayPayload,
   getScenario,
   getStation,
   isCorrectPrediction,
   SCENARIO_IDS,
   SCENARIOS,
   STATIONS,
+  type PlayResultEntry,
   type ScenarioId,
   type StationId,
 } from "./http-microscope-data";
@@ -23,9 +25,19 @@ interface FeedbackState {
   message: string;
 }
 
-export function HttpMicroscopePage() {
+export function HttpMicroscopePage({
+  onComplete,
+  lessonFooter,
+}: {
+  onComplete?: (results: PlayResultEntry[]) => void;
+  /** Có mặt khi trò chơi nằm trong bài học: phần này thay cho tiêu đề, nút và link của trang riêng. */
+  lessonFooter?: ReactNode;
+} = {}) {
   const { locale } = usePreferences();
-  const [mode, setMode] = useState<Mode>("explore");
+  const inLesson = lessonFooter !== undefined;
+  // Trong bài học thì đoán trước rồi mới xem đáp án.
+  const [mode, setMode] = useState<Mode>(inLesson ? "predict" : "explore");
+  const sentRef = useRef(false);
   const [scenarioId, setScenarioId] = useState<ScenarioId>("valid-201");
   const [selectedStation, setSelectedStation] = useState<StationId>("browser");
   const [scenePhase, setScenePhase] = useState<SceneFlightPhase>("idle");
@@ -175,6 +187,12 @@ export function HttpMicroscopePage() {
     [misses],
   );
 
+  useEffect(() => {
+    if (solved.size < SCENARIOS.length || sentRef.current) return;
+    sentRef.current = true;
+    onComplete?.(buildPlayPayload(misses).results);
+  }, [solved, misses, onComplete]);
+
   const missedScenarios = useMemo(
     () => SCENARIOS.filter((item) => (misses[item.id] ?? 0) > 0),
     [misses],
@@ -250,12 +268,15 @@ export function HttpMicroscopePage() {
 
   return (
     <div className={styles.page}>
-      <title>{`${hmText(locale, "pageTitle")}, LearnOps`}</title>
-
-      <header className={styles.head}>
-        <h1>{hmText(locale, "heading")}</h1>
-        <p className={styles.subtitle}>{hmText(locale, "subtitle")}</p>
-      </header>
+      {!inLesson && (
+        <>
+          <title>{`${hmText(locale, "pageTitle")}, LearnOps`}</title>
+          <header className={styles.head}>
+            <h1>{hmText(locale, "heading")}</h1>
+            <p className={styles.subtitle}>{hmText(locale, "subtitle")}</p>
+          </header>
+        </>
+      )}
 
       <div className={styles.toolbar}>
         <div className={styles.segmented} role="group" aria-label={hmText(locale, "modeLabel")}>
@@ -464,6 +485,7 @@ export function HttpMicroscopePage() {
                 </ul>
               </>
             )}
+            {lessonFooter}
           </div>
         )}
       </section>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   BUG_HUNT_CASES,
@@ -20,9 +20,49 @@ import {
 import { bugHuntText } from "./bug-hunt-texts";
 import styles from "./bug-hunt.module.css";
 
+/** Từng đoạn code: bạn tìm đúng ngay hay phải thử lại mấy lần. */
+export function BugHuntResults({ results }: { results: readonly BugHuntPlayResult[] }) {
+  const { locale } = usePreferences();
+  return (
+    <ul className={styles.summaryList}>
+      {BUG_HUNT_CASES.map((item) => {
+        const result = results.find((entry) => entry.key === item.key);
+        const misses = result?.misses ?? 0;
+        return (
+          <li key={item.key} className={styles.summaryRow}>
+            <div>
+              <span className={styles.tag}>{item.tag}</span>
+              <span className={styles.summaryTitle}>{localized(item.title, locale)}</span>
+            </div>
+            <span className={misses === 0 ? styles.cleanBadge : styles.missBadge}>
+              {misses === 0 ? bugHuntText(locale, "cleanCase") : `${misses} ${bugHuntText(locale, "retryUnit")}`}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Trò chơi đặt trong trang bài học: lưu kết quả của lượt và để bài học lo tiêu đề, nút đi tiếp. */
+export function BugHuntLesson({
+  onFinish,
+  children,
+}: {
+  startsAtOnce: boolean;
+  onFinish: (play: { results: BugHuntPlayResult[]; track: null }) => void;
+  children?: ReactNode;
+}) {
+  const finish = useCallback(({ results }: { results: BugHuntPlayResult[] }) => onFinish({ results, track: null }), [onFinish]);
+  return <BugHuntGame onComplete={finish} lessonFooter={children ?? null} />;
+}
+
 export function BugHuntGame({
   onComplete,
+  lessonFooter,
 }: {
+  /** Có mặt khi trò chơi nằm trong bài học: phần này thay cho nút chơi lại và link của trang riêng. */
+  lessonFooter?: ReactNode;
   onComplete?: (payload: { playKey: string; results: BugHuntPlayResult[] }) => void;
 }) {
   const { locale } = usePreferences();
@@ -68,18 +108,26 @@ export function BugHuntGame({
   const isLastCase = state.caseIndex >= BUG_HUNT_CASES.length - 1;
   const cleanCount = state.results.filter((entry) => entry.misses === 0).length;
 
+  const inLesson = lessonFooter !== undefined;
+  const Page = inLesson ? "div" : "article";
+  const Title = inLesson ? "h3" : "h2";
+
   return (
-    <article className={styles.page}>
-      <title>{bugHuntText(locale, "pageTitle")}</title>
-      <Link className={styles.back} href="/dashboard">
-        {bugHuntText(locale, "backDashboard")}
-      </Link>
+    <Page className={styles.page}>
+      {!inLesson && <title>{bugHuntText(locale, "pageTitle")}</title>}
+      {!inLesson && (
+        <Link className={styles.back} href="/dashboard">
+          {bugHuntText(locale, "backDashboard")}
+        </Link>
+      )}
 
       <header className={styles.header}>
-        <div>
-          <h1 className={styles.heading}>{bugHuntText(locale, "heading")}</h1>
-          <p className={styles.subtitle}>{bugHuntText(locale, "subtitle")}</p>
-        </div>
+        {!inLesson && (
+          <div>
+            <h1 className={styles.heading}>{bugHuntText(locale, "heading")}</h1>
+            <p className={styles.subtitle}>{bugHuntText(locale, "subtitle")}</p>
+          </div>
+        )}
         {state.step !== "done" && (
           <div className={styles.hud}>
             <span className={styles.progress}>
@@ -107,45 +155,33 @@ export function BugHuntGame({
 
       {state.step === "done" ? (
         <section className={styles.card} aria-label={bugHuntText(locale, "doneTitle")}>
-          <h2 className={styles.caseTitle}>{bugHuntText(locale, "doneTitle")}</h2>
+          <Title className={styles.caseTitle}>{bugHuntText(locale, "doneTitle")}</Title>
           <p className={styles.score}>
             {bugHuntText(locale, "cleanSummaryPrefix")}:{" "}
             <strong>
               {cleanCount}/{BUG_HUNT_CASES.length}
             </strong>
           </p>
-          <ul className={styles.summaryList}>
-            {BUG_HUNT_CASES.map((item) => {
-              const result = state.results.find((entry) => entry.key === item.key);
-              const misses = result?.misses ?? 0;
-              return (
-                <li key={item.key} className={styles.summaryRow}>
-                  <div>
-                    <span className={styles.tag}>{item.tag}</span>
-                    <span className={styles.summaryTitle}>{localized(item.title, locale)}</span>
-                  </div>
-                  <span className={misses === 0 ? styles.cleanBadge : styles.missBadge}>
-                    {misses === 0 ? bugHuntText(locale, "cleanCase") : `${misses} ${bugHuntText(locale, "retryUnit")}`}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className={styles.actions}>
-            <button type="button" className="button" onClick={restart}>
-              {bugHuntText(locale, "playAgain")}
-            </button>
-            <Link className={styles.secondaryLink} href="/error-logs/new">
-              {bugHuntText(locale, "logError")}
-            </Link>
-          </div>
+          <BugHuntResults results={state.results} />
+          {inLesson ? (
+            lessonFooter
+          ) : (
+            <div className={styles.actions}>
+              <button type="button" className="button" onClick={restart}>
+                {bugHuntText(locale, "playAgain")}
+              </button>
+              <Link className={styles.secondaryLink} href="/error-logs/new">
+                {bugHuntText(locale, "logError")}
+              </Link>
+            </div>
+          )}
         </section>
       ) : (
         currentCase && (
           <section className={styles.card} aria-label={localized(currentCase.title, locale)}>
             <div className={styles.caseHead}>
               <span className={styles.tag}>{currentCase.tag}</span>
-              <h2 className={styles.caseTitle}>{localized(currentCase.title, locale)}</h2>
+              <Title className={styles.caseTitle}>{localized(currentCase.title, locale)}</Title>
               <p className={styles.scenario}>{localized(currentCase.scenario, locale)}</p>
             </div>
 
@@ -240,6 +276,6 @@ export function BugHuntGame({
           </section>
         )
       )}
-    </article>
+    </Page>
   );
 }

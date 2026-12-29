@@ -9,18 +9,22 @@ namespace LearnOps.Api.Common.Http;
 
 /// <summary>
 /// Mỗi người dùng tạo/sửa tối đa 60 lần mỗi phút (NFR-02). Bộ đếm nằm trong RAM vì chỉ chạy một bản API (BR-47).
-/// Chính sách theo IP: login-ip 20 lần/phút, signup-ip 5 lần/giờ, link-ip 30 lần/phút (gộp IPv6 /64, BR-40, ADR-0004).
+/// Chính sách theo IP: login-ip 20 lần/phút, signup-ip 5 lần/giờ, link-ip 30 lần/phút, refresh-ip 60 lần/phút, password-reset-ip 10 lần/phút (gộp IPv6 /64, BR-40, ADR-0004).
 /// </summary>
 public static class WriteRateLimit
 {
     public const string LoginIpPolicy = "login-ip";
     public const string SignupIpPolicy = "signup-ip";
     public const string LinkIpPolicy = "link-ip";
+    public const string RefreshIpPolicy = "refresh-ip";
+    public const string PasswordResetIpPolicy = "password-reset-ip";
 
     private const int PermitsPerMinute = 60;
     private const int LoginPermitsPerMinute = 20;
     private const int SignupPermitsPerHour = 5;
     private const int LinkPermitsPerMinute = 30;
+    private const int RefreshPermitsPerMinute = 60;
+    private const int PasswordResetPermitsPerMinute = 10;
 
     public static void AddWriteRateLimit(this IServiceCollection services, IConfiguration configuration)
     {
@@ -103,6 +107,38 @@ public static class WriteRateLimit
                     return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = LinkPermitsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                    });
+                });
+
+                options.AddPolicy(RefreshIpPolicy, context =>
+                {
+                    var ip = context.Connection.RemoteIpAddress;
+                    if (ip is null)
+                    {
+                        return RateLimitPartition.GetNoLimiter("refresh-missing-ip");
+                    }
+
+                    var partitionKey = $"refresh:{ClientIp.ToLimitKey(ip)}";
+                    return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = RefreshPermitsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                    });
+                });
+
+                options.AddPolicy(PasswordResetIpPolicy, context =>
+                {
+                    var ip = context.Connection.RemoteIpAddress;
+                    if (ip is null)
+                    {
+                        return RateLimitPartition.GetNoLimiter("password-reset-missing-ip");
+                    }
+
+                    var partitionKey = $"password-reset:{ClientIp.ToLimitKey(ip)}";
+                    return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = PasswordResetPermitsPerMinute,
                         Window = TimeSpan.FromMinutes(1),
                     });
                 });
