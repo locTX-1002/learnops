@@ -424,9 +424,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết một shell script kiểm máy chủ: ổ đĩa còn bao nhiêu, tiến trình nào chiếm nhiều RAM nhất, một địa chỉ web có trả 200 không. Kèm README giải thích từng dòng đầu ra.",
+            "briefMd": "Bạn mới nhận việc trông máy chủ cho `library-api`, app mượn sách của một thư viện nhỏ. Thỉnh thoảng sáng thứ hai bạn đọc báo web không vào được. Hãy viết một script kiểm nhanh máy chủ mỗi sáng.\n\nScript `check-server.sh` nhận một địa chỉ web và in ra:\n\n- Ổ đĩa còn trống bao nhiêu.\n- Ba tiến trình chiếm nhiều RAM nhất.\n- Địa chỉ web có trả mã `200` không. Không phải `200` thì dừng và báo lỗi.\n\nThử với `https://example.com` (phải đạt) và `https://example.com/does-not-exist-404` (phải báo lỗi).\n\nNộp link repo có `check-server.sh` và `README.md`. README dán đầu ra thật của script, `dig` (hoặc `nslookup`) và `curl -v`, kèm lời giải thích của bạn. Nhớ xóa tên máy và IP riêng trước khi dán.",
             "hintStartMd": "Gõ từng lệnh riêng cho đúng rồi mới ghép vào script.",
-            "hintPitfallMd": "Quên để script dừng khi một lệnh lỗi, nên cuối cùng vẫn báo \"xong\".",
+            "hintPitfallMd": "`curl` gặp trang `404` vẫn báo thành công, nên script dễ in \"ổn\" khi web đang lỗi. Hãy đọc mã HTTP rồi so với `200`.",
             "criteria": [
               {
                 "title": "Tìm đúng tiến trình chiếm nhiều RAM nhất và giải thích được quyền của file script",

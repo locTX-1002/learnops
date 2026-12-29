@@ -424,9 +424,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write a shell script that checks a server: free disk space, the process using the most memory, and whether a web address returns 200. Include a README that explains each output line.",
+            "briefMd": "You just took over the server for `library-api`, a small library's book loan app. On some Monday mornings, readers say the site is down. Write a script that gives the server a quick check every morning.\n\nThe script `check-server.sh` takes a web address and prints:\n\n- How much disk space is free.\n- The three processes using the most memory.\n- Whether the address returns `200`. If it does not, stop and report the failure.\n\nTry it with `https://example.com` (should pass) and `https://example.com/does-not-exist-404` (should fail).\n\nSubmit a repo link with `check-server.sh` and `README.md`. In the README, paste real output from the script, `dig` (or `nslookup`), and `curl -v`, and explain it in your own words. Remove your machine name and private IPs before you paste.",
             "hintStartMd": "Get each command right on its own, then put them in the script.",
-            "hintPitfallMd": "Forgetting to stop on a failed command, so the script still says \"done\" at the end.",
+            "hintPitfallMd": "`curl` still reports success on a `404` page, so the script can say \"healthy\" while the site is broken. Read the HTTP code and compare it with `200`.",
             "criteria": [
               {
                 "title": "It finds the process using the most memory, and you can explain the script's file permissions",
