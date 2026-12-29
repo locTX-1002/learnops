@@ -47,11 +47,16 @@ def build_quiz_prompts(note_text: str, requested_count: int | None = None) -> tu
 
 
 def build_chat_prompts(message: str, context_text: str | None, mode: str) -> tuple[str, str]:
-    role_rule = (
-        "Use Socratic tutoring: guide the learner with hints and diagnostic questions instead of giving the full solution immediately."
-        if mode == "socratic"
-        else "Explain clearly, concisely, and accurately with concrete developer examples."
-    )
+    if mode == "socratic":
+        role_rule = (
+            "Use Socratic tutoring: guide the learner with hints and diagnostic questions instead of giving the full solution immediately."
+        )
+    elif mode == "debug":
+        role_rule = (
+            "Act as a debugging coach: hypothesize concrete root causes, suggest minimal reproduction steps, and verify a safe fix."
+        )
+    else:
+        role_rule = "Explain clearly, concisely, and accurately with concrete developer examples."
     framed_message, msg_boundary = wrap_untrusted_data("USER_QUESTION", message)
     if context_text and context_text.strip():
         framed_ctx, ctx_boundary = wrap_untrusted_data("LESSON_CONTEXT", context_text)

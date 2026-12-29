@@ -142,6 +142,20 @@ def test_chat_stream_returns_sse_chunks_and_errors():
     assert "ai_rate_limited" in err_res.text
 
 
+def test_chat_stream_supports_debug_mode():
+    provider = FakeProvider()
+    client = TestClient(create_app(make_settings(), provider))
+    res = client.post(
+        "/ai/chat/stream",
+        headers={"X-LearnOps-Internal-Key": INTERNAL_KEY},
+        json={"message": "NullReferenceException in controller", "context_text": "var x = user.Name;", "mode": "debug"},
+    )
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/event-stream")
+    assert "data: [DONE]" in res.text
+    assert "debugging coach" in provider.calls[0][0]
+
+
 def test_parse_quiz_json_strips_fences():
     questions = parse_quiz_json('```json\n{"questions":[{"question":"Q","answer":"A","citation":"C"}]}\n```')
     assert len(questions) == 1
