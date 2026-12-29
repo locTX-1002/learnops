@@ -69,14 +69,14 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await openDashboard(page, [{ status: 200, body: overview }]);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Minh Thư");
-    await expect(page.getByText("7 ngày qua bạn ghi 5 lỗi.")).toBeVisible();
-    await expect(page.getByText("50% 3/6 mục xong")).toBeVisible();
+    await expect(page.getByText("7 ngày qua bạn đã ghi lại 5 lỗi.")).toBeVisible();
+    await expect(page.getByText("50% 3/6 bài xong")).toBeVisible();
     await expect(page.getByRole("link", { name: "Học tiếp: Truy vấn N+1" })).toHaveAttribute("href", "/items/i2");
     await expect(page.getByRole("list", { name: "Các tuần" }).getByRole("listitem")).toHaveText([
       "Tuần 1: Nền tảngđã xong",
       "Tuần 2: EF Core50%",
       "Tuần 30%",
-      "Tuần 4chưa có mục",
+      "Tuần 4chưa có bài",
     ]);
     await expect(page.getByText("2 ghi chú, 1 lỗi")).toBeVisible();
     await expect(page.locator("[data-piece] path").first()).toHaveAttribute("d", /^M[\d. ]+L/);
@@ -95,8 +95,8 @@ test("TC-12 tích mục cuối: phần trăm đổi ngay, tuần xong vẫn bỏ
     body: { id: "i2", status: "done", version: 2, weekPercent: 100, roadmapPercent: 66 },
   });
   await page.getByRole("checkbox", { name: "Truy vấn N+1" }).click();
-  await expect(page.getByText("66% 4/6 mục xong")).toBeVisible();
-  await expect(page.getByText("Tuần này đã gỡ xong.")).toBeVisible();
+  await expect(page.getByText("66% 4/6 bài xong")).toBeVisible();
+  await expect(page.getByText("Bạn đã học xong tuần này.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Truy vấn N+1" })).toBeChecked();
   expect(sent).toEqual([["PATCH", { status: "done", version: 1 }]]);
   await page.getByRole("button", { name: "Sang tuần sau" }).click();
@@ -109,7 +109,7 @@ test("BR-50 xong hết mục mà chưa nộp bài: nói rõ còn bài tập, kh�
   await openDashboard(page, [{ status: 200, body: withHomework }]);
   await mockItem(page, { status: 200, body: { id: "i2", status: "done", version: 2, weekPercent: 100, roadmapPercent: 66 } });
   await page.getByRole("checkbox", { name: "Truy vấn N+1" }).click();
-  await expect(page.getByText("Học xong bài của tuần, còn bài tập chưa nộp.")).toBeVisible();
+  await expect(page.getByText("Bạn đã học hết bài tuần này, chỉ còn bài tập chưa nộp.")).toBeVisible();
   await expect(page.getByRole("list", { name: "Các tuần" }).getByRole("listitem").nth(1)).toHaveText("Tuần 2: EF Corechưa nộp bài");
   await expect(page.getByRole("link", { name: "Bài tập về nhà" })).toHaveAttribute("href", "/homeworks/h1");
   await expect(page.getByRole("button", { name: "Sang tuần sau" })).toHaveCount(0);
@@ -132,10 +132,10 @@ test("TC-123 tích rồi bấm lại: bỏ dấu tích, phần trăm về như c
   });
   const box = page.getByRole("checkbox", { name: "Quan hệ một-nhiều" });
   await box.click();
-  await expect(page.getByText("50% 3/6 mục xong")).toBeVisible();
+  await expect(page.getByText("50% 3/6 bài xong")).toBeVisible();
   await expect(box).toBeChecked();
   await box.click();
-  await expect(page.getByText("33% 2/6 mục xong")).toBeVisible();
+  await expect(page.getByText("33% 2/6 bài xong")).toBeVisible();
   await expect(box).not.toBeChecked();
   expect(sent).toEqual([{ status: "done", version: 1 }, { status: "todo", version: 2 }]);
 });
@@ -144,7 +144,7 @@ test("mục vừa bị sửa ở tab khác: báo rõ, tải bản mới và khô
   await openDashboard(page, [{ status: 200, body: overview }]);
   await mockItem(page, problem(409, "version_conflict", { currentVersion: 4 }));
   await page.getByRole("checkbox", { name: "Truy vấn N+1" }).click();
-  await expect(page.getByText("Mục này vừa được sửa ở nơi khác.")).toBeVisible();
+  await expect(page.getByText("Bài này vừa được sửa ở nơi khác.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Truy vấn N+1" })).not.toBeChecked();
 });
 
@@ -221,7 +221,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("link", { name: "Include và Select" })).toHaveAttribute("href", "/notes/n1");
     await expect(page.getByRole("link", { name: "Trang danh sách mất 4 giây" })).toHaveAttribute("href", "/error-logs/e1");
     await expect(page.getByRole("link", { name: "Ghi lỗi" })).toHaveAttribute("href", "/error-logs/new?itemId=i2");
-    await expect(page.getByRole("link", { name: "Mở trang mục học" })).toHaveAttribute("href", "/items/i2");
+    await expect(page.getByRole("link", { name: "Mở trang bài học" })).toHaveAttribute("href", "/items/i2");
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
     await page.getByRole("button", { name: "Thu gọn: Truy vấn N+1" }).click();
@@ -235,7 +235,7 @@ test("TC-210 mục chưa có hướng dẫn, link sai và lúc tải lỗi đề
   await openDashboard(page, [{ status: 200, body: overview }]);
   await mockItem(page, { status: 200, body: { ...details, descriptionMd: null, resourceUrl: "javascript:alert(1)", notes: [], errorLogs: [] } });
   await page.getByRole("button", { name: "Xem cách làm: Truy vấn N+1" }).click();
-  await expect(page.getByText("Mục này chưa có hướng dẫn hay tài liệu.")).toBeVisible();
+  await expect(page.getByText("Bài này chưa có hướng dẫn hay tài liệu.")).toBeVisible();
   await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
   await mockItem(page, problem(503, "api_unavailable"));
   await page.getByRole("button", { name: "Xem cách làm: Quan hệ một-nhiều" }).click();
@@ -251,7 +251,7 @@ test.describe("hành trình đoàn tàu", () => {
     await expect(page.locator(".journey-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
     await expect(page.locator(".journey-labels > span")).toHaveText(["Tuần 1Nền tảng", "Tuần 2EF Core", "Tuần 3", "Tuần 4", "Ga cuối"]);
     await expect(page.locator(".journey-labels [data-state=current]")).toHaveText("Tuần 2EF Core");
-    await expect(page.getByText("Tàu đang đỗ ở tuần 2")).toBeVisible();
+    await expect(page.getByText("Tàu đang ở tuần 2")).toBeVisible();
     await expect(page.getByRole("list", { name: "Các tuần" }).getByRole("listitem")).toHaveCount(4);
     // Nút Học tiếp mở đúng mục đầu tiên chưa xong.
     await expect(page.getByRole("link", { name: "Học tiếp: Truy vấn N+1" })).toHaveAttribute("href", "/items/i2");
@@ -273,11 +273,11 @@ test.describe("hành trình đoàn tàu", () => {
     await openDashboard(page, [{ status: 200, body: overview }]);
     const canvas = page.locator(".journey-canvas");
     await expect(canvas).toHaveAttribute("data-station", "1", { timeout: 30_000 });
-    await expect(page.getByText("Học xong bài nào, kéo thùng hàng của bài đó lên tàu")).toBeVisible();
+    await expect(page.getByText("Bài nào học xong thì kéo thùng hàng của bài đó lên tàu")).toBeVisible();
     const third = await labelAt(page, "Tuần 3");
     await page.mouse.click(third.x, third.y);
     const card = page.locator(".station-card");
-    await expect(card).toContainText("0/2 mục xong");
+    await expect(card).toContainText("0/2 bài xong");
     await expect(card.getByRole("link", { name: "Mở tuần 3" })).toHaveAttribute("href", "/roadmaps/r1#week-w3");
     await expect(canvas).toHaveAttribute("data-station", "2");
     await expectNoAxeViolations(page);
