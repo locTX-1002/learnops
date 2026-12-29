@@ -103,6 +103,7 @@ export function ReviewPage() {
   const submitting = submittingKey === filterKey;
 
   const generationRef = useRef(0);
+  const submittingRef = useRef(false);
   const cardTitleRef = useRef<HTMLHeadingElement>(null);
   const answerRef = useRef<HTMLDivElement>(null);
   const summaryTitleRef = useRef<HTMLHeadingElement>(null);
@@ -162,6 +163,7 @@ export function ReviewPage() {
 
     return () => {
       generationRef.current += 1;
+      submittingRef.current = false;
       controller.abort();
     };
   }, [activeSourceType, activeNoteId, reloadNonce, filterKey]);
@@ -220,20 +222,26 @@ export function ReviewPage() {
 
   const submitGrade = useCallback(
     async (rating: ReviewRating) => {
-      if (!current || current.localRetry || !revealed || submitting || turnComplete || loading) return;
+      if (!current || current.localRetry || !revealed || submitting || submittingRef.current || turnComplete || loading) return;
+      submittingRef.current = true;
       const requestGen = generationRef.current;
       const requestFilterKey = filterKey;
       setSubmittingKey(requestFilterKey);
       setGradeError(null);
       setNotice(null);
 
-      const res = await callApi<ReviewGradeResponse>("POST", "review/grade", localeRef.current, {
-        sourceType: current.card.sourceType,
-        sourceId: current.card.sourceId,
-        sourceKey: current.card.sourceKey,
-        rating,
-        version: current.card.version,
-      });
+      let res: Awaited<ReturnType<typeof callApi<ReviewGradeResponse>>>;
+      try {
+        res = await callApi<ReviewGradeResponse>("POST", "review/grade", localeRef.current, {
+          sourceType: current.card.sourceType,
+          sourceId: current.card.sourceId,
+          sourceKey: current.card.sourceKey,
+          rating,
+          version: current.card.version,
+        });
+      } finally {
+        if (requestGen === generationRef.current) submittingRef.current = false;
+      }
 
       if (requestGen !== generationRef.current) return;
       setSubmittingKey((cur) => (cur === requestFilterKey ? null : cur));

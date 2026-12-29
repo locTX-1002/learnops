@@ -1,5 +1,7 @@
 .app-header .actions-list {
+  top: calc(100% + 0.5rem);
   min-width: 11rem;
+  box-shadow: var(--shadow-sm);
 }
 .app-header .actions-list .controls {
   display: grid;

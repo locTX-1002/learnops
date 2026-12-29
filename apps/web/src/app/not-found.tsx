@@ -13,6 +13,9 @@ export default function NotFound() {
       <Link className="button" href="/">
         {t("error.goHome")}
       </Link>
+      <Link className="quiet" href="/dashboard">
+        {t("nav.dashboard")}
+      </Link>
     </main>
   );
 }

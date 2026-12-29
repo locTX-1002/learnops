@@ -17,6 +17,12 @@ const ToneTrack = dynamic(() => import("./tone-track").then((module) => module.T
 });
 const ToneResults = dynamic(() => import("./tone-track").then((module) => module.ToneResults));
 
+const ErdStations = dynamic(() => import("./erd-stations").then((module) => module.ErdStations), {
+  ssr: false,
+  loading: () => <div className={styles.erdLoading} aria-hidden="true" />,
+});
+const ErdResults = dynamic(() => import("./erd-stations").then((module) => module.ErdResults));
+
 const BugHunt = dynamic(() => import("@/features/bug-hunt/bug-hunt-game").then((module) => module.BugHuntLesson), { ssr: false });
 const BugHuntResults = dynamic(() => import("@/features/bug-hunt/bug-hunt-game").then((module) => module.BugHuntResults));
 const HttpLesson = dynamic(() => import("./http-lesson").then((module) => module.HttpLesson), { ssr: false });
@@ -27,6 +33,7 @@ const LoadResults = dynamic(() => import("./load-lesson").then((module) => modul
 /** opensItself: vào bài là mở sẵn. Trò tính giờ thì phải chờ bấm, để đồng hồ không chạy khi bạn còn đang đọc. */
 const GAMES = {
   "tone-track": { title: "play.toneTrack", invite: "play.toneTrackInvite", Game: ToneTrack, Results: ToneResults, opensItself: true },
+  "erd-stations": { title: "play.erd", invite: "play.erdInvite", Game: ErdStations, Results: ErdResults, opensItself: true },
   "bug-hunt": { title: "play.bugHunt", invite: "play.bugHuntInvite", Game: BugHunt, Results: BugHuntResults, opensItself: false },
   "http-microscope": { title: "play.http", invite: "play.httpInvite", Game: HttpLesson, Results: HttpResults, opensItself: false },
   "load-balancer": { title: "play.load", invite: "play.loadInvite", Game: LoadLesson, Results: LoadResults, opensItself: false },

@@ -29,7 +29,7 @@ public static partial class PlayPolicy
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
         {
             [ToneTrack] = ["ma1", "ma2", "ma3", "ma4", "ma5"],
-            [ErdStations] = [],
+            [ErdStations] = ["fk-many-side", "many-to-many-junction", "on-delete-policy", "library-recall"],
             [BugHunt] = ["idor-missing-owner", "efcore-n-plus-one", "sql-string-interp", "docker-cache-bust", "react-stale-fetch"],
             [HttpMicroscope] = ["valid-201", "invalid-400", "expired-401", "conflict-409"],
             [LoadBalancer] = ["round-robin-split", "redis-cache-shield", "db-index-boost", "rate-limit-guard"],

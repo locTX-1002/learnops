@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
 
 /** API giả một mục học: giữ phiên bản và từ chối phiên bản cũ như API thật. */
-async function openItem(page: Page, fields: object = {}) {
+async function openItem(page: Page, fields: object = {}, beforeGoto?: () => Promise<void>) {
   const server = {
     item: {
       id: "i1",
@@ -41,6 +41,7 @@ async function openItem(page: Page, fields: object = {}) {
     Object.assign(server.item, changes, { version: server.item.version + 1 });
     return route.fulfill({ json: {} });
   });
+  if (beforeGoto) await beforeGoto();
   await page.goto("/items/i1");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quan hệ một-nhiều");
   return server;
@@ -248,6 +249,104 @@ test("bài cuối: lưu hỏng thì ở lại và báo; lưu được thì về 
   await expect(page).toHaveURL(/\/items\/i1$/);
   await finish.click();
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
+});
+
+test.describe("video bài học", () => {
+  const YOUTUBE_PATTERN = /https?:\/\/[^/]*(youtube|youtu\.be|ytimg|googlevideo)[^/]*\//i;
+  const LESSON_WITH_VIDEO = [
+    "User story nói ai cần gì và để làm gì. Tiêu chí chấp nhận biến câu đó thành điều kiện kiểm được.",
+    "# Cách viết tiêu chí",
+    "Mỗi tiêu chí gồm Given, When và Then rõ ràng để dễ kiểm chứng.",
+    "**Xong khi:** viết được 2 tiêu chí Given/When/Then.",
+    "**Video:** [How to Write Acceptance Criteria](https://www.youtube.com/watch?v=YLyjnhiDFno) (7 phút, tiếng Anh)",
+  ].join("\n\n");
+
+  async function interceptYouTube(page: Page) {
+    const requested: string[] = [];
+    page.on("request", (req) => {
+      if (YOUTUBE_PATTERN.test(req.url())) requested.push(req.url());
+    });
+    await page.route(YOUTUBE_PATTERN, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><html lang="en"><head><title>YouTube</title></head><body>Player</body></html>',
+      }),
+    );
+    return requested;
+  }
+
+  test("chỉ kết nối YouTube khi bấm; đặt sau mở đầu; mở bằng bàn phím và chuyển tiêu điểm vào iframe", async ({ page }) => {
+    let ytRequests: string[] = [];
+    await openItem(page, { descriptionMd: LESSON_WITH_VIDEO }, async () => {
+      ytRequests = await interceptYouTube(page);
+    });
+
+    const playButton = page.getByRole("button", { name: /Phát video/ });
+    const youtubeLink = page.getByRole("link", { name: "Xem trên YouTube" });
+    await expect(playButton).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    expect(ytRequests).toEqual([]);
+
+    const openingBox = (await page.getByText("User story nói ai cần gì và để làm gì.", { exact: false }).boundingBox())!;
+    const posterBox = (await playButton.boundingBox())!;
+    const headingBox = (await page.getByRole("heading", { name: "Cách viết tiêu chí" }).boundingBox())!;
+    const linkBox = (await youtubeLink.boundingBox())!;
+
+    expect(openingBox.y).toBeLessThan(posterBox.y);
+    expect(posterBox.y).toBeLessThan(headingBox.y);
+    expect(posterBox.height).toBeGreaterThanOrEqual(44);
+    expect(linkBox.height).toBeGreaterThanOrEqual(44);
+    expect(posterBox.width / posterBox.height).toBeCloseTo(16 / 9, 1);
+
+    await expect(page.getByText("How to Write Acceptance Criteria")).toBeVisible();
+    await expect(page.getByText("7 phút")).toBeVisible();
+    await expect(page.getByText("tiếng Anh")).toBeVisible();
+    await expect(page.getByText("Bấm phát sẽ kết nối tới YouTube.")).toBeVisible();
+    await expect(youtubeLink).toHaveAttribute("href", "https://www.youtube.com/watch?v=YLyjnhiDFno");
+
+    await playButton.focus();
+    await page.keyboard.press("Enter");
+
+    const iframe = page.locator("iframe");
+    await expect(iframe).toBeVisible();
+    await expect(iframe).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/YLyjnhiDFno?autoplay=1&rel=0");
+    await expect(iframe).toHaveAttribute("title", "How to Write Acceptance Criteria");
+    await expect(iframe).toHaveAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+    await expect(iframe).toHaveAttribute("allowfullscreen", "");
+    await expect(iframe).toHaveAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    await expect(iframe).toBeFocused();
+    await expect(youtubeLink).toBeVisible();
+    await expect.poll(() => ytRequests).toEqual(["https://www.youtube-nocookie.com/embed/YLyjnhiDFno?autoplay=1&rel=0"]);
+  });
+
+  test("link giả mạo youtube.com.evil.test giữ nguyên là link thường", async ({ page }) => {
+    await openItem(page, {
+      descriptionMd: "Mở đầu.\n\n**Video:** [Clip giả](https://youtube.com.evil.test/watch?v=YLyjnhiDFno) (7 phút)",
+    });
+    await expect(page.getByRole("link", { name: "Clip giả" })).toHaveAttribute(
+      "href",
+      "https://youtube.com.evil.test/watch?v=YLyjnhiDFno",
+    );
+    await expect(page.getByRole("button", { name: /Phát video/ })).toHaveCount(0);
+    await expect(page.locator("iframe")).toHaveCount(0);
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`khung video ${colorScheme}: axe sạch và không cuộn ngang trước và sau khi bấm phát`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openItem(page, { descriptionMd: LESSON_WITH_VIDEO }, async () => {
+        await interceptYouTube(page);
+      });
+      await expect(page.getByRole("button", { name: /Phát video/ })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoSidewaysScroll(page);
+
+      await page.getByRole("button", { name: /Phát video/ }).click();
+      await expect(page.locator("iframe")).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoSidewaysScroll(page);
+    });
+  }
 });
 
 test.describe("toa tàu", () => {
