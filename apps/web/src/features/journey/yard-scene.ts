@@ -43,6 +43,8 @@ const EDGE = 2.6;
 const LABEL_HALF = 40;
 /** Hẹp hơn mức này thì camera chỉ nhìn tàu đang chọn. */
 const NARROW = 600;
+/** Dải nút chuyển tàu nằm đè lên đáy cảnh ở màn rộng, tính bằng px. */
+const BUTTON_STRIP = 76;
 
 const DAY = { sky: "#f3d3a4", sun: 3.6, sunColor: "#ffe2b8", ambient: 1.9, city: "#8fb0bd", lamp: 0 };
 const NIGHT = { sky: "#0d1b2a", sun: 0.9, sunColor: "#9db8e8", ambient: 0.75, city: "#1c3346", lamp: 4 };
@@ -291,8 +293,10 @@ export class YardScene implements StageScene {
     if (!this.isLit) return this.yardPose(x * 0.12, this.fit.back, this.fit.look);
     // Đứng trước mũi tàu nhìn xuống, lùi vừa đủ để luồng đèn lọt trọn bề ngang.
     const slope = Math.tan((this.camera.fov * Math.PI) / 360);
-    const back = Math.max(26.5, (ROUTE_SIZE.wide * 0.6) / (slope * (this.free / this.size.height)));
-    const target = new Vector3(x, 0.6, NOSE + 5.4 + this.slide);
+    const strip = this.free >= NARROW ? Math.min(0.3, BUTTON_STRIP / this.size.height) : 0;
+    const back = Math.max(26.5 / (1 - strip), (ROUTE_SIZE.wide * 0.6) / (slope * (this.free / this.size.height)));
+    // Nhìn lệch về phía xa để cả lộ trình nằm trên dải nút, chữ tuần cuối không bị che.
+    const target = new Vector3(x, 0.6, NOSE + 5.4 + this.slide + (strip * back * slope) / 0.7);
     return { position: target.clone().add(new Vector3(back * 0.05, back * 0.7, back * 0.71)), target };
   }
 
