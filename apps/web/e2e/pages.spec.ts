@@ -40,7 +40,7 @@ test("TC-52, TC-97 đổi ngôn ngữ và sáng tối giữ nguyên chữ đang 
 
   await page.getByLabel("Email").fill("dang-go@learnops.test");
   await page.getByRole("button", { name: "Nền sáng" }).click();
-  await expect.poll(background).toBe("rgb(220, 232, 223)");
+  await expect.poll(background).toBe("rgb(230, 244, 238)");
   await page.getByRole("button", { name: /English/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
   await expect(page).toHaveTitle("Sign in, LearnOps");
@@ -48,7 +48,7 @@ test("TC-52, TC-97 đổi ngôn ngữ và sáng tối giữ nguyên chữ đang 
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect.poll(background).toBe("rgb(220, 232, 223)");
+  await expect.poll(background).toBe("rgb(230, 244, 238)");
 });
 
 test("lỗi đang hiện cũng đổi theo ngôn ngữ", async ({ page }) => {
