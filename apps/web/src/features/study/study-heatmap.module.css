@@ -1,5 +1,5 @@
 .card {
-  --hm-0: #e5e9dc;
+  --hm-0: var(--paper);
   --hm-1: #b8dfc6;
   --hm-2: #68b891;
   --hm-3: #1d8663;
@@ -14,7 +14,6 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .card {
-    --hm-0: #22323a;
     --hm-1: #1c4c47;
     --hm-2: #24786a;
     --hm-3: #3eb096;
@@ -23,7 +22,6 @@
 }
 
 [data-theme="dark"] .card {
-  --hm-0: #22323a;
   --hm-1: #1c4c47;
   --hm-2: #24786a;
   --hm-3: #3eb096;
@@ -32,7 +30,6 @@
 
 @supports (color: light-dark(white, black)) {
   .card {
-    --hm-0: light-dark(#e5e9dc, #22323a);
     --hm-1: light-dark(#b8dfc6, #1c4c47);
     --hm-2: light-dark(#68b891, #24786a);
     --hm-3: light-dark(#1d8663, #3eb096);

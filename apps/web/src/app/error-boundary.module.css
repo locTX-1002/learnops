@@ -12,8 +12,8 @@
   display: grid;
   place-items: center;
   padding: 2rem 1.25rem;
-  background: #eef1e4;
-  color: #14262c;
+  background: var(--ground, #eceeeb);
+  color: var(--ink, #1b1d1c);
   font-family: system-ui, sans-serif;
 }
 
@@ -21,8 +21,8 @@
   max-width: 30rem;
   padding: 1.75rem;
   border-radius: 10px;
-  background: #fffdf7;
-  border: 1px solid #b9b2a2;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line, #b7bcb7);
 }
 
 .globalCard h1 {
@@ -39,8 +39,8 @@
 .retryButton {
   border: 0;
   border-radius: 10px;
-  background: #a81f12;
-  color: #fff;
+  background: var(--action, #f5b700);
+  color: var(--on-action, #1b1d1c);
   padding: 0.85em 1.25em;
   font: inherit;
   font-weight: 600;
