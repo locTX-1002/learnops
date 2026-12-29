@@ -147,7 +147,11 @@
     min-height: calc(100dvh - 4rem);
     padding: 31vh 1.25rem 3rem;
   }
-  .public main:not(:has(.story)) ~ .motion-toggle {
+  /* Trang không có dây thì không cần chừa chỗ phía trên. */
+  .public:not(:has(.ropes)) main {
+    padding-top: 1rem;
+  }
+  .public:has(.ropes) main:not(:has(.story)) ~ .motion-toggle {
     position: relative;
     right: auto;
     bottom: auto;
