@@ -33,10 +33,12 @@ public sealed record RoadmapTemplateHomework(
 public sealed record RoadmapTemplateCriterion(string Title, int? Item);
 
 /// <param name="DescriptionMd">Chỉ chép vào mục học khi dùng mẫu. Không trả ở danh sách mẫu vì trang xem trước không hiện.</param>
+/// <param name="PlayKey">Mã màn chơi chép vào mục học khi dùng mẫu (BR-60).</param>
 public sealed record RoadmapTemplateItemResponse(
     string Title,
     string? ResourceUrl,
-    [property: JsonIgnore] string? DescriptionMd);
+    [property: JsonIgnore] string? DescriptionMd,
+    [property: JsonIgnore] string? PlayKey = null);
 
 /// <summary>Nội dung một bài của khóa mẫu để xem thử, không tạo lộ trình (FR-18).</summary>
 /// <param name="Number">Số thứ tự bài trong cả khóa, đếm từ 1.</param>

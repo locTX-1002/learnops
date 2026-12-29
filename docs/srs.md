@@ -1,6 +1,6 @@
 # SRS: LearnOps
 
-Phiên bản: 1.25 · Ngày: 28/12/2026 · Người viết: Lộc · Trạng thái: v1.25 đã duyệt (Lộc, 28/12/2026; vòng 33: chọn và học nhiều khóa FR-18). v1.24 chờ duyệt (vòng 32: bài tập về nhà FR-17, nội dung và 4 câu hỏi Lộc đã đồng ý 28/12/2026). v1.23 chờ duyệt (vòng 31: 6 lộ trình mẫu, mọi mục có mô tả). v1.22 đã duyệt (Lộc, 28/12/2026; vòng 30: mở mục học tại chỗ, trang Ghi chú và Nhật ký lỗi nói rõ công dụng). v1.21 đã duyệt (Lộc, 28/12/2026; vòng 29: mục trong lộ trình mẫu có mô tả và link đọc thêm). v1.20 đã duyệt (Lộc, 27/12/2026; vòng 28: cảnh báo vận hành NFR-10, giữ kết quả chạy job 32 ngày, đổi mật khẩu chỉ gõ mật khẩu cũ một lần). v1.19 đã duyệt (Lộc, 26/12/2026; vòng 27: tên hiển thị BR-49). v1.18 đã duyệt (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
+Phiên bản: 1.26 · Ngày: 29/12/2026 · Người viết: Lộc · Trạng thái: v1.26 đã duyệt (Lộc, 29/12/2026; vòng 34: màn chơi trong bài học FR-19). v1.25 đã duyệt (Lộc, 28/12/2026; vòng 33: chọn và học nhiều khóa FR-18). v1.24 chờ duyệt (vòng 32: bài tập về nhà FR-17, nội dung và 4 câu hỏi Lộc đã đồng ý 28/12/2026). v1.23 chờ duyệt (vòng 31: 6 lộ trình mẫu, mọi mục có mô tả). v1.22 đã duyệt (Lộc, 28/12/2026; vòng 30: mở mục học tại chỗ, trang Ghi chú và Nhật ký lỗi nói rõ công dụng). v1.21 đã duyệt (Lộc, 28/12/2026; vòng 29: mục trong lộ trình mẫu có mô tả và link đọc thêm). v1.20 đã duyệt (Lộc, 27/12/2026; vòng 28: cảnh báo vận hành NFR-10, giữ kết quả chạy job 32 ngày, đổi mật khẩu chỉ gõ mật khẩu cũ một lần). v1.19 đã duyệt (Lộc, 26/12/2026; vòng 27: tên hiển thị BR-49). v1.18 đã duyệt (Lộc, 26/12/2026; vòng 26: giữ nhật ký gửi email 32 ngày). v1.17 đã duyệt (Lộc, 26/12/2026; vòng 25: hoàn tác, khôi phục, xóa vĩnh viễn, cách đếm lỗi 7 ngày, tự lưu bản ghi lỗi). v1.16 đã duyệt (Lộc, 25/12/2026; vòng 24: tìm khớp đầu từ, tự lưu khi mục học đã xóa, lưu không đổi gì). v1.15 đã duyệt (Lộc, 25/12/2026; vòng 23: phần trăm làm tròn xuống, thứ tự danh sách lộ trình). v1.14 đã duyệt (Lộc, 22/12/2026; vòng 22: mốc trần email tháng viết khớp code, đổi mật khẩu vô hiệu link đặt lại). v1.13 đã duyệt (Lộc, 21/12/2026; vòng 20–21: khóa dòng BR-23, Hoàn tác gắn lại liên kết, trần email tháng, mô tả mục ≤ 10.000 ký tự). v1.12 đã duyệt 21/12/2026. v1.8 đã duyệt 17/12/2026 (đóng tuần 1)
 
 > Viết từ các quyết định chốt ngày 16/12/2026 và các vòng hỏi đáp sau đó. Lộc duyệt bản 1.0 sau 6 vòng. Mỗi thay đổi về sau tăng phiên bản và được ghi ở [nhật ký quyết định](nhat-ky-quyet-dinh.md).
 
@@ -330,6 +330,22 @@ App chỉ public sau khi xong đợt 2.
   - E1. Khóa B vừa bị xóa ở nơi khác: báo khóa không còn và tải lại danh sách. → TC-230
   - E2. Lộ trình của người khác: 404. → TC-232
 
+### FR-19: Màn chơi trong bài học
+- **User story:** Là người học, tôi muốn làm thử ngay bằng tay khi mở bài, để hiểu và nhớ lâu hơn chỉ đọc.
+- **Acceptance criteria:**
+  - Given bài có màn chơi, When mở bài, Then màn chơi nằm trên phần bài giảng; bỏ qua được và không bị trừ gì.
+  - Given đang chơi, When làm sai, Then thấy hậu quả trong cảnh kèm một câu nói rõ vì sao, và câu đó được hỏi lại trong màn.
+  - Given chơi xong, When tới ga, Then thấy kết quả từng câu và nút "Xong bài"; bài không tự tích.
+  - Given chơi lại, When xong, Then đường ray mới thay đường ray cũ trên bản đồ, kết quả các lượt trước vẫn giữ.
+  - Given mất mạng lúc chơi xong, When bấm Thử lại, Then lưu được và không thành hai lượt.
+  - Given chỉ dùng bàn phím, hoặc máy tắt chuyển động, When chơi, Then vẫn chơi hết màn được.
+- **Business rule:**
+  - BR-60 màn chơi do khóa mẫu gắn cho bài, chép vào mục học khi dùng mẫu. Lộ trình tạo trước đó không tự có thêm (BR-48).
+  - BR-61 chơi xong không đổi trạng thái bài và không mở tuần sau; luật nộp bài tập (BR-50, BR-51) giữ nguyên.
+  - BR-62 mỗi lượt lưu số lần sai của từng câu và đường ray đã kẻ. Gửi lại cùng một lượt thì không lưu thêm.
+  - BR-63 mỗi bài giữ 20 lượt mới nhất. Lượt chơi đi theo mục học khi xóa và khôi phục, có trong bản tải toàn bộ dữ liệu.
+- **Ưu tiên:** Should · **Đợt 1**
+
 ### FR-04: Nhật ký lỗi
 - **User story:** Là người dùng, tôi muốn ghi lại lỗi đã gặp, nguyên nhân gốc và cách sửa để lần sau tra lại nhanh.
 - **Acceptance criteria:**
@@ -643,6 +659,7 @@ Sơ đồ vẽ bằng Mermaid trong `docs/so-do/` (dựng thử bằng mermaid-c
 | FR-16 | API Lộ trình, file mẫu đi kèm API, web Lộ trình | TC-154 xem danh sách và xem trước · TC-155 dùng mẫu tạo lộ trình riêng · TC-156 sửa bản của mình không ảnh hưởng mẫu · TC-157 mẫu không có, lỗi giữa chừng · TC-158 nút ở Tổng quan trống · TC-159 file mẫu hợp lệ |
 | FR-17 | API Lộ trình, bảng bài tập, web Lộ trình | TC-212 dùng mẫu có bài tập · TC-213 thiếu gì thì không nộp được · TC-214 nộp đủ thì tuần sau mở · TC-215 tuần đóng chặn tích xong · TC-216 nộp thẳng · TC-217 đổi link sau khi nộp · TC-218 đổi thứ tự tuần · TC-219 bài tập của người khác · TC-220 hai tab cùng sửa, cùng nộp · TC-221 xóa tuần rồi hoàn tác · TC-222 lộ trình không có bài tập · TC-223 xóa riêng bài tập · TC-224 Tổng quan khi có bài tập |
 | FR-18 | API Lộ trình, cột mã mẫu và tạm dừng, web Khóa học, Tổng quan, bài học | TC-225 trang Khóa học và trạng thái · TC-226 lọc và tìm · TC-227 lên tàu khóa đang học · TC-228 bắt đầu lại · TC-229 bài nên học tiếp · TC-230 đổi khóa · TC-231 tạm dừng · TC-232 của người khác · TC-233 xem thử · TC-234 Tổng quan nhiều khóa · TC-235 điền mã mẫu cho lộ trình cũ |
+| FR-19 | Web màn chơi, API Lộ trình | TC-236 lưu lượt chơi, không tự tích bài · TC-237 gửi lại và giữ 20 lượt · TC-238 của người khác hoặc bài không có màn chơi → 404 · TC-239 dữ liệu sai → 400 · TC-240 thùng rác và khôi phục |
 | FR-04 | API Nhật ký lỗi | TC-21 tạo · TC-21b tag quá số/quá dài/trùng hoa thường · TC-22 tìm và lọc bỏ thùng rác · TC-23 lưu đồng thời bị từ chối, giữ phần đang nhập · TC-121 tạo lỗi/ghi chú từ mục học tự gắn mục · TC-122 bản ghi lỗi tự lưu và giữ nháp · TC-91 trường markdown lọc script · TC-166 hai lỗi cùng tag mới lưu đồng thời · TC-164 gửi lại sau khi mất phản hồi · TC-165 không gắn được vào mục đang bị xóa · TC-182 chuẩn hóa tag · TC-183 gợi ý tag · TC-184 xung đột không có ghi đè · TC-185 xóa và hoàn tác bản ghi lỗi · TC-189 tự lưu lỗi khi mục học đã xóa · TC-191 danh sách cắt hiện tượng, tự lưu thiếu tag · TC-211 lời giới thiệu, ví dụ |
 | FR-05 | Web Ghi chú, full-text search | TC-24 xem trước lọc script · TC-25 lưu markdown gốc · TC-26 tự lưu + cảnh báo đóng tab (TC-26a, TC-26b) · TC-27 xung đột hiện 2 bản · TC-28 tìm kiếm bỏ thùng rác · TC-82 tìm không dấu · TC-126 tìm/lọc giữ nguyên khi quay lại · TC-83 hai nút khi xung đột · TC-84 nháp khi mất mạng · TC-90 tiêu đề trống hiện dòng đầu · TC-164 gửi lại sau khi mất phản hồi không báo xung đột giả · TC-165 không gắn được ghi chú/lỗi vào mục đang bị xóa · TC-172 giới hạn 200 KB · TC-173 phân trang và lọc · TC-174 tìm khớp đầu từ · TC-175 tự lưu khi mục học đã xóa · TC-177 ký tự đặc biệt không gây lỗi 500 · TC-211 lời giới thiệu, ví dụ |
 | FR-06 | API File, kho lưu file | TC-29 nhập 4 định dạng · TC-30 ảnh · TC-31 file quá cỡ/sai loại · TC-32 PDF scan · TC-33 hết 100 MB · TC-34 zip bomb |

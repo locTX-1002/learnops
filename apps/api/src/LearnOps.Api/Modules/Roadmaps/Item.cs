@@ -25,6 +25,9 @@ public sealed class Item
 
     public string? ResourceUrl { get; set; }
 
+    /// <summary>Mã màn chơi chép từ khóa mẫu; null là bài không có màn chơi (BR-60).</summary>
+    public string? PlayKey { get; init; }
+
     public ItemStatus Status { get; set; }
 
     public DateTimeOffset? CompletedAt { get; set; }

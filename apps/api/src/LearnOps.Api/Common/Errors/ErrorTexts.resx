@@ -414,6 +414,12 @@
   <data name="homework.criteria_not_met" xml:space="preserve">
     <value>Tích đủ các tiêu chí rồi mới nộp được.</value>
   </data>
+  <data name="play.results_invalid" xml:space="preserve">
+    <value>Kết quả lượt chơi chưa đúng. Cần từ 1 đến {0} câu, mỗi câu có mã riêng và số lần sai.</value>
+  </data>
+  <data name="play.track_invalid" xml:space="preserve">
+    <value>Đường ray chưa đúng. Cần từ 2 đến {0} điểm, mỗi điểm cao từ 0 đến {1}.</value>
+  </data>
   <data name="homework.is_met_required" xml:space="preserve">
     <value>Cần gửi trạng thái đạt hay chưa đạt.</value>
   </data>
