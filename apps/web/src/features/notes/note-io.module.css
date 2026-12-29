@@ -27,11 +27,26 @@
   gap: 0.5rem 1rem;
 }
 
-.ioActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
+.outlineButton,
+.download button[aria-controls] {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.outlineButton:hover,
+.download button[aria-controls]:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.download button[aria-controls] {
+  font-size: 1rem;
 }
 
 .ioError {
@@ -39,11 +54,4 @@
   color: var(--bad);
   font-size: 0.92rem;
   font-weight: 600;
-}
-
-@media print {
-  .ioBar,
-  .ioError {
-    display: none;
-  }
 }

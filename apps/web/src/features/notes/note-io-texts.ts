@@ -2,33 +2,35 @@ import type { Locale } from "@/i18n";
 
 export const NOTE_IO_TEXTS = {
   vi: {
-    importButton: "Nhập .md/.txt",
+    importButton: "Nhập từ file",
     importing: "Đang nhập...",
-    importHint: "Chọn file Markdown hoặc văn bản UTF-8 (tối đa 200 KB).",
-    exportMd: "Xuất .md",
-    exportHtml: "Xuất .html",
-    printPdf: "In / PDF",
-    exporting: "Đang xuất...",
-    exportGroup: "Xuất ghi chú",
+    importHint: "Chọn file .md hoặc .txt, tối đa 200 KB",
+    exportMd: "Markdown (.md)",
+    exportHtml: "Trang web (.html)",
+    printPdf: "In hoặc lưu PDF",
+    exporting: "Đang chuẩn bị",
+    exportGroup: "Tải về ghi chú này",
+    download: "Tải về",
     untitled: "Ghi chú không tiêu đề",
     errors: {
-      unsupported_type: "Chỉ hỗ trợ file .md, .markdown hoặc .txt.",
-      empty_file: "File rỗng, không có nội dung để nhập.",
-      too_large: "File vượt quá giới hạn 200 KB của một ghi chú.",
-      binary_content: "Nội dung file có dấu hiệu là file nhị phân (PDF/ảnh/ZIP), không phải văn bản thuần.",
-      invalid_utf8: "File không phải văn bản UTF-8 hợp lệ.",
-      export_failed: "Không thể xuất ghi chú lúc này. Vui lòng thử lại.",
+      unsupported_type: "Hiện chỉ nhập được file .md, .markdown và .txt.",
+      empty_file: "File này không có chữ nào để nhập.",
+      too_large: "File lớn hơn 200 KB nên không vừa một ghi chú. Bạn thử tách nhỏ ra nhé.",
+      binary_content: "File này thật ra là PDF, ảnh hoặc file nén, không phải văn bản.",
+      invalid_utf8: "Không đọc được chữ trong file. Bạn lưu lại file với bảng mã UTF-8 rồi thử lại.",
+      export_failed: "Chưa tải được ghi chú. Bạn thử lại nhé.",
     },
   },
   en: {
-    importButton: "Import .md/.txt",
+    importButton: "Import a file",
     importing: "Importing...",
     importHint: "Choose a UTF-8 Markdown or text file (max 200 KB).",
-    exportMd: "Export .md",
-    exportHtml: "Export .html",
-    printPdf: "Print / PDF",
+    exportMd: "Markdown (.md)",
+    exportHtml: "Web page (.html)",
+    printPdf: "Print or save as PDF",
     exporting: "Exporting...",
-    exportGroup: "Export note",
+    exportGroup: "Download this note",
+    download: "Download",
     untitled: "Untitled note",
     errors: {
       unsupported_type: "Only .md, .markdown, or .txt files are supported.",
@@ -50,6 +52,7 @@ export const NOTE_IO_TEXTS = {
     printPdf: string;
     exporting: string;
     exportGroup: string;
+    download: string;
     untitled: string;
     errors: Record<
       "unsupported_type" | "empty_file" | "too_large" | "binary_content" | "invalid_utf8" | "export_failed",

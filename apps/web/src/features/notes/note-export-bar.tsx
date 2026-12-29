@@ -1,13 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { callApi } from "@/features/api/api-client";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { isNoteContent, noteDraftKey, noteName, type NoteContent, type NoteDetail } from "./note-data";
-import { buildNoteHtmlExport, buildNoteMarkdownExport, downloadTextFile, safeExportFilename } from "./note-io";
+import { NoteDocument, buildNoteHtmlExport } from "./note-html";
+import { buildNoteMarkdownExport, downloadTextFile, safeExportFilename } from "./note-io";
 import { NOTE_IO_TEXTS } from "./note-io-texts";
 import styles from "./note-io.module.css";
+
+type NoteText = Pick<NoteContent, "title" | "contentMd">;
 
 export function NoteExportBar({ id, fallback }: { id: string; fallback: NoteContent }) {
   const { locale } = usePreferences();
@@ -16,7 +21,17 @@ export function NoteExportBar({ id, fallback }: { id: string; fallback: NoteCont
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function resolveLatest(): Promise<Pick<NoteContent, "title" | "contentMd"> | null> {
+  const [printing, setPrinting] = useState<NoteText | null>(null);
+
+  useEffect(() => {
+    if (!printing) return;
+    const done = () => setPrinting(null);
+    window.addEventListener("afterprint", done);
+    window.print();
+    return () => window.removeEventListener("afterprint", done);
+  }, [printing]);
+
+  async function resolveLatest(): Promise<NoteText> {
     const draft = await drafts.get(noteDraftKey(id));
     if (draft && isNoteContent(draft.content)) {
       return { title: draft.content.title, contentMd: draft.content.contentMd };
@@ -28,15 +43,12 @@ export function NoteExportBar({ id, fallback }: { id: string; fallback: NoteCont
     return { title: fallback.title, contentMd: fallback.contentMd };
   }
 
-  async function handleExport(ext: "md" | "html") {
+  async function handleExport(ext: "md" | "html" | "print") {
     setBusy(true);
     setError(null);
     try {
       const note = await resolveLatest();
-      if (!note) {
-        setError(texts.errors.export_failed);
-        return;
-      }
+      if (ext === "print") return setPrinting(note);
       const name = noteName(note) || texts.untitled;
       if (ext === "md") {
         downloadTextFile(
@@ -47,7 +59,7 @@ export function NoteExportBar({ id, fallback }: { id: string; fallback: NoteCont
       } else {
         downloadTextFile(
           safeExportFilename(name, "html"),
-          buildNoteHtmlExport(note, locale),
+          await buildNoteHtmlExport(note, locale),
           "text/html;charset=utf-8",
         );
       }
@@ -60,17 +72,26 @@ export function NoteExportBar({ id, fallback }: { id: string; fallback: NoteCont
 
   return (
     <>
-      <div className={styles.ioActions} role="group" aria-label={texts.exportGroup}>
-        <button type="button" className="quiet" disabled={busy} onClick={() => void handleExport("md")}>
-          {busy ? texts.exporting : texts.exportMd}
-        </button>
-        <button type="button" className="quiet" disabled={busy} onClick={() => void handleExport("html")}>
-          {texts.exportHtml}
-        </button>
-        <button type="button" className="quiet" onClick={() => window.print()}>
+      <div className={styles.download}>
+      <ActionsMenu id="menu-note-export" label={texts.exportGroup} text={busy ? texts.exporting : texts.download}>
+        <button type="button" disabled={busy} onClick={() => void handleExport("print")}>
           {texts.printPdf}
         </button>
+        <button type="button" disabled={busy} onClick={() => void handleExport("md")}>
+          {texts.exportMd}
+        </button>
+        <button type="button" disabled={busy} onClick={() => void handleExport("html")}>
+          {texts.exportHtml}
+        </button>
+      </ActionsMenu>
       </div>
+      {printing &&
+        createPortal(
+          <div className="print-note markdown">
+            <NoteDocument note={printing} />
+          </div>,
+          document.body,
+        )}
       {error && (
         <p role="alert" className={styles.ioError}>
           {error}

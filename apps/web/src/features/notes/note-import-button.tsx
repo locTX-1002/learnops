@@ -5,7 +5,6 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { sendNote } from "./note-data";
 import { parseImportedTextFile } from "./note-io";
 import { NOTE_IO_TEXTS } from "./note-io-texts";
 import styles from "./note-io.module.css";
@@ -38,24 +37,14 @@ export function NoteImportButton({
         return;
       }
 
-      const created = await callApi<{ id: string; version: number }>("POST", "notes", locale, { itemId });
-      if (!created.ok) {
-        onError(t(problemKey(created.problem), problemParams(created.problem, locale, t("error.later"))));
-        return;
-      }
-
-      const saved = await sendNote(
-        created.data.id,
-        { title: parsed.title, contentMd: parsed.contentMd, itemId, itemTitle: null },
-        created.data.version,
-        false,
-        locale,
-      );
-      if (saved.kind === "saved") {
-        router.push(`/notes/${created.data.id}`);
-        return;
-      }
-      onError(texts.errors.export_failed);
+      // Gửi cả chữ trong một lệnh: hỏng giữa chừng cũng không để lại ghi chú trống.
+      const created = await callApi<{ id: string }>("POST", "notes", locale, {
+        title: parsed.title || null,
+        contentMd: parsed.contentMd,
+        itemId,
+      });
+      if (created.ok) router.push(`/notes/${created.data.id}`);
+      else onError(t(problemKey(created.problem), problemParams(created.problem, locale, t("error.later"))));
     } catch {
       onError(t("error.network"));
     } finally {
@@ -76,7 +65,7 @@ export function NoteImportButton({
       />
       <button
         type="button"
-        className="quiet"
+        className={styles.outlineButton}
         disabled={busy}
         onClick={() => inputRef.current?.click()}
       >

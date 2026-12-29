@@ -279,3 +279,28 @@
 .records-intro dd {
   margin: 0;
 }
+
+/* Bản in của ghi chú: chỉ có nội dung, không kèm thanh menu và ô soạn. */
+.print-note {
+  display: none;
+}
+@media print {
+  body:has(> .print-note) > :not(.print-note) {
+    display: none;
+  }
+  .print-note {
+    display: block;
+    color: #000;
+    background: #fff;
+  }
+  .print-note :is(th, td) {
+    border: 1px solid #666;
+    padding: 0.3rem 0.6rem;
+  }
+  .print-note table {
+    border-collapse: collapse;
+  }
+  .print-note pre {
+    white-space: pre-wrap;
+  }
+}

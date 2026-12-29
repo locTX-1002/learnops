@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { buildNoteHtmlExport } from "@/features/notes/note-html";
 import {
-  buildNoteHtmlExport,
   buildNoteMarkdownExport,
   MAX_IMPORT_BYTES,
   parseImportedTextFile,
@@ -59,8 +59,8 @@ describe("nhập và xuất ghi chú (FR-06/FR-07)", () => {
     );
   });
 
-  it("xuất HTML thoát toàn bộ thẻ độc hại và lọc link javascript:", () => {
-    const html = buildNoteHtmlExport(
+  it("xuất HTML thoát toàn bộ thẻ độc hại và lọc link javascript:", async () => {
+    const html = await buildNoteHtmlExport(
       {
         title: '<script>alert(1)</script>',
         contentMd: 'Xin chào <img src=x onerror=alert(1)> [bad](javascript:alert(1)) [ok](https://learnops.test)',
@@ -72,6 +72,19 @@ describe("nhập và xuất ghi chú (FR-06/FR-07)", () => {
     expect(html).not.toContain("javascript:");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(html).toContain('href="https://learnops.test/"');
+  });
+
+  it("tiêu đề khác heading đầu thì giữ cả hai, không nuốt mất tiêu đề", () => {
+    expect(buildNoteMarkdownExport({ title: "Tuần 3", contentMd: "# Index\n\nx" })).toBe("# Tuần 3\n\n# Index\n\nx");
+  });
+
+  it("xuất HTML giữ bảng, danh sách lồng nhau và khối code (FR-07)", async () => {
+    const contentMd = "| A | B |\n| --- | --- |\n| 1 | 2 |\n\n- cha\n  - con\n\n```sql\nSELECT 1 < 2;\n```";
+    const html = await buildNoteHtmlExport({ title: "Bảng", contentMd }, "vi");
+    expect(html).toContain("<td>1</td>");
+    expect(html).toMatch(/<li>cha\s*<ul>\s*<li>con<\/li>/);
+    expect(html).toContain("SELECT 1 &lt; 2;");
+    expect(html).toContain("<h1>Bảng</h1>");
   });
 
   it("làm sạch tên file xuất", () => {
