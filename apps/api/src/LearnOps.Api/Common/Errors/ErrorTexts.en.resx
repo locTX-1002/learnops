@@ -220,7 +220,13 @@
     <value>Only light, dark, or system is accepted.</value>
   </data>
   <data name="me.preferences_required" xml:space="preserve">
-    <value>Provide at least one of displayName, uiLanguage or uiTheme.</value>
+    <value>Provide at least one of displayName, uiLanguage, uiTheme, or dailyGoal.</value>
+  </data>
+  <data name="me.daily_goal_invalid" xml:space="preserve">
+    <value>Daily goal must be 1, 2, or 3.</value>
+  </data>
+  <data name="today.timezone_invalid" xml:space="preserve">
+    <value>Invalid IANA timezone.</value>
   </data>
   <data name="accounts.display_name_length" xml:space="preserve">
     <value>Display name must be between 1 and {0} characters.</value>

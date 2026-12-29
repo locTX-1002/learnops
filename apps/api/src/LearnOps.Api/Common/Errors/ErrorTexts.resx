@@ -220,7 +220,13 @@
     <value>Chỉ nhận light, dark hoặc system.</value>
   </data>
   <data name="me.preferences_required" xml:space="preserve">
-    <value>Cần gửi ít nhất một trong displayName, uiLanguage hoặc uiTheme.</value>
+    <value>Cần gửi ít nhất một trong displayName, uiLanguage, uiTheme hoặc dailyGoal.</value>
+  </data>
+  <data name="me.daily_goal_invalid" xml:space="preserve">
+    <value>Mục tiêu ngày chỉ nhận 1, 2 hoặc 3.</value>
+  </data>
+  <data name="today.timezone_invalid" xml:space="preserve">
+    <value>Múi giờ IANA không hợp lệ.</value>
   </data>
   <data name="accounts.display_name_length" xml:space="preserve">
     <value>Tên hiển thị từ 1 đến {0} ký tự.</value>

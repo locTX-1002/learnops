@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.24 · Ngày: 29/12/2026 · Dựa trên: SRS v1.26 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem; vòng 32 (TC-212 đến TC-224 bài tập về nhà), chờ Lộc xem
+Phiên bản: 0.26 · Ngày: 29/12/2026 · Dựa trên: SRS v1.30 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem; vòng 32 (TC-212 đến TC-224 bài tập về nhà), chờ Lộc xem; vòng 38 (TC-243 đến TC-248 thẻ Hôm nay và mục tiêu ngày), chờ Lộc xem
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 17, 18, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -364,3 +364,14 @@ TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 đ�
 | TC-238 | I | Bài của A | a) B lưu lượt chơi b) Bài không có màn chơi c) B dùng lại mã lượt của A | 404, không lưu gì (NFR-02) |
 | TC-239 | I | Bài có màn chơi | Gửi thiếu kết quả, mã trùng, số lần sai ngoài 0 đến 99, đường ray ngoài 0 đến 100 | 400 đúng trường sai, không lưu |
 | TC-240 | I | Bài đã có lượt chơi | a) Cho vào thùng rác rồi lưu thêm b) Khôi phục c) Xóa hẳn | a) 404 b) Còn nguyên lượt cũ c) Lượt chơi mất theo |
+
+## Vòng 38: thẻ Hôm nay và mục tiêu ngày (FR-21, 29/12/2026)
+
+| Mã | Tầng | Điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-243 | U+I | Có bài xong, bài tập đã nộp và lượt ôn trước mốc 4:00 sáng theo múi giờ IANA | Gọi `/api/today?tz=...` lúc 03:59:59 rồi 04:00:00; gửi thiếu `tz`, `UTC+7`, tên múi giờ Windows | 03:59:59 vẫn tính vào ngày học cũ; 04:00:00 chuyển sang ngày học mới và tiến độ về 0; `tz` sai trả 400 `validation_failed` (BR-71) |
+| TC-244 | U+I | Múi giờ `America/New_York` vào ngày đổi giờ mùa xuân (08/03/2026) và mùa thu (01/11/2026) | Kiểm khung ngày học quanh 03:59 và 04:00 địa phương | Ngày đổi giờ mùa xuân dài 23 giờ, mùa thu dài 25 giờ; bài hoàn thành lúc 03:15 EDT thuộc ngày học trước, tới 04:00 EDT sang ngày mới (BR-71) |
+| TC-245 | I | Người dùng B có lộ trình, bài đã xong, thẻ đến hạn và lỗi cũ | Người dùng A gọi `/api/today?tz=Asia%2FHo_Chi_Minh` | A thấy tiến độ 0 và cả ba việc đều `null`, không lộ dữ liệu của B (NFR-02) |
+| TC-246 | I | Có một mục học chưa xong | Tích xong, bỏ tích, rồi tích lại trong cùng ngày học | Sau tích lần 1: `itemsDone = 1`; sau bỏ tích: `itemsDone = 0`; sau tích lại: `itemsDone = 1`, không cộng hai lần (BR-70) |
+| TC-247 | U+I | Đăng nhập A, mục tiêu mặc định 1 | Gửi `dailyGoal` bằng 0, 4, -1; gửi 2, 3, 1; xuất dữ liệu cá nhân; thử ghi DB `0` và `4` | 0, 4, -1 trả 400 ở trường `dailyGoal`; DB từ chối bởi ràng buộc CHECK; 1, 2, 3 lưu 204, cập nhật `goalReached` và có trong `account.json` (BR-70) |
+| TC-248 | E | Trình duyệt Chromium 360px và WebKit 1280px, sáng và tối | Đủ 3 việc, thiếu từng việc, không còn việc, đổi mục tiêu, `/api/today` lỗi 503 | Việc không có bị ẩn; hết việc hiện lời khen ngắn và gợi ý; nút cao ≥ 44px, không cuộn ngang, axe sạch; lỗi 503 không làm hỏng phần còn lại của Tổng quan (FR-21) |

@@ -374,6 +374,12 @@ namespace LearnOps.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<short>("DailyGoal")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)1)
+                        .HasColumnName("daily_goal");
+
                     b.Property<DateTimeOffset?>("DeletionDueAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deletion_due_at");
@@ -431,7 +437,10 @@ namespace LearnOps.Api.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_users_email");
 
-                    b.ToTable("users", (string)null);
+                    b.ToTable("users", null, t =>
+                        {
+                            t.HasCheckConstraint("users_daily_goal_ck", "daily_goal BETWEEN 1 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("LearnOps.Api.Modules.Ai.AiQuestion", b =>

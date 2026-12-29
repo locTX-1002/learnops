@@ -12,6 +12,7 @@ import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem 
 import { AllPaused, FirstRoadmap } from "./first-roadmap";
 import { OtherCourses } from "./other-courses";
 import { RoadmapProgress } from "./roadmap-progress";
+import { TodayCard } from "./today-card";
 
 export function Dashboard() {
   const { t, locale } = usePreferences();
@@ -20,6 +21,7 @@ export function Dashboard() {
   const [reviewDueCount, setReviewDueCount] = useState(0);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
+  const [todayRefreshKey, setTodayRefreshKey] = useState(0);
   const localeRef = useRef(locale);
   useEffect(() => {
     localeRef.current = locale;
@@ -76,6 +78,7 @@ export function Dashboard() {
     if (result.ok) {
       setData((current) => current && applySavedItem(current, result.data));
       setProblem(null);
+      setTodayRefreshKey((current) => current + 1);
     } else {
       // Bản đang hiện đã cũ (sửa ở tab khác) hoặc chưa rõ đã lưu chưa: tải lại để màn hình khớp với dữ liệu thật.
       await load();
@@ -113,6 +116,7 @@ export function Dashboard() {
           )}
         </div>
       </div>
+      <TodayCard refreshKey={todayRefreshKey} hasRoadmaps={data === null || data.roadmaps.length > 0} />
       {problem && (
         <div role="alert" className="form-message">
           <p>

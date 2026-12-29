@@ -8,12 +8,14 @@ public sealed record MeResponse(
     string UiTheme,
     DateTimeOffset CreatedAt,
     string Status = "active",
-    DateTimeOffset? DeletionDueAt = null);
+    DateTimeOffset? DeletionDueAt = null,
+    int DailyGoal = UserPreferences.DefaultDailyGoal);
 
 public sealed record UpdatePreferencesRequest(
     string? DisplayName,
     string? UiLanguage,
-    string? UiTheme);
+    string? UiTheme,
+    int? DailyGoal = null);
 
 public sealed record RevokeOtherSessionsResponse(int RevokedCount);
 

@@ -18,6 +18,7 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
                 u.DisplayName,
                 u.UiLanguage,
                 u.UiTheme,
+                u.DailyGoal,
                 u.CreatedAt,
                 u.Status,
                 u.DeletionDueAt,
@@ -34,7 +35,8 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
                 UserPreferences.FormatTheme(user.UiTheme),
                 user.CreatedAt,
                 user.Status == AccountStatus.PendingDeletion ? "pending_deletion" : "active",
-                user.DeletionDueAt);
+                user.DeletionDueAt,
+                user.DailyGoal);
     }
 
     public async Task<bool> UpdatePreferencesAsync(
@@ -42,11 +44,12 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
         string? displayName,
         UiLanguage? uiLanguage,
         UiTheme? uiTheme,
+        short? dailyGoal = null,
         CancellationToken cancellationToken = default)
     {
-        if (displayName is null && uiLanguage is null && uiTheme is null)
+        if (displayName is null && uiLanguage is null && uiTheme is null && dailyGoal is null)
         {
-            throw new ArgumentException("Cần truyền ít nhất một trong displayName, uiLanguage hoặc uiTheme.");
+            throw new ArgumentException("Cần truyền ít nhất một trong displayName, uiLanguage, uiTheme hoặc dailyGoal.");
         }
 
         var now = time.GetUtcNow();
@@ -70,6 +73,11 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
                     if (uiTheme is { } theme)
                     {
                         setters.SetProperty(u => u.UiTheme, theme);
+                    }
+
+                    if (dailyGoal is { } goal)
+                    {
+                        setters.SetProperty(u => u.DailyGoal, goal);
                     }
 
                     setters.SetProperty(u => u.UpdatedAt, now);
