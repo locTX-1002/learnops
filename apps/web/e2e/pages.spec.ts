@@ -166,7 +166,8 @@ test("máy tìm kiếm chỉ đọc trang công khai; có biểu tượng tab", 
   expect((await request.get(new URL(preview!).pathname)).headers()["content-type"]).toContain("image/png");
 });
 
-test("điện thoại: nút dừng chuyển động không che link ở chân trang", async ({ page }) => {
+test("điện thoại: nút dừng chuyển động không che link ở chân trang", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
   // Không có WebGL thì nút này tự ẩn.
   await allowSoftwareWebGl(page);
   await page.setViewportSize({ width: 360, height: 740 });
