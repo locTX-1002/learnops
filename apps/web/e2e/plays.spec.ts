@@ -257,6 +257,7 @@ test("điều độ ga tàu trong bài: thua thì chỉ lưu những đợt đã
   expect(results[1]!.misses).toBeGreaterThan(0);
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
+});
 
 test("nghe thanh: đọc đúng chữ Hán bằng giọng Phổ thông của máy; tắt tiếng thì im", async ({ page }) => {
   await page.addInitScript(() => {
