@@ -340,7 +340,8 @@ export class TrackGame {
     };
     const target = targets[this.mode] ?? clamp(this.head - 20, middle, middle + 160);
     this.camera = this.still ? target : lerp(this.camera, target, Math.min(1, seconds * (this.mode === "back" ? 5 : 2.6)));
-    const targetZoom = this.mode === "draw" ? 1.14 : 1;
+    // Chỉ phóng to trên khung rộng; trên điện thoại giữ nguyên 1.0 để thấy cả đầu tàu lẫn sân đón bên kia khe.
+    const targetZoom = this.mode === "draw" && viewWidth >= 560 ? 1.14 : 1;
     this.zoom = this.still ? targetZoom : lerp(this.zoom, targetZoom, Math.min(1, seconds * 3.8));
     this.shake = this.still ? 0 : Math.max(0, this.shake - seconds * 12);
   }

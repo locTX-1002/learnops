@@ -66,8 +66,8 @@ export function ToneTrack({
     requestAnimationFrame(() =>
       canvasRef.current?.closest("section")?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" }),
     );
-    // Cần gạt và nút Bắt đầu biến mất, nên trao tiêu điểm cho nút kế tiếp.
-    if (byKeyboard) requestAnimationFrame(() => pickRef.current?.focus());
+    // Cần gạt và nút Bắt đầu biến mất, nên trao tiêu điểm cho nút kế tiếp mà không kéo cuộn đè lên scrollIntoView.
+    if (byKeyboard) requestAnimationFrame(() => pickRef.current?.focus({ preventScroll: true }));
   }
   const choose = (tone: Tone) => {
     stageRef.current?.sound.wake();

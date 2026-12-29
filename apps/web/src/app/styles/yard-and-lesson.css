@@ -488,14 +488,31 @@
   text-decoration: underline;
 }
 .lesson-goal {
-  margin: 1rem 0;
-  border-radius: var(--radius);
+  margin: 1.25rem 0;
+  border-left: 4px solid var(--action);
+  border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--accent-soft);
-  padding: 0.7rem 1rem 0.8rem;
+  padding: 0.85rem 1.15rem 0.9rem;
+  box-shadow: var(--shadow-xs);
 }
 .lesson-goal h3 {
-  margin: 0;
+  margin: 0 0 0.25rem;
   font-size: 1.15rem;
+}
+/* Giữ nhịp đọc dễ chịu cho bài học dài: cột chữ ~65 ký tự, giãn dòng thoáng. */
+.item-page .prose,
+.lesson-preview .prose {
+  max-width: 65ch;
+  line-height: 1.7;
+}
+.item-page .prose :is(h1, h2, h3) {
+  margin-top: 1.65em;
+  margin-bottom: 0.5em;
+  line-height: 1.2;
+}
+.item-page .prose pre {
+  border: 1px solid var(--line-subtle);
+  box-shadow: var(--shadow-xs);
 }
 .lesson-next {
   display: flex;

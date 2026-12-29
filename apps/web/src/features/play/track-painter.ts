@@ -27,7 +27,9 @@ const afterGap = (x: number) => (((x - FIRST_GAP) % SPACING) + SPACING) % SPACIN
 
 /** Cỡ cảnh trên màn hình: đủ chỗ cho cả khe lẫn bậc cao nhất. */
 export function sceneFrame({ width, height }: View, zoom = 1) {
-  const scale = Math.min(width / 420, height / 390) * zoom;
+  // Trên khung hẹp, lấy mốc 560 để thấy cả đầu tàu lẫn chòi đón hai bên khe núi.
+  const baseWidth = width < 480 ? 540 : 420;
+  const scale = Math.min(width / baseWidth, height / 390) * zoom;
   const ground = height * 0.67 + (zoom - 1) * height * 0.45;
   return { scale, ground };
 }
@@ -252,9 +254,9 @@ function paintBridge(pen: Pen, palette: Palette, game: TrackGame, gap: number, b
 function paintBoard(pen: Pen, palette: Palette, game: TrackGame, labels: SceneLabels) {
   const gap = gapAt(game.index);
   const { round, stroke } = game;
-  pen.box(gap, -LEVEL * 4 - 22, GAP, LEVEL * 4 + 26, 10, palette.board);
+  pen.box(gap, -LEVEL * 4 - 30, GAP, LEVEL * 4 + 34, 10, palette.board);
   for (let level = 0; level < 5; level++) pen.line(palette.boardLine, 1.2, [gap + 8, -level * LEVEL - 4], [gap + GAP - 8, -level * LEVEL - 4]);
-  pen.text(labels.high, gap + 10, -LEVEL * 4 - 8, 14, palette.boardInk, "left");
+  pen.text(labels.high, gap + 10, -LEVEL * 4 - 14, 14, palette.boardInk, "left");
   pen.text(labels.low, gap + 10, -9, 14, palette.boardInk, "left");
   if (stroke) {
     pen.g.lineCap = "round";

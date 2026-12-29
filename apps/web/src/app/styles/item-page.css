@@ -95,7 +95,15 @@
   margin-top: 0.8rem;
 }
 .lesson-answers {
-  margin: 0.9rem 0;
+  margin: 1rem 0;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  padding: 0.2rem 1rem;
+  box-shadow: var(--shadow-xs);
+}
+.lesson-answers[open] {
+  padding-bottom: 0.85rem;
 }
 .lesson-answers > summary,
 .lesson-mine > summary {
