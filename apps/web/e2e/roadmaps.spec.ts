@@ -225,6 +225,21 @@ test("TC-210 trang lộ trình: mở mục tại chỗ, nút ba chấm vẫn dù
   await expect(page.getByRole("button", { name: "Đổi tên" })).toBeVisible();
 });
 
+test("tên lộ trình nằm trọn một dòng, cùng hàng với nút ba chấm", async ({ page }) => {
+  await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  const title = page.getByRole("heading", { level: 1, name: "Fullstack .NET" });
+  await expect(title).toBeVisible();
+  const lines = await title.evaluate((heading) => {
+    const range = document.createRange();
+    range.selectNodeContents(heading);
+    return new Set(Array.from(range.getClientRects(), ({ top }) => Math.round(top))).size;
+  });
+  expect(lines).toBe(1);
+  const [name, menu] = [(await title.boundingBox())!, (await page.locator(".roadmap-title .actions").boundingBox())!];
+  expect(menu.y).toBeLessThan(name.y + name.height);
+});
+
 test("TC-125 thêm tuần, gõ hai mục liên tiếp bằng Enter: lưu ngay, tải lại vẫn còn, không có nút Lưu", async ({ page }) => {
   const server = await fakeRoadmap(page, []);
   server.writeDelayMs = 400;

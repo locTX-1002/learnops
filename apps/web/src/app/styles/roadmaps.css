@@ -152,8 +152,9 @@ a.track-stop:hover {
 }
 @media (max-width: 48rem) {
   /* Nút ba chấm đứng cùng dòng với tên lộ trình, không rớt xuống một mình. */
+  /* Chừa đúng chỗ cho nút ba chấm. Để cơ sở là 0 thì phần trăm chen lên cùng dòng, bóp tên thành cột dọc. */
   .roadmap > .roadmap-title > h1 {
-    flex: 1 1 0;
+    flex: 1 1 calc(100% - 5rem);
   }
   .roadmap > .roadmap-title > .actions {
     order: 1;
