@@ -50,11 +50,15 @@
   font-size: 1.35rem;
 }
 
+.body {
+  display: grid;
+  gap: 0.9rem 1.75rem;
+}
+
 .stats {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem 1.4rem;
-  margin-bottom: 0.9rem;
 }
 
 .stat {
@@ -75,11 +79,9 @@
 }
 
 .gridWrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
+  display: grid;
+  gap: 0.55rem;
+  justify-items: start;
 }
 
 .grid {
@@ -89,6 +91,30 @@
   grid-auto-columns: 13px;
   gap: 3px;
   max-width: 100%;
+}
+
+@media (min-width: 48rem) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem 1.5rem;
+  }
+  .gridWrap {
+    justify-items: end;
+  }
+  .grid {
+    grid-template-rows: repeat(7, 16px);
+    grid-auto-columns: 16px;
+    gap: 4px;
+  }
+  .grid .cell {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 .cell {

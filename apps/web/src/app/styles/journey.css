@@ -1,5 +1,7 @@
 /* Trong ứng dụng: dùng chung bộ màu Vàng tín hiệu; màu đỏ chỉ giữ cho đoàn tàu và cảnh 3D. */
 .in-app {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   background: var(--ground);
   color: var(--ink);
@@ -50,6 +52,12 @@
 .dashboard:has(.journey) .dashboard-review-slot {
   flex: 1 0 100%;
   margin-top: 0.25rem;
+}
+@media (min-width: 60rem) {
+  .dashboard:has(.journey) .dashboard-review-slot {
+    flex: 0 0 auto;
+    margin-top: 0;
+  }
 }
 /* Danh sách tuần dài hơn màn hình thì cảnh đứng yên, tờ giấy cuộn qua. */
 .journey-stage {

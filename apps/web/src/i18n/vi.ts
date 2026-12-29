@@ -143,6 +143,7 @@ export const vi = {
   "error.homework_exists": "Tuần này đã có bài tập. Tải lại trang để xem.",
   "error.api_unavailable": "Chưa kết nối được máy chủ. Thử lại sau ít phút.",
   "error.network": "Mất kết nối mạng. Kiểm tra mạng rồi thử lại.",
+  "error.offline": "Thiết bị đang ngoại tuyến. Các thay đổi cần chờ có mạng trở lại mới lưu được.",
   "error.unknown": "Có lỗi xảy ra. Bạn thử lại sau ít phút nhé.",
   "error.slow": "Máy chủ vừa nghỉ, đang khởi động lại. Bạn chờ khoảng một phút nhé.",
   "error.later": "ít phút",

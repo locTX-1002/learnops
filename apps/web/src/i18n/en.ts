@@ -145,6 +145,7 @@ export const en: Record<MessageKey, string> = {
   "error.homework_exists": "This week already has homework. Reload the page to see it.",
   "error.api_unavailable": "Could not reach the server. Try again in a few minutes.",
   "error.network": "No network connection. Check it and try again.",
+  "error.offline": "You appear to be offline. Changes can only be saved once you are back online.",
   "error.unknown": "Something unexpected went wrong. Try again in a few minutes.",
   "error.slow": "The server is waking up, this can take about a minute.",
   "error.later": "a few minutes",
