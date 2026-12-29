@@ -36,18 +36,26 @@ export function NoteDocument({ note }: { note: NoteText }) {
 }
 
 const STYLE = `
+  :root {
+    --ground: #eceeeb;
+    --surface: #ffffff;
+    --ink: #1b1d1c;
+    --ink-soft: #50565a;
+    --line: #b7bcb7;
+    --accent: #1b1d1c;
+  }
   body {
     max-width: 72ch;
     margin: 2.5rem auto;
     padding: 0 1.25rem;
     font: 400 16px/1.65 system-ui, -apple-system, sans-serif;
-    color: #17123a;
-    background: #fff;
+    color: var(--ink);
+    background: var(--surface);
   }
   h1, h2, h3, h4 { line-height: 1.25; margin: 1.5em 0 0.5em; }
   pre {
-    background: #f3f6f3;
-    border: 1px solid #b3bdba;
+    background: var(--ground);
+    border: 1px solid var(--line);
     border-radius: 8px;
     padding: 0.9rem 1rem;
     overflow-x: auto;
@@ -56,12 +64,12 @@ const STYLE = `
   blockquote {
     margin: 1rem 0;
     padding: 0.25rem 0 0.25rem 1rem;
-    border-left: 3px solid #3a32e0;
-    color: #4b4766;
+    border-left: 3px solid var(--accent);
+    color: var(--ink-soft);
   }
-  a { color: #3a32e0; }
+  a { color: var(--accent); }
   table { border-collapse: collapse; }
-  th, td { border: 1px solid #b3bdba; padding: 0.4rem 0.7rem; text-align: left; }
+  th, td { border: 1px solid var(--line); padding: 0.4rem 0.7rem; text-align: left; }
   @media print { body { margin: 0; color: #000; background: #fff; } a { color: #000; } }
 `;
 
