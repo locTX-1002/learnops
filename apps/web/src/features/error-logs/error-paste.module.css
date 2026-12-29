@@ -1,0 +1,31 @@
+.paste {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 1rem;
+  font-weight: 600;
+}
+
+.paste:hover,
+.chips button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chips button {
+  min-height: 2.75rem;
+  border: 1px dashed var(--ink-soft);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  padding: 0 0.8rem;
+  overflow-wrap: anywhere;
+}
