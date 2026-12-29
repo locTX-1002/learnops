@@ -7,8 +7,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from .config import Settings
 from .prompt_guard import build_chat_prompts, build_quiz_prompts
-from .providers import HttpLlmProvider, LlmProvider, ProviderError
-from .schemas import ChatStreamRequest, QuizGenerateRequest, QuizGenerateResponse
+from .providers import ChatEvent, HttpLlmProvider, LlmProvider, ProviderError
+from .schemas import ChatStreamRequest, QuizGenerateRequest, QuizGenerateResponse, TokenUsage
 from .security import (
     CORRELATION_ID_HEADER,
     INTERNAL_KEY_HEADER,
@@ -16,6 +16,12 @@ from .security import (
     sanitize_correlation_id,
     verify_internal_key,
 )
+
+
+def to_sse(event: ChatEvent) -> str:
+    if isinstance(event, TokenUsage):
+        return f"event: usage\ndata: {event.model_dump_json()}\n\n"
+    return f"data: {json.dumps({'delta': event}, ensure_ascii=False)}\n\n"
 
 
 def create_app(settings: Settings | None = None, provider: LlmProvider | None = None) -> FastAPI:
@@ -47,13 +53,11 @@ def create_app(settings: Settings | None = None, provider: LlmProvider | None = 
 
     @app.post("/ai/quiz/generate", response_model=QuizGenerateResponse)
     async def generate_quiz(payload: QuizGenerateRequest, request: Request):
-        byok_key = request.headers.get("x-learnops-byok-key")
         system_prompt, user_prompt, _ = build_quiz_prompts(payload.note_text, payload.question_count)
         try:
             questions, usage, model = await active_provider.generate_quiz(
                 system_prompt,
                 user_prompt,
-                api_key_override=byok_key,
             )
         except ProviderError as exc:
             raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
@@ -61,19 +65,23 @@ def create_app(settings: Settings | None = None, provider: LlmProvider | None = 
 
     @app.post("/ai/chat/stream")
     async def chat_stream(payload: ChatStreamRequest, request: Request):
-        byok_key = request.headers.get("x-learnops-byok-key")
         system_prompt, user_prompt = build_chat_prompts(payload.message, payload.context_text, payload.mode)
+
+        events = active_provider.stream_chat(system_prompt, user_prompt)
+        # Chờ đoạn đầu tiên rồi mới trả 200: 429 hay lỗi khóa phải tới API bằng mã HTTP để API tạm ngưng AI.
+        try:
+            first = await anext(events, None)
+        except ProviderError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
 
         async def event_stream() -> AsyncIterator[str]:
             try:
-                async for delta in active_provider.stream_chat(
-                    system_prompt,
-                    user_prompt,
-                    api_key_override=byok_key,
-                ):
+                if first is not None:
+                    yield to_sse(first)
+                async for event in events:
                     if await request.is_disconnected():
                         return
-                    yield f"data: {json.dumps({'delta': delta}, ensure_ascii=False)}\n\n"
+                    yield to_sse(event)
                 yield "data: [DONE]\n\n"
             except ProviderError as exc:
                 err = json.dumps({"error": exc.code, "status": exc.status_code}, ensure_ascii=False)

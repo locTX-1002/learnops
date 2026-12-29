@@ -48,6 +48,48 @@
   <data name="email_quota_exhausted.detail" xml:space="preserve">
     <value>We can't send verification emails right now. Please try again later.</value>
   </data>
+  <data name="ai_consent_required.title" xml:space="preserve">
+    <value>AI consent required</value>
+  </data>
+  <data name="ai_consent_required.detail" xml:space="preserve">
+    <value>Read and accept the AI data notice before using AI features.</value>
+  </data>
+  <data name="ai_disabled.title" xml:space="preserve">
+    <value>AI features are disabled</value>
+  </data>
+  <data name="ai_disabled.detail" xml:space="preserve">
+    <value>Re-enable AI in Settings to use this feature.</value>
+  </data>
+  <data name="ai_region_blocked.title" xml:space="preserve">
+    <value>AI is not available in your region</value>
+  </data>
+  <data name="ai_region_blocked.detail" xml:space="preserve">
+    <value>Due to provider terms, AI features are not available in the EU, Switzerland, or the UK.</value>
+  </data>
+  <data name="ai_generation_in_progress.title" xml:space="preserve">
+    <value>Quiz generation already running</value>
+  </data>
+  <data name="ai_generation_in_progress.detail" xml:space="preserve">
+    <value>Wait for the current generation to finish and try again.</value>
+  </data>
+  <data name="ai_quota_exceeded.title" xml:space="preserve">
+    <value>Daily AI quota reached</value>
+  </data>
+  <data name="ai_quota_exceeded.detail" xml:space="preserve">
+    <value>Your daily quota resets at 00:00 Vietnam time (UTC+7).</value>
+  </data>
+  <data name="ai_paused.title" xml:space="preserve">
+    <value>AI temporarily paused</value>
+  </data>
+  <data name="ai_paused.detail" xml:space="preserve">
+    <value>The AI provider is temporarily rate-limited or busy. Please try again later.</value>
+  </data>
+  <data name="ai_unavailable.title" xml:space="preserve">
+    <value>AI service is unavailable</value>
+  </data>
+  <data name="ai_unavailable.detail" xml:space="preserve">
+    <value>Try again in a few minutes. Your daily quota was not deducted.</value>
+  </data>
   <data name="locked.title" xml:space="preserve">
     <value>Temporarily locked</value>
   </data>

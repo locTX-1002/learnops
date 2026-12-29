@@ -13,6 +13,8 @@ export interface RequestContext {
   language: BffLanguage;
   acceptLanguageHeader: string | null;
   clientIp: string | null;
+  /** Mã quốc gia do Cloudflare gắn; không nhận X-LearnOps-Country trình duyệt tự gửi (BR-32). */
+  country: string | null;
   noReferrer: boolean;
 }
 
@@ -46,6 +48,7 @@ export function buildContext(
       remoteAddress: null,
       trustedProxyHops: runtime.config.trustedProxyHops,
     }),
+    country: request.headers.get("cf-ipcountry")?.trim() || null,
     noReferrer,
   };
 }
@@ -79,6 +82,9 @@ export function buildForwardHeaders(ctx: RequestContext, hasJsonBody: boolean): 
   }
   if (ctx.acceptLanguageHeader) {
     headers["accept-language"] = ctx.acceptLanguageHeader;
+  }
+  if (ctx.country) {
+    headers["x-learnops-country"] = ctx.country;
   }
   return headers;
 }

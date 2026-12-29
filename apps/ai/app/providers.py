@@ -8,6 +8,9 @@ import httpx
 from .config import Settings
 from .schemas import QuizQuestion, TokenUsage
 
+# Từng đoạn chữ, rồi tới số token nhà cung cấp báo (BR-12) nếu có.
+ChatEvent = str | TokenUsage
+
 
 class ProviderError(Exception):
     def __init__(self, status_code: int, code: str, message: str) -> None:
@@ -29,12 +32,25 @@ class ProviderNotConfiguredError(ProviderError):
 
 class LlmProvider(Protocol):
     async def generate_quiz(
-        self, system_prompt: str, user_prompt: str, model_override: str | None = None, api_key_override: str | None = None
+        self, system_prompt: str, user_prompt: str, model_override: str | None = None
     ) -> tuple[list[QuizQuestion], TokenUsage, str]: ...
 
     def stream_chat(
-        self, system_prompt: str, user_prompt: str, model_override: str | None = None, api_key_override: str | None = None
-    ) -> AsyncIterator[str]: ...
+        self, system_prompt: str, user_prompt: str, model_override: str | None = None
+    ) -> AsyncIterator[ChatEvent]: ...
+
+
+def gemini_usage(meta: dict) -> TokenUsage:
+    """Token suy nghĩ của model cũng bị tính, nên phần ra lấy tổng trừ phần vào."""
+    sent = int(meta.get("promptTokenCount") or 0)
+    total = int(meta.get("totalTokenCount") or 0)
+    return TokenUsage(input_tokens=sent, output_tokens=max(int(meta.get("candidatesTokenCount") or 0), total - sent))
+
+
+def openai_usage(meta: dict) -> TokenUsage:
+    return TokenUsage(
+        input_tokens=int(meta.get("prompt_tokens") or 0), output_tokens=int(meta.get("completion_tokens") or 0)
+    )
 
 
 def parse_quiz_json(raw_text: str) -> list[QuizQuestion]:
@@ -56,8 +72,8 @@ class HttpLlmProvider:
         self._settings = settings
         self._client = client
 
-    def _resolve_key(self, override: str | None) -> str:
-        key = (override or self._settings.llm_api_key).strip()
+    def _resolve_key(self) -> str:
+        key = self._settings.llm_api_key.strip()
         if not key:
             raise ProviderNotConfiguredError()
         return key
@@ -72,9 +88,8 @@ class HttpLlmProvider:
         system_prompt: str,
         user_prompt: str,
         model_override: str | None = None,
-        api_key_override: str | None = None,
     ) -> tuple[list[QuizQuestion], TokenUsage, str]:
-        api_key = self._resolve_key(api_key_override)
+        api_key = self._resolve_key()
         model = (model_override or self._settings.llm_model).strip()
         client, owns_client = self._build_client()
         try:
@@ -90,11 +105,7 @@ class HttpLlmProvider:
                 self._check_status(response)
                 data = response.json()
                 text = data["candidates"][0]["content"]["parts"][0]["text"]
-                usage_meta = data.get("usageMetadata", {})
-                usage = TokenUsage(
-                    input_tokens=int(usage_meta.get("promptTokenCount", 0)),
-                    output_tokens=int(usage_meta.get("candidatesTokenCount", 0)),
-                )
+                usage = gemini_usage(data.get("usageMetadata") or {})
             else:
                 url = f"{self._settings.llm_base_url}/v1/chat/completions"
                 headers = {"authorization": f"Bearer {api_key}", "content-type": "application/json"}
@@ -111,11 +122,7 @@ class HttpLlmProvider:
                 self._check_status(response)
                 data = response.json()
                 text = data["choices"][0]["message"]["content"]
-                usage_meta = data.get("usage", {})
-                usage = TokenUsage(
-                    input_tokens=int(usage_meta.get("prompt_tokens", 0)),
-                    output_tokens=int(usage_meta.get("completion_tokens", 0)),
-                )
+                usage = openai_usage(data.get("usage") or {})
 
             return parse_quiz_json(text), usage, model
         except ProviderError:
@@ -133,9 +140,8 @@ class HttpLlmProvider:
         system_prompt: str,
         user_prompt: str,
         model_override: str | None = None,
-        api_key_override: str | None = None,
-    ) -> AsyncIterator[str]:
-        api_key = self._resolve_key(api_key_override)
+    ) -> AsyncIterator[ChatEvent]:
+        api_key = self._resolve_key()
         model = (model_override or self._settings.llm_model).strip()
         client, owns_client = self._build_client()
         try:
@@ -153,6 +159,7 @@ class HttpLlmProvider:
                 body = {
                     "model": model,
                     "stream": True,
+                    "stream_options": {"include_usage": True},
                     "temperature": 0.4,
                     "messages": [
                         {"role": "system", "content": system_prompt},
@@ -165,15 +172,19 @@ class HttpLlmProvider:
                     raise ProviderRateLimitedError()
                 if response.status_code >= 400:
                     raise ProviderError(502, "ai_unavailable", "LLM provider stream failed.")
+                usage: TokenUsage | None = None
                 async for line in response.aiter_lines():
                     if not line.startswith("data:"):
                         continue
                     payload = line[5:].strip()
                     if not payload or payload == "[DONE]":
                         continue
-                    delta = self._extract_delta(payload)
+                    delta, reported = self._read_chunk(payload)
+                    usage = reported or usage
                     if delta:
                         yield delta
+                if usage:
+                    yield usage
         except ProviderError:
             raise
         except httpx.TimeoutException as exc:
@@ -184,11 +195,20 @@ class HttpLlmProvider:
             if owns_client:
                 await client.aclose()
 
-    def _extract_delta(self, raw_json: str) -> str:
+    def _read_chunk(self, raw_json: str) -> tuple[str, TokenUsage | None]:
         try:
             data = json.loads(raw_json)
         except ValueError:
-            return ""
+            return "", None
+        if not isinstance(data, dict):
+            return "", None
+        if self._settings.llm_provider == "gemini":
+            meta = data.get("usageMetadata")
+            return self._extract_delta(data), gemini_usage(meta) if meta else None
+        meta = data.get("usage")
+        return self._extract_delta(data), openai_usage(meta) if meta else None
+
+    def _extract_delta(self, data: dict) -> str:
         if self._settings.llm_provider == "gemini":
             candidates = data.get("candidates") or []
             if not candidates:

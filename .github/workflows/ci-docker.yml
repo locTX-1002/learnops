@@ -1,8 +1,8 @@
-# Hai image Render sẽ build: PR đụng tới app thì build thử và mở được trang, để lỗi Dockerfile không lộ ra lúc deploy.
+# Các image Render sẽ build: PR đụng tới app thì build thử và mở được trang, để lỗi Dockerfile không lộ ra lúc deploy.
 name: ci-docker
 on:
   pull_request:
-    paths: ['apps/api/**', 'apps/web/**', '!apps/api/tests/**', '!apps/web/e2e/**', '!apps/web/tests/**', 'scripts/trien-khai/**', '.github/workflows/ci-docker.yml']
+    paths: ['apps/api/**', 'apps/web/**', 'apps/ai/**', '!apps/api/tests/**', '!apps/web/e2e/**', '!apps/web/tests/**', '!apps/ai/tests/**', 'scripts/trien-khai/**', '.github/workflows/ci-docker.yml']
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [api, web]
+        app: [api, web, ai]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
