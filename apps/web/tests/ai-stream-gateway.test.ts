@@ -175,6 +175,33 @@ describe("cổng streaming /bff/ai", () => {
     expect(seen[0]!.headers["x-correlation-id"]).toBe(res.headers.get("x-correlation-id"));
   });
 
+  it("không cho client giả mạo header x-learnops-country để vượt chặn vùng", async () => {
+    handler = (_req, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8" });
+      res.end("data: [DONE]\n\n");
+    };
+
+    await forwardAiStream(
+      makeRequest("chat/stream", {
+        body: { message: "test spoof with cf" },
+        headers: { "x-learnops-country": "US", "cf-ipcountry": "DE" },
+      }),
+      ["chat", "stream"],
+      getBffRuntime(),
+    );
+    expect(seen[0]!.headers["x-learnops-country"]).toBe("DE");
+
+    await forwardAiStream(
+      makeRequest("chat/stream", {
+        body: { message: "test spoof only" },
+        headers: { "x-learnops-country": "US" },
+      }),
+      ["chat", "stream"],
+      getBffRuntime(),
+    );
+    expect(seen[1]!.headers["x-learnops-country"]).toBeUndefined();
+  });
+
   it("tự làm mới token một lần khi gặp 401 unauthenticated rồi stream thành công", async () => {
     const refreshed = {
       sessionId: randomUUID(),

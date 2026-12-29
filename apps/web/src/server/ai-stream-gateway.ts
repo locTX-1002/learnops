@@ -75,7 +75,7 @@ export async function forwardAiStream(
       const res = upstream.response;
       const contentType = res.headers.get("content-type") ?? "";
       if (res.status === 200 && contentType.toLowerCase().startsWith("text/event-stream") && res.body) {
-        return new Response(res.body, {
+        return new Response(wrapSseStream(res.body, upstream.cleanup), {
           status: 200,
           headers: {
             "content-type": "text/event-stream; charset=utf-8",
@@ -86,6 +86,7 @@ export async function forwardAiStream(
         });
       }
 
+      upstream.cleanup();
       const text = await res.text();
       if (res.status === 401 && parseJsonObject(text)?.code === "unauthenticated") {
         if (attempt > 0) return signedOut(ctx);
@@ -116,12 +117,16 @@ async function callUpstreamStream(
   accessToken: string,
   clientSignal: AbortSignal,
   incomingHeaders: Headers,
-): Promise<{ ok: true; response: Response } | { ok: false; cause: string }> {
+): Promise<{ ok: true; response: Response; cleanup: () => void } | { ok: false; cause: string }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), runtime.config.apiTimeoutMs || STREAM_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
   const onClientAbort = () => controller.abort();
-  if (clientSignal.aborted) {
+  const cleanup = () => {
     clearTimeout(timer);
+    clientSignal.removeEventListener("abort", onClientAbort);
+  };
+  if (clientSignal.aborted) {
+    cleanup();
     return { ok: false, cause: "client_aborted" };
   }
   clientSignal.addEventListener("abort", onClientAbort, { once: true });
@@ -137,8 +142,9 @@ async function callUpstreamStream(
   if (ctx.acceptLanguageHeader) headers.set("accept-language", ctx.acceptLanguageHeader);
   const byokKey = incomingHeaders.get("x-learnops-byok-key")?.trim();
   if (byokKey) headers.set("x-learnops-byok-key", byokKey);
-  const country = incomingHeaders.get("x-learnops-country") ?? incomingHeaders.get("cf-ipcountry");
-  if (country?.trim()) headers.set("x-learnops-country", country.trim());
+  // Chỉ tin header vùng từ Cloudflare biên, không nhận X-LearnOps-Country do client tự gửi (BR-32).
+  const country = incomingHeaders.get("cf-ipcountry")?.trim();
+  if (country) headers.set("x-learnops-country", country);
 
   try {
     const response = await fetchImpl(url, {
@@ -150,19 +156,48 @@ async function callUpstreamStream(
       signal: controller.signal,
     });
     if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+      cleanup();
       return { ok: false, cause: "redirect_rejected" };
     }
-    return { ok: true, response };
+    return { ok: true, response, cleanup };
   } catch (error) {
+    cleanup();
     if (clientSignal.aborted) return { ok: false, cause: "client_aborted" };
     if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
       return { ok: false, cause: "timeout" };
     }
     return { ok: false, cause: "network" };
-  } finally {
-    clearTimeout(timer);
-    clientSignal.removeEventListener("abort", onClientAbort);
   }
+}
+
+function wrapSseStream(upstreamBody: ReadableStream<Uint8Array>, cleanup: () => void): ReadableStream<Uint8Array> {
+  const reader = upstreamBody.getReader();
+  let cleaned = false;
+  const finish = () => {
+    if (cleaned) return;
+    cleaned = true;
+    cleanup();
+  };
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          finish();
+          controller.close();
+          return;
+        }
+        controller.enqueue(value);
+      } catch (error) {
+        finish();
+        controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      finish();
+      await reader.cancel(reason).catch(() => undefined);
+    },
+  });
 }
 
 function signedOut(ctx: RequestContext): Response {
