@@ -6,6 +6,7 @@ import type { Problem, SignedInUser } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { saveToAccount } from "@/features/preferences/save-to-account";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
+import { AiSettingsCard } from "@/features/ai/ai-settings-card";
 import { ChangePassword } from "./change-password";
 import { DataExportCard } from "./data-export-card";
 import { DeleteAccountPanel } from "./delete-account-panel";
@@ -99,6 +100,7 @@ export function SettingsPage() {
               <DeleteAccountPanel email={me.email} />
             </SettingsFold>
           </section>
+          <AiSettingsCard />
         </>
       )}
     </div>

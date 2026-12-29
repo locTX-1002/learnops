@@ -13,7 +13,8 @@ def strip_nul(text: str) -> str:
 def compute_question_count(note_text: str) -> int:
     """FR-08: số câu = round(N/300), giới hạn trong [3, 10] với N là số từ."""
     words = len(WORD_PATTERN.findall(strip_nul(note_text)))
-    raw = int(round(words / 300.0))
+    # Làm tròn nửa lên như API; round() của Python làm tròn về số chẵn.
+    raw = int(words / 300.0 + 0.5)
     return max(3, min(10, raw))
 
 
@@ -47,11 +48,16 @@ def build_quiz_prompts(note_text: str, requested_count: int | None = None) -> tu
 
 
 def build_chat_prompts(message: str, context_text: str | None, mode: str) -> tuple[str, str]:
-    role_rule = (
-        "Use Socratic tutoring: guide the learner with hints and diagnostic questions instead of giving the full solution immediately."
-        if mode == "socratic"
-        else "Explain clearly, concisely, and accurately with concrete developer examples."
-    )
+    if mode == "socratic":
+        role_rule = (
+            "Use Socratic tutoring: guide the learner with hints and diagnostic questions instead of giving the full solution immediately."
+        )
+    elif mode == "debug":
+        role_rule = (
+            "Act as a debugging coach: hypothesize concrete root causes, suggest minimal reproduction steps, and verify a safe fix."
+        )
+    else:
+        role_rule = "Explain clearly, concisely, and accurately with concrete developer examples."
     framed_message, msg_boundary = wrap_untrusted_data("USER_QUESTION", message)
     if context_text and context_text.strip():
         framed_ctx, ctx_boundary = wrap_untrusted_data("LESSON_CONTEXT", context_text)
