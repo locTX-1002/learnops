@@ -243,7 +243,7 @@ test("TC-233 xem thử: đọc được bài và link, không có ô tích, khô
   await expect(page.getByRole("link", { name: "Bài sau" })).toHaveCount(0);
   expect(server.calls).toEqual([]);
   await page.goto("/roadmaps/preview/fullstack-dotnet/99");
-  await expect(page.getByText("Không tìm thấy, có thể đã bị xóa ở nơi khác.")).toBeVisible();
+  await expect(page.getByText("Không tìm thấy nội dung này. Có thể nó đã bị xóa ở nơi khác.")).toBeVisible();
 });
 
 test("TC-234 Tổng quan nhiều khóa: một khóa hiện đủ, hai khóa kia một dòng; lên tàu khóa thứ tư thì nhắc, không chặn", async ({ page }) => {

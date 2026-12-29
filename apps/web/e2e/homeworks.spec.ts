@@ -120,7 +120,7 @@ test("nộp bài: thiếu link rồi thiếu tiêu chí đều được chỉ ra
   const link = page.getByLabel("Link bài làm");
   const submit = page.getByRole("button", { name: "Nộp bài" });
   await submit.click();
-  await expect(page.getByText("Dán link bài làm.")).toBeVisible();
+  await expect(page.getByText("Bạn chưa dán link bài làm.")).toBeVisible();
   await expect(link).toBeFocused();
   await link.fill("http://khong-an-toan.vn");
   await link.blur();
@@ -174,7 +174,7 @@ test("tuần sau đóng ở trang lộ trình và trang bài học; nộp bài x
   const server = await fakeHomework(page);
   await page.goto("/roadmaps/r1");
   const box = page.getByRole("checkbox", { name: "Đọc kế hoạch chạy" });
-  await expect(page.getByText("Tuần này mở khi bạn nộp bài tập tuần 1.")).toBeVisible();
+  await expect(page.getByText("Nộp bài tập tuần 1 là tuần này mở.")).toBeVisible();
   await expect(box).toBeDisabled();
   await expect(page.getByRole("region", { name: "Tuần 1: Truy vấn" })).toContainText("chưa nộp bài");
   await expectNoAxeViolations(page);

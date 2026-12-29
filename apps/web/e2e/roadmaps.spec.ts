@@ -169,9 +169,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await fakeRoadmap(page, twoWeeks());
     await openForEditing(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fullstack .NET");
-    await expect(page.getByText("50% 1/2 mục xong")).toBeVisible();
+    await expect(page.getByText("50% 1/2 bài xong")).toBeVisible();
     await expect(page.getByText("đang làm, 2 ghi chú, 1 lỗi")).toBeVisible();
-    await expect(page.getByText("Chưa có mục học, chưa tính vào phần trăm.")).toBeVisible();
+    await expect(page.getByText("Chưa có bài học, chưa tính vào phần trăm.")).toBeVisible();
     await expectNoSidewaysScroll(page);
     await openActions(page, "Quan hệ");
     await expectNoAxeViolations(page);
@@ -231,7 +231,7 @@ test("TC-125 thêm tuần, gõ hai mục liên tiếp bằng Enter: lưu ngay, t
   await openForEditing(page);
   await page.getByLabel("Tên tuần mới").fill("Docker");
   await page.getByRole("button", { name: "Thêm tuần" }).click();
-  const add = page.getByLabel("Thêm mục học vào Tuần 1: Docker");
+  const add = page.getByLabel("Thêm bài học vào Tuần 1: Docker");
   await add.fill("Dockerfile");
   await add.press("Enter");
   await add.fill("Compose");
@@ -250,7 +250,7 @@ test("TC-125 thêm tuần, gõ hai mục liên tiếp bằng Enter: lưu ngay, t
 test("rời ô cũng lưu; tên quá dài báo lỗi và không gửi", async ({ page }) => {
   const server = await fakeRoadmap(page, twoWeeks());
   await openForEditing(page);
-  const add = page.getByLabel("Thêm mục học vào Tuần 2");
+  const add = page.getByLabel("Thêm bài học vào Tuần 2");
   await add.fill("Rời ô");
   await add.blur();
   await expect(weekItems(page, "w2")).toHaveText(["Rời ô"]);
@@ -280,14 +280,14 @@ test("tích xong, đánh dấu đang làm, đổi tên mục, tuần và lộ tr
   const server = await fakeRoadmap(page, twoWeeks());
   await openForEditing(page);
   await page.getByRole("checkbox", { name: "Quan hệ" }).click();
-  await expect(page.getByText("100% 2/2 mục xong")).toBeVisible();
+  await expect(page.getByText("100% 2/2 bài xong")).toBeVisible();
   await page.getByRole("checkbox", { name: "Migration" }).click();
-  await expect(page.getByText("50% 1/2 mục xong")).toBeVisible();
+  await expect(page.getByText("50% 1/2 bài xong")).toBeVisible();
   await openActions(page, "Migration");
   await page.getByRole("button", { name: "Đánh dấu đang làm" }).click();
   await expect(page.getByText("đang làm", { exact: true })).toBeVisible();
   for (const [name, field, value] of [
-    ["Migration", "Tên mục học", "Migration đầu tiên"],
+    ["Migration", "Tên bài học", "Migration đầu tiên"],
     ["Tuần 1: Nền tảng", "Tên tuần, để trống cũng được", ""],
     ["Fullstack .NET", "Tên lộ trình", "Fullstack 2027"],
   ] as const) {
@@ -323,7 +323,7 @@ test("lưu mục hỏng thì chữ vừa gõ quay lại ô", async ({ page }) =>
   const server = await fakeRoadmap(page, twoWeeks());
   await openForEditing(page);
   server.next = problem(503, "api_unavailable");
-  const add = page.getByLabel("Thêm mục học vào Tuần 2");
+  const add = page.getByLabel("Thêm bài học vào Tuần 2");
   await add.fill("Đừng mất chữ");
   await add.press("Enter");
   await expect(page.getByText("Chưa kết nối được máy chủ")).toBeVisible();
@@ -335,7 +335,7 @@ test("TC-14 xóa mục: không hỏi, báo số liên kết đã gỡ, Hoàn tá
   await openForEditing(page);
   await openActions(page, "Quan hệ");
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
-  await expect(page.getByText("Đã cho Quan hệ vào thùng rác. Đã gỡ liên kết 2 ghi chú, 1 lỗi.")).toBeVisible();
+  await expect(page.getByText("Đã chuyển Quan hệ vào thùng rác. Đã gỡ liên kết 2 ghi chú, 1 lỗi.")).toBeVisible();
   await expect(weekItems(page, "w1")).toHaveText(["Migration"]);
   await expectNoAxeViolations(page);
   await page.getByRole("button", { name: "Hoàn tác" }).click();
@@ -367,7 +367,7 @@ test("TC-117 thông báo Hoàn tác tự tắt sau 10 giây nhưng dừng đếm
   await expect(undo).toBeVisible();
   server.next = problem(410, "undo_expired");
   await undo.press("Enter");
-  await expect(page.getByText("Không hoàn tác được nữa.")).toBeVisible();
+  await expect(page.getByText("Đã quá lâu nên không hoàn tác được.")).toBeVisible();
   await page.getByRole("button", { name: "Đóng" }).click();
   await openActions(page, "Quan hệ");
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
@@ -413,7 +413,7 @@ test("TC-18 xóa tuần còn mục: mặc định chuyển sang tuần trước,
   await openForEditing(page);
   await openActions(page, "Tuần 3: Docker");
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
-  await expect(page.getByLabel("Tuần nhận các mục")).toHaveValue("w2");
+  await expect(page.getByLabel("Tuần nhận các bài")).toHaveValue("w2");
   await page.getByRole("button", { name: "Xóa tuần" }).click();
   await expect(weekItems(page, "w2")).toHaveText(["Compose"]);
   await openActions(page, "Tuần 2");
@@ -454,7 +454,7 @@ test("trang Khóa học: mở được từ menu trang, axe sạch; lộ trình 
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
   await page.route("**/bff/api/roadmaps/khong-co", (route) => route.fulfill({ status: 404, json: problem(404, "not_found").body }));
   await page.goto("/roadmaps/khong-co");
-  await expect(page.getByText("Không tìm thấy, có thể đã bị xóa ở nơi khác.")).toBeVisible();
+  await expect(page.getByText("Không tìm thấy nội dung này. Có thể nó đã bị xóa ở nơi khác.")).toBeVisible();
 });
 
 test("TC-158 từ Tổng quan trống tới lộ trình mẫu: xem trước, bấm đúp chỉ tạo một lộ trình", async ({ page }) => {
@@ -635,7 +635,7 @@ test("mở lộ trình để học thì không lẫn nút sửa; bấm Sửa l�
   await page.goto("/roadmaps/r1");
   await expect(page.getByRole("checkbox", { name: "Bảng" })).toBeEnabled();
   await expect(page.getByLabel("Tên tuần mới")).toHaveCount(0);
-  await expect(page.getByLabel("Thêm mục học vào Tuần 1")).toHaveCount(0);
+  await expect(page.getByLabel("Thêm bài học vào Tuần 1")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Thao tác với Bảng" })).toHaveCount(0);
 
   // Safari không đưa tiêu điểm vào nút khi bấm chuột, nên kiểm bằng bàn phím.
@@ -650,7 +650,7 @@ test("mở lộ trình để học thì không lẫn nút sửa; bấm Sửa l�
 test("lộ trình trống mở sẵn để soạn, thêm bài đầu tiên xong vẫn soạn tiếp được", async ({ page }) => {
   await fakeRoadmap(page, [{ id: "w1", name: null, version: 1, items: [] }]);
   await page.goto("/roadmaps/r1");
-  const add = page.getByLabel("Thêm mục học vào Tuần 1");
+  const add = page.getByLabel("Thêm bài học vào Tuần 1");
   await add.fill("Bảng");
   await add.press("Enter");
   await expect(page.getByRole("checkbox", { name: "Bảng" })).toBeVisible();

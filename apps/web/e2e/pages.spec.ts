@@ -150,8 +150,8 @@ test("TC-130 hai trang mở từ link email không gửi Referer", async ({ requ
 
 test("trang không có: có tiêu đề tab, axe sạch", async ({ page }) => {
   await page.goto("/khong-co-trang-nay");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Không có trang này");
-  await expect(page).toHaveTitle("Không có trang này, LearnOps");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Không tìm thấy trang này");
+  await expect(page).toHaveTitle("Không tìm thấy trang này, LearnOps");
   await expectNoAxeViolations(page);
 });
 
