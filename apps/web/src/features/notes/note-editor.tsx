@@ -42,20 +42,31 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
   const [startEmpty] = useState(noteName(opened.content) === "");
   const contentRef = useRef<HTMLTextAreaElement>(null);
+  const deletingRef = useRef(false);
   const name = noteName(content) || t("notes.blank");
   const inConflict = status === "conflict" || server !== null;
   const wordCount = content.contentMd.trim() ? content.contentMd.trim().split(/\s+/).length : 0;
   const byteSize = new TextEncoder().encode(content.contentMd).length;
 
   async function trash() {
-    // Lưu nốt trước khi xóa, để Hoàn tác trả lại đúng những chữ vừa gõ.
-    const allSaved = await autosave.flush();
-    const result = await callApi<TrashedBatch>("DELETE", `notes/${id}`, locale);
-    if (!result.ok) return setDeleteProblem(result.problem);
-    autosave.stop();
-    if (allSaved) void drafts.remove(draftKey);
-    offerUndo(name, result.data);
-    router.push("/notes");
+    if (deletingRef.current) return;
+    deletingRef.current = true;
+    try {
+      // Lưu nốt trước khi xóa, để Hoàn tác trả lại đúng những chữ vừa gõ.
+      const allSaved = await autosave.flush();
+      const result = await callApi<TrashedBatch>("DELETE", `notes/${id}`, locale);
+      if (!result.ok) {
+        deletingRef.current = false;
+        return setDeleteProblem(result.problem);
+      }
+      autosave.stop();
+      if (allSaved) void drafts.remove(draftKey);
+      offerUndo(name, result.data);
+      router.push("/notes");
+    } catch (error) {
+      deletingRef.current = false;
+      throw error;
+    }
   }
 
   async function discardGone() {
