@@ -1,4 +1,5 @@
 using LearnOps.Api.Modules.Accounts;
+using LearnOps.Api.Modules.Ai;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
@@ -49,6 +50,14 @@ public sealed class LearnOpsDbContext(DbContextOptions<LearnOpsDbContext> option
     public DbSet<JobRun> JobRuns => Set<JobRun>();
 
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+
+    public DbSet<AiQuestionSet> AiQuestionSets => Set<AiQuestionSet>();
+
+    public DbSet<AiQuestion> AiQuestions => Set<AiQuestion>();
+
+    public DbSet<AiUsageDaily> AiUsageDaily => Set<AiUsageDaily>();
+
+    public DbSet<SystemFlag> SystemFlags => Set<SystemFlag>();
 
     // Index khai báo tay đúng theo ERD, không để EF tự thêm index cho khóa ngoại.
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>

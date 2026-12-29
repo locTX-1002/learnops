@@ -17,6 +17,7 @@ import { ensureFreshSession, resolveSessionByCookie, type EnsureFreshSessionResu
 
 /** Chỉ mở API dữ liệu. Các lệnh /api/auth trả token có route riêng, không bao giờ được đi qua đây. */
 export const OPEN_RESOURCES = new Set([
+  "ai",
   "dashboard",
   "error-logs",
   "homeworks",

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
+from dataclasses import replace
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -20,7 +23,7 @@ class FakeProvider:
         self.fail = fail
         self.calls: list[tuple[str, str]] = []
 
-    async def generate_quiz(self, system_prompt: str, user_prompt: str, model_override=None, api_key_override=None):
+    async def generate_quiz(self, system_prompt: str, user_prompt: str, model_override=None):
         self.calls.append((system_prompt, user_prompt))
         if self.fail:
             raise self.fail
@@ -35,7 +38,7 @@ class FakeProvider:
         )
 
     async def stream_chat(
-        self, system_prompt: str, user_prompt: str, model_override=None, api_key_override=None
+        self, system_prompt: str, user_prompt: str, model_override=None
     ) -> AsyncIterator[str]:
         self.calls.append((system_prompt, user_prompt))
         if self.fail:
@@ -59,6 +62,7 @@ def make_settings() -> Settings:
 def test_question_count_matches_fr08_bounds():
     assert compute_question_count("mot hai ba") == 3
     assert compute_question_count(" ".join(["tu"] * 1200)) == 4
+    assert compute_question_count(" ".join(["tu"] * 1350)) == 5
     assert compute_question_count(" ".join(["tu"] * 1500)) == 5
     assert compute_question_count(" ".join(["tu"] * 9000)) == 10
 
@@ -137,9 +141,73 @@ def test_chat_stream_returns_sse_chunks_and_errors():
         headers={"X-LearnOps-Internal-Key": INTERNAL_KEY},
         json={"message": "Hi"},
     )
-    assert err_res.status_code == 200
-    assert "event: error" in err_res.text
-    assert "ai_rate_limited" in err_res.text
+    # Lỗi có trước chữ đầu tiên thì là mã HTTP thật, không giấu trong dòng SSE 200.
+    assert err_res.status_code == 429
+    assert err_res.json()["detail"]["code"] == "ai_rate_limited"
+
+
+def test_chat_error_after_first_words_is_an_sse_event():
+    class BreaksMidway(FakeProvider):
+        async def stream_chat(self, *_args, **_kwargs):
+            yield "Xin "
+            raise ProviderRateLimitedError()
+
+    res = TestClient(create_app(make_settings(), BreaksMidway())).post(
+        "/ai/chat/stream", headers={"X-LearnOps-Internal-Key": INTERNAL_KEY}, json={"message": "Hi"}
+    )
+    assert res.status_code == 200
+    assert '{"delta": "Xin "}' in res.text
+    assert "event: error" in res.text
+    assert "[DONE]" not in res.text
+
+
+GEMINI_CHUNKS = [
+    '{"candidates":[{"content":{"parts":[{"text":"Xin"}]}}],"usageMetadata":{"promptTokenCount":10}}',
+    '{"candidates":[{"content":{"parts":[{"text":" chào"}]}}],'
+    '"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":4,"thoughtsTokenCount":6,"totalTokenCount":20}}',
+]
+OPENAI_CHUNKS = [
+    '{"choices":[{"delta":{"content":"Xin"}}]}',
+    '{"choices":[{"delta":{"content":" chào"}}]}',
+    '{"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":10}}',
+    "[DONE]",
+]
+
+
+@pytest.mark.parametrize(("name", "chunks"), [("gemini", GEMINI_CHUNKS), ("groq", OPENAI_CHUNKS)])
+def test_chat_reports_provider_token_usage_last(name: str, chunks: list[str]):
+    """BR-12: hạn mức trừ theo số nhà cung cấp báo, kể cả token suy nghĩ."""
+    sent: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, text="".join(f"data: {chunk}\n\n" for chunk in chunks))
+
+    settings = replace(make_settings(), llm_provider=name)
+    provider = HttpLlmProvider(settings, client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    res = TestClient(create_app(settings, provider)).post(
+        "/ai/chat/stream", headers={"X-LearnOps-Internal-Key": INTERNAL_KEY}, json={"message": "Hi"}
+    )
+    frames = [frame for frame in res.text.split("\n\n") if frame]
+    assert frames == [
+        'data: {"delta": "Xin"}',
+        'data: {"delta": " chào"}',
+        'event: usage\ndata: {"input_tokens":10,"output_tokens":10}',
+        "data: [DONE]",
+    ]
+    if name == "groq":
+        assert sent[0]["stream_options"] == {"include_usage": True}
+
+
+def test_chat_stream_supports_debug_mode():
+    provider = FakeProvider()
+    res = TestClient(create_app(make_settings(), provider)).post(
+        "/ai/chat/stream",
+        headers={"X-LearnOps-Internal-Key": INTERNAL_KEY},
+        json={"message": "NullReferenceException", "context_text": "var x = user.Name;", "mode": "debug"},
+    )
+    assert res.status_code == 200
+    assert "debugging coach" in provider.calls[0][0]
 
 
 def test_parse_quiz_json_strips_fences():

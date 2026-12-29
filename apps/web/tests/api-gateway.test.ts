@@ -110,6 +110,12 @@ describe("cổng chung /bff/api", () => {
     refreshTokenExpiresAt: "2027-01-02T10:00:00Z",
   };
 
+  it("chuyển mã quốc gia của Cloudflare, bỏ mã trình duyệt tự gửi (BR-32)", async () => {
+    await call("POST", "/bff/api/notes/n1/ai-questions", { headers: { "cf-ipcountry": "DE", "x-learnops-country": "VN" } });
+    await call("GET", "/bff/api/ai/status", { headers: { "x-learnops-country": "VN" } });
+    expect(seen.map((request) => request.headers["x-learnops-country"])).toEqual(["DE", undefined]);
+  });
+
   it("chuyển đủ phương thức, query, body, IP; gắn token ở máy chủ và không để lộ token", async () => {
     answer = ({ line }) => (line.startsWith("DELETE") ? { status: 204 } : { status: 201, body: { id: "n1" } });
     const created = await call("POST", "/bff/api/notes?x=a%20b", { body: { title: "Lỗi" }, headers: { authorization: "Bearer gia" } });
