@@ -17,6 +17,8 @@ export interface SignedInUser {
   displayName: string;
   uiLanguage: string;
   uiTheme: string;
+  status?: "active" | "pending_deletion";
+  deletionDueAt?: string | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -81,6 +83,7 @@ const KNOWN_CODES = new Set([
   "ai_quota_exceeded",
   "ai_paused",
   "ai_unavailable",
+  "account_pending_deletion",
   "turnstile_required",
   "rate_limited",
   "email_quota_exhausted",

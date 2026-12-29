@@ -38,6 +38,8 @@ describe("applySavedItem", () => {
       {
         id: "r1",
         title: "R",
+        status: "studying",
+        nextStep: null,
         percent: 33,
         doneCount: 1,
         totalCount: 3,

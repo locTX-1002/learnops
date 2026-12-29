@@ -21,6 +21,8 @@ public sealed class AiConfiguration :
         builder.Property(x => x.Status).HasMaxLength(20).HasDefaultValue("pending");
         builder.HasIndex(x => new { x.NoteId, x.CreatedAt });
         builder.HasIndex(x => x.UserId);
+        // Mỗi ghi chú chỉ một lần sinh đang chạy (FR-08).
+        builder.HasIndex(x => x.NoteId).IsUnique().HasFilter("status = 'pending'");
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Note>()
             .WithMany()

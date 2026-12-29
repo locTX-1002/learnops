@@ -1,0 +1,45 @@
+import type { Locale } from "@/i18n";
+import { searchText } from "./search-texts";
+
+export type SearchGroup = "actions" | "roadmaps" | "notes" | "errors";
+
+export interface SearchHit {
+  id: string;
+  group: SearchGroup;
+  title: string;
+  subtitle?: string;
+  href: string;
+}
+
+/** Chuẩn hóa tiếng Việt không dấu để gõ "lo trinh" vẫn khớp "Lộ trình". */
+export function normalizeSearchText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
+}
+
+export function buildQuickActions(locale: Locale): SearchHit[] {
+  return [
+    { id: "act-dashboard", group: "actions", title: searchText(locale, "actDashboard"), href: "/dashboard" },
+    { id: "act-roadmaps", group: "actions", title: searchText(locale, "actRoadmaps"), href: "/roadmaps" },
+    { id: "act-notes", group: "actions", title: searchText(locale, "actNotes"), href: "/notes" },
+    { id: "act-errors", group: "actions", title: searchText(locale, "actErrorLogs"), href: "/error-logs" },
+    { id: "act-new-error", group: "actions", title: searchText(locale, "actNewError"), href: "/error-logs/new" },
+    { id: "act-trash", group: "actions", title: searchText(locale, "actTrash"), href: "/trash" },
+    { id: "act-settings", group: "actions", title: searchText(locale, "actSettings"), href: "/settings" },
+  ];
+}
+
+export function filterHits(hits: readonly SearchHit[], rawQuery: string): SearchHit[] {
+  const query = normalizeSearchText(rawQuery);
+  if (!query) return [...hits];
+  const terms = query.split(/\s+/).filter(Boolean);
+  return hits.filter((hit) => {
+    const haystack = normalizeSearchText(`${hit.title} ${hit.subtitle ?? ""}`);
+    return terms.every((term) => haystack.includes(term));
+  });
+}

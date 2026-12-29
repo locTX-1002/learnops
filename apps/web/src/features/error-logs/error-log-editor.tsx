@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CopilotDrawer } from "@/features/ai/copilot-drawer";
 import { callApi } from "@/features/api/api-client";
 import type { Problem } from "@/features/auth/auth-client";
@@ -12,6 +12,7 @@ import { SaveBlocked, SaveStatus } from "@/features/drafts/save-status";
 import { useAutosave } from "@/features/drafts/use-autosave";
 import { useLeaveWarning } from "@/features/drafts/use-leave-warning";
 import { AttachedItem } from "@/features/items/attached-item";
+import { EditorToolbar, handleMarkdownShortcut } from "@/features/markdown/editor-toolbar";
 import { LivePreview } from "@/features/markdown/live-preview";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
@@ -28,6 +29,7 @@ import {
   type ErrorLogContent,
   type ErrorLogDetail,
 } from "./error-log-data";
+import { PasteErrorButton } from "./paste-error-button";
 import { TagInput } from "./tag-input";
 
 /** openedId là null khi đang viết bản mới. */
@@ -75,6 +77,9 @@ export function ErrorLogEditor({
   /** Phần đang nhập lúc xung đột, giữ lại trên màn hình để chép sau khi tải bản máy chủ (BR-42). */
   const [mine, setMine] = useState<ErrorLogContent | null>(null);
   const [startEmpty] = useState(!hasSymptom(opened.content));
+  const symptomRef = useRef<HTMLTextAreaElement>(null);
+  const rootCauseRef = useRef<HTMLTextAreaElement>(null);
+  const fixRef = useRef<HTMLTextAreaElement>(null);
   useLeaveWarning(() => mine !== null);
 
   const name = content.symptom.trim().split("\n")[0]!.slice(0, 80) || t("errorLog.new");
@@ -154,9 +159,19 @@ export function ErrorLogEditor({
       </div>
       <div className="note-panes" data-view={view}>
         <div className="note-write error-fields">
+          <PasteErrorButton
+            empty={waiting}
+            onPaste={(symptom) => {
+              // Đọc phần vừa chép mất một nhịp; trong lúc đó người dùng có thể đã tự gõ.
+              if (hasSymptom(autosave.getState().content)) return;
+              autosave.edit({ symptom });
+              symptomRef.current?.focus();
+            }}
+          />
           <label>
             {t("errorLog.symptom")}
             <textarea
+              ref={symptomRef}
               className="symptom"
               rows={2}
               autoFocus={startEmpty}
@@ -164,19 +179,47 @@ export function ErrorLogEditor({
               onChange={(event) => autosave.edit({ symptom: event.target.value })}
             />
           </label>
-          <label>
-            {t("errorLog.rootCause")}
+          <div>
+            <label htmlFor="error-root-cause">{t("errorLog.rootCause")}</label>
+            <EditorToolbar
+              compact
+              textareaRef={rootCauseRef}
+              value={content.rootCauseMd}
+              onChange={(rootCauseMd) => autosave.edit({ rootCauseMd })}
+            />
             <textarea
+              id="error-root-cause"
+              ref={rootCauseRef}
               rows={7}
               value={content.rootCauseMd}
+              onKeyDown={(event) =>
+                handleMarkdownShortcut(event, content.rootCauseMd, locale, (rootCauseMd) =>
+                  autosave.edit({ rootCauseMd }),
+                )
+              }
               onChange={(event) => autosave.edit({ rootCauseMd: event.target.value })}
             />
-          </label>
-          <label>
-            {t("errorLog.fix")}
-            <textarea rows={7} value={content.fixMd} onChange={(event) => autosave.edit({ fixMd: event.target.value })} />
-          </label>
-          <TagInput tags={content.tags} onChange={(tags) => autosave.edit({ tags })} />
+          </div>
+          <div>
+            <label htmlFor="error-fix">{t("errorLog.fix")}</label>
+            <EditorToolbar
+              compact
+              textareaRef={fixRef}
+              value={content.fixMd}
+              onChange={(fixMd) => autosave.edit({ fixMd })}
+            />
+            <textarea
+              id="error-fix"
+              ref={fixRef}
+              rows={7}
+              value={content.fixMd}
+              onKeyDown={(event) =>
+                handleMarkdownShortcut(event, content.fixMd, locale, (fixMd) => autosave.edit({ fixMd }))
+              }
+              onChange={(event) => autosave.edit({ fixMd: event.target.value })}
+            />
+          </div>
+          <TagInput symptom={content.symptom} tags={content.tags} onChange={(tags) => autosave.edit({ tags })} />
         </div>
         <section className="note-preview error-preview" aria-label={t("note.preview")}>
           <p className="error-symptom">{content.symptom.trim() || t("errorLog.symptomEmpty")}</p>

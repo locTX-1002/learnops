@@ -23,7 +23,6 @@ export function CopilotDrawer({
   const [open, setOpen] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
   const [prompt, setPrompt] = useState("");
-  const [byokKey, setByokKey] = useState("");
   const [answer, setAnswer] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +42,7 @@ export function CopilotDrawer({
     };
   }, []);
 
-  if (!status || !status.enabled) return null;
+  if (!status?.enabled || !status.configured) return null;
 
   function openDrawer() {
     if (!status) return;
@@ -74,7 +73,6 @@ export function CopilotDrawer({
       contextText,
       mode,
       locale,
-      byokKey,
       signal: controller.signal,
       onDelta: (chunk) => setAnswer((prev) => prev + chunk),
     });
@@ -160,20 +158,6 @@ export function CopilotDrawer({
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={t("ai.promptPlaceholder")}
             />
-            <details>
-              <summary className={styles.muted}>{t("ai.byokSummary")}</summary>
-              <label htmlFor="ai-byok-key" className="visually-hidden">
-                {t("ai.byokLabel")}
-              </label>
-              <input
-                id="ai-byok-key"
-                type="password"
-                autoComplete="off"
-                value={byokKey}
-                onChange={(e) => setByokKey(e.target.value)}
-                placeholder={t("ai.byokPlaceholder")}
-              />
-            </details>
             <div className={styles.actions}>
               <button type="submit" className="button" disabled={streaming || !prompt.trim()}>
                 {t("ai.send")}

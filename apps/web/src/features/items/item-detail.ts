@@ -1,5 +1,14 @@
 import type { ItemStatus } from "@/features/dashboard/dashboard-data";
 
+export interface ItemPlace {
+  weekPosition: number;
+  itemIndex: number;
+  weekItemCount: number;
+  nextItemId: string | null;
+  nextItemTitle: string | null;
+  weekHomeworkId: string | null;
+}
+
 export interface ItemDetail {
   id: string;
   roadmapId: string;
@@ -12,4 +21,5 @@ export interface ItemDetail {
   blockingHomeworkId?: string | null;
   notes: { id: string; displayTitle: string }[];
   errorLogs: { id: string; symptom: string }[];
+  place?: ItemPlace | null;
 }

@@ -192,6 +192,14 @@ public sealed class AiModuleTests(AiModuleTests.AiHost host) : IClassFixture<AiM
             Assert.Equal("text/event-stream", chatRes.Content.Headers.ContentType?.MediaType);
             var text = await chatRes.Content.ReadAsStringAsync(Ct);
             Assert.Contains("Xin chào", text);
+            Assert.DoesNotContain("usage", text);
+        }
+
+        // BR-12: trừ đúng số nhà cung cấp báo (30 + 12).
+        using (var statusRes = await client.GetAsync("/api/ai/status", Ct))
+        {
+            var status = await statusRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(42, status.GetProperty("tokensUsedToday").GetInt32());
         }
 
         // Upstream trả 429 -> ghi cờ system_flags ai_paused_until và trả 429 ai_paused.
@@ -213,6 +221,46 @@ public sealed class AiModuleTests(AiModuleTests.AiHost host) : IClassFixture<AiM
         {
             await db.SystemFlags.Where(f => f.Key == AiQuotaService.PausedUntilFlagKey).ExecuteDeleteAsync(Ct);
         }
+    }
+
+    [Fact]
+    public async Task FR08_bam_hai_lan_cung_luc_chi_mot_lan_duoc_sinh_va_tru_han_muc_mot_lan()
+    {
+        host.Clock.SetUtcNow(BaseTime);
+        host.FakeClient.Reset();
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var noteId = await SeedNoteAsync(user.Id, "Docker", "image layer cache");
+        await using (var db = database.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == user.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.AiConsentAt, BaseTime), Ct);
+        }
+
+        // Giữ lần sinh đầu tiên chưa xong tới khi mọi lần khác đã có câu trả lời.
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.FakeClient.Gate = gate.Task;
+        using var client = NewClient(token);
+        var calls = Enumerable.Range(0, 5).Select(_ => client.PostAsync($"/api/notes/{noteId}/ai-questions", null, Ct)).ToList();
+        var refused = new List<HttpStatusCode>();
+        while (calls.Count > 1)
+        {
+            var done = await Task.WhenAny(calls);
+            calls.Remove(done);
+            using var res = await done;
+            refused.Add(res.StatusCode);
+        }
+
+        gate.SetResult();
+        using (var winner = await calls[0])
+        {
+            Assert.Equal(HttpStatusCode.OK, winner.StatusCode);
+        }
+
+        Assert.All(refused, code => Assert.Equal(HttpStatusCode.Conflict, code));
+        await using var check = database.CreateContext();
+        Assert.Equal(1, await check.AiQuestionSets.CountAsync(s => s.NoteId == noteId, Ct));
+        Assert.Equal(400, await check.AiUsageDaily.Where(u => u.UserId == user.Id).SumAsync(u => u.TokensUsed, Ct));
     }
 
     private async Task<string> CreateAccessTokenAsync(Guid userId)
@@ -248,35 +296,38 @@ public sealed class AiModuleTests(AiModuleTests.AiHost host) : IClassFixture<AiM
     {
         public bool ThrowRateLimited { get; set; }
 
-        public void Reset() => ThrowRateLimited = false;
+        public Task Gate { get; set; } = Task.CompletedTask;
 
-        public Task<AiQuizResult> GenerateQuizAsync(
-            string noteText, int questionCount, string? correlationId, string? byokKey, CancellationToken cancellationToken = default)
+        public void Reset() => (ThrowRateLimited, Gate) = (false, Task.CompletedTask);
+
+        public async Task<AiQuizResult> GenerateQuizAsync(
+            string noteText, int questionCount, string? correlationId, CancellationToken cancellationToken = default)
         {
             if (ThrowRateLimited)
             {
                 throw new AiUpstreamException(HttpStatusCode.TooManyRequests, "ai_paused", "rate limited");
             }
 
-            return Task.FromResult(new AiQuizResult(
+            await Gate;
+            return new AiQuizResult(
                 [
                     new AiQuestionItem("Câu 1?", "Đáp án 1", "Trích 1"),
                     new AiQuestionItem("Câu 2?", "Đáp án 2", "Trích 2"),
                     new AiQuestionItem("Câu 3?", "Đáp án 3", "Trích 3"),
                 ],
-                new AiTokenUsage(120, 280, 400),
-                "gemini-2.0-flash"));
+                new AiTokenUsage(120, 280),
+                "gemini-2.0-flash");
         }
 
         public Task<HttpResponseMessage> OpenChatStreamAsync(
-            string message, string? contextText, string mode, string? correlationId, string? byokKey, CancellationToken cancellationToken = default)
+            string message, string? contextText, string mode, string? correlationId, CancellationToken cancellationToken = default)
         {
             if (ThrowRateLimited)
             {
                 throw new AiUpstreamException(HttpStatusCode.TooManyRequests, "ai_paused", "rate limited");
             }
 
-            var sse = "data: {\"delta\":\"Xin chào\"}\n\ndata: [DONE]\n\n";
+            var sse = "data: {\"delta\":\"Xin chào\"}\n\nevent: usage\ndata: {\"input_tokens\":30,\"output_tokens\":12}\n\ndata: [DONE]\n\n";
             var response = new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(sse, Encoding.UTF8, "text/event-stream"),

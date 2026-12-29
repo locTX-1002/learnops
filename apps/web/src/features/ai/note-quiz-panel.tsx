@@ -39,7 +39,19 @@ export function NoteQuizPanel({ noteId }: { noteId: string }) {
     };
   }, [noteId]);
 
-  if (!status || !status.enabled) return null;
+  const generating = sets.some((set) => set.status === "pending");
+  useEffect(() => {
+    if (!generating) return;
+    // Máy chủ vẫn sinh tiếp khi rời trang (FR-08), nên quay lại thì hỏi tới khi xong.
+    const timer = setInterval(() => {
+      void callApi<{ items: AiQuestionSet[] }>("GET", `notes/${noteId}/ai-questions`, localeRef.current).then((res) => {
+        if (res.ok) setSets(res.data.items);
+      });
+    }, 3_000);
+    return () => clearInterval(timer);
+  }, [generating, noteId]);
+
+  if (!status?.enabled || !status.configured) return null;
 
   async function generate(skipConsentCheck = false) {
     if (!status) return;
@@ -55,6 +67,9 @@ export function NoteQuizPanel({ noteId }: { noteId: string }) {
         setShowConsent(true);
       } else {
         setError(t(problemKey(res.problem), problemParams(res.problem, locale, t("error.later"))));
+        // Trình duyệt hết giờ chờ nhưng máy chủ có thể vẫn đang sinh: tải lại để thấy lần đang chạy.
+        const list = await callApi<{ items: AiQuestionSet[] }>("GET", `notes/${noteId}/ai-questions`, locale);
+        if (list.ok) setSets(list.data.items);
       }
       setBusy(false);
       return;
@@ -69,8 +84,8 @@ export function NoteQuizPanel({ noteId }: { noteId: string }) {
     <section aria-labelledby="note-ai-quiz" className={styles.quizPanel}>
       <div className={styles.row}>
         <h2 id="note-ai-quiz">{t("ai.quizTitle")}</h2>
-        <button type="button" className="button" disabled={busy || status.regionBlocked} onClick={() => void generate()}>
-          {busy ? t("ai.generating") : t("ai.generateQuiz")}
+        <button type="button" className="button" disabled={busy || generating || status.regionBlocked} onClick={() => void generate()}>
+          {busy || generating ? t("ai.generating") : t("ai.generateQuiz")}
         </button>
       </div>
       {status.regionBlocked ? (

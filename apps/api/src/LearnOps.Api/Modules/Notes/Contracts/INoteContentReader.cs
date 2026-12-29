@@ -6,4 +6,7 @@ public sealed record NoteContentSnapshot(Guid Id, string? Title, string ContentM
 public interface INoteContentReader
 {
     Task<NoteContentSnapshot?> GetActiveNoteAsync(Guid userId, Guid noteId, CancellationToken cancellationToken = default);
+
+    /// <summary>Id mọi ghi chú ngoài thùng rác, để file xuất dữ liệu bỏ câu hỏi của ghi chú đã xóa (FR-15).</summary>
+    Task<IReadOnlyList<Guid>> GetActiveNoteIdsAsync(Guid userId, CancellationToken cancellationToken = default);
 }

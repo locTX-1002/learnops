@@ -25,6 +25,8 @@ const overview = {
     {
       id: "r1",
       title: "Fullstack .NET",
+      status: "studying",
+      nextStep: { type: "item", id: "i2", title: "Truy vấn N+1", weekPosition: 2 },
       percent: 50,
       doneCount: 3,
       totalCount: 6,
@@ -69,6 +71,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Minh Thư");
     await expect(page.getByText("7 ngày qua bạn ghi 5 lỗi.")).toBeVisible();
     await expect(page.getByText("50% 3/6 mục xong")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Học tiếp: Truy vấn N+1" })).toHaveAttribute("href", "/items/i2");
     await expect(page.getByRole("list", { name: "Các tuần" }).getByRole("listitem")).toHaveText([
       "Tuần 1: Nền tảngđã xong",
       "Tuần 2: EF Core50%",
@@ -149,6 +152,7 @@ test("TC-116 chưa có lộ trình: lời dẫn, kiểm tên, tạo xong thì hi
   await openDashboard(page, [{ status: 200, body: { roadmaps: [], errorLogsLast7Days: 0 } }, { status: 200, body: overview }]);
   const sent: unknown[] = [];
   await page.route("**/bff/api/roadmaps", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { items: [] } });
     sent.push(route.request().postDataJSON());
     await route.fulfill({ status: 201, json: { id: "r1" } });
   });

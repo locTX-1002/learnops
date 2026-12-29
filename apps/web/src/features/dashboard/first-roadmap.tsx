@@ -17,6 +17,22 @@ const UNTOUCHED: DashboardWeek[] = [1, 2, 3].map((position) => ({
   totalCount: 1,
 }));
 
+/** Có khóa nhưng khóa nào cũng đang tạm dừng: mời học lại, không mời tạo lộ trình đầu tiên. */
+export function AllPaused() {
+  const { t } = usePreferences();
+  return (
+    <section className="roadmap">
+      <h2>{t("dashboard.pausedTitle")}</h2>
+      <p>{t("dashboard.pausedBody")}</p>
+      <p>
+        <Link className="button" href="/roadmaps">
+          {t("courses.seeAll")}
+        </Link>
+      </p>
+    </section>
+  );
+}
+
 export function FirstRoadmap({ onCreated }: { onCreated: () => Promise<void> }) {
   const { t } = usePreferences();
   return (
@@ -26,7 +42,7 @@ export function FirstRoadmap({ onCreated }: { onCreated: () => Promise<void> }) 
       <RoadmapRope weeks={UNTOUCHED} currentWeekId="trong-1" color={1} />
       <CreateRoadmap submitLabel={t("dashboard.createFirst")} onCreated={onCreated} />
       <p>
-        <Link href="/roadmaps/templates">{t("roadmaps.chooseTemplate")}</Link>
+        <Link href="/roadmaps">{t("roadmaps.chooseTemplate")}</Link>
       </p>
     </section>
   );

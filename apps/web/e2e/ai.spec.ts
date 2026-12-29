@@ -14,6 +14,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const method = route.request().method();
       const path = new URL(route.request().url()).pathname.replace("/bff/api/", "");
       if (path === "me") return route.fulfill({ json: user });
+      if (path === "me/sessions") return route.fulfill({ json: { items: [] } });
       if (path === "ai/status") {
         return route.fulfill({
           json: {
@@ -67,15 +68,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     await page.goto("/settings");
-    await expect(page.getByText("Đã dùng 20% hạn mức AI hôm nay")).toBeVisible();
+    await expect(page.getByText("Hôm nay bạn đã dùng 20% lượt AI")).toBeVisible();
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
 
     await page.goto(`/notes/${noteId}`);
-    await page.getByRole("button", { name: "Sinh câu hỏi" }).click();
+    await page.getByRole("button", { name: "Soạn câu hỏi" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: "Tôi hiểu và đồng ý" }).click();
-    await expect(page.getByText("Ghi chú đã sửa sau khi sinh")).toBeVisible();
+    await expect(page.getByText("Ghi chú đã sửa sau khi soạn")).toBeVisible();
     await expect(page.getByText("LINQ Where làm gì?")).toBeVisible();
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
@@ -152,7 +153,7 @@ test("AI Copilot Drawer trên trang bài học stream SSE", async ({ page }) => 
   );
 
   await page.goto(`/items/${itemId}`);
-  await page.getByRole("button", { name: "Hỏi trợ lý AI" }).click();
+  await page.getByRole("button", { name: "Hỏi Tàu" }).click();
   await page.getByRole("button", { name: "Tóm tắt 3 ý chính" }).click();
   await expect(page.getByText("Async giúp không chặn luồng.")).toBeVisible();
   await page.getByLabel("Câu hỏi của bạn").fill("Giải thích async");

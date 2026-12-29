@@ -13,7 +13,9 @@ public sealed class AiQuotaService(LearnOpsDbContext db, AiOptions options, Time
     public static DateOnly CurrentVietnamDate(DateTimeOffset utcNow) =>
         DateOnly.FromDateTime(utcNow.ToOffset(VietnamOffset).DateTime);
 
-    public static int EstimateTokens(string text) => Math.Max(1, (int)Math.Ceiling(text.Length / 3.0));
+    public static int EstimateTokens(string text) => EstimateTokens(text.Length);
+
+    public static int EstimateTokens(int length) => Math.Max(1, (int)Math.Ceiling(length / 3.0));
 
     public static int ComputeQuestionCount(string text)
     {

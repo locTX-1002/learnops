@@ -131,19 +131,14 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
         }
 
         host.Clock.SetUtcNow(BaseTime.AddMinutes(1));
-        Guid secondId;
+        // Dùng lại mẫu đang học thì trả đúng lộ trình đó, không tạo thêm (BR-56).
         using (var res2 = await PostFromTemplateAsync(tokenA, "devops"))
         {
-            Assert.Equal(HttpStatusCode.Created, res2.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, res2.StatusCode);
             var body = await res2.Content.ReadFromJsonAsync<JsonElement>(Ct);
-            secondId = body.GetProperty("id").GetGuid();
-            Assert.Equal($"/api/roadmaps/{secondId}", res2.Headers.Location?.OriginalString);
-            Assert.Equal("DevOps", body.GetProperty("title").GetString());
-            Assert.Equal(0, body.GetProperty("structureVersion").GetInt32());
-            Assert.Equal(BaseTime.AddMinutes(1), body.GetProperty("createdAt").GetDateTimeOffset());
+            Assert.Equal(firstId, body.GetProperty("id").GetGuid());
+            Assert.Equal(BaseTime, body.GetProperty("createdAt").GetDateTimeOffset());
         }
-
-        Assert.NotEqual(firstId, secondId);
 
         using (var detailRes = await GetRoadmapAsync(tokenA, firstId))
         {
@@ -275,9 +270,13 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
         }
 
         // Mô tả của mẫu phải vào đúng từng mục, theo ngôn ngữ của người tạo.
-        foreach (var (token, userId, language) in new[] { (tokenA, userA.Id, UiLanguage.Vi), (tokenB, userB.Id, UiLanguage.En) })
+        foreach (var (token, userId, language, expectedStatus) in new[]
         {
-            var fullstackId = await CreateFromTemplateAndGetIdAsync(token, "fullstack-dotnet");
+            (tokenA, userA.Id, UiLanguage.Vi, HttpStatusCode.OK),
+            (tokenB, userB.Id, UiLanguage.En, HttpStatusCode.Created),
+        })
+        {
+            var fullstackId = await CreateFromTemplateAndGetIdAsync(token, "fullstack-dotnet", expectedStatus);
             var expected = ParseTemplateList(RoadmapTemplateCatalog.ReadEmbeddedJson(language))[0]
                 .GetProperty("weeks").EnumerateArray()
                 .SelectMany(w => w.GetProperty("items").EnumerateArray())
@@ -306,7 +305,16 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
         var tokenB = await CreateAccessTokenAsync(userB.Id);
 
         var a1Id = await CreateFromTemplateAndGetIdAsync(tokenA, "devops");
-        var a2Id = await CreateFromTemplateAndGetIdAsync(tokenA, "devops");
+        Guid a2Id;
+        using (var client = host.Api.CreateBffClient(clientIp: "10.12.8.7"))
+        {
+            // Một khóa chỉ có một lộ trình đang học nên bản thứ hai có từ "Bắt đầu lại" (BR-56).
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenA);
+            using var restarted = await client.PostAsync($"/api/roadmaps/{a1Id}/restart", null, Ct);
+            Assert.Equal(HttpStatusCode.Created, restarted.StatusCode);
+            a2Id = (await restarted.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        }
+
         var bId = await CreateFromTemplateAndGetIdAsync(tokenB, "devops");
         Assert.NotEqual(a1Id, a2Id);
 
@@ -608,6 +616,11 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             ("mo-ta-link-javascript", BuildDescribed("[a](javascript:alert)"), BuildDescribed("[a](javascript:alert)")),
             ("mo-ta-thieu-ban-en", BuildDescribed("Mô tả"), BuildDescribed(null)),
             ("mo-ta-lech-link", BuildDescribed("[a](https://example.com/a)"), BuildDescribed("[a](https://example.com/b)")),
+            ("nhom-la", BuildClassified("music", "beginner"), BuildClassified("music", "beginner")),
+            ("thieu-nhom", BuildClassified(null, "beginner"), BuildClassified(null, "beginner")),
+            ("trinh-do-la", BuildClassified("programming", "Beginner"), BuildClassified("programming", "Beginner")),
+            ("lech-nhom-vi-en", BuildClassified("programming", "beginner"), BuildClassified("languages", "beginner")),
+            ("lech-trinh-do-vi-en", BuildClassified("programming", "beginner"), BuildClassified("programming", "advanced")),
             ("lech-id-vi-en",
                 BuildSingleTemplateJson("alpha", "T", "D", BuildWeeks(1, 1)),
                 BuildSingleTemplateJson("beta", "T", "D", BuildWeeks(1, 1))),
@@ -691,6 +704,8 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             Assert.Equal(exp.GetProperty("id").GetString(), act.GetProperty("id").GetString());
             Assert.Equal(exp.GetProperty("title").GetString(), act.GetProperty("title").GetString());
             Assert.Equal(exp.GetProperty("description").GetString(), act.GetProperty("description").GetString());
+            Assert.Equal(exp.GetProperty("category").GetString(), act.GetProperty("category").GetString());
+            Assert.Equal(exp.GetProperty("level").GetString(), act.GetProperty("level").GetString());
 
             var expWeeks = exp.GetProperty("weeks");
             var actWeeks = act.GetProperty("weeks");
@@ -727,12 +742,15 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
                     .ToList()))
             .ToList();
 
-    private static object BuildTemplateObject(string id, string title, string description, List<TestWeek> weeks) =>
+    private static object BuildTemplateObject(
+        string id, string title, string description, List<TestWeek> weeks, string? category = "programming", string? level = "beginner") =>
         new
         {
             id,
             title,
             description,
+            category,
+            level,
             weeks = weeks.Select(w => new
             {
                 name = w.Name,
@@ -742,6 +760,9 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
 
     private static string BuildSingleTemplateJson(string id, string title, string description, List<TestWeek> weeks) =>
         BuildTemplatesJson(BuildTemplateObject(id, title, description, weeks));
+
+    private static string BuildClassified(string? category, string? level) =>
+        BuildTemplatesJson(BuildTemplateObject("phan-loai", "T", "D", BuildWeeks(1, 1), category, level));
 
     private static string BuildDescribed(string? description) =>
         BuildSingleTemplateJson("mo-ta", "T", "D", BuildWeeks(1, 1, description: description));
@@ -766,10 +787,11 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
         return tokens.AccessToken;
     }
 
-    private async Task<Guid> CreateFromTemplateAndGetIdAsync(string token, string templateId)
+    private async Task<Guid> CreateFromTemplateAndGetIdAsync(
+        string token, string templateId, HttpStatusCode expectedStatus = HttpStatusCode.Created)
     {
         using var res = await PostFromTemplateAsync(token, templateId);
-        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        Assert.Equal(expectedStatus, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
     }
 

@@ -101,6 +101,13 @@ namespace LearnOps.Api.Data.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "ix_ai_question_sets_note_id",
+                table: "ai_question_sets",
+                column: "note_id",
+                unique: true,
+                filter: "status = 'pending'");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_ai_question_sets_note_id_created_at",
                 table: "ai_question_sets",
                 columns: new[] { "note_id", "created_at" });

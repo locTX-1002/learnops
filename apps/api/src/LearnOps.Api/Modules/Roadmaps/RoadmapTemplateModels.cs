@@ -10,6 +10,8 @@ public sealed record RoadmapTemplateResponse(
     string Id,
     string Title,
     string Description,
+    string Category,
+    string Level,
     int WeekCount,
     int ItemCount,
     IReadOnlyList<RoadmapTemplateWeekResponse> Weeks);
@@ -35,6 +37,19 @@ public sealed record RoadmapTemplateItemResponse(
     string Title,
     string? ResourceUrl,
     [property: JsonIgnore] string? DescriptionMd);
+
+/// <summary>Nội dung một bài của khóa mẫu để xem thử, không tạo lộ trình (FR-18).</summary>
+/// <param name="Number">Số thứ tự bài trong cả khóa, đếm từ 1.</param>
+public sealed record RoadmapTemplateLessonResponse(
+    string TemplateId,
+    string TemplateTitle,
+    int Number,
+    int ItemCount,
+    int WeekPosition,
+    string WeekName,
+    string Title,
+    string? DescriptionMd,
+    string? ResourceUrl);
 
 internal sealed record RoadmapFromTemplateSnapshot(
     string Title,

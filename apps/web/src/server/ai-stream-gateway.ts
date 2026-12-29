@@ -68,7 +68,6 @@ export async function forwardAiStream(
         body,
         session.session.accessToken,
         request.signal,
-        request.headers,
       );
       if (!upstream.ok) return unavailableResponse(runtime, ctx, upstream.cause);
 
@@ -116,7 +115,6 @@ async function callUpstreamStream(
   body: string,
   accessToken: string,
   clientSignal: AbortSignal,
-  incomingHeaders: Headers,
 ): Promise<{ ok: true; response: Response; cleanup: () => void } | { ok: false; cause: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
@@ -140,11 +138,7 @@ async function callUpstreamStream(
   headers.set("Authorization", `Bearer ${accessToken}`);
   headers.set(CORRELATION_ID_HEADER, ctx.traceId);
   if (ctx.acceptLanguageHeader) headers.set("accept-language", ctx.acceptLanguageHeader);
-  const byokKey = incomingHeaders.get("x-learnops-byok-key")?.trim();
-  if (byokKey) headers.set("x-learnops-byok-key", byokKey);
-  // Chỉ tin header vùng từ Cloudflare biên, không nhận X-LearnOps-Country do client tự gửi (BR-32).
-  const country = incomingHeaders.get("cf-ipcountry")?.trim();
-  if (country) headers.set("x-learnops-country", country);
+  if (ctx.country) headers.set("x-learnops-country", ctx.country);
 
   try {
     const response = await fetchImpl(url, {

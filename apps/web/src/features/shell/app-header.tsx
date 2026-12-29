@@ -7,6 +7,7 @@ import { postAuth } from "@/features/auth/auth-client";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
+import { CommandPalette } from "@/features/search/command-palette";
 import { ConfirmDialog } from "./confirm-dialog";
 import { NavIcon } from "./nav-icon";
 import { DisplayControls } from "./site-header";
@@ -15,7 +16,7 @@ export function AppHeader() {
   const { t, locale } = usePreferences();
   const router = useRouter();
   const pathname = usePathname();
-  // Mục học và bài tập mở ra từ lộ trình, nên menu vẫn sáng ở Lộ trình.
+  // Mục học và bài tập mở ra từ lộ trình, nên menu vẫn sáng ở Khóa học.
   const section = /^\/(items|homeworks)\//.test(pathname) ? "roadmaps" : pathname.split("/")[1];
   const [failed, setFailed] = useState(false);
   const drafts = useDrafts();
@@ -58,6 +59,7 @@ export function AppHeader() {
         ))}
       </nav>
       <div className="site-tools">
+        <CommandPalette />
         <ActionsMenu id="menu-account" label={t("nav.account")} text={t("nav.account")}>
           <DisplayControls signedIn />
           <Link href="/trash" aria-current={section === "trash" ? "page" : undefined}>

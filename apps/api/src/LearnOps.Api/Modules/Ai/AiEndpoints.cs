@@ -8,7 +8,6 @@ namespace LearnOps.Api.Modules.Ai;
 
 public static class AiEndpoints
 {
-    private const string ByokHeader = "X-LearnOps-Byok-Key";
     private const string CorrelationHeader = "X-Correlation-Id";
     private const int MaxMessageLength = 4_000;
     private const int MaxContextLength = 24_000;
@@ -76,18 +75,17 @@ public static class AiEndpoints
         endpoints.MapPost("/api/notes/{id:guid}/ai-questions", async (
             Guid id,
             AiQuizService service,
-            HttpContext http,
-            CancellationToken cancellationToken) =>
+            HttpContext http) =>
         {
             if (!http.User.TryGetUserId(out var userId))
             {
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
 
-            var byokKey = http.Request.Headers[ByokHeader].FirstOrDefault();
             var correlationId = http.Request.Headers[CorrelationHeader].FirstOrDefault();
+            // Người dùng rời trang thì vẫn sinh xong và lưu (FR-08), nên không dùng token hủy của request.
             var outcome = await service.GenerateForNoteAsync(
-                userId, id, AiRegionPolicy.IsBlocked(http.Request), correlationId, byokKey, cancellationToken);
+                userId, id, AiRegionPolicy.IsBlocked(http.Request), correlationId, CancellationToken.None);
 
             if (outcome.Error is { } error)
             {
@@ -181,7 +179,6 @@ public static class AiEndpoints
                     request.ContextText,
                     mode,
                     http.Request.Headers[CorrelationHeader].FirstOrDefault(),
-                    http.Request.Headers[ByokHeader].FirstOrDefault(),
                     cancellationToken);
             }
             catch (AiUpstreamException ex)
@@ -207,17 +204,24 @@ public static class AiEndpoints
                 http.Response.Headers["X-Accel-Buffering"] = "no";
 
                 await using var stream = await upstream.Content.ReadAsStreamAsync(cancellationToken);
-                var buffer = new byte[4096];
-                var outputBytes = 0;
-                int read;
-                while ((read = await stream.ReadAsync(buffer, cancellationToken)) > 0)
+                var relay = new AiChatRelay();
+                try
                 {
-                    outputBytes += read;
-                    await http.Response.Body.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                    await http.Response.Body.FlushAsync(cancellationToken);
+                    await relay.CopyAsync(stream, http.Response.Body, cancellationToken);
                 }
+                finally
+                {
+                    // Bấm Dừng hay đóng tab giữa chừng vẫn trừ phần đã sinh.
+                    if (relay.TokensToCharge(estimatedInput) is var tokens and > 0)
+                    {
+                        await quota.RecordUsageAsync(userId, tokens, CancellationToken.None);
+                    }
 
-                await quota.RecordUsageAsync(userId, estimatedInput + Math.Max(1, outputBytes / 4), CancellationToken.None);
+                    if (relay.RateLimited)
+                    {
+                        await quota.TripGlobalPauseAsync(CancellationToken.None);
+                    }
+                }
             }
         })
         .Describe(ApiGroup.Ai, "StreamAiChat", "Trò chuyện học tập dạng SSE stream qua dịch vụ AI stateless.")

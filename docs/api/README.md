@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.10 · 28/12/2026 · Dựa trên SRS v1.24, ERD 0.17, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung. Vòng 27 thêm `displayName` vào 5 API đã duyệt (hoàn tất đăng ký, đăng nhập, đặt lại mật khẩu, thông tin tài khoản, đổi cài đặt), Lộc duyệt 26/12/2026. Vòng 32 thêm 6 API bài tập về nhà (#47–52), chờ Lộc review.
+Bản 0.11 · 28/12/2026 · Dựa trên SRS v1.25, ERD 0.18, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung. Vòng 27 thêm `displayName` vào 5 API đã duyệt (hoàn tất đăng ký, đăng nhập, đặt lại mật khẩu, thông tin tài khoản, đổi cài đặt), Lộc duyệt 26/12/2026. Vòng 32 thêm 6 API bài tập về nhà (#47–52), chờ Lộc review.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -56,6 +56,7 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 403 | `ai_consent_required` | Chưa đồng ý thông báo xử lý dữ liệu AI (FR-08) |
 | 403 | `ai_disabled` | Đã tắt tính năng AI trong Cài đặt (FR-08) |
 | 403 | `ai_region_blocked` | Khu vực EU, Thụy Sĩ hoặc Anh chưa hỗ trợ AI (BR-32) |
+| 403 | `account_pending_deletion` | Tài khoản đang chờ xóa 7 ngày (FR-09) |
 | 404 | `not_found` | Không có, đã ở thùng rác, hoặc **của người khác** (không lộ tồn tại) |
 | 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm `currentVersion`; riêng tự lưu ghi chú kèm cả bản trên máy chủ (`server`) |
 | 409 | `parent_in_trash` | Khôi phục tuần hoặc mục khi lộ trình chứa nó còn trong thùng rác |
@@ -157,6 +158,12 @@ Thông tin và cài đặt của chính người đang đăng nhập.
 |---|---|---|---|---|
 | 13 | `GET /api/me` | `GetMyAccount` | [Thông tin tài khoản, ngôn ngữ, giao diện](tai-khoan/thong-tin.md) | Đã duyệt |
 | 14 | `PATCH /api/me/preferences` | `UpdateMyPreferences` | [Đổi ngôn ngữ, sáng/tối](tai-khoan/doi-cai-dat.md) | Đã duyệt |
+| 57 | `GET /api/me/sessions` | `ListMySessions` | Danh sách phiên đang đăng nhập | Đã viết |
+| 58 | `DELETE /api/me/sessions/{id}` | `RevokeMySession` | Đăng xuất từ xa một phiên | Đã viết |
+| 59 | `POST /api/me/sessions/revoke-others` | `RevokeOtherSessions` | Đăng xuất mọi thiết bị khác | Đã viết |
+| 60 | `GET /api/me/export` | `ExportMyData` | Tải toàn bộ dữ liệu (.zip) | Đã viết |
+| 61 | `POST /api/me/delete` | `RequestAccountDeletion` | Yêu cầu xóa tài khoản (chờ 7 ngày) | Đã viết |
+| 62 | `POST /api/me/delete/cancel` | `CancelAccountDeletion` | Hủy yêu cầu xóa tài khoản | Đã viết |
 
 ### Tổng quan
 
@@ -168,7 +175,7 @@ Dữ liệu gộp cho trang đầu tiên sau khi đăng nhập.
 
 ### Lộ trình
 
-Tạo, xem, đổi tên, xóa lộ trình và dùng lộ trình mẫu.
+Tạo, xem, đổi tên, tạm dừng, xóa lộ trình; lên tàu, xem thử và bắt đầu lại khóa mẫu.
 
 | # | API | Tên | Mô tả | Trạng thái |
 |---|---|---|---|---|
@@ -178,7 +185,11 @@ Tạo, xem, đổi tên, xóa lộ trình và dùng lộ trình mẫu.
 | 19 | `PATCH /api/roadmaps/{id}` | `RenameRoadmap` | [Đổi tên lộ trình](lo-trinh/doi-ten.md) | Đã duyệt |
 | 20 | `DELETE /api/roadmaps/{id}` | `TrashRoadmap` | [Cho lộ trình vào thùng rác](lo-trinh/xoa.md) | Đã viết |
 | 45 | `GET /api/roadmap-templates` | `ListRoadmapTemplates` | [Danh sách lộ trình mẫu, xem trước](lo-trinh/mau-danh-sach.md) | Đã viết |
-| 46 | `POST /api/roadmaps/from-template` | `CreateRoadmapFromTemplate` | [Tạo lộ trình từ mẫu](lo-trinh/mau-su-dung.md) | Đã viết |
+| 46 | `POST /api/roadmaps/from-template` | `CreateRoadmapFromTemplate` | [Lên tàu một khóa mẫu](lo-trinh/mau-su-dung.md) | Đã viết |
+| 53 | `GET /api/roadmap-templates/{templateId}/items/{number}` | `GetRoadmapTemplateItem` | [Xem thử một bài của khóa mẫu](lo-trinh/mau-xem-thu.md) | Đã viết |
+| 54 | `POST /api/roadmaps/{id}/pause` | `PauseRoadmap` | [Tạm dừng khóa](lo-trinh/tam-dung.md) | Đã viết |
+| 55 | `POST /api/roadmaps/{id}/resume` | `ResumeRoadmap` | [Học tiếp khóa đang tạm dừng](lo-trinh/hoc-tiep.md) | Đã viết |
+| 56 | `POST /api/roadmaps/{id}/restart` | `RestartRoadmap` | [Bắt đầu lại khóa](lo-trinh/bat-dau-lai.md) | Đã viết |
 
 ### Tuần
 

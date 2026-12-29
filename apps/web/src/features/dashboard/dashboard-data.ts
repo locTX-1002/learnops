@@ -1,5 +1,7 @@
 import { isHomeworkDue, type WeekHomework } from "@/features/homeworks/homework-data";
 
+import type { CourseStatus, NextStep } from "@/features/roadmaps/course-data";
+
 export type ItemStatus = "todo" | "in_progress" | "done";
 
 export interface DashboardItem {
@@ -23,6 +25,8 @@ export interface DashboardWeek {
 
 export interface DashboardRoadmap {
   id: string;
+  status: CourseStatus;
+  nextStep: NextStep | null;
   title: string;
   percent: number | null;
   doneCount: number;
@@ -37,9 +41,23 @@ export interface DashboardRoadmap {
   weeks: DashboardWeek[];
 }
 
+export interface StudyDayCount {
+  date: string;
+  count: number;
+}
+
+export interface StudyActivity {
+  currentStreakDays: number;
+  longestStreakDays: number;
+  activeDaysLast84Days: number;
+  actionsLast7Days: number;
+  days: StudyDayCount[];
+}
+
 export interface DashboardData {
   roadmaps: DashboardRoadmap[];
   errorLogsLast7Days: number;
+  studyActivity?: StudyActivity | null;
 }
 
 export interface SavedItem {

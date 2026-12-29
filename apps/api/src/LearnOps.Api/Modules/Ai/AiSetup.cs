@@ -1,3 +1,5 @@
+using LearnOps.Api.Modules.Platform.Contracts;
+
 namespace LearnOps.Api.Modules.Ai;
 
 public static class AiSetup
@@ -7,9 +9,11 @@ public static class AiSetup
         services.AddSingleton(AiOptions.FromConfiguration(configuration));
         services.AddScoped<AiQuotaService>();
         services.AddScoped<AiQuizService>();
+        services.AddScoped<IUserDataExportSource, AiQuestionDataExportSource>();
         services.AddHttpClient<IAiServiceClient, HttpAiServiceClient>(client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(30);
+            // Dịch vụ AI chờ nhà cung cấp tối đa 60 giây; BFF bỏ cuộc sau 90 giây.
+            client.Timeout = TimeSpan.FromSeconds(80);
         });
     }
 }

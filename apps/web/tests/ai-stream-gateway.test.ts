@@ -146,7 +146,6 @@ describe("cổng streaming /bff/ai", () => {
         body: { message: "Giải thích EF Core" },
         headers: {
           authorization: "Bearer fake",
-          "x-learnops-byok-key": "my-session-key",
           "cf-ipcountry": "VN",
         },
       }),
@@ -170,7 +169,6 @@ describe("cổng streaming /bff/ai", () => {
     expect(seen[0]!.headers["x-learnops-internal-key"]).toBe("k".repeat(40));
     expect(seen[0]!.headers["authorization"]).toBe("Bearer access-1");
     expect(seen[0]!.headers["x-learnops-client-ip"]).toBe("203.0.113.20");
-    expect(seen[0]!.headers["x-learnops-byok-key"]).toBe("my-session-key");
     expect(seen[0]!.headers["x-learnops-country"]).toBe("VN");
     expect(seen[0]!.headers["x-correlation-id"]).toBe(res.headers.get("x-correlation-id"));
   });

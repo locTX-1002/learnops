@@ -11,7 +11,16 @@ public sealed record ItemDetailResponse(
     int Version,
     Guid? BlockingHomeworkId,
     IReadOnlyList<ItemNoteResponse> Notes,
-    IReadOnlyList<ItemErrorLogResponse> ErrorLogs);
+    IReadOnlyList<ItemErrorLogResponse> ErrorLogs,
+    LessonPlaceResponse? Place = null);
+
+public sealed record LessonPlaceResponse(
+    int WeekPosition,
+    int ItemIndex,
+    int WeekItemCount,
+    Guid? NextItemId,
+    string? NextItemTitle,
+    Guid? WeekHomeworkId);
 
 public sealed record ItemNoteResponse(Guid Id, string DisplayTitle);
 

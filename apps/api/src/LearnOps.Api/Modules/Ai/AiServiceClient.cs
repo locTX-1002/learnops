@@ -1,12 +1,20 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace LearnOps.Api.Modules.Ai;
 
 public sealed record AiQuestionItem(string Question, string Answer, string Citation);
 
-public sealed record AiTokenUsage(int InputTokens, int OutputTokens, int TotalTokens);
+/// <summary>Số token nhà cung cấp báo (BR-12). Dịch vụ AI viết bằng Python nên tên trường dạng snake_case.</summary>
+public sealed record AiTokenUsage(
+    [property: JsonPropertyName("input_tokens")] int InputTokens,
+    [property: JsonPropertyName("output_tokens")] int OutputTokens)
+{
+    [JsonIgnore]
+    public int TotalTokens => InputTokens + OutputTokens;
+}
 
 public sealed record AiQuizResult(
     IReadOnlyList<AiQuestionItem> Questions,
@@ -28,7 +36,6 @@ public interface IAiServiceClient
         string noteText,
         int questionCount,
         string? correlationId,
-        string? byokKey,
         CancellationToken cancellationToken = default);
 
     Task<HttpResponseMessage> OpenChatStreamAsync(
@@ -36,7 +43,6 @@ public interface IAiServiceClient
         string? contextText,
         string mode,
         string? correlationId,
-        string? byokKey,
         CancellationToken cancellationToken = default);
 }
 
@@ -44,14 +50,12 @@ public sealed class HttpAiServiceClient(HttpClient httpClient, AiOptions options
 {
     private const string InternalKeyHeader = "X-LearnOps-Internal-Key";
     private const string CorrelationIdHeader = "X-Correlation-Id";
-    private const string ByokHeader = "X-LearnOps-Byok-Key";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<AiQuizResult> GenerateQuizAsync(
         string noteText,
         int questionCount,
         string? correlationId,
-        string? byokKey,
         CancellationToken cancellationToken = default)
     {
         if (!options.IsConfigured)
@@ -59,7 +63,7 @@ public sealed class HttpAiServiceClient(HttpClient httpClient, AiOptions options
             throw new AiUpstreamException(HttpStatusCode.FailedDependency, "ai_unavailable", "AI service is not configured.");
         }
 
-        using var req = CreateRequest(HttpMethod.Post, "/ai/quiz/generate", correlationId, byokKey);
+        using var req = CreateRequest(HttpMethod.Post, "/ai/quiz/generate", correlationId);
         req.Content = JsonContent.Create(new { note_text = noteText, question_count = questionCount }, options: JsonOptions);
 
         HttpResponseMessage res;
@@ -79,12 +83,24 @@ public sealed class HttpAiServiceClient(HttpClient httpClient, AiOptions options
                 throw new AiUpstreamException(res.StatusCode, res.StatusCode == HttpStatusCode.TooManyRequests ? "ai_paused" : "ai_unavailable", "AI upstream error.");
             }
 
-            var payload = await res.Content.ReadFromJsonAsync<UpstreamQuizResponse>(JsonOptions, cancellationToken)
-                ?? throw new AiUpstreamException(HttpStatusCode.FailedDependency, "ai_unavailable", "Invalid AI response.");
+            UpstreamQuizResponse? payload;
+            try
+            {
+                payload = await res.Content.ReadFromJsonAsync<UpstreamQuizResponse>(JsonOptions, cancellationToken);
+            }
+            catch (Exception ex) when (ex is JsonException or HttpRequestException or IOException or TaskCanceledException)
+            {
+                throw new AiUpstreamException(HttpStatusCode.FailedDependency, "ai_unavailable", "Invalid AI response.");
+            }
+
+            if (payload is not { Questions.Count: > 0, Usage: not null, Model: not null })
+            {
+                throw new AiUpstreamException(HttpStatusCode.FailedDependency, "ai_unavailable", "Invalid AI response.");
+            }
 
             return new AiQuizResult(
                 [.. payload.Questions.Select(q => new AiQuestionItem(q.Question, q.Answer, q.Citation))],
-                new AiTokenUsage(payload.Usage.InputTokens, payload.Usage.OutputTokens, payload.Usage.TotalTokens),
+                payload.Usage,
                 payload.Model);
         }
     }
@@ -94,7 +110,6 @@ public sealed class HttpAiServiceClient(HttpClient httpClient, AiOptions options
         string? contextText,
         string mode,
         string? correlationId,
-        string? byokKey,
         CancellationToken cancellationToken = default)
     {
         if (!options.IsConfigured)
@@ -102,7 +117,7 @@ public sealed class HttpAiServiceClient(HttpClient httpClient, AiOptions options
             throw new AiUpstreamException(HttpStatusCode.FailedDependency, "ai_unavailable", "AI service is not configured.");
         }
 
-        var req = CreateRequest(HttpMethod.Post, "/ai/chat/stream", correlationId, byokKey);
+        var req = CreateRequest(HttpMethod.Post, "/ai/chat/stream", correlationId);
         req.Content = JsonContent.Create(
             new { message, context_text = contextText, mode },
             options: JsonOptions);
@@ -131,7 +146,7 @@ public sealed class HttpAiServiceClient(HttpClient httpClient, AiOptions options
         }
     }
 
-    private HttpRequestMessage CreateRequest(HttpMethod method, string path, string? correlationId, string? byokKey)
+    private HttpRequestMessage CreateRequest(HttpMethod method, string path, string? correlationId)
     {
         var req = new HttpRequestMessage(method, $"{options.ServiceUrl}{path}");
         req.Headers.TryAddWithoutValidation(InternalKeyHeader, options.InternalApiKey);
@@ -140,20 +155,13 @@ public sealed class HttpAiServiceClient(HttpClient httpClient, AiOptions options
             req.Headers.TryAddWithoutValidation(CorrelationIdHeader, correlationId);
         }
 
-        if (!string.IsNullOrWhiteSpace(byokKey))
-        {
-            req.Headers.TryAddWithoutValidation(ByokHeader, byokKey.Trim());
-        }
-
         return req;
     }
 
     private sealed record UpstreamQuizResponse(
-        IReadOnlyList<UpstreamQuestion> Questions,
-        UpstreamUsage Usage,
-        string Model);
+        IReadOnlyList<UpstreamQuestion>? Questions,
+        AiTokenUsage? Usage,
+        string? Model);
 
     private sealed record UpstreamQuestion(string Question, string Answer, string Citation);
-
-    private sealed record UpstreamUsage(int InputTokens, int OutputTokens, int TotalTokens);
 }

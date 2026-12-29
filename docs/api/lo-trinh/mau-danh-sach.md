@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Trả mọi mẫu kèm tuần và mục để xem trước ngay, không cần gọi thêm API chi tiết. Mẫu là dữ liệu chỉ đọc đi kèm API, không đọc DB ngoài phiên và ngôn ngữ của người dùng. Nội dung theo `uiLanguage` của tài khoản. Không phân trang vì đợt 1 chỉ có 3 mẫu. Liên quan: FR-16, UC-11, BR-48, TC-154, TC-159.
+Trả mọi mẫu kèm tuần và mục để xem trước ngay, không cần gọi thêm API chi tiết. Mẫu là dữ liệu chỉ đọc đi kèm API, không đọc DB ngoài phiên và ngôn ngữ của người dùng. Nội dung theo `uiLanguage` của tài khoản. Không phân trang vì đợt 1 chỉ có 6 mẫu. Đọc nội dung từng bài: [xem thử](mau-xem-thu.md). Liên quan: FR-16, FR-18, UC-11, BR-48, TC-154, TC-159.
 
 ## API Specification
 
@@ -29,6 +29,8 @@ Không có body.
       "id": "devops",
       "title": "DevOps",
       "description": "Từ Docker tới giám sát hệ thống chạy thật.",
+      "category": "programming",
+      "level": "intermediate",
       "weekCount": 10,
       "itemCount": 28,
       "weeks": [
@@ -50,6 +52,8 @@ Không có body.
 | Field                               | Description                            | Data Type | Examples                               |
 | ----------------------------------- | -------------------------------------- | --------- | -------------------------------------- |
 | items[].id                          | Mã mẫu, không đổi giữa các bản         | string    | `fullstack-dotnet`, `devops`, `ai-engineer` |
+| items[].category                    | Nhóm khóa, dùng cho bộ lọc (FR-18)     | string    | `programming`, `languages`             |
+| items[].level                       | Trình độ đầu vào                       | string    | `beginner`, `intermediate`, `advanced` |
 | items[].weekCount, itemCount        | Số tuần, số mục                        | int       | `10`, `28`                             |
 | items[].weeks[].name                | Tên tuần; thứ tự trong mảng là thứ tự tuần | string | `Docker cơ bản`                        |
 | items[].weeks[].items[].resourceUrl | Link tài liệu, `null` nếu không có     | string?   | `https://docs.docker.com/get-started/` |

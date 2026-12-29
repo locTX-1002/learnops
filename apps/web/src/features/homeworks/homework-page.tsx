@@ -12,11 +12,12 @@ import { LessonScene } from "@/features/journey/lesson-scene";
 import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
+import { CourseSwitcher } from "@/features/roadmaps/course-switcher";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import type { RoadmapDetail } from "@/features/roadmaps/roadmap-data";
 import { useWeekTitle } from "@/features/roadmaps/use-week-title";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
-import { HINTS, toSubmissionUrl, type HomeworkDetail } from "./homework-data";
+import { HINTS, resolveSyncedLink, toSubmissionUrl, type HomeworkDetail } from "./homework-data";
 import { HomeworkForm } from "./homework-form";
 
 export function HomeworkPage({ id }: { id: string }) {
@@ -57,10 +58,11 @@ export function HomeworkPage({ id }: { id: string }) {
     <LessonScene>
       <article className="item-page homework-page">
         <title>{`${t("homework.of", { week })}, LearnOps`}</title>
-        <p className="lesson-place">
+        <div className="lesson-place">
           <Link href={roadmapHref}>{t("item.back")}</Link>
           <span>{week}</span>
-        </p>
+          <CourseSwitcher currentId={homework.roadmapId} />
+        </div>
         <div className="roadmap-title">
           <h1>{t("homework.title")}</h1>
           <ActionsMenu id="menu-homework" label={t("roadmap.actionsFor", { name: t("homework.title") })}>
@@ -166,11 +168,19 @@ function Submission({
 }) {
   const { t, locale } = usePreferences();
   const saved = homework.submissionUrl ?? "";
+  const [syncedSaved, setSyncedSaved] = useState(saved);
   const [link, setLink] = useState(saved);
   const [missing, setMissing] = useState<{ link: boolean; criteria: boolean }>({ link: false, criteria: false });
   const [linkSaved, setLinkSaved] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  if (saved !== syncedSaved) {
+    setLink(resolveSyncedLink(link, syncedSaved, saved));
+    setSyncedSaved(saved);
+    setLinkSaved(false);
+    setMissing((current) => (current.link ? { ...current, link: false } : current));
+  }
   const linkRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const missingRef = useRef<HTMLDivElement>(null);

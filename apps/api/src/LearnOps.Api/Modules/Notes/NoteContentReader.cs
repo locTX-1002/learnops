@@ -14,4 +14,7 @@ public sealed class NoteContentReader(LearnOpsDbContext db) : INoteContentReader
             .Select(n => new NoteContentSnapshot(n.Id, n.Title, n.ContentMd, n.RowVersion))
             .FirstOrDefaultAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Guid>> GetActiveNoteIdsAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await db.Notes.AsNoTracking().Where(n => n.UserId == userId).Select(n => n.Id).ToListAsync(cancellationToken);
 }

@@ -18,13 +18,30 @@ export function useEditable<TData>(path: string) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const latest = useRef<TData | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const mountedRef = useRef(true);
+  const loadControllerRef = useRef<AbortController | null>(null);
+  const loadSeqRef = useRef(0);
   const localeRef = useRef(locale);
   useEffect(() => {
     localeRef.current = locale;
   }, [locale]);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      loadControllerRef.current?.abort();
+    };
+  }, []);
+
   const load = useCallback(async () => {
-    const result = await callApi<TData>("GET", path, localeRef.current);
+    loadControllerRef.current?.abort();
+    const controller = new AbortController();
+    loadControllerRef.current = controller;
+    const seq = ++loadSeqRef.current;
+
+    const result = await callApi<TData>("GET", path, localeRef.current, undefined, { signal: controller.signal });
+    if (controller.signal.aborted || seq !== loadSeqRef.current || !mountedRef.current) return false;
     if (result.ok) {
       latest.current = result.data;
       // Vẽ xong ngay, để nơi gọi đặt được focus vào mục ở chỗ mới.
@@ -37,10 +54,13 @@ export function useEditable<TData>(path: string) {
 
   useEffect(() => {
     void load();
+    return () => {
+      loadControllerRef.current?.abort();
+    };
   }, [load, undoneCount]);
 
   const reload = useCallback(async () => {
-    if (await load()) setProblem(null);
+    if ((await load()) && mountedRef.current) setProblem(null);
   }, [load]);
 
   /**
@@ -53,6 +73,8 @@ export function useEditable<TData>(path: string) {
         const request = latest.current && send(latest.current);
         if (!request) return null;
         const result = await request;
+        // Đã rời trang thì không vẽ nữa, nhưng vẫn trả kết quả để nơi gọi mời Hoàn tác.
+        if (!mountedRef.current) return result.ok ? result.data : null;
         if (!result.ok) {
           setProblem(result.problem);
           return null;

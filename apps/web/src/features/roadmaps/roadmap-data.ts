@@ -1,4 +1,5 @@
 import type { DashboardWeek, ItemStatus } from "@/features/dashboard/dashboard-data";
+import type { CourseCategory, CourseLevel, CourseStatus, NextStep } from "./course-data";
 import { isHomeworkDue, type WeekHomework } from "@/features/homeworks/homework-data";
 
 export interface RoadmapItem {
@@ -33,6 +34,10 @@ export interface RoadmapDetail {
 
 export interface RoadmapSummary {
   id: string;
+  /** Khóa mẫu đã tạo ra lộ trình; null là tự tạo (BR-55). */
+  templateId: string | null;
+  status: CourseStatus;
+  nextStep: NextStep | null;
   title: string;
   percent: number | null;
   doneCount: number;
@@ -43,6 +48,8 @@ export interface RoadmapTemplate {
   id: string;
   title: string;
   description: string;
+  category: CourseCategory;
+  level: CourseLevel;
   weekCount: number;
   itemCount: number;
   weeks: { name: string; items: { title: string; resourceUrl: string | null }[] }[];

@@ -12,6 +12,8 @@ import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { noteDraftKey, openNote, type NoteContent, type NoteDetail } from "./note-data";
 import { NoteEditor } from "./note-editor";
+import { NoteExportBar } from "./note-export-bar";
+import styles from "./note-io.module.css";
 
 async function fetchNote(drafts: DraftBox, id: string) {
   const key = noteDraftKey(id);
@@ -43,11 +45,14 @@ export function NotePage({ id }: { id: string }) {
   const back = backToList("/notes");
   return (
     <article className="note-page">
-      <p>
-        <Link href={back.href} onClick={back.goingBack}>
-          {t("note.back")}
-        </Link>
-      </p>
+      <div className={styles.ioBar}>
+        <p>
+          <Link href={back.href} onClick={back.goingBack}>
+            {t("note.back")}
+          </Link>
+        </p>
+        {opened && <NoteExportBar id={id} fallback={opened.content} />}
+      </div>
       {opened ? (
         <NoteEditor id={id} opened={opened} />
       ) : problem ? (

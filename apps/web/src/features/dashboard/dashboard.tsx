@@ -6,8 +6,11 @@ import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
+import { useRoadmapIds } from "@/features/roadmaps/use-roadmap-ids";
+import { StudyHeatmap } from "@/features/study/study-heatmap";
 import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem } from "./dashboard-data";
-import { FirstRoadmap } from "./first-roadmap";
+import { AllPaused, FirstRoadmap } from "./first-roadmap";
+import { OtherCourses } from "./other-courses";
 import { RoadmapProgress } from "./roadmap-progress";
 
 export function Dashboard() {
@@ -61,7 +64,12 @@ export function Dashboard() {
     });
   }
 
-  const ids = data?.roadmaps.map((roadmap) => roadmap.id) ?? [];
+  const allIds = useRoadmapIds();
+  const ids = allIds ?? [];
+  // API đã xếp khóa sửa gần nhất lên trước. Khóa đã xong chỉ hiện khi không còn khóa nào đang học.
+  const studying = data?.roadmaps.filter(({ status }) => status !== "done") ?? [];
+  const leading = studying[0] ?? data?.roadmaps[0];
+  const others = studying.slice(1);
 
   return (
     <div className="dashboard">
@@ -96,18 +104,19 @@ export function Dashboard() {
           <span className="visually-hidden">{t("dashboard.loading")}</span>
         </div>
       )}
-      {data?.roadmaps.length === 0 && <FirstRoadmap onCreated={load} />}
-      {data?.roadmaps.map((roadmap, index) => (
+      {data?.roadmaps.length === 0 && allIds && (ids.length > 0 ? <AllPaused /> : <FirstRoadmap onCreated={load} />)}
+      {leading && (
         <RoadmapProgress
-          key={roadmap.id}
-          roadmap={roadmap}
-          color={ropeColor(ids, roadmap.id)}
-          leading={index === 0}
+          key={leading.id}
+          roadmap={leading}
+          color={ropeColor(ids, leading.id)}
           saving={saving}
           onToggle={toggle}
           onNextWeek={load}
         />
-      ))}
+      )}
+      {others.length > 0 && <OtherCourses roadmaps={others} ids={ids} />}
+      {data?.studyActivity && <StudyHeatmap activity={data.studyActivity} />}
     </div>
   );
 }

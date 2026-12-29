@@ -65,3 +65,11 @@ export function toSubmissionUrl(text: string): string | null {
   const url = toResourceUrl(text);
   return url && /^https:/i.test(url) ? url : null;
 }
+
+/**
+ * Đồng bộ ô nhập link khi bản trên máy chủ thay đổi (ví dụ sửa ở tab khác rồi tải lại).
+ * Nếu link trên máy chủ không đổi thì giữ nguyên chữ người dùng đang gõ dở.
+ */
+export function resolveSyncedLink(currentLink: string, previousSaved: string, nextSaved: string): string {
+  return nextSaved === previousSaved ? currentLink : nextSaved;
+}

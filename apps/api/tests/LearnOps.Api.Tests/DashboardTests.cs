@@ -8,6 +8,8 @@ using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
+using LearnOps.Api.Modules.Platform;
+using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.AspNetCore.Hosting;
@@ -415,8 +417,93 @@ public sealed class DashboardTests : IClassFixture<DashboardTests.DashboardHost>
         }
 
         Assert.True(sqlCount1 > 0, "Phải đếm được câu SQL truy vấn trang tổng quan.");
-        Assert.Equal(6, sqlCount1);
+        Assert.Equal(7, sqlCount1);
         Assert.Equal(sqlCount1, sqlCount20);
+    }
+
+    [Fact]
+    public async Task Dashboard_tra_chuoi_ngay_hoc_va_loc_dung_chu_so_huu_hanh_dong_hoc()
+    {
+        var userA = await database.AddUserAsync(Ct);
+        var userB = await database.AddUserAsync(Ct);
+        var userGrace = await database.AddUserAsync(Ct);
+        var tokenA = await CreateAccessTokenAsync(userA.Id);
+        var tokenGrace = await CreateAccessTokenAsync(userGrace.Id);
+
+        await using (var db = database.CreateContext())
+        {
+            ActivityLog Log(Guid userId, ActivityAction action, int daysAgo, int extraMinutes = 0) => new()
+            {
+                UserId = userId,
+                EntityType = ActivityEntityType.Item,
+                EntityId = Guid.CreateVersion7(),
+                Action = action,
+                OccurredAt = BaseTime.AddDays(-daysAgo).AddMinutes(extraMinutes),
+            };
+
+            db.ActivityLogs.AddRange(
+                Log(userA.Id, ActivityAction.Created, 0),
+                Log(userA.Id, ActivityAction.StatusChanged, 0, -10),
+                Log(userA.Id, ActivityAction.Updated, 1),
+                Log(userA.Id, ActivityAction.Moved, 2),
+                // Hành động xóa và dữ liệu của userB không được nối chuỗi ngày 3.
+                Log(userA.Id, ActivityAction.Deleted, 3),
+                Log(userB.Id, ActivityAction.Created, 3),
+                Log(userA.Id, ActivityAction.Created, 5),
+                Log(userA.Id, ActivityAction.Updated, 6),
+                Log(userA.Id, ActivityAction.StatusChanged, 7),
+                Log(userA.Id, ActivityAction.Created, 8),
+                // Người dùng chưa học hôm nay nhưng có học hôm qua và hôm kia -> giữ chuỗi 2 ngày.
+                Log(userGrace.Id, ActivityAction.Created, 1),
+                Log(userGrace.Id, ActivityAction.Updated, 2));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        using (var resA = await GetDashboardAsync(tokenA))
+        {
+            Assert.Equal(HttpStatusCode.OK, resA.StatusCode);
+            var activity = (await resA.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("studyActivity");
+            Assert.Equal(3, activity.GetProperty("currentStreakDays").GetInt32());
+            Assert.Equal(4, activity.GetProperty("longestStreakDays").GetInt32());
+            Assert.Equal(7, activity.GetProperty("activeDaysLast84Days").GetInt32());
+            Assert.Equal(6, activity.GetProperty("actionsLast7Days").GetInt32());
+            Assert.Equal(7, activity.GetProperty("days").GetArrayLength());
+        }
+
+        using (var resGrace = await GetDashboardAsync(tokenGrace))
+        {
+            Assert.Equal(HttpStatusCode.OK, resGrace.StatusCode);
+            var activity = (await resGrace.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("studyActivity");
+            Assert.Equal(2, activity.GetProperty("currentStreakDays").GetInt32());
+            Assert.Equal(2, activity.GetProperty("longestStreakDays").GetInt32());
+            Assert.Equal(2, activity.GetProperty("activeDaysLast84Days").GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task Ngay_hoc_tinh_theo_gio_Viet_Nam_chu_khong_theo_UTC()
+    {
+        var user = await database.AddUserAsync(Ct);
+        await using var db = database.CreateContext();
+        ActivityLog Log(DateTimeOffset at) => new()
+        {
+            UserId = user.Id,
+            EntityType = ActivityEntityType.Item,
+            EntityId = Guid.CreateVersion7(),
+            Action = ActivityAction.Created,
+            OccurredAt = at,
+        };
+
+        // Cùng ngày 25 theo UTC, nhưng ở Việt Nam là 23:30 ngày 25 và 00:30 ngày 26.
+        db.ActivityLogs.AddRange(
+            Log(new DateTimeOffset(2026, 12, 25, 16, 30, 0, TimeSpan.Zero)),
+            Log(new DateTimeOffset(2026, 12, 25, 17, 30, 0, TimeSpan.Zero)));
+        await db.SaveChangesAsync(Ct);
+
+        var summary = await new StudyActivityReader(db).GetSummaryAsync(user.Id, BaseTime, Ct);
+
+        Assert.Equal(["2026-12-25", "2026-12-26"], summary.Days.Select(d => d.Date));
+        Assert.Equal(2, summary.CurrentStreakDays);
     }
 
     [Fact]
@@ -712,6 +799,7 @@ public sealed class DashboardTests : IClassFixture<DashboardTests.DashboardHost>
             || sql.Contains("weeks", StringComparison.OrdinalIgnoreCase)
             || sql.Contains("items", StringComparison.OrdinalIgnoreCase)
             || sql.Contains("notes", StringComparison.OrdinalIgnoreCase)
-            || sql.Contains("error_logs", StringComparison.OrdinalIgnoreCase);
+            || sql.Contains("error_logs", StringComparison.OrdinalIgnoreCase)
+            || sql.Contains("activity_logs", StringComparison.OrdinalIgnoreCase);
     }
 }

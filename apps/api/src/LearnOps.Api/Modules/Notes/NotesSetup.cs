@@ -10,6 +10,7 @@ public static class NotesSetup
         services.AddScoped<INoteItemCounter, NoteItemCounter>();
         services.AddScoped<INoteItemUnlinker, NoteItemUnlinker>();
         services.AddScoped<ITrashSource, NoteTrashSource>();
+        services.AddScoped<IUserDataExportSource, NoteDataExportSource>();
         services.AddScoped<IItemNotesReader, ItemNotesReader>();
         services.AddScoped<INoteContentReader, NoteContentReader>();
         services.AddScoped<NoteService>();

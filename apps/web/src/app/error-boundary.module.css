@@ -1,0 +1,53 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.globalPage {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+  background: #eef1e4;
+  color: #14262c;
+  font-family: system-ui, sans-serif;
+}
+
+.globalCard {
+  max-width: 30rem;
+  padding: 1.75rem;
+  border-radius: 10px;
+  background: #fffdf7;
+  border: 1px solid #b9b2a2;
+}
+
+.globalCard h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.globalCard p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.retryButton {
+  border: 0;
+  border-radius: 10px;
+  background: #a81f12;
+  color: #fff;
+  padding: 0.85em 1.25em;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.homeLink {
+  color: inherit;
+  font-weight: 600;
+}

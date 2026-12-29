@@ -48,14 +48,46 @@ public static class RoadmapTemplateEndpoints
             }
 
             var result = await service.CreateFromTemplateAsync(userId, normalizedTemplateId, cancellationToken);
-            return result.Status switch
-            {
-                CreateFromTemplateStatus.Unauthenticated => ApiProblemWriter.ToResult(ApiError.Unauthenticated),
-                CreateFromTemplateStatus.NotFound => ApiProblemWriter.ToResult(ApiError.NotFound),
-                _ => Results.Created($"/api/roadmaps/{result.Roadmap!.Id}", result.Roadmap),
-            };
+            return ToHttpResult(result);
         })
-        .Describe(ApiGroup.Roadmaps, "CreateRoadmapFromTemplate", "Tạo lộ trình từ mẫu.")
+        .Describe(ApiGroup.Roadmaps, "CreateRoadmapFromTemplate", "Lên tàu một khóa mẫu; đang học rồi thì trả lộ trình đó.")
+        .RequireAuthorization();
+
+        endpoints.MapGet("/api/roadmap-templates/{templateId}/items/{number:int}", async (
+            string templateId,
+            int number,
+            RoadmapTemplateService service,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!http.User.TryGetUserId(out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var lesson = await service.GetLessonAsync(userId, templateId, number, cancellationToken);
+            return lesson is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(lesson);
+        })
+        .Describe(ApiGroup.Roadmaps, "GetRoadmapTemplateItem", "Xem thử một bài của khóa mẫu.")
+        .RequireAuthorization();
+
+        endpoints.MapPost("/api/roadmaps/{id:guid}/restart", async (
+            Guid id,
+            RoadmapTemplateService service,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+            http.User.TryGetUserId(out var userId)
+                ? ToHttpResult(await service.RestartAsync(userId, id, cancellationToken))
+                : ApiProblemWriter.ToResult(ApiError.Unauthenticated))
+        .Describe(ApiGroup.Roadmaps, "RestartRoadmap", "Bắt đầu lại khóa từ 0%, tạm dừng lộ trình cũ.")
         .RequireAuthorization();
     }
+
+    private static IResult ToHttpResult(CreateFromTemplateResult result) => result.Status switch
+    {
+        CreateFromTemplateStatus.Unauthenticated => ApiProblemWriter.ToResult(ApiError.Unauthenticated),
+        CreateFromTemplateStatus.NotFound => ApiProblemWriter.ToResult(ApiError.NotFound),
+        CreateFromTemplateStatus.Existing => Results.Ok(result.Roadmap),
+        _ => Results.Created($"/api/roadmaps/{result.Roadmap!.Id}", result.Roadmap),
+    };
 }

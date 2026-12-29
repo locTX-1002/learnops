@@ -174,6 +174,81 @@ public sealed class SessionService(
         await tx.CommitAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ActiveSessionInfo>> ListActiveAsync(
+        Guid userId, Guid currentSessionId, CancellationToken cancellationToken = default)
+    {
+        var now = time.GetUtcNow();
+        var idleCutoff = now - JwtOptions.SessionIdleTimeout;
+        var rows = await db.Sessions.AsNoTracking()
+            .Where(s => s.UserId == userId
+                && s.RevokedAt == null
+                && s.AbsoluteExpiresAt > now
+                && s.LastSeenAt > idleCutoff)
+            .OrderByDescending(s => s.Id == currentSessionId)
+            .ThenByDescending(s => s.LastSeenAt)
+            .Select(s => new
+            {
+                s.Id,
+                s.UserAgent,
+                s.Ip,
+                s.CreatedAt,
+                s.LastSeenAt,
+            })
+            .ToListAsync(cancellationToken);
+
+        return [.. rows.Select(s => new ActiveSessionInfo(
+            s.Id,
+            s.UserAgent,
+            s.Ip?.ToString(),
+            s.CreatedAt,
+            s.LastSeenAt,
+            s.Id == currentSessionId))];
+    }
+
+    public async Task<bool> RevokeRemoteAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken = default)
+    {
+        var now = time.GetUtcNow();
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var revoked = await db.Sessions
+            .Where(s => s.Id == sessionId && s.UserId == userId && s.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.RevokedAt, now)
+                .SetProperty(x => x.RevokeReason, SessionRevokeReason.Remote), cancellationToken);
+
+        if (revoked == 0)
+        {
+            return false;
+        }
+
+        await db.RefreshTokens
+            .Where(t => t.SessionId == sessionId && t.UsedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now), cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<int> RevokeOthersAsync(Guid userId, Guid currentSessionId, CancellationToken cancellationToken = default)
+    {
+        var now = time.GetUtcNow();
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var revoked = await db.Sessions
+            .Where(s => s.UserId == userId && s.Id != currentSessionId && s.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.RevokedAt, now)
+                .SetProperty(x => x.RevokeReason, SessionRevokeReason.LogoutOthers), cancellationToken);
+
+        await db.RefreshTokens
+            .Where(t => t.UsedAt == null
+                && db.Sessions.Any(s => s.Id == t.SessionId && s.UserId == userId && s.Id != currentSessionId))
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now), cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return revoked;
+    }
+
     public static bool IsSessionExpired(DateTimeOffset lastSeenAt, DateTimeOffset absoluteExpiresAt, DateTimeOffset now) =>
         absoluteExpiresAt <= now || lastSeenAt + JwtOptions.SessionIdleTimeout <= now;
 

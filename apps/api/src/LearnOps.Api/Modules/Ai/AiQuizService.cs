@@ -2,6 +2,7 @@ using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Notes.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace LearnOps.Api.Modules.Ai;
 
@@ -138,7 +139,6 @@ public sealed class AiQuizService(
         Guid noteId,
         bool regionBlocked,
         string? correlationId,
-        string? byokKey,
         CancellationToken cancellationToken = default)
     {
         if (regionBlocked)
@@ -225,11 +225,19 @@ public sealed class AiQuizService(
             CreatedAt = now,
         };
         db.AiQuestionSets.Add(set);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Hai lần bấm cùng lúc đều qua bước kiểm ở trên; index duy nhất trên lần đang chạy giữ lại một.
+            return new AiQuizOutcome(ApiError.AiGenerationInProgress, null);
+        }
 
         try
         {
-            var result = await client.GenerateQuizAsync(noteText, questionCount, correlationId, byokKey, cancellationToken);
+            var result = await client.GenerateQuizAsync(noteText, questionCount, correlationId, cancellationToken);
             var finishedAt = time.GetUtcNow();
 
             await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -272,6 +280,16 @@ public sealed class AiQuizService(
             }
 
             return new AiQuizOutcome(ApiError.AiUnavailable, null);
+        }
+        catch
+        {
+            // Lỗi lạ (DB ngắt, kết quả không lưu được): không để lần này treo "đang soạn" 10 phút.
+            db.ChangeTracker.Clear();
+            await db.AiQuestionSets.Where(s => s.Id == set.Id && s.Status == "pending")
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.Status, "failed")
+                    .SetProperty(x => x.CompletedAt, time.GetUtcNow()), CancellationToken.None);
+            throw;
         }
     }
 

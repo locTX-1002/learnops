@@ -105,6 +105,40 @@ public static class RoadmapEndpoints
         })
         .Describe(ApiGroup.Roadmaps, "TrashRoadmap", "Cho lộ trình vào thùng rác.")
         .RequireAuthorization();
+
+        endpoints.MapPost("/api/roadmaps/{id:guid}/pause", async (
+            Guid id,
+            RoadmapPauseService service,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!http.User.TryGetUserId(out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var paused = await service.PauseAsync(userId, id, cancellationToken);
+            return paused is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(paused);
+        })
+        .Describe(ApiGroup.Roadmaps, "PauseRoadmap", "Tạm dừng khóa, giữ nguyên tiến độ.")
+        .RequireAuthorization();
+
+        endpoints.MapPost("/api/roadmaps/{id:guid}/resume", async (
+            Guid id,
+            RoadmapPauseService service,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!http.User.TryGetUserId(out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var resumed = await service.ResumeAsync(userId, id, cancellationToken);
+            return resumed is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(resumed);
+        })
+        .Describe(ApiGroup.Roadmaps, "ResumeRoadmap", "Học tiếp khóa đang tạm dừng.")
+        .RequireAuthorization();
     }
 
     private static IResult? ValidateTitle(string normalizedTitle, IStringLocalizer<ErrorTexts> texts)

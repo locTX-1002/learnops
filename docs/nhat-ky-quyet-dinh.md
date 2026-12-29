@@ -261,3 +261,11 @@ Muốn học xong mỗi tuần phải làm bài rồi mới đi tiếp, Lộc đ
 - Xóa bài tập là xóa mềm, có Hoàn tác, giữ 30 ngày trong Thùng rác.
 - Khóa tuần sau ở cả máy chủ lẫn giao diện, vì chỉ khóa ở giao diện thì tab cũ vẫn tích được.
 - Muốn bỏ khóa thì xóa bài tập của tuần đó, không thêm cài đặt.
+
+## Vòng 33 (28/12/2026)
+
+Đang học một khóa thì Lộc không xem hay chuyển sang khóa khác được, và không thấy trang tổng để chọn khóa → **v1.25**, ERD 0.18:
+
+- Mục "Khóa học" thay mục "Lộ trình" trên thanh chính, gộp khóa của bạn và sân ga vào một trang. Để cả hai mục thì hai trang gần giống nhau, dễ nhầm.
+- Không giới hạn số khóa học cùng lúc, chỉ nhắc nhẹ từ khóa thứ tư.
+- Lên tàu khóa đang học thì về bài đang dở. "Bắt đầu lại" tạo lộ trình mới và tạm dừng lộ trình cũ, không xóa.

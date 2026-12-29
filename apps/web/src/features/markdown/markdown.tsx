@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { CodeBlock } from "./code-block";
 import { safeMarkdownHref } from "./links";
 
 /** Trang đã dùng h1 và h2, nên tiêu đề trong nội dung bắt đầu từ h3 để giữ đúng thứ bậc. */
@@ -18,7 +19,11 @@ const COMPONENTS: Components = {
       <table>{children}</table>
     </div>
   ),
-  pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
+  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+  input: ({ type, checked, disabled }) =>
+    type === "checkbox" ? (
+      <input type="checkbox" checked={Boolean(checked)} disabled={disabled} readOnly aria-label="Checklist item" />
+    ) : null,
 };
 
 function SafeLink({ href, children }: { href?: string; children: ReactNode }) {

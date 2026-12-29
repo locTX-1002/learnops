@@ -25,7 +25,7 @@ export function AiSettingsCard() {
     };
   }, []);
 
-  if (!status) return null;
+  if (!status?.configured) return null;
 
   async function toggleEnabled() {
     if (!status) return;

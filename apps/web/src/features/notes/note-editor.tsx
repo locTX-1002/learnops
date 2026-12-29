@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { NoteQuizPanel } from "@/features/ai/note-quiz-panel";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
@@ -11,6 +11,7 @@ import type { Opened } from "@/features/drafts/open-saved";
 import { SaveBlocked, SaveStatus } from "@/features/drafts/save-status";
 import { useAutosave } from "@/features/drafts/use-autosave";
 import { AttachedItem } from "@/features/items/attached-item";
+import { EditorToolbar, handleMarkdownShortcut } from "@/features/markdown/editor-toolbar";
 import { LivePreview } from "@/features/markdown/live-preview";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
@@ -37,10 +38,14 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
   );
   const { content, status, server, problem } = useAutosave(autosave, draftKey);
   const [view, setView] = useState<"write" | "preview">("write");
+  const [zen, setZen] = useState(false);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
   const [startEmpty] = useState(noteName(opened.content) === "");
+  const contentRef = useRef<HTMLTextAreaElement>(null);
   const name = noteName(content) || t("notes.blank");
   const inConflict = status === "conflict" || server !== null;
+  const wordCount = content.contentMd.trim() ? content.contentMd.trim().split(/\s+/).length : 0;
+  const byteSize = new TextEncoder().encode(content.contentMd).length;
 
   async function trash() {
     // Lưu nốt trước khi xóa, để Hoàn tác trả lại đúng những chữ vừa gõ.
@@ -75,6 +80,16 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           onChange={(event) => autosave.edit({ title: event.target.value })}
         />
         <SaveStatus status={status} />
+        {!inConflict && (
+          <button
+            type="button"
+            className="quiet note-zen-toggle"
+            aria-pressed={zen}
+            onClick={() => setZen((value) => !value)}
+          >
+            {t("note.focus")}
+          </button>
+        )}
         <ActionsMenu id="menu-note" label={t("roadmap.actionsFor", { name })}>
           <button type="button" onClick={() => void trash()}>
             {t("roadmap.delete")}
@@ -107,13 +122,24 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           ))}
         </div>
       )}
-      <div className="note-panes" data-view={inConflict ? "both" : view}>
+      <div className="note-panes" data-view={inConflict ? "both" : view} data-zen={!inConflict && zen ? "true" : undefined}>
         <div className="note-write">
           {inConflict && <h2>{t("note.mine")}</h2>}
+          {!inConflict && (
+            <EditorToolbar
+              textareaRef={contentRef}
+              value={content.contentMd}
+              onChange={(contentMd) => autosave.edit({ contentMd })}
+            />
+          )}
           <textarea
+            ref={contentRef}
             aria-label={t("note.content")}
             autoFocus={startEmpty}
             value={content.contentMd}
+            onKeyDown={(event) =>
+              handleMarkdownShortcut(event, content.contentMd, locale, (contentMd) => autosave.edit({ contentMd }))
+            }
             onChange={(event) => autosave.edit({ contentMd: event.target.value })}
           />
         </div>
@@ -124,6 +150,10 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
         )}
       </div>
       <NoteQuizPanel noteId={id} />
+      <p className="note-meta">
+        <span>{t("note.words", { count: wordCount })}</span>
+        <span>{(byteSize / 1024).toFixed(1)} / 200 KB</span>
+      </p>
     </>
   );
 }

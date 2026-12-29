@@ -40,7 +40,6 @@ export async function streamAiChat(params: {
   contextText: string;
   mode: CopilotMode;
   locale: string;
-  byokKey?: string;
   signal: AbortSignal;
   onDelta: (chunk: string) => void;
 }): Promise<{ ok: true } | { ok: false; status: number; code: string }> {
@@ -48,8 +47,6 @@ export async function streamAiChat(params: {
     "content-type": "application/json",
     "accept-language": params.locale,
   };
-  const trimmedKey = params.byokKey?.trim();
-  if (trimmedKey) headers["x-learnops-byok-key"] = trimmedKey;
 
   let response: Response;
   try {

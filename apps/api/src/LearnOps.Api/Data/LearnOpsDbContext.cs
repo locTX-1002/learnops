@@ -15,6 +15,8 @@ public sealed class LearnOpsDbContext(DbContextOptions<LearnOpsDbContext> option
 {
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<DataExport> DataExports => Set<DataExport>();
+
     public DbSet<OneTimeToken> OneTimeTokens => Set<OneTimeToken>();
 
     public DbSet<SignupRequest> SignupRequests => Set<SignupRequest>();

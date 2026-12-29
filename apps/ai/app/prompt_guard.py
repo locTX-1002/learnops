@@ -13,7 +13,8 @@ def strip_nul(text: str) -> str:
 def compute_question_count(note_text: str) -> int:
     """FR-08: số câu = round(N/300), giới hạn trong [3, 10] với N là số từ."""
     words = len(WORD_PATTERN.findall(strip_nul(note_text)))
-    raw = int(round(words / 300.0))
+    # Làm tròn nửa lên như API; round() của Python làm tròn về số chẵn.
+    raw = int(words / 300.0 + 0.5)
     return max(3, min(10, raw))
 
 

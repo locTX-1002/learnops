@@ -12,7 +12,15 @@ public sealed record RoadmapListItemResponse(
     int? Percent,
     int DoneCount,
     int TotalCount,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? TemplateId,
+    string Status,
+    NextStepResponse? NextStep);
+
+/// <summary>Bài nên học tiếp (BR-57). Title là tên mục học, null khi là bài tập của tuần.</summary>
+public sealed record NextStepResponse(string Type, Guid Id, string? Title, int WeekPosition);
+
+public sealed record PauseRoadmapResponse(Guid Id, DateTimeOffset? PausedAt);
 
 public sealed record CreateRoadmapResponse(
     Guid Id,
@@ -27,6 +35,8 @@ public sealed record RoadmapDetailResponse(
     int? Percent,
     int DoneCount,
     int TotalCount,
+    string? TemplateId,
+    string Status,
     IReadOnlyList<RoadmapWeekResponse> Weeks);
 
 public sealed record RoadmapWeekResponse(
@@ -60,5 +70,7 @@ public sealed record DeleteRoadmapResponse(
     int UnlinkedErrorLogs);
 
 internal sealed record RoadmapTitleSnapshot(string Title);
+
+internal sealed record RoadmapPauseSnapshot(DateTimeOffset? PausedAt);
 
 internal sealed record DeleteBatchSnapshot(Guid BatchId);

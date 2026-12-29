@@ -14,6 +14,8 @@ import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { useUndo } from "@/features/undo/undo-provider";
 import { noteDraftKey, type NoteSummary } from "./note-data";
+import { NoteImportButton } from "./note-import-button";
+import styles from "./note-io.module.css";
 import { useCreateNote } from "./use-create-note";
 
 export function NoteList() {
@@ -32,6 +34,7 @@ export function NoteList() {
     undoneCount,
   );
   const { create, busy: creating, problem: createProblem } = useCreateNote();
+  const [importError, setImportError] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState<Set<string>>(new Set());
   if (items && items.length !== count) setCount(items.length);
 
@@ -51,8 +54,16 @@ export function NoteList() {
       <title>{t("notes.pageTitle")}</title>
       <div className="records-head">
         <h1>{t("notes.heading")}</h1>
-        {newNote}
+        <div className={styles.headActions}>
+          <NoteImportButton itemId={itemId} onError={setImportError} />
+          {newNote}
+        </div>
       </div>
+      {importError && (
+        <p role="alert" className={styles.ioError}>
+          {importError}
+        </p>
+      )}
       {createProblem && <ProblemMessage problem={createProblem} />}
       <RecordsIntro
         intro="notes.intro"
