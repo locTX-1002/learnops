@@ -23,6 +23,7 @@ import {
   type ErrorLogDetail,
 } from "./error-log-data";
 import { ErrorLogEditor } from "./error-log-editor";
+import { buildPresetErrorLog } from "./error-log-presets";
 
 type Loaded = { opened: Opened<ErrorLogContent>; problem: null } | { opened: null; problem: Problem | null };
 
@@ -32,14 +33,17 @@ async function readDraft(drafts: DraftBox, key: string) {
   return draft && isErrorLogContent(draft.content) ? { content: draft.content, version: draft.version } : null;
 }
 
-async function openNew(drafts: DraftBox, itemId: string | null): Promise<Loaded> {
+async function openNew(drafts: DraftBox, itemId: string | null, preset: string | null): Promise<Loaded> {
   const draft = await readDraft(drafts, newErrorLogDraftKey(itemId));
   const empty = emptyErrorLog(null, null);
   if (draft) return { opened: { ...draft, saved: empty }, problem: null };
   // Mục học không đọc được thì vẫn cho ghi lỗi, chỉ là không gắn sẵn.
   const item = itemId && (await callApi<{ title: string }>("GET", `items/${encodeURIComponent(itemId)}`, drafts.locale));
-  const content = item && item.ok ? emptyErrorLog(itemId, item.data.title) : empty;
-  return { opened: { content, version: 0, saved: content }, problem: null };
+  const resolvedItemId = item && item.ok ? itemId : null;
+  const resolvedItemTitle = item && item.ok ? item.data.title : null;
+  const content = buildPresetErrorLog(preset, resolvedItemId, resolvedItemTitle, drafts.locale);
+  // Giữ saved rỗng để rời trang khi chưa gõ hiện tượng thì không tạo bản ghi rác trên máy chủ.
+  return { opened: { content, version: 0, saved: empty }, problem: null };
 }
 
 async function openExisting(drafts: DraftBox, id: string): Promise<Loaded> {
@@ -56,14 +60,15 @@ export function ErrorLogPage() {
   const pathname = usePathname();
   const params = useSearchParams();
   // Chỉ đọc địa chỉ lúc mở: tạo xong thì địa chỉ đổi từ /new sang mã thật mà màn hình phải giữ nguyên.
-  const [{ id, itemId }] = useState(() => ({
+  const [{ id, itemId, preset }] = useState(() => ({
     id: pathname === NEW_PATH ? null : pathname.split("/").at(-1)!,
     itemId: params.get("itemId"),
+    preset: params.get("preset"),
   }));
   const [{ opened, problem }, setLoaded] = useState<Loaded>({ opened: null, problem: null });
   const load = useCallback(
-    () => (id === null ? openNew(drafts, itemId) : openExisting(drafts, id)).then(setLoaded),
-    [drafts, id, itemId],
+    () => (id === null ? openNew(drafts, itemId, preset) : openExisting(drafts, id)).then(setLoaded),
+    [drafts, id, itemId, preset],
   );
   useEffect(() => {
     void load();

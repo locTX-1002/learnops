@@ -20,6 +20,10 @@ const COMPONENTS: Components = {
     </div>
   ),
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+  input: ({ type, checked, disabled }) =>
+    type === "checkbox" ? (
+      <input type="checkbox" checked={Boolean(checked)} disabled={disabled} readOnly aria-label="Checklist item" />
+    ) : null,
 };
 
 function SafeLink({ href, children }: { href?: string; children: ReactNode }) {

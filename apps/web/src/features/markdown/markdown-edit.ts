@@ -1,7 +1,9 @@
 import type { Locale } from "@/i18n";
 import { mdText } from "./markdown-texts";
 
-export type MarkdownAction = "bold" | "italic" | "code" | "codeblock" | "link" | "list" | "heading";
+export type MarkdownAction = "bold" | "italic" | "code" | "codeblock" | "link" | "list" | "checklist" | "table" | "heading";
+
+export type NoteTemplateId = "summary" | "checklist" | "compare";
 
 export interface EditResult {
   value: string;
@@ -89,9 +91,49 @@ export function applyMarkdownAction(
     }
     case "list":
       return prefixLines(value, start, end, "- ", mdText(locale, "sampleList"));
+    case "checklist":
+      return prefixLines(value, start, end, "- [ ] ", mdText(locale, "sampleChecklist"));
+    case "table": {
+      const lead = start > 0 && value[start - 1] !== "\n" ? "\n" : "";
+      const tail = end < value.length && value[end] !== "\n" ? "\n" : "";
+      const table =
+        locale === "en"
+          ? "| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |"
+          : "| Cột A | Cột B |\n| --- | --- |\n| Giá trị 1 | Giá trị 2 |";
+      const replacement = `${lead}${table}${tail}`;
+      return {
+        value: value.slice(0, start) + replacement + value.slice(end),
+        selectionStart: start + replacement.length,
+        selectionEnd: start + replacement.length,
+      };
+    }
     case "heading":
       return prefixLines(value, start, end, "## ", mdText(locale, "sampleHeading"));
   }
+}
+
+const NOTE_TEMPLATES: Record<Locale, Record<NoteTemplateId, string>> = {
+  vi: {
+    summary: "## Ý chính\n- \n- \n\n## Ví dụ\n```\n\n```\n\n## Câu hỏi còn vướng\n- ",
+    checklist: "## Checklist ôn tập\n- [ ] Nắm khái niệm cốt lõi\n- [ ] Tự viết lại ví dụ ngắn\n- [ ] Ghi lại lỗi hay gặp\n- [ ] Tự kiểm tra không nhìn tài liệu",
+    compare: "## So sánh\n\n| Tiêu chí | Phương án A | Phương án B |\n| --- | --- | --- |\n| Ưu điểm | | |\n| Nhược điểm | | |\n| Khi nào dùng | | |",
+  },
+  en: {
+    summary: "## Key takeaways\n- \n- \n\n## Example\n```\n\n```\n\n## Open questions\n- ",
+    checklist: "## Review checklist\n- [ ] Understand the core concept\n- [ ] Reproduce a minimal example\n- [ ] Note common pitfalls\n- [ ] Self-test without notes",
+    compare: "## Comparison\n\n| Criteria | Option A | Option B |\n| --- | --- | --- |\n| Pros | | |\n| Cons | | |\n| When to use | | |",
+  },
+};
+
+/** Chèn mẫu ghi chú 1 chạm: trống thì điền thẳng, đã có chữ thì nối ở cuối để không mất nội dung cũ. */
+export function insertMarkdownTemplate(value: string, templateId: NoteTemplateId, locale: Locale = "vi"): EditResult {
+  const template = NOTE_TEMPLATES[locale][templateId];
+  const next = value.trim() === "" ? template : `${value.trimEnd()}\n\n${template}`;
+  return {
+    value: next,
+    selectionStart: next.length,
+    selectionEnd: next.length,
+  };
 }
 
 /** Phím tắt markdown trong textarea. Không chặn Tab để giữ chuẩn điều hướng bàn phím WCAG 2.1.2. */
