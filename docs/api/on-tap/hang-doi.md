@@ -21,11 +21,12 @@ Query parameters:
 | `limit` | Không | Số thẻ trả về trong 1 lượt (`1..50`, mặc định `5`) | int | `5` |
 | `sourceType` | Không | Lọc theo nguồn: `"error_log"`, `"ai_question"`, `"play_mistake"`, `"lesson_check"`; bỏ trống thì lấy cả bốn | string? | `error_log` |
 | `noteId` | Không | Chỉ lấy câu hỏi nguồn AI thuộc 1 ghi chú cụ thể (nút "Luyện thẻ" ở trang ghi chú); nếu không phải của người dùng hoặc đã xóa thì trả hàng đợi rỗng | uuid? | `3b1f8c2a-...` |
+| `tz` | Không | Múi giờ IANA của trình duyệt, để biết ngày học mới bắt đầu lúc 4:00 sáng ở đâu (BR-71); bỏ trống thì dùng `Asia/Ho_Chi_Minh` | string? | `Asia/Ho_Chi_Minh` |
 
 ## Request sample
 
 ```http
-GET /api/review/due?limit=5 HTTP/1.1
+GET /api/review/due?limit=5&tz=Asia%2FHo_Chi_Minh HTTP/1.1
 Host: api.learnops.local
 Authorization: Bearer <access-token>
 X-LearnOps-Internal-Key: <internal-key>
@@ -88,9 +89,9 @@ X-LearnOps-Client-IP: 203.0.113.10
 |---|---|---|---|
 | `dueCount` | Tổng số thẻ đã có lịch và đã đến hạn (`next_review_at <= now`) trên toàn bộ 4 nguồn hợp lệ | int | `4` |
 | `newCount` | Tổng số thẻ mới hợp lệ chưa từng chấm trên toàn bộ 4 nguồn | int | `18` |
-| `newRemainingToday` | Số thẻ mới còn được phép học thêm trong ngày hôm nay (UTC+7) theo hạn mức thẻ mới | int | `7` |
+| `newRemainingToday` | Số thẻ mới còn được phép học thêm trong ngày học hiện tại theo hạn mức thẻ mới | int | `7` |
 | `incompleteErrorLogCount` | Số bản ghi `error_logs` còn sống bị loại khỏi hàng đợi do để trống cả `root_cause_md` lẫn `fix_md` | int | `2` |
-| `reviewedTodayCount` | Số lượt ôn (`review_logs`) của người dùng trong ngày hiện tại theo giờ Việt Nam (UTC+7) | int | `3` |
+| `reviewedTodayCount` | Số lượt ôn (`review_logs`) của người dùng trong ngày học hiện tại (từ 4:00 sáng theo `tz`) | int | `3` |
 | `cards[].sourceType` | Loại nguồn: `"error_log"`, `"ai_question"`, `"play_mistake"`, `"lesson_check"` | string | `error_log` |
 | `cards[].sourceId` | UUID của bản ghi nguồn (`error_logs.id`, `ai_questions.id`, hoặc `items.id`) | uuid | `6f5e4d3c-...` |
 | `cards[].sourceKey` | Khóa phụ trong cùng bản ghi nguồn (`""` cho lỗi/AI; `"play_key:question_key"` cho câu sai màn chơi; `"check_key"` cho câu thử nhanh) | string | `tone-track:ma1` |
@@ -112,7 +113,7 @@ X-LearnOps-Client-IP: 203.0.113.10
     <tbody>
         <tr>
             <td>400</td>
-            <td>`limit` ngoài khoảng `1..50`, `sourceType` không hợp lệ, `noteId` sai dạng UUID, hoặc gửi `noteId` kèm `sourceType` khác nguồn câu hỏi AI</td>
+            <td>`limit` ngoài khoảng `1..50`, `sourceType` không hợp lệ, `noteId` sai dạng UUID, `tz` không phải mã IANA, hoặc gửi `noteId` kèm `sourceType` khác nguồn câu hỏi AI</td>
 <td>
 
 ```json
@@ -167,7 +168,7 @@ sequenceDiagram
     F-->>B: Báo lỗi tải hàng đợi
   else Hợp lệ
     A->>D: Đọc 4 nguồn còn sống (loại lỗi thiếu root_cause_md và fix_md)
-    A->>D: Đếm review_logs hôm nay (UTC+7) để tính hạn mức thẻ mới
+    A->>D: Đếm review_logs của ngày học (từ 4:00 sáng theo tz) để tính hạn mức thẻ mới
     A->>A: Tính previewIntervals bằng FSRS-5
     A-->>F: 200 kèm số liệu và danh sách cards
     F-->>B: Hiện thẻ đầu tiên kèm 4 nút hẹn ngày

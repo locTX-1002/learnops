@@ -54,6 +54,7 @@ async function setupReviewMocks(
 ) {
   const state = {
     dueCalls: [] as string[],
+    gradeQueries: [] as string[],
     grades: [] as { sourceType: string; sourceId: string; sourceKey: string; rating: number; version: number | null }[],
     dueCount: options?.dueCount ?? 4,
     newCount: options?.newCount ?? 6,
@@ -87,6 +88,7 @@ async function setupReviewMocks(
     if (path === "review/grade" && req.method() === "POST") {
       const body = req.postDataJSON() as (typeof state.grades)[number];
       state.grades.push(body);
+      state.gradeQueries.push(url.search);
 
       if (state.conflictOnce) {
         state.conflictOnce = false;
@@ -152,6 +154,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: /1.*Quên.*10 phút/ }).click();
     await expect.poll(() => state.grades.length).toBe(1);
     expect(state.grades[0]).toMatchObject({ sourceType: "error_log", sourceId: "err-1", rating: 1 });
+    // Máy chủ cần múi giờ để biết ngày học mới bắt đầu lúc nào (BR-71).
+    expect(state.dueCalls[0]).toContain("tz=");
+    expect(state.gradeQueries[0]).toContain("tz=");
 
     // Thẻ 2 -> lật và chấm 3 Nhớ
     await expect(page.getByRole("heading", { name: CARD_2.title })).toBeVisible();

@@ -52,6 +52,43 @@ public sealed class ReviewApiTests(TrashTestBase.TrashHost host) : TrashTestBase
         Assert.Equal(secondCompleteId, cards[1].GetProperty("sourceId").GetGuid());
     }
 
+    // Đổi mốc ngày của Ôn tập khỏi 4:00 sáng giờ người học (BR-65, BR-71) thì đỏ.
+    [Fact]
+    public async Task TC249_So_the_moi_con_lai_dat_lai_luc_4h_sang_theo_gio_nguoi_hoc()
+    {
+        // 03:55 ngày 29/12/2026 ở Việt Nam, 15:55 ngày 28/12 ở New York.
+        var before = new DateTimeOffset(2026, 12, 28, 20, 55, 0, TimeSpan.Zero);
+        Host.Clock.SetUtcNow(before);
+        var user = await AddAccountAsync();
+        var errorId = await SeedErrorLogAsync(user.Id, "FK lỗi", "Thiếu index", "Thêm index", before.AddDays(-1));
+
+        var graded = await OkAsync(user, HttpMethod.Post, "/api/review/grade?tz=Asia%2FHo_Chi_Minh", new
+        {
+            sourceType = "error_log",
+            sourceId = errorId,
+            sourceKey = "",
+            rating = 3,
+            version = (int?)null,
+        });
+        Assert.Equal(9, graded.GetProperty("newRemainingToday").GetInt32());
+
+        Host.Clock.SetUtcNow(new DateTimeOffset(2026, 12, 28, 20, 59, 59, TimeSpan.Zero));
+        await AssertTodayAsync("?tz=Asia%2FHo_Chi_Minh", reviewed: 1, newRemaining: 9);
+
+        // 04:00 ở Việt Nam: sang ngày mới. Không gửi tz thì cũng theo giờ Việt Nam. New York vẫn là chiều 28/12.
+        Host.Clock.SetUtcNow(new DateTimeOffset(2026, 12, 28, 21, 0, 0, TimeSpan.Zero));
+        await AssertTodayAsync("?tz=Asia%2FHo_Chi_Minh", reviewed: 0, newRemaining: 10);
+        await AssertTodayAsync("", reviewed: 0, newRemaining: 10);
+        await AssertTodayAsync("?tz=America%2FNew_York", reviewed: 1, newRemaining: 9);
+
+        async Task AssertTodayAsync(string query, int reviewed, int newRemaining)
+        {
+            var due = await OkAsync(user, HttpMethod.Get, $"/api/review/due{query}");
+            Assert.Equal(reviewed, due.GetProperty("reviewedTodayCount").GetInt32());
+            Assert.Equal(newRemaining, due.GetProperty("newRemainingToday").GetInt32());
+        }
+    }
+
     [Fact]
     public async Task Han_muc_10_the_moi_moi_ngay_khong_chan_the_den_han()
     {
@@ -503,6 +540,9 @@ public sealed class ReviewApiTests(TrashTestBase.TrashHost host) : TrashTestBase
         var user = await AddAccountAsync();
         using var badLimit = await SendAsync(user, HttpMethod.Get, "/api/review/due?limit=51");
         await ProblemAssert.IsAsync(badLimit, HttpStatusCode.BadRequest, "validation_failed");
+
+        using var badZone = await SendAsync(user, HttpMethod.Get, "/api/review/due?tz=UTC%2B7");
+        await ProblemAssert.IsAsync(badZone, HttpStatusCode.BadRequest, "validation_failed");
 
         using var badConflict = await SendAsync(user, HttpMethod.Get, $"/api/review/due?noteId={Guid.CreateVersion7()}&sourceType=error_log");
         await ProblemAssert.IsAsync(badConflict, HttpStatusCode.BadRequest, "validation_failed");

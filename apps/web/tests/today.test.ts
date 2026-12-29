@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   applyDailyGoal,
   buildTodayCars,
-  detectBrowserTimeZone,
   isValidDailyGoal,
   parseTodayData,
   type TodayData,
 } from "@/features/dashboard/today-data";
+import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 
 const FULL_TODAY: TodayData = {
   studyDate: "2026-12-29",

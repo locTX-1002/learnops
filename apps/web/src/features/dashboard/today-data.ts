@@ -4,7 +4,6 @@ export type DailyGoal = 1 | 2 | 3;
 
 export const DAILY_GOAL_OPTIONS: readonly DailyGoal[] = [1, 2, 3];
 export const DEFAULT_DAILY_GOAL: DailyGoal = 1;
-export const FALLBACK_TIMEZONE = "Asia/Ho_Chi_Minh";
 
 export interface TodayProgress {
   completedCount: number;
@@ -80,15 +79,6 @@ function isNonEmptyString(value: unknown): value is string {
 
 export function isValidDailyGoal(value: unknown): value is DailyGoal {
   return value === 1 || value === 2 || value === 3;
-}
-
-export function detectBrowserTimeZone(): string {
-  try {
-    const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone?.trim();
-    return resolved && resolved.length > 0 && resolved.length <= 64 ? resolved : FALLBACK_TIMEZONE;
-  } catch {
-    return FALLBACK_TIMEZONE;
-  }
 }
 
 export function parseTodayData(raw: unknown): TodayData | null {

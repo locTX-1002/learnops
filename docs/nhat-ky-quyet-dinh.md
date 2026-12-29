@@ -301,3 +301,11 @@ Lộc duyệt ba quy tắc cho thẻ "Hôm nay" và mục tiêu ngày (FR-21) �
 - Thẻ có tối đa ba việc: ôn thẻ đến hạn, học tiếp bài dở, gặp lại một lỗi cũ. Việc nào không có thì ẩn.
 - Người học chọn mục tiêu 1, 2 hoặc 3 việc mỗi ngày, mặc định 1. Không đạt thì không trừ gì.
 - Ngày mới bắt đầu lúc 4 giờ sáng theo giờ nơi người học ở.
+
+## Vòng 39 (29/12/2026)
+
+Lộc đồng ý ba điểm còn lại của thẻ "Hôm nay" → **v1.31**:
+
+- Ôn tập cũng sang ngày mới lúc 4 giờ sáng theo giờ người học, thay cho 0 giờ Việt Nam, để hai nơi khớp nhau.
+- Chưa thêm mục tiêu ngày vào trang Cài đặt, vì đổi ngay trên thẻ chỉ cần một lần bấm.
+- Việc "gặp lại lỗi cũ" tiếp tục chọn lỗi lâu nhất chưa động tới.

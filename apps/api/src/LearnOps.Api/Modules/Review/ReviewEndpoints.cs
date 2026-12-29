@@ -1,6 +1,7 @@
 using System.Globalization;
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Common.Http;
+using LearnOps.Api.Common.Time;
 using Microsoft.Extensions.Localization;
 
 namespace LearnOps.Api.Modules.Review;
@@ -60,6 +61,11 @@ public static class ReviewEndpoints
                 }
             }
 
+            if (!TryGetZone(query, out var zone))
+            {
+                errors["tz"] = [texts["today.timezone_invalid"]];
+            }
+
             if (noteId is not null && sourceType is not null && sourceType != ReviewSourceType.AiQuestion)
             {
                 errors["noteId"] = [texts["review.note_id_conflict"]];
@@ -70,7 +76,7 @@ public static class ReviewEndpoints
                 return ApiProblemWriter.ToValidationResult(errors);
             }
 
-            var response = await service.GetDueAsync(userId, limit, sourceType, noteId, cancellationToken);
+            var response = await service.GetDueAsync(userId, limit, sourceType, noteId, zone, cancellationToken);
             return Results.Ok(response);
         })
         .Describe(ApiGroup.Review, "ListDueReviewCards", "Lấy hàng đợi thẻ đến hạn và thẻ mới.")
@@ -122,6 +128,11 @@ public static class ReviewEndpoints
                 errors["rating"] = [texts["review.rating_invalid"]];
             }
 
+            if (!TryGetZone(http.Request.Query, out var zone))
+            {
+                errors["tz"] = [texts["today.timezone_invalid"]];
+            }
+
             if (req.Version is < 0)
             {
                 errors["version"] = [texts["review.version_invalid"]];
@@ -139,7 +150,7 @@ public static class ReviewEndpoints
                 req.Rating!.Value,
                 req.Version);
 
-            var outcome = await service.GradeAsync(userId, command, cancellationToken);
+            var outcome = await service.GradeAsync(userId, command, zone, cancellationToken);
             return outcome.Status switch
             {
                 ReviewGradeStatus.NotFound => ApiProblemWriter.ToResult(ApiError.NotFound),
@@ -149,5 +160,12 @@ public static class ReviewEndpoints
         })
         .Describe(ApiGroup.Review, "GradeReviewCard", "Chấm 1 thẻ và cập nhật lịch FSRS-5.")
         .RequireAuthorization();
+    }
+
+    /// <summary>Không gửi tz thì dùng giờ Việt Nam, để bản web cũ vẫn chạy trong lúc deploy.</summary>
+    private static bool TryGetZone(IQueryCollection query, out TimeZoneInfo zone)
+    {
+        var raw = query["tz"].FirstOrDefault();
+        return StudyDay.TryParseIanaTimeZone(string.IsNullOrEmpty(raw) ? StudyDay.DefaultTimezone : raw, out zone, out _);
     }
 }
