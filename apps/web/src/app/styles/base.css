@@ -184,7 +184,7 @@ main {
   background: var(--accent);
   color: var(--on-accent);
   padding: 1.05em 1.4em;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   text-align: center;
   text-decoration: none;
