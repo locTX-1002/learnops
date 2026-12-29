@@ -278,12 +278,11 @@ Lộc thấy học vẫn dễ chán vì vào bài chỉ có đọc rồi tích. 
 - Chơi xong không tự tích bài, để luật nộp bài tập mở tuần giữ nguyên.
 - Lưu kết quả từng câu và đường ray đã kẻ. Chơi lại thì đường ray mới thay đường ray cũ, kết quả cũ vẫn giữ.
 
-## Vòng 35 (29/12/2026)
+## Vòng 36 (29/12/2026)
 
-Chốt 5 câu hỏi mở của ôn thẻ ngắt quãng FSRS-5 (**FR-20**, bản **v1.27**, ERD 0.20, API `#69`/`#70`):
+Lộc chốt 5 câu hỏi về ôn thẻ ngắt quãng (FR-20) → **v1.28**, ERD 0.20:
 
-- Số thẻ mỗi lượt ôn: **5 thẻ/lượt** (mặc định `limit = 5`, khoảng hợp lệ `1..50`).
-- Hạn mức thẻ mới mỗi ngày theo giờ Việt Nam (UTC+7): **10 thẻ mới/ngày**; thẻ đã có lịch và đến hạn không bị giới hạn.
-- Khi bấm **Quên (`1`)**: máy chủ dùng **FSRS-5 thuần** (`w0 = 0.40255 ngày ≈ 580 phút`) với bộ 19 trọng số mặc định chính thức (`desired_retention = 0.9`, `decay = -0.5`, `factor = 19/81`). Giao diện tự nhắc lại cục bộ 1 lần cuối lượt mà không gửi `POST` trùng.
-- Nguồn `"lesson_check"`: chỉ lấy câu kiểm tra sẵn của khóa mẫu sau khi bài đạt `status = done`, không làm CRUD câu tự tạo.
-- Điểm vào `/review`: chưa thêm lên thanh điều hướng chính; dùng lối vào ở Tổng quan (`"X thẻ cần ôn"`, Đợt 2), trang Ghi chú (`"Luyện thẻ"` → `/review?noteId={id}`), và `Ctrl+K` (`"Ôn tập thẻ"`).
+- Mỗi lượt ôn 5 câu. Mỗi ngày tối đa 10 thẻ mới, thẻ đến hạn không giới hạn.
+- Bấm "Quên" thì 10 phút sau hỏi lại, thay cho mốc khoảng 580 phút của công thức gốc.
+- Câu thử nhanh chỉ lấy từ khóa có sẵn, không lấy từ bài tự tạo.
+- Chưa thêm "Ôn tập" lên thanh chính. Vào từ Tổng quan, trang Ghi chú và ô tìm nhanh.
