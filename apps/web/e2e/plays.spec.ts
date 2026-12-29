@@ -153,7 +153,7 @@ test("bỏ qua được; bài đã chơi thì hiện kết quả cũ; bài thư�
   // Bấm nút chơi rồi thì tàu chạy luôn, không phải đẩy cần thêm lần nữa.
   await drawing(page);
 
-  await openLesson(page, { playKey: "erd-stations" });
+  await openLesson(page, { playKey: "unknown-play" });
   await expect(page.getByRole("heading", { name: /Màn chơi/ })).toHaveCount(0);
 });
 
@@ -286,4 +286,133 @@ test("nghe thanh: đọc đúng chữ Hán bằng giọng Phổ thông của má
   await page.getByRole("button", { name: "Tắt tiếng" }).click();
   await expect(page.getByRole("button", { name: "Nghe thanh" })).toHaveAttribute("aria-disabled", "true");
   expect(await spoken()).toHaveLength(2);
+});
+
+async function dragSvgLocator(
+  page: Page,
+  from: ReturnType<Page["locator"]>,
+  to: ReturnType<Page["locator"]>,
+) {
+  await from.scrollIntoViewIfNeeded();
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 });
+  await page.mouse.up();
+}
+
+test("nối ga ERD bằng chuột: kéo ngược khóa ngoại bị trật ray, tách bảng giữa, chọn chính sách xóa và lưu đúng số lần sai", async ({ page }) => {
+  const server = await openLesson(page, {
+    title: "Vẽ ERD cho app của mình",
+    descriptionMd: "Bài giảng về ERD.",
+    playKey: "erd-stations",
+  });
+  const game = page.getByRole("region", { name: "Màn chơi: Nối ga" });
+  await expect(game).toBeVisible();
+  expect((await game.boundingBox())!.y).toBeLessThan((await page.getByText("Bài giảng về ERD.").boundingBox())!.y);
+  await expectNoSidewaysScroll(page);
+
+  // Chặng 1: kéo ngược users.id -> orders.id
+  await dragSvgLocator(page, game.locator('[data-port="users.id"]'), game.locator('[data-port="orders.id"]'));
+  await expect(game.getByRole("status")).toHaveText("Một ô chỉ chứa được một đơn. Khóa ngoại phải nằm ở phía nhiều.");
+  await expect(game.locator('[data-derailed="true"]')).toBeVisible();
+
+  await dragSvgLocator(page, game.locator('[data-port="orders.user_id"]'), game.locator('[data-port="users.id"]'));
+  await expect(game.getByRole("status")).toContainText("Chuẩn rồi!");
+  await game.getByRole("button", { name: "Chặng tiếp theo" }).click();
+
+  // Chặng 2: thử nối thẳng gây dồn cục, rồi kéo order_items vào giữa
+  await dragSvgLocator(page, game.locator('[data-port="orders.id"]'), game.locator('[data-port="products.id"]'));
+  await expect(game.locator('[data-jammed="true"]')).toBeVisible();
+  await dragSvgLocator(page, game.locator('[data-draggable="order-items"]'), game.locator('[data-dropzone="order-items"]'));
+  await expect(game.getByRole("status")).toContainText("Thông rồi!");
+  await game.getByRole("button", { name: "Chặng tiếp theo" }).click();
+
+  // Chặng 3: thử Xóa theo (CASCADE), rồi gạt về Chặn xóa (RESTRICT)
+  await game.locator('[data-lever-stop="cascade"]').click();
+  await expect(game.getByRole("status")).toContainText("CASCADE");
+  await game.locator('[data-lever-stop="restrict"]').click();
+  await expect(game.getByRole("status")).toContainText("RESTRICT");
+  await game.getByRole("button", { name: "Chặng tiếp theo" }).click();
+
+  // Chặng 4: tự nhớ thư viện
+  await dragSvgLocator(page, game.locator('[data-port="loans.reader_id"]'), game.locator('[data-port="readers.id"]'));
+  await dragSvgLocator(page, game.locator('[data-port="loans.book_id"]'), game.locator('[data-port="books.id"]'));
+  await expect(game.getByRole("status")).toContainText("Xong cả ba ga!");
+  await game.getByRole("button", { name: "Xem kết quả" }).click();
+
+  await expect(game.getByRole("heading", { name: "Bạn đã nối xong mạng đường ray ERD" })).toBeFocused();
+  await expect.poll(() => server.plays.map(({ body }) => body)).toEqual([
+    {
+      results: [
+        { key: "fk-many-side", misses: 1 },
+        { key: "many-to-many-junction", misses: 1 },
+        { key: "on-delete-policy", misses: 1 },
+        { key: "library-recall", misses: 0 },
+      ],
+      track: null,
+    },
+  ]);
+  expect(server.patches).toEqual([]);
+  const finish = game.getByRole("button", { name: "Xong bài" });
+  expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("nối ga ERD bằng bàn phím và tắt chuyển động: axe sáng và tối đạt, không cuộn ngang, bấm Xong bài", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const server = await openLesson(page, {
+    title: "Vẽ ERD cho app của mình",
+    descriptionMd: "Bài giảng về ERD.",
+    playKey: "erd-stations",
+  });
+  const game = page.getByRole("region", { name: "Màn chơi: Nối ga" });
+  await expect(game.locator('[data-stage="0"]')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectNoAxeViolations(page);
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+  await expectNoAxeViolations(page);
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "light";
+  });
+
+  await game.getByRole("button", { name: "Chơi bằng bàn phím" }).press("Enter");
+  // Chặng 1
+  await game.getByRole("button", { name: "orders.user_id", exact: true }).press("Enter");
+  await game.getByRole("button", { name: "users.id", exact: true }).press("Enter");
+  await game.getByRole("button", { name: "Chặng tiếp theo" }).press("Enter");
+
+  // Chặng 2
+  await game.getByRole("button", { name: "Đặt ga order_items vào giữa" }).press("Enter");
+  await game.getByRole("button", { name: "Chặng tiếp theo" }).press("Enter");
+
+  // Chặng 3
+  await game.getByRole("radio", { name: "Chặn xóa (RESTRICT)" }).press("Enter");
+  await game.getByRole("button", { name: "Chặng tiếp theo" }).press("Enter");
+
+  // Chặng 4
+  await game.getByRole("button", { name: "loans.reader_id", exact: true }).press("Enter");
+  await game.getByRole("button", { name: "readers.id", exact: true }).press("Enter");
+  await game.getByRole("button", { name: "loans.book_id", exact: true }).press("Enter");
+  await game.getByRole("button", { name: "books.id", exact: true }).press("Enter");
+  await game.getByRole("button", { name: "Xem kết quả" }).press("Enter");
+
+  await expect(game.getByRole("heading", { name: "Bạn đã nối xong mạng đường ray ERD" })).toBeFocused();
+  await expect.poll(() => server.plays.map(({ body }) => body)).toEqual([
+    {
+      results: [
+        { key: "fk-many-side", misses: 0 },
+        { key: "many-to-many-junction", misses: 0 },
+        { key: "on-delete-policy", misses: 0 },
+        { key: "library-recall", misses: 0 },
+      ],
+      track: null,
+    },
+  ]);
+  await game.getByRole("button", { name: "Xong bài" }).click();
+  await expect(page).toHaveURL(/\/roadmaps\/r1$/);
+  expect(server.patches).toEqual([expect.objectContaining({ status: "done" })]);
 });
