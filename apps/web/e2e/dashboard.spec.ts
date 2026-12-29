@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
 
 const item = (id: string, title: string, status: string, facts: object = {}) => ({
@@ -79,11 +79,31 @@ for (const colorScheme of ["light", "dark"] as const) {
       "Tuần 4chưa có bài",
     ]);
     await expect(page.getByText("2 ghi chú, 1 lỗi")).toBeVisible();
-    await expect(page.locator("[data-piece] path").first()).toHaveAttribute("d", /^M[\d. ]+L/);
+    await expect(page.locator(".track-train")).toBeVisible();
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
   });
 }
+
+test("đường ray: tàu đỗ ở tuần đang học và nằm trong khung; vuốt ngang được; chạm một ga thì mở tuần đó", async ({ page }) => {
+  const weeks = Array.from({ length: 10 }, (_, i) => week(i + 1, `Chủ đề ${i + 1}`, i < 6 ? "done" : i === 6 ? "current" : "todo", i < 6 ? 2 : 0, 2));
+  const roadmap = { ...overview.roadmaps[0]!, currentWeek: { ...overview.roadmaps[0]!.currentWeek, id: "w7", position: 7 }, weeks };
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openDashboard(page, [{ status: 200, body: { ...overview, roadmaps: [roadmap] } }]);
+  const track = page.locator(".track-line");
+  const stop = (position: number) => track.locator(".track-stop").nth(position - 1);
+  const middle = async (locator: Locator) => {
+    const box = (await locator.boundingBox())!;
+    return box.x + box.width / 2;
+  };
+  await expect.poll(async () => Math.abs((await middle(track.locator(".track-train"))) - (await middle(stop(7))))).toBeLessThan(2);
+  expect(Math.abs((await middle(stop(7))) - 180)).toBeLessThan(3);
+  await expect(stop(1)).not.toBeInViewport();
+  await track.evaluate((element) => (element.scrollLeft = 0));
+  await expect(stop(1)).toBeInViewport();
+  await expect(stop(3)).toHaveAttribute("href", "/roadmaps/r1#week-w3");
+  await expectNoSidewaysScroll(page);
+});
 
 test("TC-12 tích mục cuối: phần trăm đổi ngay, tuần xong vẫn bỏ tích được rồi mới sang tuần sau", async ({ page }) => {
   await openDashboard(page, [
@@ -387,7 +407,7 @@ test.describe("hành trình đoàn tàu", () => {
     await expect(canvas).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
     await canvas.evaluate((element) => element.dispatchEvent(new Event("webglcontextlost")));
     await expect(canvas).toHaveCount(0);
-    await expect(page.locator("svg.rope")).toBeVisible();
+    await expect(page.locator(".track-line")).toBeVisible();
     await expect(page.getByRole("checkbox", { name: "Truy vấn N+1" })).toBeVisible();
   });
 });

@@ -35,72 +35,163 @@
   border-radius: var(--radius);
   background: var(--surface);
 }
-.rope {
-  --rope: #ff4f86;
-  --rope-dark: #b81f55;
-  display: block;
-  width: 100%;
-  margin: 0.8rem 0 0.4rem;
+/* Đường ray nhẹ: vuốt ngang xem các ga, tàu đỗ ở tuần đang học. */
+.track-line {
+  --train: #c8261c;
+  margin: 1rem 0 0.6rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.track-line::-webkit-scrollbar {
+  display: none;
+}
+.track-line[data-color="1"] {
+  --train: light-dark(#4a42f0, #7d75ff);
+}
+.track-line[data-color="2"] {
+  --train: light-dark(#d98a00, #ffb21a);
+}
+.track-line[data-color="3"] {
+  --train: #14a08a;
+}
+.track-bed {
+  position: relative;
+  display: flex;
+  min-width: calc(var(--stops) * 7.5rem);
+  padding-top: 2.4rem;
+}
+/* Thanh ray và tà vẹt chạy suốt sau các ga. */
+.track-bed::before {
+  position: absolute;
+  top: 2.4rem;
+  right: 0;
+  left: 0;
+  height: 0.7rem;
+  border-top: 3px solid var(--ink-soft);
+  background: repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 16px);
+  content: "";
+}
+.track-train {
+  position: absolute;
+  top: calc(2.4rem - 33px);
+  left: calc((var(--at) + 0.5) * 100% / var(--stops));
   overflow: visible;
+  translate: -50% 0;
+  transition: left 0.9s var(--ease);
 }
-.rope[data-color="1"] {
-  --rope: light-dark(#4a42f0, #6d64ff);
-  --rope-dark: light-dark(#231bb0, #3a32c0);
+.track-car {
+  fill: var(--train);
 }
-.rope[data-color="2"] {
-  --rope: #ffb21a;
-  --rope-dark: #b87400;
+.track-window {
+  fill: light-dark(#fff3d6, #ffd98a);
 }
-.rope[data-color="3"] {
-  --rope: #14b39a;
-  --rope-dark: #0a7463;
-}
-.rope path {
-  fill: none;
-  stroke-linejoin: round;
-}
-.rope-gap {
-  stroke: var(--ground);
-  stroke-width: 15;
-}
-.rope-edge {
-  stroke: var(--rope-dark);
-  stroke-width: 11;
-}
-.rope-body {
-  stroke: var(--rope);
-  stroke-width: 8;
-  stroke-linecap: round;
-}
-.rope-shine {
-  stroke: rgb(255 255 255 / 0.38);
-  stroke-width: 2;
-  stroke-linecap: round;
-  translate: 0 -2px;
-}
-.stop circle {
-  fill: var(--ground);
+.track-coupling {
   stroke: var(--ink);
-  stroke-width: 3.5;
+  stroke-width: 2;
 }
-.stop[data-state="done"] circle {
+.track-train circle {
   fill: var(--ink);
+  stroke: var(--ground);
+  stroke-width: 1.5;
 }
-.stop[data-state="empty"] circle {
-  stroke: var(--ink-soft);
-  stroke-dasharray: 3 3;
+.track-stop {
+  position: relative;
+  display: grid;
+  flex: 1 0 0;
+  align-content: start;
+  justify-items: center;
+  min-width: 0;
+  padding: 1.5rem 0.4rem 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
 }
-.stop text {
-  fill: var(--ink-soft);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-anchor: middle;
+.track-stop::before {
+  position: absolute;
+  top: 0.05rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 3px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--ground);
+  content: "";
 }
-.car rect {
-  fill: var(--ink);
+.track-stop[data-state="done"]::before {
+  border-color: var(--train);
+  background: var(--train);
 }
-.car .car-window {
-  fill: light-dark(#ffb21a, #17123a);
+.track-stop[data-state="current"] {
+  color: var(--ink);
+}
+.track-stop[data-state="current"]::before {
+  border-color: var(--train);
+}
+.track-stop[data-state="empty"]::before {
+  border-style: dashed;
+}
+.track-stop span {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+a.track-stop:hover {
+  color: var(--accent);
+}
+/* Tuần gập lại chỉ còn một dòng, xếp sát nhau cho dễ lướt. */
+.week:has(> .week-head [aria-expanded="false"]) {
+  margin-bottom: 0.4rem;
+}
+.week:has(> .week-head [aria-expanded="false"]) .week-head {
+  margin-bottom: 0;
+}
+@media (max-width: 48rem) {
+  /* Nút ba chấm đứng cùng dòng với tên lộ trình, không rớt xuống một mình. */
+  /* Chừa đúng chỗ cho nút ba chấm. Để cơ sở là 0 thì phần trăm chen lên cùng dòng, bóp tên thành cột dọc. */
+  .roadmap > .roadmap-title > h1 {
+    flex: 1 1 calc(100% - 5rem);
+  }
+  .roadmap > .roadmap-title > .actions {
+    order: 1;
+  }
+  .roadmap > .roadmap-title > :is(p, .edit-toggle) {
+    order: 2;
+  }
+  .roadmap > .roadmap-title > p {
+    flex: 1 1 60%;
+  }
+}
+.week-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  border: 0;
+  background: none;
+  padding: 0.5rem 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.week-toggle::before {
+  flex: none;
+  width: 0;
+  height: 0;
+  border: 0.32em solid transparent;
+  border-right-width: 0;
+  border-left: 0.45em solid currentColor;
+  content: "";
+  transition: rotate 0.16s var(--ease);
+}
+.week-toggle[aria-expanded="true"]::before {
+  rotate: 90deg;
 }
 .roadmap-body {
   display: grid;

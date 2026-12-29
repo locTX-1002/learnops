@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { CreateRoadmap } from "@/features/roadmaps/create-roadmap";
 import type { DashboardWeek } from "./dashboard-data";
-import { RoadmapRope } from "./roadmap-rope";
+import { TrackLine } from "./track-line";
 
-/** Chưa có gì được gỡ: cả sợi dây còn rối. */
+/** Chưa học gì: tàu còn đứng ở ga đầu. */
 const UNTOUCHED: DashboardWeek[] = [1, 2, 3].map((position) => ({
   id: `trong-${position}`,
   position,
@@ -39,7 +39,7 @@ export function FirstRoadmap({ onCreated }: { onCreated: () => Promise<void> }) 
     <section className="roadmap">
       <h2>{t("dashboard.emptyTitle")}</h2>
       <p>{t("dashboard.emptyBody")}</p>
-      <RoadmapRope weeks={UNTOUCHED} currentWeekId="trong-1" color={1} />
+      <TrackLine weeks={UNTOUCHED} currentWeekId="trong-1" color={1} />
       <CreateRoadmap submitLabel={t("dashboard.createFirst")} onCreated={onCreated} />
       <p>
         <Link href="/roadmaps">{t("roadmaps.chooseTemplate")}</Link>

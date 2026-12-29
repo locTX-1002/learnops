@@ -1,32 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { applySavedItem, type DashboardData } from "@/features/dashboard/dashboard-data";
+import { applySavedItem, trainStop, type DashboardData } from "@/features/dashboard/dashboard-data";
 import { ropeColor, toRope } from "@/features/roadmaps/roadmap-data";
-import { ropePieces, ropeShape, slotsPerWeek } from "@/features/dashboard/rope-path";
 
 const week = (id: string, doneCount: number, totalCount: number) => ({ id, doneCount, totalCount });
 
-describe("dây tiến độ", () => {
-  it("tuần xong và tuần trống thì thẳng, tuần chưa học còn rối, tàu đứng đúng chỗ đang làm", () => {
-    const { curls, train } = ropeShape([week("a", 3, 3), week("b", 1, 4), week("c", 0, 2), week("d", 0, 0)], "b", 2);
-    expect(curls).toEqual([0, 0, 0.5, 1, 1, 1, 0, 0]);
-    expect(train).toBe(2.5);
+describe("tàu trên đường ray", () => {
+  it("đỗ ở tuần đang học; học hết thì ở ga cuối", () => {
+    expect(trainStop([week("a", 3, 3), week("b", 1, 4), week("c", 0, 2)], "b")).toBe(1);
+    expect(trainStop([week("a", 1, 1), week("b", 1, 1)], null)).toBe(1);
   });
 
-  it("mỗi mục xong đều làm dây thẳng thêm, kể cả khi tuần có nhiều mục hơn số vòng", () => {
-    const total = (done: number) => ropeShape([week("a", done, 20)], "a", 3).curls.reduce((sum, curl) => sum + curl, 0);
-    for (let done = 0; done < 20; done++) expect(total(done + 1)).toBeLessThan(total(done));
-    expect(total(20)).toBe(0);
-  });
-
-  it("lộ trình chưa có mục nào thì tàu đứng ở đầu, không giống đã học xong", () => {
-    expect(ropeShape([week("a", 0, 0)], "a", 4)).toEqual({ curls: [0, 0, 0, 0], train: 0 });
-  });
-
-  it("học xong hết thì tàu ở cuối; chưa có tuần nào thì không vẽ gì và không chia cho 0", () => {
-    expect(ropeShape([week("a", 1, 1), week("b", 1, 1)], null, 3).train).toBe(6);
-    expect(ropePieces(ropeShape([], null, slotsPerWeek(0, 0)).curls, 0)).toEqual([]);
-    expect(ropePieces(ropeShape([week("a", 0, 1)], "a", 2).curls, 320).join()).not.toMatch(/NaN|Infinity/);
-    expect(slotsPerWeek(60, 300)).toBe(1);
+  it("lộ trình chưa có bài nào thì đứng ở ga đầu, không giống đã học xong", () => {
+    expect(trainStop([week("a", 0, 0), week("b", 0, 0)], null)).toBe(0);
   });
 });
 

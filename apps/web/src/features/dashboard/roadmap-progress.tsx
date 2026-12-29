@@ -10,8 +10,8 @@ import { useWeekTitle } from "@/features/roadmaps/use-week-title";
 import { weekFact } from "@/features/roadmaps/week-fact";
 import { JourneyMap } from "@/features/journey/journey-map";
 import { canAffordRopes } from "@/features/ropes/rope-budget";
-import type { DashboardItem, DashboardRoadmap } from "./dashboard-data";
-import { RoadmapRope } from "./roadmap-rope";
+import type { DashboardItem, DashboardRoadmap, DashboardWeek } from "./dashboard-data";
+import { TrackLine } from "./track-line";
 
 export function RoadmapProgress({
   roadmap,
@@ -44,6 +44,8 @@ export function RoadmapProgress({
     currentWeek?.items.find((item) => item.status === "in_progress") ??
     currentWeek?.items.find((item) => item.status === "todo");
   const homeworkNext = !next && homework && isHomeworkDue({ homework }) ? homework : null;
+
+  const weekHref = (week: DashboardWeek) => `/roadmaps/${roadmap.id}#week-${week.id}`;
 
   const title = (
     <div className="roadmap-title">
@@ -97,7 +99,7 @@ export function RoadmapProgress({
         <ol className="weeks" aria-label={t("dashboard.weeks")}>
           {weeks.map((week) => (
             <li key={week.id} data-state={week.state} aria-current={week.id === currentWeek?.id ? "step" : undefined}>
-              <Link href={`/roadmaps/${roadmap.id}#week-${week.id}`}>{weekTitle(week)}</Link>
+              <Link href={weekHref(week)}>{weekTitle(week)}</Link>
               <span>
                 {weekFact(week, week.id === currentWeek?.id ? currentWeek : {}, t)}
               </span>
@@ -117,7 +119,7 @@ export function RoadmapProgress({
           color={color}
           items={currentWeek?.items ?? []}
           onToggle={onToggle}
-          weekHref={(week) => `/roadmaps/${roadmap.id}#week-${week.id}`}
+          weekHref={weekHref}
           onUnavailable={() => setDrawn(false)}
         >
           <p className="note">
@@ -136,7 +138,7 @@ export function RoadmapProgress({
       {weeks.length === 0 ? (
         <p className="note">{t("dashboard.noWeeks")}</p>
       ) : (
-        <RoadmapRope weeks={weeks} currentWeekId={currentWeek?.id ?? null} color={color} />
+        <TrackLine weeks={weeks} currentWeekId={currentWeek?.id ?? null} color={color} weekHref={weekHref} />
       )}
       {continueLink}
       {body}
