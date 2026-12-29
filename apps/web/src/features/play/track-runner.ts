@@ -3,6 +3,8 @@ import { paintScene, sceneFrame, type SceneLabels, type View } from "./track-pai
 import { TrackSound } from "./track-sound";
 import type { Point } from "./tones";
 
+const SLOW_FRAME_MS = 28;
+
 /** Nối màn chơi với trang: vẽ khi canvas đang hiện, nhận nét kẻ bằng tay hoặc chuột. */
 export function startTrack(canvas: HTMLCanvasElement, labels: SceneLabels, onView: (view: TrackView) => void) {
   const root = document.documentElement;
@@ -22,9 +24,17 @@ export function startTrack(canvas: HTMLCanvasElement, labels: SceneLabels, onVie
   let request = 0;
   let last = 0;
   let isVisible = false;
+  let sharpness = 2;
+  let slowFrames = 0;
 
   function draw(now: number) {
     request = requestAnimationFrame(draw);
+    // Máy vẽ không kịp nhiều khung liền thì giảm độ nét, để tàu không chạy chậm lại trên màn hình rộng.
+    slowFrames = now - last > SLOW_FRAME_MS ? slowFrames + 1 : 0;
+    if (slowFrames === 8 && sharpness > 1) {
+      sharpness = 1;
+      resize();
+    }
     const seconds = Math.min(0.04, (now - last) / 1000);
     last = now;
     if (!context || view.width === 0) return;
@@ -49,7 +59,7 @@ export function startTrack(canvas: HTMLCanvasElement, labels: SceneLabels, onVie
   function resize() {
     view.width = canvas.clientWidth;
     view.height = canvas.clientHeight;
-    view.ratio = Math.min(2, devicePixelRatio || 1);
+    view.ratio = Math.min(sharpness, devicePixelRatio || 1);
     canvas.width = view.width * view.ratio;
     canvas.height = view.height * view.ratio;
   }
@@ -63,6 +73,8 @@ export function startTrack(canvas: HTMLCanvasElement, labels: SceneLabels, onVie
     sound.wake();
     if (game.press(pointAt(event))) canvas.setPointerCapture(event.pointerId);
   }, { signal });
+  // Không để trình duyệt bôi đen hay kéo-thả phần đã bôi đen: Safari sẽ nuốt mất nét đang kẻ.
+  canvas.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
   canvas.addEventListener("pointermove", (event) => {
     if (!game.stroke) return;
     const steps = event.getCoalescedEvents?.() ?? [];

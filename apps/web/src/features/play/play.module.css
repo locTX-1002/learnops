@@ -4,8 +4,8 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   padding: 0.9rem 1rem 1rem;
-  /* Thanh đầu trang ghim ở trên, chừa chỗ để không che tên màn chơi. */
-  scroll-margin-top: 5rem;
+  /* Bấm chơi thì trang cuộn tới đây, chừa một khe nhỏ phía trên. */
+  scroll-margin-top: 0.75rem;
 }
 .head {
   display: flex;
@@ -108,6 +108,11 @@
 }
 .start p {
   margin: 0 0 0.8rem;
+}
+.lever,
+.canvas {
+  -webkit-user-select: none;
+  user-select: none;
 }
 .lever {
   position: relative;

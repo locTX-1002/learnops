@@ -52,15 +52,22 @@ async function pullLever(page: Page) {
 async function draw(page: Page, points: [number, number][]) {
   await drawing(page);
   await scene(page).scrollIntoViewIfNeeded();
-  // Máy quay còn trượt nhẹ khi vừa tới khe; chờ nó đứng yên.
-  let before = "";
-  await expect.poll(async () => {
-    const now = (await scene(page).getAttribute("data-gap"))!;
-    const isSame = now === before;
-    before = now;
-    return isSame;
-  }, { timeout: 15_000 }).toBe(true);
-  const [left, right, ground, level] = before.split(" ").map(Number);
+  // Máy quay còn trượt nhẹ khi vừa tới khe; đếm theo khung hình đã vẽ, vì máy bận thì hai lần đọc theo giờ có thể trúng cùng một khung.
+  const gap = await scene(page).evaluate(
+    (canvas) =>
+      new Promise<string>((done) => {
+        let [last, same] = ["", 0];
+        const look = () => {
+          const now = canvas.dataset.gap ?? "";
+          same = now === last ? same + 1 : 0;
+          last = now;
+          if (now && same >= 5) done(now);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+  const [left, right, ground, level] = gap.split(" ").map(Number);
   const box = (await scene(page).boundingBox())!;
   const at = ([x, height]: [number, number]) => [box.x + left + (right - left) * x, box.y + ground - (height - 1) * level] as const;
   await page.mouse.move(...at(points[0]));
