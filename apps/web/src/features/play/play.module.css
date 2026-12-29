@@ -195,3 +195,113 @@
     font-size: 0.92rem;
   }
 }
+
+.erdLoading {
+  display: block;
+  width: 100%;
+  height: clamp(16rem, 42vh, 24rem);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.erdHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.erdBadge {
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0.15rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.erdTag {
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  padding: 0.1rem 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.erdTitle {
+  font-size: 1.05rem;
+}
+.erdHeader p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.erdBoard {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  overflow: hidden;
+}
+.erdSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.erdPort,
+.erdDraggable,
+.erdLever,
+.erdLeverStop {
+  cursor: grab;
+  touch-action: none;
+}
+.erdPort:active,
+.erdDraggable:active,
+.erdLever:active {
+  cursor: grabbing;
+}
+.erdLeverStop {
+  cursor: pointer;
+}
+.erdKeyboard {
+  margin-top: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  padding: 0.7rem 0.8rem;
+}
+.erdHint {
+  margin: 0 0 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+.erdPortGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.play .erdPortGrid button {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0 0.8rem;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.play .erdPortGrid button[aria-pressed="true"],
+.play .erdPortGrid button[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.play .erdPortGrid button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+@media (min-width: 900px) {
+  .erdSvg {
+    max-height: clamp(16rem, 100dvh - 23rem, 26rem);
+  }
+}
