@@ -590,6 +590,7 @@ export const en: Record<MessageKey, string> = {
   "ai.consentAccept": "I understand and agree",
   "ai.quizTitle": "AI review questions",
   "ai.generateQuiz": "Generate quiz",
+  "ai.practiceCards": "Practice cards",
   "ai.generating": "Generating...",
   "ai.setSummary": "{count} questions ({model})",
   "ai.noteModifiedBadge": "Note edited after generation",

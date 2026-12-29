@@ -588,6 +588,7 @@ export const vi = {
   "ai.consentAccept": "Tôi hiểu và đồng ý",
   "ai.quizTitle": "Câu hỏi ôn tập",
   "ai.generateQuiz": "Soạn câu hỏi",
+  "ai.practiceCards": "Luyện thẻ",
   "ai.generating": "Đang soạn câu hỏi",
   "ai.setSummary": "{count} câu ({model})",
   "ai.noteModifiedBadge": "Ghi chú đã sửa sau khi soạn",
