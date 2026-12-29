@@ -222,6 +222,7 @@
             {
               "title": "Understand sessions versus tokens",
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+              "play": "http-microscope",
               "descriptionMd": "A session keeps sign-in state on the server, so you can end it at once. A JWT carries its own data and needs no lookup, but is hard to revoke before it expires.\n\n**Steps:**\n\n1. Draw the path of one sign-in\n2. Compare sessions and JWTs on 3 criteria\n3. Write down how to revoke each one\n\n**Done when:** you can answer what happens on the server at sign-out, and how long a leaked token stays usable.\n\n**Read more:**\n\n- [Introduction to JSON Web Tokens](https://jwt.io/introduction)"
             },
             {
@@ -295,6 +296,7 @@
             },
             {
               "title": "Scan dependencies for vulnerabilities",
+              "play": "bug-hunt",
               "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
               "descriptionMd": "Most code in your app comes from other people's libraries. Scanners compare the versions you use with published vulnerabilities.\n\n**Steps:**\n\n1. Turn on Dependabot\n2. Add a package scan to CI\n3. Resolve one alert\n\n**Done when:** CI fails on high-severity issues, Dependabot opens update pull requests, and you have handled at least one alert.\n\n**Read more:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
             }
@@ -633,6 +635,7 @@
             {
               "title": "Run 2 app instances behind Nginx",
               "resourceUrl": "https://nginx.org/en/docs/beginners_guide.html",
+              "play": "load-balancer",
               "descriptionMd": "With two copies of the app, one can fail while the other serves. Nginx stands in front and splits the requests.\n\n**Steps:**\n\n1. Declare an upstream with 2 servers\n2. Send 10 requests and check they are split\n3. Stop one copy while sending requests\n\n**Done when:** you stop one copy under constant traffic and no request fails.\n\n**Read more:**\n\n- [HTTP load balancing](https://nginx.org/en/docs/http/load_balancing.html)"
             },
             {

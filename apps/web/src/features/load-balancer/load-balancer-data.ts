@@ -454,6 +454,13 @@ export function buildPlaySubmission(state: SimulationState): PlaySubmission {
   };
 }
 
+/** Kết quả gửi về bài học: bỏ đợt chưa tới, và đợt làm ga dừng luôn tính ít nhất một lần lỡ. */
+export function reachedResults(state: SimulationState): PlayResultItem[] {
+  return summarizeRound(state)
+    .waves.filter((wave) => wave.status !== "unreached")
+    .map(({ id, misses, stoppedHere }) => ({ key: id, misses: stoppedHere ? Math.max(1, misses) : misses }));
+}
+
 export function totalMisses(state: SimulationState): number {
   return buildPlaySubmission(state).results.reduce((sum, item) => sum + item.misses, 0);
 }

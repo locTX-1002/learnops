@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { BUG_HUNT_CASES } from "../src/features/bug-hunt/bug-hunt-data";
 import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, test } from "./support";
 
 interface Saved {
@@ -178,6 +179,84 @@ for (const has3d of [true, false]) test(`màn rộng ${has3d ? "có" : "không c
   await expect(page.getByRole("heading", { name: "Màn chơi: Kẻ đường ray" })).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Bỏ qua" }).click();
   expect((await sheet.boundingBox())!.width).toBe(before);
+});
+
+test("tìm dòng lỗi trong bài: chỉ chạy khi bấm, chơi xong thì lưu số lần sai và mời xong bài", async ({ page }) => {
+  const server = await openLesson(page, { title: "Quét lỗ hổng trong thư viện", playKey: "bug-hunt" });
+  const game = page.getByRole("region", { name: "Màn chơi: Tìm dòng lỗi" });
+  // Đồng hồ không được chạy khi người học chưa bấm.
+  await expect(game).not.toContainText("1/5");
+  await game.getByRole("button", { name: "Bắt đầu chơi" }).click();
+  await expect(game).toContainText("1/5");
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
+
+  for (const [index, { bugLine, lines, fixes }] of BUG_HUNT_CASES.entries()) {
+    const line = (number: number) => game.getByRole("button", { name: new RegExp(`^Dòng ${number}\\b`) });
+    if (index === 0) await line(lines.find((entry) => entry.line !== bugLine)!.line).click();
+    await line(bugLine).click();
+    await game.getByRole("button", { name: fixes.find((fix) => fix.correct)!.label.vi, exact: true }).click();
+    await game.getByRole("button", { name: index === BUG_HUNT_CASES.length - 1 ? "Xem kết quả" : "Câu tiếp theo" }).click();
+  }
+
+  await expect(game.getByRole("button", { name: "Xong bài" })).toBeVisible();
+  expect(server.plays).toHaveLength(1);
+  expect(server.plays[0]!.body).toEqual({
+    results: BUG_HUNT_CASES.map(({ key }, index) => ({ key, misses: index === 0 ? 1 : 0 })),
+    track: null,
+  });
+  expect(server.patches).toEqual([]);
+  await expectNoAxeViolations(page);
+});
+
+test("kính hiển vi HTTP trong bài: đoán trước, đủ 4 tình huống thì lưu số lần sai", async ({ page }) => {
+  const server = await openLesson(page, { title: "Phân biệt phiên và token", playKey: "http-microscope" });
+  const game = page.getByRole("region", { name: "Màn chơi: Kính hiển vi HTTP" });
+  await game.getByRole("button", { name: "Bắt đầu chơi" }).click();
+  await expect(game.getByTestId("hm-fallback")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
+
+  const stations = { "Hết phiên": ["api", "bff"], "Thiếu trường": ["api"], "Lệch version": ["db"], "Hợp lệ": ["db"] };
+  for (const [scenario, guesses] of Object.entries(stations)) {
+    await game.getByRole("button", { name: scenario }).click();
+    for (const guess of guesses) await game.locator(`button[data-station="${guess}"]`).click();
+  }
+
+  await expect(game.getByRole("button", { name: "Xong bài" })).toBeVisible();
+  await expect.poll(() => server.plays.map(({ body }) => body)).toEqual([
+    {
+      results: [
+        { key: "valid-201", misses: 0 },
+        { key: "invalid-400", misses: 0 },
+        { key: "expired-401", misses: 1 },
+        { key: "conflict-409", misses: 0 },
+      ],
+      track: null,
+    },
+  ]);
+  expect(server.patches).toEqual([]);
+});
+
+test("điều độ ga tàu trong bài: thua thì chỉ lưu những đợt đã tới, không tính đợt chưa chơi là đúng", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  const server = await openLesson(page, { title: "Đặt 2 bản app sau Nginx", playKey: "load-balancer" });
+  const game = page.getByRole("region", { name: "Màn chơi: Điều độ ga tàu" });
+  await game.getByRole("button", { name: "Bắt đầu chơi" }).click();
+  await game.getByRole("button", { name: "Bắt đầu ca trực" }).click();
+  await page.keyboard.press("1");
+  const card = game.getByTestId("lb-result-card");
+  for (let second = 0; second < 45 && !(await card.isVisible()); second++) await page.clock.runFor(1_000);
+
+  await expect(card.getByRole("button", { name: "Xong bài" })).toBeVisible();
+  await expect.poll(() => server.plays.length).toBe(1);
+  const { results } = server.plays[0]!.body;
+  expect(results.map(({ key }) => key)).toEqual(["round-robin-split", "redis-cache-shield"]);
+  expect(results[0]!.misses).toBe(0);
+  expect(results[1]!.misses).toBeGreaterThan(0);
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
 });
 
 test("nghe thanh: đọc đúng chữ Hán bằng giọng Phổ thông của máy; tắt tiếng thì im", async ({ page }) => {

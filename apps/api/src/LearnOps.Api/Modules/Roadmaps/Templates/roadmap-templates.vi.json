@@ -222,6 +222,7 @@
             {
               "title": "Phân biệt phiên và token",
               "resourceUrl": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+              "play": "http-microscope",
               "descriptionMd": "Phiên lưu trạng thái đăng nhập ở máy chủ nên hủy được ngay. JWT tự mang thông tin nên không cần tra DB, đổi lại khó thu hồi trước khi hết hạn.\n\n**Các bước:**\n\n1. Vẽ đường đi của một lần đăng nhập\n2. So sánh phiên và JWT theo 3 tiêu chí\n3. Viết ra cách thu hồi từng loại\n\n**Xong khi:** bạn trả lời được: đăng xuất thì điều gì xảy ra ở máy chủ, và token bị lộ thì dùng được trong bao lâu.\n\n**Đọc thêm:**\n\n- [Introduction to JSON Web Tokens](https://jwt.io/introduction)"
             },
             {
@@ -295,6 +296,7 @@
             },
             {
               "title": "Quét lỗ hổng trong thư viện",
+              "play": "bug-hunt",
               "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
               "descriptionMd": "Phần lớn code trong app là thư viện của người khác. Công cụ quét so phiên bản bạn dùng với danh sách lỗ hổng đã công bố.\n\n**Các bước:**\n\n1. Bật Dependabot\n2. Thêm bước quét gói trong CI\n3. Xử lý một cảnh báo\n\n**Xong khi:** CI báo đỏ khi có lỗ hổng mức cao, Dependabot tự mở pull request cập nhật, và bạn đã xử lý ít nhất một cảnh báo.\n\n**Đọc thêm:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
             }
@@ -633,6 +635,7 @@
             {
               "title": "Đặt 2 bản app sau Nginx",
               "resourceUrl": "https://nginx.org/en/docs/beginners_guide.html",
+              "play": "load-balancer",
               "descriptionMd": "Hai bản app thì một bản hỏng vẫn còn bản kia. Nginx đứng trước chia yêu cầu cho cả hai.\n\n**Các bước:**\n\n1. Khai upstream có 2 máy\n2. Gọi 10 lần xem chia đều không\n3. Tắt một bản khi đang gọi\n\n**Xong khi:** đang gọi liên tục mà tắt một bản, không yêu cầu nào trả lỗi.\n\n**Đọc thêm:**\n\n- [HTTP load balancing](https://nginx.org/en/docs/http/load_balancing.html)"
             },
             {
