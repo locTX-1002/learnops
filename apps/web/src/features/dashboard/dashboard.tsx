@@ -7,6 +7,7 @@ import { problemKey, problemParams, type Problem } from "@/features/auth/auth-cl
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
 import { useRoadmapIds } from "@/features/roadmaps/use-roadmap-ids";
+import { StudyHeatmap } from "@/features/study/study-heatmap";
 import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem } from "./dashboard-data";
 import { AllPaused, FirstRoadmap } from "./first-roadmap";
 import { OtherCourses } from "./other-courses";
@@ -115,6 +116,7 @@ export function Dashboard() {
         />
       )}
       {others.length > 0 && <OtherCourses roadmaps={others} ids={ids} />}
+      {data?.studyActivity && <StudyHeatmap activity={data.studyActivity} />}
     </div>
   );
 }

@@ -184,6 +184,20 @@ test("TC-26a, TC-24 tự lưu sau 2 giây; xem trước lọc script; cỡ nhỏ
   expect(await page.evaluate(() => "hong" in window)).toBe(false);
 });
 
+test("Tập trung ẩn bản xem trước; thu hẹp cửa sổ rồi bấm Xem trước thì vẫn thấy bản xem trước", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await fakeNotes(page, [{ title: "Khóa ngoại", contentMd: "Một **ghi chú** ngắn" }]);
+  await page.goto("/notes/n1");
+  const preview = page.locator(".note-preview");
+  await expect(preview).toBeVisible();
+  await page.getByRole("button", { name: "Tập trung" }).click();
+  await expect(preview).toBeHidden();
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: "Xem trước", exact: true }).click();
+  await expect(preview).toBeVisible();
+});
+
 test("ghi chú rất dài: vẫn lưu ngay, bản xem trước chỉ vẽ khi bấm", async ({ page }) => {
   const server = await fakeNotes(page, [{ title: "Docker" }]);
   await page.goto("/notes/n1");

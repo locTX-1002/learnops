@@ -37,11 +37,14 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
   );
   const { content, status, server, problem } = useAutosave(autosave, draftKey);
   const [view, setView] = useState<"write" | "preview">("write");
+  const [zen, setZen] = useState(false);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
   const [startEmpty] = useState(noteName(opened.content) === "");
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const name = noteName(content) || t("notes.blank");
   const inConflict = status === "conflict" || server !== null;
+  const wordCount = content.contentMd.trim() ? content.contentMd.trim().split(/\s+/).length : 0;
+  const byteSize = new TextEncoder().encode(content.contentMd).length;
 
   async function trash() {
     // Lưu nốt trước khi xóa, để Hoàn tác trả lại đúng những chữ vừa gõ.
@@ -76,6 +79,16 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           onChange={(event) => autosave.edit({ title: event.target.value })}
         />
         <SaveStatus status={status} />
+        {!inConflict && (
+          <button
+            type="button"
+            className="quiet note-zen-toggle"
+            aria-pressed={zen}
+            onClick={() => setZen((value) => !value)}
+          >
+            {t("note.focus")}
+          </button>
+        )}
         <ActionsMenu id="menu-note" label={t("roadmap.actionsFor", { name })}>
           <button type="button" onClick={() => void trash()}>
             {t("roadmap.delete")}
@@ -108,7 +121,7 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           ))}
         </div>
       )}
-      <div className="note-panes" data-view={inConflict ? "both" : view}>
+      <div className="note-panes" data-view={inConflict ? "both" : view} data-zen={!inConflict && zen ? "true" : undefined}>
         <div className="note-write">
           {inConflict && <h2>{t("note.mine")}</h2>}
           {!inConflict && (
@@ -135,6 +148,10 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
           </section>
         )}
       </div>
+      <p className="note-meta">
+        <span>{t("note.words", { count: wordCount })}</span>
+        <span>{(byteSize / 1024).toFixed(1)} / 200 KB</span>
+      </p>
     </>
   );
 }

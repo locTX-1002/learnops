@@ -1,0 +1,200 @@
+.section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rowBetween {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.muted {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.notice {
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.sessionList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.sessionItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.sessionMeta {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.sessionTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.badge {
+  font-size: 0.78rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.form {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 420px;
+}
+
+.form input {
+  width: 100%;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.75rem 0.9rem;
+}
+
+.devices {
+  margin-top: 1.6rem;
+}
+
+.devices h3 {
+  font-size: 1.1rem;
+}
+
+/* Dòng chữ không viền trông như chữ thường, người dùng không biết là bấm được. */
+.outlineButton {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.outlineButton:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.outlineButton:disabled {
+  border-color: var(--line);
+  color: var(--ink-soft);
+  cursor: progress;
+}
+
+.fold {
+  margin-top: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: auto;
+  border: solid var(--ink-soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+
+.fold[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.foldTitle {
+  font-weight: 600;
+}
+
+.foldValue {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foldBody {
+  padding: 0.25rem 1rem 1.1rem;
+}
+
+.dangerButton {
+  display: inline-block;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--bad);
+  color: var(--on-accent);
+  padding: 0.9em 1.3em;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dangerButton:disabled {
+  background: var(--line);
+  color: var(--ink);
+  cursor: not-allowed;
+}
+
+.pendingCard {
+  max-width: 520px;
+  margin: 3rem auto;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 1rem;
+}

@@ -1,0 +1,130 @@
+.card {
+  --hm-0: #e5e9dc;
+  --hm-1: #b8dfc6;
+  --hm-2: #68b891;
+  --hm-3: #1d8663;
+  --hm-4: #0b5a58;
+  margin-top: 1.5rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 1rem 1.2rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .card {
+    --hm-0: #22323a;
+    --hm-1: #1c4c47;
+    --hm-2: #24786a;
+    --hm-3: #3eb096;
+    --hm-4: #7be0c3;
+  }
+}
+
+[data-theme="dark"] .card {
+  --hm-0: #22323a;
+  --hm-1: #1c4c47;
+  --hm-2: #24786a;
+  --hm-3: #3eb096;
+  --hm-4: #7be0c3;
+}
+
+@supports (color: light-dark(white, black)) {
+  .card {
+    --hm-0: light-dark(#e5e9dc, #22323a);
+    --hm-1: light-dark(#b8dfc6, #1c4c47);
+    --hm-2: light-dark(#68b891, #24786a);
+    --hm-3: light-dark(#1d8663, #3eb096);
+    --hm-4: light-dark(#0b5a58, #7be0c3);
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.head h2 {
+  font-size: 1.35rem;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.stat {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.statValue {
+  font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.statLabel {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.gridWrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-rows: repeat(7, 13px);
+  grid-auto-flow: column;
+  grid-auto-columns: 13px;
+  gap: 3px;
+  max-width: 100%;
+}
+
+.cell {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--hm-0);
+}
+
+.cell[data-level="1"] {
+  background: var(--hm-1);
+}
+
+.cell[data-level="2"] {
+  background: var(--hm-2);
+}
+
+.cell[data-level="3"] {
+  background: var(--hm-3);
+}
+
+.cell[data-level="4"] {
+  background: var(--hm-4);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.legend span {
+  margin-inline: 0.2rem;
+}

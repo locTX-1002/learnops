@@ -54,7 +54,8 @@ public static class PasswordChangeEndpoints
             };
         })
         .Describe(ApiGroup.Password, "ChangePassword", "Đổi mật khẩu khi đang đăng nhập và còn nhớ mật khẩu cũ.")
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .WithMetadata(new AllowPendingDeletionMetadata());
     }
 
     private static Dictionary<string, string[]> BuildValidationErrors(

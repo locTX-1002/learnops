@@ -11,6 +11,7 @@ public static class ErrorLogsSetup
         services.AddScoped<IErrorLogItemCounter, ErrorLogItemCounter>();
         services.AddScoped<IErrorLogItemUnlinker, ErrorLogItemUnlinker>();
         services.AddScoped<ITrashSource, ErrorLogTrashSource>();
+        services.AddScoped<IUserDataExportSource, ErrorLogDataExportSource>();
         services.AddScoped<IItemErrorLogsReader, ItemErrorLogsReader>();
         services.AddScoped<ErrorLogService>();
         services.AddScoped<ErrorLogReader>();

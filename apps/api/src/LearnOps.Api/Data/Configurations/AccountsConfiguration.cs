@@ -11,7 +11,8 @@ public sealed class AccountsConfiguration :
     IEntityTypeConfiguration<SignupRequest>,
     IEntityTypeConfiguration<LoginLockout>,
     IEntityTypeConfiguration<Session>,
-    IEntityTypeConfiguration<RefreshToken>
+    IEntityTypeConfiguration<RefreshToken>,
+    IEntityTypeConfiguration<DataExport>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
@@ -69,5 +70,12 @@ public sealed class AccountsConfiguration :
         builder.HasIndex(x => x.ReplacedById).IsUnique();
         builder.HasOne<Session>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<RefreshToken>().WithMany().HasForeignKey(x => x.ReplacedById).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    public void Configure(EntityTypeBuilder<DataExport> builder)
+    {
+        builder.Property(x => x.Status).HasMaxLength(20);
+        builder.HasIndex(x => new { x.UserId, x.ExportDate }).IsUnique();
+        builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

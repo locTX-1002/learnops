@@ -8,7 +8,6 @@ import {
   Color,
   CylinderGeometry,
   DirectionalLight,
-  Euler,
   Group,
   HemisphereLight,
   Matrix4,
@@ -243,12 +242,16 @@ class StationMesh {
   /** Đang thu nhỏ để nhường chỗ cho cảnh mới. */
   closing = false;
 
-  constructor() {
-    const rim = new Mesh(new CylinderGeometry(1, 1, 0.46, 40), this.shell);
-    const plate = new Mesh(new CylinderGeometry(0.74, 0.74, 0.5, 40), [
-      new MeshStandardMaterial(),
+  constructor(
+    rimGeometry: CylinderGeometry,
+    plateGeometry: CylinderGeometry,
+    plateSideMaterial: MeshStandardMaterial,
+  ) {
+    const rim = new Mesh(rimGeometry, this.shell);
+    const plate = new Mesh(plateGeometry, [
+      plateSideMaterial,
       this.face,
-      new MeshStandardMaterial(),
+      plateSideMaterial,
     ]);
     for (const mesh of [rim, plate]) {
       mesh.rotation.x = Math.PI / 2;
@@ -256,6 +259,11 @@ class StationMesh {
       this.group.add(mesh);
     }
     this.group.visible = false;
+  }
+
+  dispose() {
+    this.shell.dispose();
+    this.face.dispose();
   }
 }
 
@@ -265,14 +273,19 @@ class CarMesh {
   readonly glass = new MeshStandardMaterial({ roughness: 0.2 });
   scale = 0;
 
-  constructor() {
-    const body = new Mesh(new CapsuleGeometry(0.72, 1.5, 8, 20), this.body);
-    const glass = new Mesh(new CapsuleGeometry(0.36, 1.3, 6, 16), this.glass);
+  constructor(bodyGeometry: CapsuleGeometry, glassGeometry: CapsuleGeometry) {
+    const body = new Mesh(bodyGeometry, this.body);
+    const glass = new Mesh(glassGeometry, this.glass);
     body.rotation.z = glass.rotation.z = Math.PI / 2;
     glass.position.z = 0.46;
     body.castShadow = true;
     this.group.add(body, glass);
     this.group.visible = false;
+  }
+
+  dispose() {
+    this.body.dispose();
+    this.glass.dispose();
   }
 }
 
@@ -288,12 +301,17 @@ export class RopeEngine {
   private readonly sun = new DirectionalLight(0xffffff, 2.5);
   private readonly wallMaterial = new ShadowMaterial({ opacity: 0.16 });
   private readonly wall = new Mesh(new PlaneGeometry(9000, 9000), this.wallMaterial);
+  private readonly stationRimGeometry = new CylinderGeometry(1, 1, 0.46, 40);
+  private readonly stationPlateGeometry = new CylinderGeometry(0.74, 0.74, 0.5, 40);
+  private readonly stationPlateSideMaterial = new MeshStandardMaterial();
+  private readonly carBodyGeometry = new CapsuleGeometry(0.72, 1.5, 8, 20);
+  private readonly carGlassGeometry = new CapsuleGeometry(0.36, 1.3, 6, 16);
   private readonly ropes: Rope[];
   private readonly shown: Pose[];
   private readonly from: Pose[];
   private readonly target: Pose[];
-  private readonly stations = Array.from({ length: STATION_COUNT }, () => new StationMesh());
-  private readonly cars = Array.from({ length: CAR_COUNT }, () => new CarMesh());
+  private readonly stations: StationMesh[];
+  private readonly cars: CarMesh[];
   private readonly labels = new Map<string, CanvasTexture>();
   private readonly scratch = new Vector3();
   private readonly basis = new Matrix4();
@@ -323,6 +341,14 @@ export class RopeEngine {
     this.sun.shadow.radius = 5;
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 1.5;
+    this.stations = Array.from(
+      { length: STATION_COUNT },
+      () => new StationMesh(this.stationRimGeometry, this.stationPlateGeometry, this.stationPlateSideMaterial),
+    );
+    this.cars = Array.from(
+      { length: CAR_COUNT },
+      () => new CarMesh(this.carBodyGeometry, this.carGlassGeometry),
+    );
     this.wall.receiveShadow = true;
     this.scene.add(
       this.sun,
@@ -441,6 +467,15 @@ export class RopeEngine {
 
   dispose() {
     this.ropes.forEach((rope) => rope.dispose());
+    this.stations.forEach((station) => station.dispose());
+    this.cars.forEach((car) => car.dispose());
+    this.stationRimGeometry.dispose();
+    this.stationPlateGeometry.dispose();
+    this.stationPlateSideMaterial.dispose();
+    this.carBodyGeometry.dispose();
+    this.carGlassGeometry.dispose();
+    this.wall.geometry.dispose();
+    this.wallMaterial.dispose();
     this.labels.forEach((texture) => texture.dispose());
     this.renderer.dispose();
   }
@@ -505,7 +540,7 @@ export class RopeEngine {
       y: lerp(from.y, target.y, t),
     };
     const { pitch, turn, depth, x, y } = this.backdrop;
-    this.wall.rotation.copy(new Euler(pitch, 0, turn, "XYZ"));
+    this.wall.rotation.set(pitch, 0, turn, "XYZ");
     this.wall.position.set(x, y, 0).add(this.scratch.set(0, 0, depth).applyEuler(this.wall.rotation));
   }
 

@@ -11,9 +11,13 @@ namespace LearnOps.Api.Modules.Accounts.Sessions;
 /// <summary>Đánh dấu endpoint đăng xuất: vẫn kiểm chữ ký/hạn JWT nhưng bỏ qua kiểm thu hồi phiên để đảm bảo idempotent.</summary>
 public sealed class AllowRevokedSessionMetadata;
 
+/// <summary>Đánh dấu endpoint vẫn cho phép gọi khi tài khoản đang chờ xóa 7 ngày (FR-09).</summary>
+public sealed class AllowPendingDeletionMetadata;
+
 public static class SessionAuthentication
 {
     public const string LogoutPolicy = "LogoutPolicy";
+    private const string PendingDeletionBlockedItem = "learnops.account_pending_deletion";
 
     public static void AddSessionAuth(this IServiceCollection services, IConfiguration configuration)
     {
@@ -64,7 +68,10 @@ public static class SessionAuthentication
                     OnChallenge = context =>
                     {
                         context.HandleResponse();
-                        return ApiProblemWriter.WriteAsync(context.HttpContext, ApiError.Unauthenticated).AsTask();
+                        var error = context.HttpContext.Items.ContainsKey(PendingDeletionBlockedItem)
+                            ? ApiError.AccountPendingDeletion
+                            : ApiError.Unauthenticated;
+                        return ApiProblemWriter.WriteAsync(context.HttpContext, error).AsTask();
                     },
                 };
             });
@@ -125,9 +132,19 @@ public static class SessionAuthentication
         var ct = context.HttpContext.RequestAborted;
         var now = time.GetUtcNow();
 
-        var session = await db.Sessions.AsNoTracking()
-            .Where(s => s.Id == sessionId)
-            .Select(s => new { s.UserId, s.RevokedAt, s.AbsoluteExpiresAt, s.LastSeenAt })
+        var session = await (
+            from s in db.Sessions.AsNoTracking()
+            join u in db.Users.AsNoTracking() on s.UserId equals u.Id
+            where s.Id == sessionId
+            select new
+            {
+                s.UserId,
+                s.RevokedAt,
+                s.AbsoluteExpiresAt,
+                s.LastSeenAt,
+                u.Status,
+                u.DeletionDueAt,
+            })
             .FirstOrDefaultAsync(ct);
 
         if (session is null
@@ -137,6 +154,22 @@ public static class SessionAuthentication
         {
             context.Fail("Session inactive.");
             return;
+        }
+
+        if (session.Status == AccountStatus.PendingDeletion)
+        {
+            if (session.DeletionDueAt is not { } dueAt || dueAt <= now)
+            {
+                context.Fail("Account deletion window expired.");
+                return;
+            }
+
+            if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<AllowPendingDeletionMetadata>() is null)
+            {
+                context.HttpContext.Items[PendingDeletionBlockedItem] = true;
+                context.Fail("Account pending deletion.");
+                return;
+            }
         }
 
         // Chỉ ghi last_seen_at khi đã cách lần trước ít nhất 5 phút, dùng UPDATE có điều kiện (BR-17, TC-112).

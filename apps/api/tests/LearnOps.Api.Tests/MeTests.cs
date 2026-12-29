@@ -70,7 +70,7 @@ public sealed class MeTests : IClassFixture<MeTests.MeHost>
             Assert.Equal(HttpStatusCode.OK, resA.StatusCode);
             var body = await resA.Content.ReadFromJsonAsync<JsonElement>(Ct);
             var names = body.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
-            Assert.Equal(["createdAt", "displayName", "email", "id", "uiLanguage", "uiTheme"], names);
+            Assert.Equal(["createdAt", "deletionDueAt", "displayName", "email", "id", "status", "uiLanguage", "uiTheme"], names);
             Assert.Equal(userA.Id, body.GetProperty("id").GetGuid());
             Assert.Equal(userA.Email, body.GetProperty("email").GetString());
             Assert.Equal("An", body.GetProperty("displayName").GetString());

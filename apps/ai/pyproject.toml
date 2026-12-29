@@ -1,0 +1,24 @@
+[project]
+name = "learnops-ai"
+version = "0.1.0"
+description = "Stateless AI service for LearnOps (ADR-0001, FR-08, BR-10). Never connects to PostgreSQL directly."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.115.12",
+    "uvicorn[standard]==0.34.2",
+    "httpx==0.28.1",
+    "pydantic==2.11.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.5",
+]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

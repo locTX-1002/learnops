@@ -6,9 +6,19 @@ public sealed record MeResponse(
     string DisplayName,
     string UiLanguage,
     string UiTheme,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string Status = "active",
+    DateTimeOffset? DeletionDueAt = null);
 
 public sealed record UpdatePreferencesRequest(
     string? DisplayName,
     string? UiLanguage,
     string? UiTheme);
+
+public sealed record RevokeOtherSessionsResponse(int RevokedCount);
+
+public sealed record DeleteAccountRequest(string? Email);
+
+public sealed record DeleteAccountResponse(string Status, DateTimeOffset DeletionDueAt);
+
+public sealed record CancelDeletionResponse(string Status);

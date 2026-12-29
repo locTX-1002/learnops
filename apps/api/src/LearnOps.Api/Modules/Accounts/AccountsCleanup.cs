@@ -98,6 +98,24 @@ public sealed class LoginLockoutCleanup(LearnOpsDbContext db) : ICleanupStep
     }
 }
 
+/// <summary>Xóa cứng tài khoản đã quá hạn chờ xóa 7 ngày; dữ liệu người dùng và nhật ký đi theo CASCADE (FR-09).</summary>
+public sealed class PendingDeletionCleanup(LearnOpsDbContext db) : ICleanupStep
+{
+    public string Name => "tài khoản chờ xóa";
+
+    public Task<int> RunAsync(CleanupTime time, CancellationToken cancellationToken = default) =>
+        db.Database.ExecuteSqlAsync(
+            $"""
+            DELETE FROM users
+            WHERE id IN (
+                SELECT id
+                FROM users
+                WHERE status = 'pending_deletion' AND deletion_due_at <= {time.Now}
+                FOR UPDATE SKIP LOCKED)
+            """,
+            cancellationToken);
+}
+
 public static class AccountsCleanupSetup
 {
     public static void AddAccountsCleanup(this IServiceCollection services)
@@ -106,5 +124,6 @@ public static class AccountsCleanupSetup
         services.AddScoped<ICleanupStep, SignupRequestCleanup>();
         services.AddScoped<ICleanupStep, SessionCleanup>();
         services.AddScoped<ICleanupStep, LoginLockoutCleanup>();
+        services.AddScoped<ICleanupStep, PendingDeletionCleanup>();
     }
 }

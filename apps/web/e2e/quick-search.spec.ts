@@ -22,7 +22,8 @@ async function openNotes(page: Page) {
     return route.fulfill({ json: { items: [], nextCursor: null } });
   });
   await page.goto("/notes");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Tiêu đề có sẵn từ máy chủ; danh sách tải xong thì trang mới chạy xong và nghe được phím tắt.
+  await expect(page.getByText("Chưa có ghi chú nào.")).toBeVisible();
   return server;
 }
 

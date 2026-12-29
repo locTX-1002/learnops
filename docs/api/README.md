@@ -53,6 +53,7 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 403 | `turnstile_required` | Cần hoặc sai token chống bot (BR-46) |
 | 403 | `reauth_required` | Thao tác nhạy cảm, lần xác thực gần nhất quá 10 phút |
 | 403 | `signup_closed` | Đủ số tài khoản tối đa (BR-37), cùng một câu cho mọi email |
+| 403 | `account_pending_deletion` | Tài khoản đang chờ xóa 7 ngày (FR-09) |
 | 404 | `not_found` | Không có, đã ở thùng rác, hoặc **của người khác** (không lộ tồn tại) |
 | 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm `currentVersion`; riêng tự lưu ghi chú kèm cả bản trên máy chủ (`server`) |
 | 409 | `parent_in_trash` | Khôi phục tuần hoặc mục khi lộ trình chứa nó còn trong thùng rác |
@@ -150,6 +151,12 @@ Thông tin và cài đặt của chính người đang đăng nhập.
 |---|---|---|---|---|
 | 13 | `GET /api/me` | `GetMyAccount` | [Thông tin tài khoản, ngôn ngữ, giao diện](tai-khoan/thong-tin.md) | Đã duyệt |
 | 14 | `PATCH /api/me/preferences` | `UpdateMyPreferences` | [Đổi ngôn ngữ, sáng/tối](tai-khoan/doi-cai-dat.md) | Đã duyệt |
+| 57 | `GET /api/me/sessions` | `ListMySessions` | Danh sách phiên đang đăng nhập | Đã viết |
+| 58 | `DELETE /api/me/sessions/{id}` | `RevokeMySession` | Đăng xuất từ xa một phiên | Đã viết |
+| 59 | `POST /api/me/sessions/revoke-others` | `RevokeOtherSessions` | Đăng xuất mọi thiết bị khác | Đã viết |
+| 60 | `GET /api/me/export` | `ExportMyData` | Tải toàn bộ dữ liệu (.zip) | Đã viết |
+| 61 | `POST /api/me/delete` | `RequestAccountDeletion` | Yêu cầu xóa tài khoản (chờ 7 ngày) | Đã viết |
+| 62 | `POST /api/me/delete/cancel` | `CancelAccountDeletion` | Hủy yêu cầu xóa tài khoản | Đã viết |
 
 ### Tổng quan
 

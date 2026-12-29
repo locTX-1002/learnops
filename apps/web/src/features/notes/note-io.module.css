@@ -1,0 +1,57 @@
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.importWrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ioBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.outlineButton,
+.download button[aria-controls] {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.outlineButton:hover,
+.download button[aria-controls]:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.download button[aria-controls] {
+  font-size: 1rem;
+}
+
+.ioError {
+  margin-top: 0.5rem;
+  color: var(--bad);
+  font-size: 0.92rem;
+  font-weight: 600;
+}

@@ -6,6 +6,7 @@
   --ink-soft: light-dark(#42545a, #b3c1c4);
   --line: light-dark(#b9b2a2, #3a4f57);
   --accent: light-dark(#a81f12, #ff9a85);
+  --accent-soft: light-dark(rgb(168 31 18 / 0.1), rgb(255 154 133 / 0.16));
   --on-accent: light-dark(#fff, #2a0905);
   min-height: 100dvh;
   background: var(--ground);

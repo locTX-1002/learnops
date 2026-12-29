@@ -35,6 +35,7 @@ public sealed class LoginService(
     ITurnstileVerifier turnstile,
     IPasswordHasher<User> passwordHasher,
     DummyPasswordHash dummyPasswordHash,
+    TimeProvider time,
     SessionService sessions)
 {
     public async Task<LoginResult> LoginAsync(
@@ -64,7 +65,8 @@ public sealed class LoginService(
             .Where(u => u.Email == normalizedEmail)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (user?.PasswordHash is null)
+        if (user?.PasswordHash is null
+            || (user.Status == AccountStatus.PendingDeletion && (user.DeletionDueAt is null || user.DeletionDueAt <= time.GetUtcNow())))
         {
             // Luôn băm giả để thời gian phản hồi tương đương kiểm mật khẩu thật; kết quả luôn coi là sai.
             _ = passwordHasher.VerifyHashedPassword(DummyPasswordHash.PlaceholderUser, dummyPasswordHash.Value, password);

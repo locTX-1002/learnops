@@ -19,6 +19,8 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
                 u.UiLanguage,
                 u.UiTheme,
                 u.CreatedAt,
+                u.Status,
+                u.DeletionDueAt,
             })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -30,7 +32,9 @@ public sealed class MeService(LearnOpsDbContext db, TimeProvider time)
                 user.DisplayName,
                 UserPreferences.FormatLanguage(user.UiLanguage),
                 UserPreferences.FormatTheme(user.UiTheme),
-                user.CreatedAt);
+                user.CreatedAt,
+                user.Status == AccountStatus.PendingDeletion ? "pending_deletion" : "active",
+                user.DeletionDueAt);
     }
 
     public async Task<bool> UpdatePreferencesAsync(
