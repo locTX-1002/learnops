@@ -11,13 +11,13 @@ public sealed class TodayApiTests(TrashTestBase.TrashHost host) : TrashTestBase(
     [Fact]
     public async Task TC243_Api_today_ranh_gioi_3h59_va_4h00_va_mui_gio_sai_tra_400()
     {
+        // 2026-12-29 03:59:59+07:00 == 2026-12-28 20:59:59Z -> vẫn thuộc ngày học 2026-12-28.
+        // Đặt đồng hồ trước khi đăng nhập, nếu không phiên vừa tạo đã hết hạn.
+        var at0359 = new DateTimeOffset(2026, 12, 28, 20, 59, 59, TimeSpan.Zero);
+        Host.Clock.SetUtcNow(at0359);
         var user = await AddAccountAsync();
         var tree = await SeedTreeAsync(user.Id, "Fullstack", ["Bai 1", "Bai 2"]);
         var errId = await SeedErrorLogAsync(user.Id, tree["Bai 1"], "Loi cu tu hom qua");
-
-        // 2026-12-29 03:59:59+07:00 == 2026-12-28 20:59:59Z -> vẫn thuộc ngày học 2026-12-28.
-        var at0359 = new DateTimeOffset(2026, 12, 28, 20, 59, 59, TimeSpan.Zero);
-        Host.Clock.SetUtcNow(at0359);
 
         await using (var db = Database.CreateContext())
         {
