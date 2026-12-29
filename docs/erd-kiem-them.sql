@@ -186,3 +186,36 @@ BEGIN
   DELETE FROM users WHERE id IN (u, u2);
   IF EXISTS (SELECT 1 FROM homeworks) OR EXISTS (SELECT 1 FROM homework_criteria) THEN RAISE EXCEPTION 'xóa tài khoản còn sót bài tập'; END IF;
 END $$;
+
+-- Bản 0.19: lượt chơi trong bài học (FR-19), chạy đúng câu lệnh của PlayService
+DO $$
+DECLARE u uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); r uuid := gen_random_uuid(); w uuid := gen_random_uuid();
+  i uuid := gen_random_uuid(); plain uuid := gen_random_uuid(); p uuid := gen_random_uuid(); n int; target uuid; who uuid;
+BEGIN
+  INSERT INTO users (id, email, display_name, email_verified_at, security_stamp, created_at, updated_at) VALUES
+    (u, 'mc1@learnops.test', 'a', now(), 's', now(), now()), (u2, 'mc2@learnops.test', 'b', now(), 's', now(), now());
+  INSERT INTO roadmaps (id, user_id, title, created_at, updated_at) VALUES (r, u, 'L', now(), now());
+  INSERT INTO weeks (id, roadmap_id, user_id, position, created_at, updated_at) VALUES (w, r, u, 1, now(), now());
+  INSERT INTO items (id, week_id, roadmap_id, user_id, position, title, play_key, created_at, updated_at) VALUES
+    (i, w, r, u, 1, 'x', 'tone-track', now(), now()), (plain, w, r, u, 2, 'y', null, now(), now());
+
+  -- Lần 1 lưu; lần 2 gửi lại cùng mã; lần 3 người khác; lần 4 bài không có màn chơi
+  FOR n IN 1..4 LOOP
+    target := CASE n WHEN 4 THEN plain ELSE i END;
+    who := CASE n WHEN 3 THEN u2 ELSE u END;
+    INSERT INTO item_plays (id, item_id, user_id, play_key, results, track, finished_at)
+    SELECT CASE WHEN n <= 2 THEN p ELSE gen_random_uuid() END, it.id, it.user_id, it.play_key, '[{"key":"ma1","misses":0}]'::jsonb, '{0,100}'::smallint[], now()
+    FROM items it
+    JOIN weeks wk ON wk.id = it.week_id AND wk.deleted_at IS NULL
+    WHERE it.id = target AND it.user_id = who AND it.deleted_at IS NULL AND it.play_key IS NOT NULL
+    ON CONFLICT (id) DO NOTHING;
+  END LOOP;
+  SELECT count(*) INTO n FROM item_plays;
+  IF n <> 1 THEN RAISE EXCEPTION 'phải có đúng một lượt chơi, đang có %', n; END IF;
+
+  BEGIN INSERT INTO item_plays (id, item_id, user_id, play_key, results, finished_at) VALUES (gen_random_uuid(), i, u2, 'tone-track', '[]', now());
+    RAISE EXCEPTION 'lượt chơi lệch chủ mà không bị chặn'; EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+
+  DELETE FROM users WHERE id IN (u, u2);
+  IF EXISTS (SELECT 1 FROM item_plays) THEN RAISE EXCEPTION 'xóa tài khoản còn sót lượt chơi'; END IF;
+END $$;

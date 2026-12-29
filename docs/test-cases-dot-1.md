@@ -1,6 +1,6 @@
 # Test case đợt 1 (MVP) – LearnOps
 
-Phiên bản: 0.23 · Ngày: 28/12/2026 · Dựa trên: SRS v1.25 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem; vòng 32 (TC-212 đến TC-224 bài tập về nhà), chờ Lộc xem
+Phiên bản: 0.24 · Ngày: 29/12/2026 · Dựa trên: SRS v1.26 · Người duyệt: Lộc · Trạng thái: v0.14 đã duyệt (Lộc, 21/12/2026); vòng 24 (TC-168 đến TC-177, sửa TC-11b, TC-20, TC-98, TC-165) theo 3 quyết định 25/12/2026, chờ Lộc xem; vòng 25 (TC-178 đến TC-202, sửa TC-165) theo các spec còn lại và 12 quyết định 26/12/2026, chờ Lộc xem; vòng 26 (sửa TC-93, TC-144) theo quyết định giữ email 32 ngày; vòng 27 (TC-203 job báo lỗi; TC-204, TC-205 tên hiển thị; sửa TC-01), chờ Lộc xem; vòng 28 (TC-206 đến TC-209 cảnh báo vận hành), chờ Lộc xem; vòng 32 (TC-212 đến TC-224 bài tập về nhà), chờ Lộc xem
 
 Phạm vi: các FR thuộc đợt 1 (FR-01, 03, 14, 16, 17, 18, 04, 05, 10, 11, 12, 13); riêng mục "Phi chức năng" viết sẵn vài TC đợt 2, có ghi "(Đợt 2)". Bỏ phần đợt 2–3: TC-19 (lịch sử), kéo thả, TC-57 (trang thiết bị), TC-89 (email báo thiết bị mới), TC-63 (file đính kèm, dời sang đợt 2).
 Tầng test: **U** unit · **I** integration (API + Postgres thật qua Testcontainers) · **E** end-to-end (Playwright).
@@ -354,3 +354,13 @@ TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 đ�
 | TC-233 | I+E | Chưa học khóa X | a) Xem thử một bài b) Mã khóa hoặc số thứ tự bài không có | a) Đọc được mô tả và link, không tạo lộ trình, không có ô tích b) 404 |
 | TC-234 | E | 3 khóa đang học, 1 khóa đã xong | a) Mở Tổng quan b) Lên tàu khóa thứ tư | a) Một bản đồ của khóa sửa gần nhất, hai dòng gọn cho hai khóa kia b) Lộ trình được tạo và có một câu nhắc (BR-59) |
 | TC-235 | I | Lộ trình cũ: tạo từ mẫu còn nhật ký; tạo từ mẫu không còn nhật ký; tự tạo | Chạy migration | Có mã mẫu; không có mã; không có mã. Tên và tiến độ không đổi (BR-55) |
+
+## Vòng 34: màn chơi trong bài học (FR-19, Lộc chốt 29/12/2026)
+
+| Mã | Tầng | Điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-236 | I | Bài có màn chơi, chưa chơi | Lưu một lượt rồi mở lại bài | Thấy kết quả và đường ray vừa lưu; bài vẫn "chưa làm" (BR-61) |
+| TC-237 | I | Đã lưu một lượt | a) Gửi lại cùng mã b) Chơi thêm 20 lượt | a) Vẫn một lượt, giữ kết quả đầu b) Còn 20 lượt mới nhất, bài trả lượt cuối (BR-62, BR-63) |
+| TC-238 | I | Bài của A | a) B lưu lượt chơi b) Bài không có màn chơi c) B dùng lại mã lượt của A | 404, không lưu gì (NFR-02) |
+| TC-239 | I | Bài có màn chơi | Gửi thiếu kết quả, mã trùng, số lần sai ngoài 0 đến 99, đường ray ngoài 0 đến 100 | 400 đúng trường sai, không lưu |
+| TC-240 | I | Bài đã có lượt chơi | a) Cho vào thùng rác rồi lưu thêm b) Khôi phục c) Xóa hẳn | a) 404 b) Còn nguyên lượt cũ c) Lượt chơi mất theo |

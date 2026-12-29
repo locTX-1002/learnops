@@ -170,10 +170,19 @@ test("bài tập vừa sửa ở nơi khác: báo rõ, link đang gõ còn nguy�
   await expect(link).toHaveValue("https://a.vn/moi");
 });
 
+/** Trang lộ trình chỉ mở sẵn tuần đang học, nên mở tay tuần cần xem nếu nó đang gập. */
+async function openWeek(page: Page, number: number) {
+  const toggle = page.locator(".week-toggle").nth(number - 1);
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+}
+
 test("tuần sau đóng ở trang lộ trình và trang bài học; nộp bài xong thì mở", async ({ page }) => {
   const server = await fakeHomework(page);
   await page.goto("/roadmaps/r1");
   const box = page.getByRole("checkbox", { name: "Đọc kế hoạch chạy" });
+  await openWeek(page, 2);
   await expect(page.getByText("Nộp bài tập tuần 1 là tuần này mở.")).toBeVisible();
   await expect(box).toBeDisabled();
   await expect(page.getByRole("region", { name: "Tuần 1: Truy vấn" })).toContainText("chưa nộp bài");
@@ -191,7 +200,9 @@ test("tuần sau đóng ở trang lộ trình và trang bài học; nộp bài x
 
   server.homework.submittedAt = "2026-12-28T08:00:00Z";
   await page.goto("/roadmaps/r1");
+  await openWeek(page, 2);
   await expect(box).toBeEnabled();
+  await openWeek(page, 1);
   await expect(page.getByText("đã nộp", { exact: true })).toBeVisible();
 });
 
@@ -241,5 +252,9 @@ test("sửa bài tập: gửi lại id tiêu chí để giữ dấu tích; xóa 
   const box = page.getByRole("checkbox", { name: "Đọc kế hoạch chạy" });
   await expect(box).toBeEnabled();
   await page.getByRole("button", { name: "Hoàn tác" }).click();
-  await expect(box).toBeDisabled();
+  // Hoàn tác tải lại lộ trình, tuần đang học về tuần 1 nên tuần 2 có thể gập lại giữa chừng.
+  await expect(async () => {
+    await openWeek(page, 2);
+    await expect(box).toBeDisabled({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 });

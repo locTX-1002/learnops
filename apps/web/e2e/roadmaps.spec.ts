@@ -185,6 +185,32 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("lúc học chỉ mở sẵn tuần đang học; bấm tên tuần, danh sách tuần hoặc ga thì mở; tích bài cuối thì tuần không tự gập", async ({ page }) => {
+  await fakeRoadmap(page, [
+    ...twoWeeks().slice(0, 1),
+    { id: "w2", name: "Docker", version: 1, items: [item("i3", "Viết Dockerfile")] },
+    { id: "w3", name: "CI", version: 1, items: [item("i4", "Chạy test tự động")] },
+  ]);
+  await page.goto("/roadmaps/r1");
+  const toggle = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(toggle("Tuần 1: Nền tảng")).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle("Tuần 2: Docker")).toHaveAttribute("aria-expanded", "false");
+  await expect(weekItems(page, "w2")).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  await toggle("Tuần 3: CI").click();
+  await expect(weekItems(page, "w3")).toHaveText(["Chạy test tự động"]);
+  await toggle("Tuần 3: CI").click();
+  await expect(weekItems(page, "w3")).toHaveCount(0);
+  await page.locator(".track-stop").nth(2).click();
+  await expect(weekItems(page, "w3")).toHaveText(["Chạy test tự động"]);
+  await page.getByRole("checkbox", { name: "Quan hệ" }).click();
+  await expect(toggle("Tuần 2: Docker")).toHaveAttribute("aria-expanded", "true");
+  await expect(weekItems(page, "w1")).toHaveText(["Migration", "Quan hệ"]);
+  await page.goto("/roadmaps/r1#week-w3");
+  await page.reload();
+  await expect(weekItems(page, "w3")).toHaveCount(1);
+});
+
 test("TC-210 trang lộ trình: mở mục tại chỗ, nút ba chấm vẫn dùng được, không cuộn ngang", async ({ page }) => {
   await fakeRoadmap(page, twoWeeks());
   await page.route("**/bff/api/items/*", (route) =>
@@ -197,6 +223,21 @@ test("TC-210 trang lộ trình: mở mục tại chỗ, nút ba chấm vẫn dù
   await expectNoSidewaysScroll(page);
   await openActions(page, "Quan hệ");
   await expect(page.getByRole("button", { name: "Đổi tên" })).toBeVisible();
+});
+
+test("tên lộ trình nằm trọn một dòng, cùng hàng với nút ba chấm", async ({ page }) => {
+  await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  const title = page.getByRole("heading", { level: 1, name: "Fullstack .NET" });
+  await expect(title).toBeVisible();
+  const lines = await title.evaluate((heading) => {
+    const range = document.createRange();
+    range.selectNodeContents(heading);
+    return new Set(Array.from(range.getClientRects(), ({ top }) => Math.round(top))).size;
+  });
+  expect(lines).toBe(1);
+  const [name, menu] = [(await title.boundingBox())!, (await page.locator(".roadmap-title .actions").boundingBox())!];
+  expect(menu.y).toBeLessThan(name.y + name.height);
 });
 
 test("TC-125 thêm tuần, gõ hai mục liên tiếp bằng Enter: lưu ngay, tải lại vẫn còn, không có nút Lưu", async ({ page }) => {

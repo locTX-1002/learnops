@@ -543,16 +543,16 @@ namespace LearnOps.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_ai_question_sets");
 
+                    b.HasIndex("NoteId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ai_question_sets_note_id")
+                        .HasFilter("status = 'pending'");
+
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_ai_question_sets_user_id");
 
                     b.HasIndex("NoteId", "CreatedAt")
                         .HasDatabaseName("ix_ai_question_sets_note_id_created_at");
-
-                    b.HasIndex(new[] { "NoteId" }, "ai_question_sets_pending_ix")
-                        .IsUnique()
-                        .HasDatabaseName("ix_ai_question_sets_note_id")
-                        .HasFilter("status = 'pending'");
 
                     b.ToTable("ai_question_sets", (string)null);
                 });
@@ -1247,6 +1247,11 @@ namespace LearnOps.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("moved_batch_id");
 
+                    b.Property<string>("PlayKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("play_key");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
@@ -1302,6 +1307,9 @@ namespace LearnOps.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_items");
 
+                    b.HasAlternateKey("Id", "UserId")
+                        .HasName("ak_items_id_user_id");
+
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_items_user_id");
 
@@ -1323,6 +1331,51 @@ namespace LearnOps.Api.Data.Migrations
                         .HasFilter("deleted_at IS NOT NULL");
 
                     b.ToTable("items", (string)null);
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.ItemPlay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<string>("PlayKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("play_key");
+
+                    b.Property<string>("Results")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("results");
+
+                    b.PrimitiveCollection<short[]>("Track")
+                        .HasColumnType("smallint[]")
+                        .HasColumnName("track");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_item_plays");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_item_plays_user_id");
+
+                    b.HasIndex("ItemId", "UserId", "FinishedAt")
+                        .HasDatabaseName("ix_item_plays_item_id_user_id_finished_at");
+
+                    b.ToTable("item_plays", (string)null);
                 });
 
             modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.Roadmap", b =>
@@ -1674,6 +1727,17 @@ namespace LearnOps.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_items_weeks_week_id_roadmap_id_user_id");
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.ItemPlay", b =>
+                {
+                    b.HasOne("LearnOps.Api.Modules.Roadmaps.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_item_plays_items_item_id_user_id");
                 });
 
             modelBuilder.Entity("LearnOps.Api.Modules.Roadmaps.Roadmap", b =>

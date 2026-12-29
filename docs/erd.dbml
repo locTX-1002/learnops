@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.18 (28/12/2026), dựa trên SRS v1.25
-// Người duyệt: Lộc · Trạng thái: 0.18 **đã duyệt** (Lộc, 28/12/2026; vòng 33: roadmaps.template_id, roadmaps.paused_at); 0.17 **chờ duyệt** (vòng 32: homeworks, homework_criteria); 0.16 **đã duyệt** (Lộc, 27/12/2026; vòng 28: job_runs, ops_alert); 0.15 **đã duyệt** (Lộc, 26/12/2026; vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
+// ERD LearnOps – bản 0.19 (29/12/2026), dựa trên SRS v1.26
+// Người duyệt: Lộc · Trạng thái: 0.19 **đã duyệt** (Lộc, 29/12/2026; vòng 34: items.play_key, item_plays); 0.18 **đã duyệt** (Lộc, 28/12/2026; vòng 33: roadmaps.template_id, roadmaps.paused_at); 0.17 **chờ duyệt** (vòng 32: homeworks, homework_criteria); 0.16 **đã duyệt** (Lộc, 27/12/2026; vòng 28: job_runs, ops_alert); 0.15 **đã duyệt** (Lộc, 26/12/2026; vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: script trong scripts/kiem-erd với docs/erd.dbml và docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.18 → 0.19 (vòng 34, FR-19): items thêm play_key; thêm bảng item_plays (lượt chơi trong bài học).
 // 0.17 → 0.18 (vòng 33, FR-18): roadmaps thêm template_id (khóa mẫu đã dùng) và paused_at (tạm dừng).
 // 0.16 → 0.17 (vòng 32, FR-17): thêm bảng homeworks (bài tập về nhà, mỗi tuần tối đa một bài còn sống) và homework_criteria (tiêu chí tự chấm).
 // 0.15 → 0.16 (vòng 28, NFR-10): thêm bảng job_runs (kết quả từng lần chạy job nền và sao lưu); email_outbox thêm loại ops_alert (email cảnh báo cho người vận hành).
@@ -265,6 +266,7 @@ Table items {
   title varchar(200) [not null, note: 'BR-30']
   description_md text [note: 'mô tả markdown ngắn, tùy chọn']
   resource_url varchar(2000) [note: 'link tài liệu, tùy chọn']
+  play_key varchar(40) [note: 'mã màn chơi chép từ khóa mẫu; null là bài không có màn chơi (BR-60)']
   status item_status [not null, default: 'todo']
   completed_at timestamptz
   row_version int [not null, default: 0]
@@ -281,8 +283,25 @@ Table items {
     (prev_week_id, roadmap_id, user_id) [note: 'index cho FK hoàn tác']
     user_id
     (roadmap_id, deleted_at, status) [note: 'tính phần trăm (BR-21)']
+    (id, user_id) [unique, note: 'đích của FK ghép từ item_plays']
   }
   Note: 'Đợt 1. FK ghép (week_id, roadmap_id, user_id) → weeks: mục không thể lệch lộ trình/chủ của tuần; chuyển mục chỉ trong cùng lộ trình.'
+}
+
+Table item_plays {
+  id uuid [pk, note: 'trình duyệt sinh; gửi lại cùng mã không thêm lượt (BR-62)']
+  item_id uuid [not null]
+  user_id uuid [not null]
+  play_key varchar(40) [not null]
+  results jsonb [not null, note: 'mảng {key, misses}: từng câu và số lần sai']
+  track "smallint[]" [note: 'độ cao đường ray đã kẻ, 0 đến 100; null khi màn không có nét kẻ']
+  finished_at timestamptz [not null]
+
+  indexes {
+    (item_id, user_id, finished_at)
+    user_id
+  }
+  Note: 'Đợt 1. Lượt chơi của bài học (FR-19). Không xóa mềm riêng: đi theo mục học. Mỗi mục giữ 20 lượt mới nhất.'
 }
 
 // ───────────── Bài tập về nhà (FR-17) ─────────────
@@ -609,6 +628,7 @@ Ref: items.(week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [del
 Ref: homeworks.(week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [delete: cascade]
 Ref: homework_criteria.(homework_id, user_id) > homeworks.(id, user_id) [delete: cascade]
 Ref: homework_criteria.item_id > items.id [delete: set null]
+Ref: item_plays.(item_id, user_id) > items.(id, user_id) [delete: cascade]
 Ref: items.(prev_week_id, roadmap_id, user_id) > weeks.(id, roadmap_id, user_id) [note: 'MATCH SIMPLE: prev_week_id null thì không kiểm. ON DELETE SET NULL (prev_week_id) đặt ở erd-kiem-them.sql vì DBML không viết được danh sách cột (PostgreSQL 15+); hoàn tác chỉ chạy khi prev_week_id còn']
 
 Ref: error_logs.user_id > users.id [delete: cascade]
@@ -653,6 +673,7 @@ TableGroup lo_trinh [note: 'Lộ trình'] {
   roadmaps
   weeks
   items
+  item_plays
   homeworks
   homework_criteria
 }

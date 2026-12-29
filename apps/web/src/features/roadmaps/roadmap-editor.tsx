@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { useEditable } from "@/features/api/use-editable";
-import { RoadmapRope } from "@/features/dashboard/roadmap-rope";
+import { TrackLine } from "@/features/dashboard/track-line";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { JourneyMap } from "@/features/journey/journey-map";
 import { canAffordRopes } from "@/features/ropes/rope-budget";
@@ -43,6 +43,12 @@ export function RoadmapEditor({ id }: { id: string }) {
   const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
   /** Chưa bấm gì thì lộ trình có bài mở ra để học, lộ trình trống mở ra để soạn. */
   const [editChoice, setEditChoice] = useState<boolean | null>(null);
+
+  /** Tuần đã bấm mở hoặc gập. Chưa bấm thì chỉ tuần đang học mở sẵn. */
+  const [weekChoice, setWeekChoice] = useState<Record<string, boolean>>(() =>
+    typeof window !== "undefined" && location.hash.startsWith("#week-") ? { [location.hash.slice(6)]: true } : {},
+  );
+  const chooseWeek = (weekId: string, open: boolean) => setWeekChoice((choice) => ({ ...choice, [weekId]: open }));
 
   // Mở từ thẻ ga: lúc trang vừa mở thì tuần chưa có, nên trình duyệt không tự cuộn tới được.
   const isLoaded = Boolean(roadmap);
@@ -92,11 +98,15 @@ export function RoadmapEditor({ id }: { id: string }) {
         const current = findItem(latest, item.id);
         return current && callApi<object>("PATCH", `items/${item.id}`, locale, { title, version: current.version });
       })) !== null,
-    setStatus: (item, status) =>
+    setStatus: (item, status) => {
+      // Xong bài cuối thì tuần đang học chuyển sang tuần sau: tuần vừa bấm vẫn phải mở.
+      const week = roadmap?.weeks.find((entry) => entry.items.some(({ id: itemId }) => itemId === item.id));
+      if (week) chooseWeek(week.id, true);
       void change((latest) => {
         const current = findItem(latest, item.id);
         return current && callApi<object>("PATCH", `items/${item.id}`, locale, { status, version: current.version });
-      }),
+      });
+    },
     moveItem: (item, target, position) =>
       void change((latest) => {
         const current = findItem(latest, item.id);
@@ -146,7 +156,14 @@ export function RoadmapEditor({ id }: { id: string }) {
   const rope = toRope(roadmap.weeks);
   const editing = editChoice ?? roadmap.totalCount === 0;
   return (
-    <div className="roadmap">
+    <div
+      className="roadmap"
+      onClick={(event) => {
+        // Bấm một ga hay một dòng trong danh sách tuần thì tuần đó mở ra.
+        const href = (event.target as Element).closest("a")?.getAttribute("href");
+        if (href?.startsWith("#week-")) chooseWeek(href.slice(6), true);
+      }}
+    >
       <title>{`${roadmap.title}, LearnOps`}</title>
       <div className="lesson-place">
         <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
@@ -201,7 +218,7 @@ export function RoadmapEditor({ id }: { id: string }) {
         (drawn ? (
           <JourneyMap {...rope} color={ropeColor(ids, id)} weekHref={(week) => `#week-${week.id}`} onUnavailable={() => setDrawn(false)} />
         ) : (
-          <RoadmapRope {...rope} color={ropeColor(ids, id)} />
+          <TrackLine {...rope} color={ropeColor(ids, id)} weekHref={(week) => `#week-${week.id}`} />
         ))}
       {problem && (
         <div className="problem-bar">
@@ -224,7 +241,15 @@ export function RoadmapEditor({ id }: { id: string }) {
         <div>
           {roadmap.weeks.length === 0 && <p>{t("roadmap.noWeeks")}</p>}
           {roadmap.weeks.map((week) => (
-            <WeekSection key={week.id} week={week} weeks={roadmap.weeks} editing={editing} actions={actions} />
+            <WeekSection
+              key={week.id}
+              week={week}
+              weeks={roadmap.weeks}
+              editing={editing}
+              open={editing || (weekChoice[week.id] ?? week.id === rope.currentWeekId)}
+              onToggle={(open) => chooseWeek(week.id, open)}
+              actions={actions}
+            />
           ))}
           {editing && <AddWeek
             onAdd={async (name) =>

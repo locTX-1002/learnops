@@ -23,6 +23,13 @@ export interface DashboardWeek {
   totalCount: number;
 }
 
+/** Ga tàu đỗ, đếm từ 0. Không còn tuần đang học: học hết thì ở ga cuối, chưa có bài nào thì ở ga đầu. */
+export function trainStop(weeks: readonly Pick<DashboardWeek, "id" | "totalCount">[], currentWeekId: string | null): number {
+  const current = weeks.findIndex((week) => week.id === currentWeekId);
+  if (current !== -1) return current;
+  return weeks.every((week) => week.totalCount === 0) ? 0 : weeks.length - 1;
+}
+
 export interface DashboardRoadmap {
   id: string;
   status: CourseStatus;
