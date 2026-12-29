@@ -405,7 +405,7 @@ public sealed partial class RoadmapTemplateCatalog
                         errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}, mục {i + 1}: màn chơi vi và en không khớp.");
                     }
 
-                    if (!MarkdownLinks(viItems[i].DescriptionMd).SequenceEqual(MarkdownLinks(enItems[i].DescriptionMd), StringComparer.Ordinal)
+                    if (!ComparableLinks(viItems[i].DescriptionMd).SequenceEqual(ComparableLinks(enItems[i].DescriptionMd), StringComparer.Ordinal)
                         || (viItems[i].DescriptionMd is null) != (enItems[i].DescriptionMd is null))
                     {
                         errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}, mục {i + 1}: mô tả vi và en không khớp (thiếu một bản hoặc khác link).");
@@ -417,6 +417,10 @@ public sealed partial class RoadmapTemplateCatalog
 
     private static IEnumerable<string> MarkdownLinks(string? markdown) =>
         MarkdownLinkRegex().Matches(markdown ?? "").Select(match => match.Groups[1].Value);
+
+    // Mỗi bản được chọn video cùng ngôn ngữ, nên chỉ so chỗ đặt video; mọi link khác phải giống hệt.
+    private static IEnumerable<string> ComparableLinks(string? markdown) =>
+        MarkdownLinks(markdown).Select(url => url.StartsWith("https://www.youtube.com/watch?v=", StringComparison.Ordinal) ? "video" : url);
 
     // File mẫu do nhóm tự viết, chỉ dùng dạng [tên](link); đủ để bắt link sai trước khi phát hành.
     [GeneratedRegex(@"\]\(([^)]*)\)")]
