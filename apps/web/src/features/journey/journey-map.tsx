@@ -56,6 +56,7 @@ export function JourneyMap({
   const sheetRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const tagRef = useRef<HTMLSpanElement>(null);
+  const hintRef = useRef<HTMLParagraphElement>(null);
   const [visited, setVisited] = useState<number | null>(null);
   const [tried, setTried] = useState(hasTried);
   const running = useRef<ReturnType<typeof startJourney>>(undefined);
@@ -88,6 +89,7 @@ export function JourneyMap({
           labels: Array.from(labelsRef.current!.children) as HTMLElement[],
           sheet: sheetRef.current,
           card: cardRef.current!,
+          hint: () => hintRef.current,
           tag: tagRef.current!,
           colors: TRAIN_COLORS[color % TRAIN_COLORS.length]!,
           finalLabel: finalLabel.toUpperCase(),
@@ -149,7 +151,7 @@ export function JourneyMap({
             <strong>{finalLabel}</strong>
           </span>
         </div>
-        {!tried && <p className="journey-hint" aria-hidden="true">{t(items ? "journey.hintCargo" : "journey.hint")}</p>}
+        {!tried && <p ref={hintRef} className="journey-hint" aria-hidden="true">{t(items ? "journey.hintCargo" : "journey.hint")}</p>}
         <span ref={tagRef} className="crate-tag" aria-hidden="true" hidden />
         <div ref={cardRef} className="station-card" role="status">
           {visited !== null && (

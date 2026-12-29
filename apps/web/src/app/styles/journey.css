@@ -88,13 +88,20 @@
 .journey-labels strong {
   font-size: 1.1rem;
 }
+/* Chật chỗ thì chỉ ghi số tuần; hết chỗ thì nhường hẳn, rê vào ga vẫn hiện lại. */
+.journey-labels > [data-fit="short"] > span {
+  display: none;
+}
+.journey-labels > [data-fit="hidden"] {
+  visibility: hidden;
+}
 .journey-labels [data-state="current"] {
   background: var(--ink);
   color: var(--surface);
 }
 .journey-hint {
   position: absolute;
-  bottom: 1rem;
+  top: 0.75rem;
   left: 1rem;
   max-width: calc(100% - 2rem);
   margin: 0;
@@ -198,11 +205,6 @@
     position: relative;
     height: 44vh;
     min-height: 17rem;
-  }
-  /* Mép dưới bị tờ giấy đè, nên lời mời nằm trên cùng. */
-  .journey-hint {
-    top: 0.75rem;
-    bottom: auto;
   }
   .journey-sheet {
     grid-area: 2 / 1;
