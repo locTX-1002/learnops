@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
@@ -252,17 +253,36 @@ public sealed class AccountLifecycleTests(AccountLifecycleTests.LifecycleHost ho
     public async Task Dang_ky_trung_email_dang_cho_xoa_thi_email_nhac_dang_nhap_de_huy(AccountStatus status, bool mentionsDeletion)
     {
         var user = await database.AddUserAsync(Ct);
+        var claimedUntil = BaseTime.AddMinutes(5);
+        // Bộ dựng chỉ chạy khi email đang nằm trong hàng đợi và do chính nó giữ.
+        var queued = new OutboxEmail
+        {
+            UserId = user.Id,
+            ToEmail = user.Email,
+            Kind = EmailKind.AlreadyRegistered,
+            Priority = 1,
+            Language = Common.UiLanguage.Vi,
+            Status = EmailStatus.Sending,
+            ClaimedUntil = claimedUntil,
+            Attempts = 1,
+            ExpiresAt = BaseTime.AddHours(1),
+            ScheduledFor = BaseTime,
+            CreatedAt = BaseTime,
+        };
         await using (var db = database.CreateContext())
         {
+            db.EmailOutbox.Add(queued);
+            await db.SaveChangesAsync(Ct);
             await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(u => u
                 .SetProperty(x => x.Status, status)
                 .SetProperty(x => x.DeletionDueAt, status == AccountStatus.PendingDeletion ? BaseTime.AddDays(7) : null), Ct);
         }
 
         using var scope = host.Api.Services.CreateScope();
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("vi");
         var composer = scope.ServiceProvider.GetServices<IEmailComposer>().Single(c => c.Kind == EmailKind.AlreadyRegistered);
         var content = await composer.ComposeAsync(
-            new QueuedEmail(Guid.CreateVersion7(), EmailKind.AlreadyRegistered, user.Email, user.Id, null, null, Common.UiLanguage.Vi, BaseTime.AddMinutes(5)),
+            new QueuedEmail(queued.Id, queued.Kind, queued.ToEmail, user.Id, null, null, queued.Language, claimedUntil),
             Ct);
 
         Assert.Equal(mentionsDeletion, string.Join(' ', content.Paragraphs).Contains("chờ xóa", StringComparison.Ordinal));
