@@ -10,6 +10,7 @@ import { toResourceUrl } from "@/features/markdown/links";
 import { NEW_PATH } from "@/features/error-logs/error-log-data";
 import { LockedNotice } from "@/features/homeworks/week-homework";
 import { useCreateNote } from "@/features/notes/use-create-note";
+import { LessonPlay } from "@/features/play/lesson-play";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { CourseSwitcher } from "@/features/roadmaps/course-switcher";
@@ -147,6 +148,17 @@ export function ItemPage({ id }: { id: string }) {
           <FocusTimer />
         </div>
         {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}
+        <LessonPlay key={id} itemId={id} playKey={item.playKey} lastResults={item.lastPlay?.results ?? null} isDone={isDone}>
+          {locked ? (
+            <Link className="button" href={`/homeworks/${item.blockingHomeworkId}`}>
+              {t("play.homework")}
+            </Link>
+          ) : (
+            <button type="button" className="button" onClick={() => void finish()}>
+              {t(isDone && place?.next ? "item.next" : "play.finish")}
+            </button>
+          )}
+        </LessonPlay>
         <section aria-labelledby="description-title">
           <h2 id="description-title" className={editing === "description" ? undefined : "visually-hidden"}>
             {t("item.description")}

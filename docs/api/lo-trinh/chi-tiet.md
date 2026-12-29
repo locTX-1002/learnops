@@ -52,7 +52,8 @@ Không có body. `id` trên URL.
           "status": "in_progress",
           "version": 3,
           "noteCount": 2,
-          "errorLogCount": 1
+          "errorLogCount": 1,
+          "playKey": null
         }
       ]
     }
@@ -71,6 +72,7 @@ Không có body. `id` trên URL.
 | weeks[].homework | Bài tập của tuần; `null` nếu không có | object? | |
 | weeks[].items[].status    | Trạng thái mục                               | string    | `todo`, `in_progress`, `done` |
 | weeks[].items[].noteCount | Số ghi chú gắn vào (hiện chip)               | int       | `2`                           |
+| weeks[].items[].playKey | Mã màn chơi của bài; `null` nếu bài không có (BR-60) | string? | `tone-track` |
 
 ## Validation
 
