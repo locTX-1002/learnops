@@ -61,6 +61,34 @@ public sealed class PlayReviewCardCatalog
                 new PlayReviewCardText(
                     "Neutral tone in 吗 (ma, question particle): how do you say it?",
                     "Short and light, without a strong rise or fall. 吗 (ma) ends a yes-or-no question.")),
+            ["erd-stations:fk-many-side"] = new(
+                new PlayReviewCardText(
+                    "Một người dùng đặt nhiều đơn hàng. Vì sao khóa ngoại đặt ở orders.user_id mà không đặt order_id ở users?",
+                    "Vì một ô trong bảng users chỉ chứa được một mã đơn. Khóa ngoại luôn nằm ở phía nhiều (orders.user_id trỏ về users.id)."),
+                new PlayReviewCardText(
+                    "One user places many orders. Why does the foreign key go in orders.user_id instead of order_id on users?",
+                    "One cell in users can hold only one order ID. A foreign key always lives on the many side (orders.user_id pointing to users.id).")),
+            ["erd-stations:many-to-many-junction"] = new(
+                new PlayReviewCardText(
+                    "Một đơn có nhiều sản phẩm và một sản phẩm nằm trong nhiều đơn. Bạn nối hai bảng này thế nào?",
+                    "Thêm bảng trung gian ở giữa (như order_items) chứa hai khóa ngoại order_id và product_id, không nối thẳng hai bảng."),
+                new PlayReviewCardText(
+                    "An order has many products and a product appears in many orders. How do you connect these two tables?",
+                    "Add a junction table in the middle (such as order_items) holding order_id and product_id instead of linking them directly.")),
+            ["erd-stations:on-delete-policy"] = new(
+                new PlayReviewCardText(
+                    "Cửa hàng cần giữ lịch sử đơn hàng và biết ai đã đặt. Bạn chọn chính sách ON DELETE nào khi xóa người dùng?",
+                    "Chọn ON DELETE RESTRICT (chặn xóa). CASCADE xóa mất đơn hàng, còn SET NULL làm mất dấu người đã đặt."),
+                new PlayReviewCardText(
+                    "A shop must keep order history and know who placed each order. Which ON DELETE rule do you pick when deleting a user?",
+                    "Pick ON DELETE RESTRICT (block delete). CASCADE removes the orders, and SET NULL erases who placed them.")),
+            ["erd-stations:library-recall"] = new(
+                new PlayReviewCardText(
+                    "Trong app thư viện có readers, books và loans. Bạn đặt hai khóa ngoại của quan hệ mượn sách ở đâu?",
+                    "Đặt cả reader_id và book_id ở bảng trung gian loans, lần lượt trỏ về readers.id và books.id."),
+                new PlayReviewCardText(
+                    "In a library app with readers, books and loans, where do the two foreign keys go?",
+                    "Put both reader_id and book_id in the loans junction table, pointing to readers.id and books.id.")),
             ["bug-hunt:idor-missing-owner"] = new(
                 new PlayReviewCardText(
                     "API lấy ghi chú bằng FindAsync(id) và đã bắt đăng nhập. Vì sao người dùng A vẫn đọc được ghi chú của người dùng B?",

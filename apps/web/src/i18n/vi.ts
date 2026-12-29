@@ -286,9 +286,11 @@ export const vi = {
   "roadmap.cancel": "Hủy",
 
   "play.toneTrack": "Màn chơi: Kẻ đường ray",
+  "play.erd": "Màn chơi: Nối ga",
   "play.skip": "Bỏ qua",
   "play.start": "Bắt đầu chơi",
   "play.toneTrackInvite": "Bạn kẻ đường ray theo đúng thanh điệu để tàu chạy qua khe núi và đón khách.",
+  "play.erdInvite": "Bạn nối các bảng như nhà ga bằng đường ray khóa ngoại, tách bảng giữa và chọn cách xử lý khi xóa.",
   "play.bugHunt": "Màn chơi: Tìm dòng lỗi",
   "play.bugHuntInvite": "Năm đoạn code, mỗi đoạn có một dòng sai. Bạn chạm đúng dòng rồi chọn cách sửa, trong 2 phút.",
   "play.http": "Màn chơi: Kính hiển vi HTTP",
