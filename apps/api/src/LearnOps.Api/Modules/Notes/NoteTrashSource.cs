@@ -1,13 +1,17 @@
 using LearnOps.Api.Common;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Platform.Contracts;
+using LearnOps.Api.Modules.Review.Contracts;
 using LearnOps.Api.Modules.Roadmaps.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Notes;
 
 /// <summary>Phần ghi chú của Thùng rác (FR-13). Mọi câu bỏ query filter đều phải tự lọc user_id.</summary>
-public sealed class NoteTrashSource(LearnOpsDbContext db, IItemReferenceLookup itemLookup) : ITrashSource
+public sealed class NoteTrashSource(
+    LearnOpsDbContext db,
+    IItemReferenceLookup itemLookup,
+    IReviewCardCleanup reviewCleanup) : ITrashSource
 {
     public bool Handles(ActivityEntityType type) => type == ActivityEntityType.Note;
 
@@ -59,6 +63,15 @@ public sealed class NoteTrashSource(LearnOpsDbContext db, IItemReferenceLookup i
     public async Task<TrashResult> PurgeAsync(
         Guid userId, ActivityEntityType type, Guid id, DateTimeOffset? deletedBefore = null, CancellationToken cancellationToken = default)
     {
+        var exists = await db.Notes.IgnoreQueryFilters()
+            .AnyAsync(n => n.Id == id && n.UserId == userId && n.DeletedAt != null
+                && (deletedBefore == null || n.DeletedAt < deletedBefore), cancellationToken);
+        if (!exists)
+        {
+            return TrashResult.Gone;
+        }
+
+        await reviewCleanup.DeleteForNoteQuestionsAsync(userId, id, cancellationToken);
         var deleted = await db.Notes.IgnoreQueryFilters()
             .Where(n => n.Id == id && n.UserId == userId && n.DeletedAt != null
                 && (deletedBefore == null || n.DeletedAt < deletedBefore))

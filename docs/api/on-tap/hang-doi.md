@@ -2,7 +2,7 @@
 
 ## Overview
 
-Lấy danh sách thẻ đến hạn và thẻ mới từ 4 nguồn (`"error_log"` đủ mặt sau, `"ai_question"`, `"play_mistake"` từ `item_plays`, `"lesson_check"` từ bài đã xong), áp dụng giới hạn mỗi lượt và hạn mức thẻ mới mỗi ngày theo FSRS-5 thuần.
+Lấy danh sách thẻ đến hạn và thẻ mới từ 4 nguồn (`"error_log"` đủ mặt sau, `"ai_question"`, `"play_mistake"` từ `item_plays`, `"lesson_check"` từ bài đã xong), áp dụng giới hạn mỗi lượt và hạn mức thẻ mới mỗi ngày theo FSRS-5.
 
 ## API Specification
 
@@ -12,13 +12,13 @@ Lấy danh sách thẻ đến hạn và thẻ mới từ 4 nguồn (`"error_log"
 | Path | `/api/review/due` |
 | Auth | Bắt buộc (`Authorization: Bearer` + `X-LearnOps-Internal-Key` + `X-LearnOps-Client-IP`) |
 | Rate limit | 60 lần/phút mỗi người dùng (NFR-02) |
-| Trạng thái | Nháp (chờ duyệt, FR-20) |
+| Trạng thái | Đã duyệt (Lộc, 29/12/2026), chưa code (FR-20) |
 
 Query parameters:
 
 | Tham số | Bắt buộc | Mô tả | Kiểu dữ liệu | Ví dụ |
 |---|---|---|---|---|
-| `limit` | Không | Số thẻ trả về trong 1 lượt (`1..50`, mặc định đề xuất `5` chờ chốt SRS FR-20) | int | `5` |
+| `limit` | Không | Số thẻ trả về trong 1 lượt (`1..50`, mặc định `5`) | int | `5` |
 | `sourceType` | Không | Lọc theo nguồn: `"error_log"`, `"ai_question"`, `"play_mistake"`, `"lesson_check"`; bỏ trống thì lấy cả bốn | string? | `error_log` |
 | `noteId` | Không | Chỉ lấy câu hỏi nguồn AI thuộc 1 ghi chú cụ thể (nút "Luyện thẻ" ở trang ghi chú); nếu không phải của người dùng hoặc đã xóa thì trả hàng đợi rỗng | uuid? | `3b1f8c2a-...` |
 
@@ -56,7 +56,7 @@ X-LearnOps-Client-IP: 203.0.113.10
       "contextTitle": "Quan hệ một-nhiều",
       "nextReviewAt": "2026-12-28T09:00:00Z",
       "previewIntervals": {
-        "again": { "value": 580, "unit": "minute" },
+        "again": { "value": 10, "unit": "minute" },
         "hard": { "value": 2, "unit": "day" },
         "good": { "value": 5, "unit": "day" },
         "easy": { "value": 16, "unit": "day" }
@@ -74,7 +74,7 @@ X-LearnOps-Client-IP: 203.0.113.10
       "contextTitle": "Bốn thanh và thanh nhẹ",
       "nextReviewAt": null,
       "previewIntervals": {
-        "again": { "value": 580, "unit": "minute" },
+        "again": { "value": 10, "unit": "minute" },
         "hard": { "value": 1, "unit": "day" },
         "good": { "value": 3, "unit": "day" },
         "easy": { "value": 16, "unit": "day" }
@@ -101,7 +101,7 @@ X-LearnOps-Client-IP: 203.0.113.10
 | `cards[].answer` | Mặt sau của thẻ (luôn khác rỗng) | string | `Thanh 1 đọc cao và đều...` |
 | `cards[].contextTitle` | Tên mục học hoặc tên ghi chú nguồn, có thể `null` | string? | `Bốn thanh và thanh nhẹ` |
 | `cards[].nextReviewAt` | Thời điểm đến hạn ISO 8601 UTC; `null` nếu thẻ mới | string? | `2026-12-28T09:00:00Z` |
-| `cards[].previewIntervals` | Khoảng hẹn kế tiếp tính bằng chính engine FSRS-5 thuần của máy chủ (`again < hard < good < easy`) | object | `{ "value": 3, "unit": "day" }` |
+| `cards[].previewIntervals` | Khoảng hẹn kế tiếp tính bằng chính engine FSRS-5 của máy chủ (`again < hard < good < easy`) | object | `{ "value": 3, "unit": "day" }` |
 
 ## Validation
 
@@ -145,7 +145,7 @@ flowchart TD
   c0 -- Có --> q0["Truy vấn 4 nguồn còn sống của user (loại lỗi thiếu mặt sau, đếm incompleteErrorLogCount)"]
   q0 --> q1["Ghép review_cards, đếm dueCount, newCount, newRemainingToday, reviewedTodayCount"]
   q1 --> q2["Xếp thẻ đến hạn trước, thêm thẻ mới trong giới hạn newRemainingToday, cắt theo limit"]
-  q2 --> q3["Tính previewIntervals bằng FSRS-5 thuần (bất biến 1 < 2 < 3 < 4)"]
+  q2 --> q3["Tính previewIntervals bằng FSRS-5 (bất biến 1 < 2 < 3 < 4)"]
   q3 --> ok["Trả 200"] --> k
 ```
 
@@ -168,7 +168,7 @@ sequenceDiagram
   else Hợp lệ
     A->>D: Đọc 4 nguồn còn sống (loại lỗi thiếu root_cause_md và fix_md)
     A->>D: Đếm review_logs hôm nay (UTC+7) để tính hạn mức thẻ mới
-    A->>A: Tính previewIntervals bằng FSRS-5 thuần
+    A->>A: Tính previewIntervals bằng FSRS-5
     A-->>F: 200 kèm số liệu và danh sách cards
     F-->>B: Hiện thẻ đầu tiên kèm 4 nút hẹn ngày
   end
