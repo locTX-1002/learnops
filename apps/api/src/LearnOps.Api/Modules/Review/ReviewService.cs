@@ -1,3 +1,4 @@
+using LearnOps.Api.Common.Time;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Review.Contracts;
@@ -31,12 +32,13 @@ public sealed class ReviewService(
         int limit,
         ReviewSourceType? sourceTypeFilter,
         Guid? noteId,
+        TimeZoneInfo zone,
         CancellationToken cancellationToken = default)
     {
         var now = time.GetUtcNow();
         var (candidates, incompleteErrorLogCount) = await LoadAllCandidatesAsync(userId, cancellationToken);
         var existingCards = await LoadExistingCardMapAsync(userId, cancellationToken);
-        var (reviewedToday, newReviewedToday) = await GetTodayCountsAsync(userId, now, cancellationToken);
+        var (reviewedToday, newReviewedToday) = await GetTodayCountsAsync(userId, now, zone, cancellationToken);
         var newRemainingToday = Math.Max(0, ReviewPolicy.DailyNewLimit - newReviewedToday);
 
         var (dueCount, newCount, dueEntries, newEntries) = PartitionCandidates(candidates, existingCards, now);
@@ -85,6 +87,7 @@ public sealed class ReviewService(
     public async Task<ReviewGradeOutcome> GradeAsync(
         Guid userId,
         GradeReviewCommand command,
+        TimeZoneInfo zone,
         CancellationToken cancellationToken = default)
     {
         var sourceKey = ReviewPolicy.FormatSourceType(command.SourceType);
@@ -206,7 +209,7 @@ public sealed class ReviewService(
 
         var (allCandidates, incompleteErrorLogCount) = await LoadAllCandidatesAsync(userId, cancellationToken);
         var existingCards = await LoadExistingCardMapAsync(userId, cancellationToken);
-        var (reviewedToday, newReviewedToday) = await GetTodayCountsAsync(userId, now, cancellationToken);
+        var (reviewedToday, newReviewedToday) = await GetTodayCountsAsync(userId, now, zone, cancellationToken);
         var (dueCount, newCount, _, _) = PartitionCandidates(allCandidates, existingCards, now);
 
         var response = new GradeReviewResponse(
@@ -273,9 +276,10 @@ public sealed class ReviewService(
     private async Task<(int ReviewedToday, int NewReviewedToday)> GetTodayCountsAsync(
         Guid userId,
         DateTimeOffset nowUtc,
+        TimeZoneInfo zone,
         CancellationToken cancellationToken)
     {
-        var dayStartUtc = ReviewPolicy.GetVietnamDayStartUtc(nowUtc);
+        var dayStartUtc = StudyDay.GetStudyDayWindow(nowUtc, zone, zone.Id).StartUtc;
         var logsToday = await db.ReviewLogs.AsNoTracking()
             .Where(l => l.UserId == userId && l.ReviewedAt >= dayStartUtc)
             .Select(l => l.StateBefore)

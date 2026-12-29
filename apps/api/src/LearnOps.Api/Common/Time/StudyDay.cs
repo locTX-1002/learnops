@@ -1,4 +1,4 @@
-namespace LearnOps.Api.Modules.Roadmaps;
+namespace LearnOps.Api.Common.Time;
 
 public sealed record StudyDayWindow(
     DateOnly StudyDate,
@@ -6,11 +6,12 @@ public sealed record StudyDayWindow(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc);
 
-/// <summary>Quy tắc ngày học mới bắt đầu lúc 4:00 sáng theo múi giờ IANA của người học (FR-21, BR-71).</summary>
-public static class TodayPolicy
+/// <summary>Quy tắc ngày học mới bắt đầu lúc 4:00 sáng theo múi giờ IANA của người học (BR-65, BR-71). Ôn tập và thẻ Hôm nay dùng chung.</summary>
+public static class StudyDay
 {
     public const int DayStartHour = 4;
     public const int MaxTimezoneLength = 64;
+    public const string DefaultTimezone = "Asia/Ho_Chi_Minh";
 
     public static bool TryParseIanaTimeZone(string? raw, out TimeZoneInfo zone, out string normalized)
     {

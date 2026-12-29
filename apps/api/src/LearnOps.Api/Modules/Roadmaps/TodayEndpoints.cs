@@ -1,5 +1,6 @@
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Common.Http;
+using LearnOps.Api.Common.Time;
 using Microsoft.Extensions.Localization;
 
 namespace LearnOps.Api.Modules.Roadmaps;
@@ -20,7 +21,7 @@ public static class TodayEndpoints
             }
 
             var rawTz = http.Request.Query["tz"].FirstOrDefault();
-            if (!TodayPolicy.TryParseIanaTimeZone(rawTz, out var zone, out var ianaId))
+            if (!StudyDay.TryParseIanaTimeZone(rawTz, out var zone, out var ianaId))
             {
                 return ApiProblemWriter.ToValidationResult(
                     new Dictionary<string, string[]> { ["tz"] = [texts["today.timezone_invalid"]] });

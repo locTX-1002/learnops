@@ -136,22 +136,6 @@ public sealed class Fsrs5EngineTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Fsrs5Engine.Grade(Fsrs5CardSnapshot.NewCard, rating, BaseTime));
     }
 
-    [Fact]
-    public void Ngay_viet_nam_utc_cong_7_cat_dung_nua_dem()
-    {
-        // 16:59:59Z = 23:59:59+07:00 (vẫn ngày 29/12)
-        var beforeMidnightVn = new DateTimeOffset(2026, 12, 29, 16, 59, 59, TimeSpan.Zero);
-        Assert.Equal(
-            new DateTimeOffset(2026, 12, 28, 17, 0, 0, TimeSpan.Zero),
-            ReviewPolicy.GetVietnamDayStartUtc(beforeMidnightVn));
-
-        // 17:00:00Z = 00:00:00+07:00 (đã sang ngày 30/12)
-        var atMidnightVn = new DateTimeOffset(2026, 12, 29, 17, 0, 0, TimeSpan.Zero);
-        Assert.Equal(
-            new DateTimeOffset(2026, 12, 29, 17, 0, 0, TimeSpan.Zero),
-            ReviewPolicy.GetVietnamDayStartUtc(atMidnightVn));
-    }
-
     [Theory]
     [InlineData(ReviewSourceType.ErrorLog, "", true)]
     [InlineData(ReviewSourceType.ErrorLog, "extra", false)]

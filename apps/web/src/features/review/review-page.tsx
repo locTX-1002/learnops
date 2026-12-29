@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import {
   REVIEW_SOURCE_TYPES,
   REVIEW_TURN_LIMIT,
@@ -130,7 +131,7 @@ export function ReviewPage() {
   useEffect(() => {
     const controller = new AbortController();
     const requestGen = generationRef.current;
-    const params = new URLSearchParams({ limit: String(REVIEW_TURN_LIMIT) });
+    const params = new URLSearchParams({ limit: String(REVIEW_TURN_LIMIT), tz: detectBrowserTimeZone() });
     if (activeSourceType) params.set("sourceType", activeSourceType);
     if (activeNoteId) params.set("noteId", activeNoteId);
 
@@ -232,7 +233,7 @@ export function ReviewPage() {
 
       let res: Awaited<ReturnType<typeof callApi<ReviewGradeResponse>>>;
       try {
-        res = await callApi<ReviewGradeResponse>("POST", "review/grade", localeRef.current, {
+        res = await callApi<ReviewGradeResponse>("POST", `review/grade?tz=${encodeURIComponent(detectBrowserTimeZone())}`, localeRef.current, {
           sourceType: current.card.sourceType,
           sourceId: current.card.sourceId,
           sourceKey: current.card.sourceKey,

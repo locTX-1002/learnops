@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import {
   applyDailyGoal,
   buildTodayCars,
   DAILY_GOAL_OPTIONS,
   DEFAULT_DAILY_GOAL,
-  detectBrowserTimeZone,
   parseTodayData,
   type DailyGoal,
   type TodayCar,

@@ -1,4 +1,5 @@
 using System.Globalization;
+using LearnOps.Api.Common.Time;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts.Contracts;
 using LearnOps.Api.Modules.ErrorLogs.Contracts;
@@ -28,7 +29,7 @@ public sealed class TodayService(
         }
 
         var nowUtc = time.GetUtcNow();
-        var window = TodayPolicy.GetStudyDayWindow(nowUtc, zone, ianaId);
+        var window = StudyDay.GetStudyDayWindow(nowUtc, zone, ianaId);
 
         // Chạy tuần tự vì mọi truy vấn dùng chung DbContext scoped của request.
         var itemsDone = await db.Items.AsNoTracking()

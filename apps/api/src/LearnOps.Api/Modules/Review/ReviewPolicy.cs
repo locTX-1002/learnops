@@ -14,17 +14,6 @@ public static class ReviewPolicy
     public const string PlayMistakeSource = "play_mistake";
     public const string LessonCheckSource = "lesson_check";
 
-    // BR-44 & BR-65: ngày học và hạn mức thẻ mới đặt lại theo giờ Việt Nam (UTC+7), DB luôn lưu UTC.
-    private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
-
-    public static DateTimeOffset GetVietnamDayStartUtc(DateTimeOffset utcNow)
-    {
-        var vietnamNow = utcNow.ToOffset(VietnamOffset);
-        var startOfTodayVietnam = new DateTimeOffset(
-            vietnamNow.Year, vietnamNow.Month, vietnamNow.Day, 0, 0, 0, VietnamOffset);
-        return startOfTodayVietnam.ToUniversalTime();
-    }
-
     public static ReviewSourceType? ParseSourceType(string? value) => value switch
     {
         ErrorLogSource => ReviewSourceType.ErrorLog,

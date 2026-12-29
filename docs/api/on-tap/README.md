@@ -35,7 +35,7 @@ Hàng đợi lấy thẻ còn sống của chính người dùng (`user_id = cur
 ## 3. Thứ tự ưu tiên và giới hạn
 
 1. Thẻ **đến hạn / quá hạn** (`next_review_at <= now`) xếp trước theo `next_review_at ASC, id ASC`.
-2. Thẻ **mới** (chưa từng chấm, chưa có dòng trong `review_cards`) xếp sau theo thứ tự tạo tăng dần, bị chặn bởi hạn mức thẻ mới trong ngày (đặt lại `0:00 UTC+7`).
+2. Thẻ **mới** (chưa từng chấm, chưa có dòng trong `review_cards`) xếp sau theo thứ tự tạo tăng dần, bị chặn bởi hạn mức thẻ mới trong ngày (đặt lại lúc 4:00 sáng theo `tz`, BR-71).
 3. **Số thẻ mặc định (BR-65):**
    - Mỗi lượt ôn mặc định **5 câu** (`limit = 5`, cho phép `1..50`).
    - Hạn mức thẻ mới mặc định **10 thẻ mới/ngày** (thẻ đã có lịch và đến hạn không bị giới hạn).
