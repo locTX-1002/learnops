@@ -20,6 +20,10 @@ export async function forwardDataExport(
   fetchImpl: typeof fetch = globalThis.fetch,
 ): Promise<Response> {
   const ctx = buildContext(request, runtime, "api/me/export", false);
+  // Link từ trang khác mở được đường GET này kèm cookie, đủ để tiêu mất lượt tải trong ngày của người dùng.
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    return createBffProblemResponse({ status: 403, code: "origin_rejected", language: ctx.language, traceId: ctx.traceId });
+  }
   const rawCookie = readSessionCookieFromHeader(request.headers.get("cookie"));
   if (!rawCookie) return signedOut(ctx);
 
@@ -85,16 +89,21 @@ async function fetchExport(
   if (ctx.clientIp) headers.set(CLIENT_IP_HEADER, ctx.clientIp);
   headers.set(CORRELATION_ID_HEADER, ctx.traceId);
   if (ctx.acceptLanguageHeader) headers.set("accept-language", ctx.acceptLanguageHeader);
+  // Chỉ giới hạn lúc chờ API trả lời. Tính cả lúc tải thì mạng chậm bị cắt giữa chừng mà vẫn mất lượt của ngày.
+  const waiting = new AbortController();
+  const timer = setTimeout(() => waiting.abort(), 30_000);
   try {
     return await fetchImpl(url, {
       method: "GET",
       headers,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(30_000),
+      signal: waiting.signal,
     });
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

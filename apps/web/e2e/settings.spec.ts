@@ -36,7 +36,10 @@ async function fakeAccount(page: Page, replies: Record<string, Reply[]> = {}) {
 }
 
 const current = (page: Page) => page.getByLabel("Mật khẩu hiện tại");
+/** Mở mục đang thu gọn. Tên mục "Đổi mật khẩu" trùng tên nút gửi nên tìm theo dòng tiêu đề của mục. */
+const unfold = (page: Page, title: string) => page.locator("summary", { hasText: title }).click();
 async function fillPasswords(page: Page) {
+  if (!(await current(page).isVisible())) await unfold(page, "Đổi mật khẩu");
   await current(page).fill("mat-khau-cu");
   await page.getByLabel("Mật khẩu mới").fill(NEW_PASSWORD);
   await page.getByLabel("Nhập lại mật khẩu").fill(NEW_PASSWORD);
@@ -62,6 +65,8 @@ test("TC-205 đổi tên: cắt khoảng trắng, chặn tên trống và quá d
   const calls = await fakeAccount(page);
   await page.goto("/settings");
   const name = page.getByLabel("Tên hiển thị");
+  await expect(name).toBeHidden();
+  await unfold(page, "Đổi tên hiển thị");
   await expect(name).toHaveValue("Minh Thư");
   for (const [value, text] of [["   ", "Nhập tên để LearnOps gọi bạn."], ["a".repeat(51), "đang dài 51 ký tự"]] as const) {
     await name.fill(value);
@@ -80,6 +85,7 @@ test("TC-52 đổi ngôn ngữ và nền tối ở Cài đặt không mất ch�
   const calls = await fakeAccount(page);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/settings");
+  await unfold(page, "Đổi mật khẩu");
   await current(page).fill("dang-go");
   await page.getByRole("group", { name: "Nền sáng hoặc tối" }).getByRole("button", { name: "Nền tối" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -155,6 +161,7 @@ test("TC-60, TC-127 xác thực lại không được thì báo ngay tại trang
 test("mật khẩu mới đã bị lộ hoặc chưa đủ 8 ký tự thì báo tại ô mật khẩu mới", async ({ page }) => {
   const calls = await fakeAccount(page, { "auth/password/change": [problem(400, "password_pwned")] });
   await page.goto("/settings");
+  await unfold(page, "Đổi mật khẩu");
   await current(page).fill("mat-khau-cu");
   await page.getByLabel("Mật khẩu mới").fill("ngan");
   await page.getByLabel("Nhập lại mật khẩu").press("Enter");

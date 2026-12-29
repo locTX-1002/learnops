@@ -51,6 +51,9 @@
   <data name="already_registered.intro" xml:space="preserve">
     <value>Someone tried to sign up for LearnOps with this email, but it already has an account.</value>
   </data>
+  <data name="already_registered.pending_deletion" xml:space="preserve">
+    <value>Someone tried to sign up for LearnOps with this email. It already has an account, and that account is waiting to be deleted. Sign in if you want to cancel the deletion.</value>
+  </data>
   <data name="already_registered.button" xml:space="preserve">
     <value>Sign in</value>
   </data>

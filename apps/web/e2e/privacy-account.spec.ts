@@ -82,6 +82,7 @@ test("cài đặt: danh sách thiết bị, xuất dữ liệu 429, xóa tài kh
   await page.getByRole("button", { name: "Tải toàn bộ dữ liệu" }).click();
   await expect(page.getByText("Bạn đã tải dữ liệu hôm nay.", { exact: false })).toBeVisible();
 
+  await page.locator("summary", { hasText: "Xóa tài khoản" }).click();
   await page.getByLabel(`Nhập lại email ${user.email} để xác nhận xóa tài khoản`).fill(user.email);
   await page.getByRole("button", { name: "Xóa tài khoản" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();

@@ -44,7 +44,8 @@ export function DataExportCard() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      // Thu hồi ngay thì Safari có thể chưa kịp đọc file.
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setMessage(t("settings.exportDone"));
     } catch {
       setError(t("error.network"));
@@ -54,8 +55,7 @@ export function DataExportCard() {
   }
 
   return (
-    <section aria-labelledby="settings-privacy" className={styles.section}>
-      <h2 id="settings-privacy">{t("settings.privacyTitle")}</h2>
+    <div className={styles.section}>
       <p className={styles.muted}>{t("settings.exportIntro")}</p>
       <div className={styles.actions}>
         <button type="button" className="button" disabled={busy} onClick={() => void handleExport()}>
@@ -75,6 +75,6 @@ export function DataExportCard() {
           {error}
         </p>
       )}
-    </section>
+    </div>
   );
 }

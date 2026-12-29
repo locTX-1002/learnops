@@ -88,13 +88,13 @@ export function SessionsPanel() {
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
   return (
-    <section aria-labelledby="settings-sessions" className={styles.section}>
+    <div role="region" aria-labelledby="settings-sessions" className={`${styles.section} ${styles.devices}`}>
       <div className={styles.rowBetween}>
-        <h2 id="settings-sessions">{t("settings.sessionsTitle")}</h2>
+        <h3 id="settings-sessions">{t("settings.sessionsTitle")}</h3>
         {otherCount > 0 && (
           <button
             type="button"
-            className="quiet"
+            className={styles.outlineButton}
             disabled={revokingOthers}
             onClick={() => void revokeOthers()}
           >
@@ -130,7 +130,7 @@ export function SessionsPanel() {
               {!session.isCurrent && (
                 <button
                   type="button"
-                  className="quiet"
+                  className={styles.outlineButton}
                   disabled={busyId === session.id}
                   onClick={() => void revokeOne(session.id)}
                 >
@@ -141,6 +141,6 @@ export function SessionsPanel() {
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

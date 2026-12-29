@@ -72,6 +72,34 @@ describe("forwardDataExport", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("rejects a cross-site navigation before spending the daily export", async () => {
+    const fetchSpy = vi.fn<typeof fetch>();
+    const request = exportReq();
+    request.headers.set("sec-fetch-site", "cross-site");
+    const res = await forwardDataExport(request, createFakeRuntime(), fetchSpy);
+    expect(res.status).toBe(403);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("does not cut off a slow download once the API has answered", async () => {
+    vi.useFakeTimers();
+    try {
+      let signal: AbortSignal | null | undefined;
+      const fetchSpy = vi.fn<typeof fetch>(async (_url, init) => {
+        signal = init?.signal;
+        return new Response(new Uint8Array([80, 75]), { status: 200, headers: { "content-type": "application/zip" } });
+      });
+      const runtime = createFakeRuntime();
+      vi.mocked(runtime.store.findByCookieHash).mockResolvedValue({ status: "ok", session: validSession() });
+      const res = await forwardDataExport(exportReq(), runtime, fetchSpy);
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(res.status).toBe(200);
+      expect(signal?.aborted).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("streams zip archive with content-disposition when upstream returns 200", async () => {
     const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(new Uint8Array([80, 75, 3, 4]), {

@@ -227,6 +227,47 @@ public sealed class AccountLifecycleTests(AccountLifecycleTests.LifecycleHost ho
         }
     }
 
+    [Fact]
+    public async Task Ghi_chu_cung_ten_tao_sat_nhau_khong_trung_ten_file_trong_goi_tai_ve()
+    {
+        var user = await database.AddUserAsync(Ct);
+        await using var db = database.CreateContext();
+        foreach (var title in new[] { "Khóa ngoại Đơn", "Khóa ngoại Đơn", null, null })
+        {
+            db.Notes.Add(new Note { UserId = user.Id, Title = title, ContentMd = "x", CreatedAt = BaseTime, UpdatedAt = BaseTime });
+        }
+
+        await db.SaveChangesAsync(Ct);
+
+        var names = (await new NoteDataExportSource(db).ExportAsync(user.Id, Ct))
+            .Select(e => e.Path).Where(p => p.EndsWith(".md", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(4, names.Distinct().Count());
+        Assert.Equal(2, names.Count(n => n.StartsWith("notes/khoa-ngoai-don-", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(AccountStatus.PendingDeletion, true)]
+    [InlineData(AccountStatus.Active, false)]
+    public async Task Dang_ky_trung_email_dang_cho_xoa_thi_email_nhac_dang_nhap_de_huy(AccountStatus status, bool mentionsDeletion)
+    {
+        var user = await database.AddUserAsync(Ct);
+        await using (var db = database.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(u => u
+                .SetProperty(x => x.Status, status)
+                .SetProperty(x => x.DeletionDueAt, status == AccountStatus.PendingDeletion ? BaseTime.AddDays(7) : null), Ct);
+        }
+
+        using var scope = host.Api.Services.CreateScope();
+        var composer = scope.ServiceProvider.GetServices<IEmailComposer>().Single(c => c.Kind == EmailKind.AlreadyRegistered);
+        var content = await composer.ComposeAsync(
+            new QueuedEmail(Guid.CreateVersion7(), EmailKind.AlreadyRegistered, user.Email, user.Id, null, null, Common.UiLanguage.Vi, BaseTime.AddMinutes(5)),
+            Ct);
+
+        Assert.Equal(mentionsDeletion, string.Join(' ', content.Paragraphs).Contains("chờ xóa", StringComparison.Ordinal));
+    }
+
     private async Task<SessionTokens> CreateSessionAsync(Guid userId, string userAgent)
     {
         using var scope = host.Api.Services.CreateScope();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { callApi } from "@/features/api/api-client";
 import { postAuth, problemKey, problemParams } from "@/features/auth/auth-client";
@@ -17,6 +17,17 @@ export function DeleteAccountPanel({ email }: { email: string }) {
   const [error, setError] = useState<string | null>(null);
   const [needsReauth, setNeedsReauth] = useState(false);
   const [reauthPassword, setReauthPassword] = useState("");
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (needsReauth) dialogRef.current?.showModal();
+  }, [needsReauth]);
+
+  function closeReauth() {
+    setNeedsReauth(false);
+    setReauthPassword("");
+    setError(null);
+  }
 
   async function submitDeletion() {
     setBusy(true);
@@ -73,8 +84,7 @@ export function DeleteAccountPanel({ email }: { email: string }) {
   }
 
   return (
-    <section aria-labelledby="settings-danger" className={`${styles.section} ${styles.dangerSection}`}>
-      <h2 id="settings-danger">{t("settings.deleteTitle")}</h2>
+    <div className={styles.section}>
       <p className={styles.muted}>{t("settings.deleteWarning")}</p>
       <form onSubmit={(e) => void handleFormSubmit(e)} className={styles.form}>
         <label htmlFor="delete-confirm-email">{t("settings.deleteConfirmLabel", { email })}</label>
@@ -98,8 +108,8 @@ export function DeleteAccountPanel({ email }: { email: string }) {
       </form>
 
       {needsReauth && (
-        <div role="dialog" aria-modal="true" aria-labelledby="reauth-dialog-title" className={styles.reauthBox}>
-          <h3 id="reauth-dialog-title">{t("settings.reauthTitle")}</h3>
+        <dialog ref={dialogRef} className="dialog" aria-labelledby="reauth-dialog-title" onCancel={closeReauth}>
+          <h2 id="reauth-dialog-title">{t("settings.reauthTitle")}</h2>
           <p className={styles.muted}>{t("settings.reauthBody")}</p>
           <form onSubmit={(e) => void handleReauthSubmit(e)} className={styles.form}>
             <label htmlFor="reauth-password">{t("settings.currentPassword")}</label>
@@ -118,23 +128,25 @@ export function DeleteAccountPanel({ email }: { email: string }) {
                 type="button"
                 className="quiet"
                 disabled={busy}
-                onClick={() => {
-                  setNeedsReauth(false);
-                  setReauthPassword("");
-                }}
+                onClick={closeReauth}
               >
                 {t("roadmap.cancel")}
               </button>
             </div>
           </form>
-        </div>
+          {error && (
+            <p role="alert" className="field-error">
+              {error}
+            </p>
+          )}
+        </dialog>
       )}
 
-      {error && (
+      {error && !needsReauth && (
         <p role="alert" className="field-error">
           {error}
         </p>
       )}
-    </section>
+    </div>
   );
 }

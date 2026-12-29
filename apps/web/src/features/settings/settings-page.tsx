@@ -11,6 +11,7 @@ import { DataExportCard } from "./data-export-card";
 import { DeleteAccountPanel } from "./delete-account-panel";
 import { DisplayNameForm } from "./display-name-form";
 import { SessionsPanel } from "./sessions-panel";
+import { SettingsFold } from "./settings-fold";
 
 export function SettingsPage() {
   const { t, locale, isDark, setLocale, setTheme } = usePreferences();
@@ -79,16 +80,25 @@ export function SettingsPage() {
           <section aria-labelledby="settings-account">
             <h2 id="settings-account">{t("settings.account")}</h2>
             <p className="settings-email">{t("settings.signedInAs", { email: me.email })}</p>
-            <DisplayNameForm saved={me.displayName} onSaved={(displayName) => setMe({ ...me, displayName })} />
+            <SettingsFold title={t("settings.changeName")} value={me.displayName}>
+              <DisplayNameForm saved={me.displayName} onSaved={(displayName) => setMe({ ...me, displayName })} />
+            </SettingsFold>
           </section>
-          <section aria-labelledby="settings-password">
-            <h2 id="settings-password">{t("settings.password")}</h2>
-            <p>{t("settings.passwordNote")}</p>
-            <ChangePassword email={me.email} />
+          <section aria-labelledby="settings-security">
+            <h2 id="settings-security">{t("settings.security")}</h2>
+            <SettingsFold title={t("settings.password")}>
+              <p>{t("settings.passwordNote")}</p>
+              <ChangePassword email={me.email} />
+            </SettingsFold>
+            <SessionsPanel />
           </section>
-          <SessionsPanel />
-          <DataExportCard />
-          <DeleteAccountPanel email={me.email} />
+          <section aria-labelledby="settings-privacy">
+            <h2 id="settings-privacy">{t("settings.privacyTitle")}</h2>
+            <DataExportCard />
+            <SettingsFold title={t("settings.deleteTitle")}>
+              <DeleteAccountPanel email={me.email} />
+            </SettingsFold>
+          </section>
         </>
       )}
     </div>

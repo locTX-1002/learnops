@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using LearnOps.Api.Data;
@@ -34,7 +35,8 @@ public sealed class NoteDataExportSource(LearnOpsDbContext db) : IUserDataExport
 
         foreach (var note in notes)
         {
-            var shortId = note.Id.ToString("N")[..8];
+            // Lấy phần đuôi ngẫu nhiên: 8 ký tự đầu của UUID v7 là thời gian, ghi chú tạo gần nhau sẽ trùng tên file.
+            var shortId = note.Id.ToString("N")[^8..];
             var slug = MakeSafeSlug(note.Title);
             var fileName = string.IsNullOrEmpty(slug) ? $"note-{shortId}.md" : $"{slug}-{shortId}.md";
             var path = $"notes/{fileName}";
@@ -64,8 +66,13 @@ public sealed class NoteDataExportSource(LearnOpsDbContext db) : IUserDataExport
 
         var builder = new StringBuilder(Math.Min(title.Length, 48));
         var lastWasDash = false;
-        foreach (var ch in title.Trim().ToLowerInvariant())
+        foreach (var ch in title.Trim().ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD))
         {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark)
+            {
+                continue;
+            }
+
             if (builder.Length >= 48)
             {
                 break;

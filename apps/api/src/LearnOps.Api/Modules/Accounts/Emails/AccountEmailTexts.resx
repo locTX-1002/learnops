@@ -51,6 +51,9 @@
   <data name="already_registered.intro" xml:space="preserve">
     <value>Có ai đó vừa dùng email này để đăng ký LearnOps, nhưng email này đã có tài khoản.</value>
   </data>
+  <data name="already_registered.pending_deletion" xml:space="preserve">
+    <value>Có ai đó vừa dùng email này để đăng ký LearnOps. Email này đã có tài khoản và tài khoản đang chờ xóa. Hãy đăng nhập nếu bạn muốn hủy yêu cầu xóa.</value>
+  </data>
   <data name="already_registered.button" xml:space="preserve">
     <value>Đăng nhập</value>
   </data>
