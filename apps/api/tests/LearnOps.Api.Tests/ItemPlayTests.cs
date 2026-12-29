@@ -46,7 +46,7 @@ public sealed class ItemPlayTests(TrashTestBase.TrashHost host) : TrashTestBase(
         var last = first;
         for (var i = 0; i < PlayPolicy.KeptPlaysPerItem; i++)
         {
-            Advance(60);
+            Advance(10); // tổng dưới 15 phút để phiên đăng nhập còn hạn
             last = Guid.CreateVersion7();
             await OkAsync(user, HttpMethod.Put, $"/api/items/{itemId}/plays/{last}", new { results = new[] { new { key = "ma1", misses = 0 } } });
         }

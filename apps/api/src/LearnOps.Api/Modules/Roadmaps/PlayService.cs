@@ -20,17 +20,24 @@ public sealed class PlayService(LearnOpsDbContext db, TimeProvider time)
         var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // Kiểm quyền và ghi trong một câu lệnh. FOR KEY SHARE giữ bài không bị xóa hẳn giữa hai bước.
-        // Gửi lại cùng mã thì giữ lượt đã lưu.
+        // Khóa lộ trình trước (BR-23) để bài không bị xóa hẳn giữa lúc kiểm và lúc ghi.
+        var roadmapId = await db.Items.AsNoTracking()
+            .Where(i => i.Id == itemId && i.UserId == userId)
+            .Select(i => (Guid?)i.RoadmapId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (roadmapId is null || await db.LockItemRoadmapAsync(userId, itemId, roadmapId.Value, cancellationToken) is null)
+        {
+            return null;
+        }
+
+        // Gửi lại cùng mã thì giữ lượt đã lưu; mã trùng của người khác thì không ghi gì và trả null bên dưới.
         await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO item_plays (id, item_id, user_id, play_key, results, track, finished_at)
             SELECT {playId}, i.id, i.user_id, i.play_key, {resultsJson}::jsonb, {heights}::smallint[], {now}
             FROM items i
             JOIN weeks w ON w.id = i.week_id AND w.deleted_at IS NULL
-            JOIN roadmaps r ON r.id = i.roadmap_id AND r.deleted_at IS NULL
             WHERE i.id = {itemId} AND i.user_id = {userId} AND i.deleted_at IS NULL AND i.play_key IS NOT NULL
-            FOR KEY SHARE OF i
             ON CONFLICT (id) DO NOTHING
             """,
             cancellationToken);

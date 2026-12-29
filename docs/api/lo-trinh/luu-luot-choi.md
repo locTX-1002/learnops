@@ -133,7 +133,7 @@ sequenceDiagram
     A-->>F: 400
     F-->>B: Báo chưa lưu được
   else Hợp lệ
-    A->>D: BEGIN, INSERT item_plays từ items (của mình, còn sống, có play_key), trùng mã thì bỏ qua
+    A->>D: BEGIN, khóa lộ trình FOR NO KEY UPDATE, INSERT item_plays từ items (của mình, còn sống, có play_key), trùng mã thì bỏ qua
     alt Không có lượt nào được lưu
       A-->>F: 404
       F-->>B: Báo không tìm thấy

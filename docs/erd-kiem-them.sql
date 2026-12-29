@@ -207,9 +207,7 @@ BEGIN
     SELECT CASE WHEN n <= 2 THEN p ELSE gen_random_uuid() END, it.id, it.user_id, it.play_key, '[{"key":"ma1","misses":0}]'::jsonb, '{0,100}'::smallint[], now()
     FROM items it
     JOIN weeks wk ON wk.id = it.week_id AND wk.deleted_at IS NULL
-    JOIN roadmaps rm ON rm.id = it.roadmap_id AND rm.deleted_at IS NULL
     WHERE it.id = target AND it.user_id = who AND it.deleted_at IS NULL AND it.play_key IS NOT NULL
-    FOR KEY SHARE OF it
     ON CONFLICT (id) DO NOTHING;
   END LOOP;
   SELECT count(*) INTO n FROM item_plays;

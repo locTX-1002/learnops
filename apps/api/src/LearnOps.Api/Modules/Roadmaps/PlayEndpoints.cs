@@ -43,7 +43,7 @@ public static class PlayEndpoints
             var play = await service.SaveAsync(userId, id, playId, results!, request.Track, cancellationToken);
             return play is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(play);
         })
-        .Describe(ApiGroup.Roadmaps, "SavePlay", "Lưu kết quả và đường ray của một lượt chơi.")
+        .Describe(ApiGroup.Items, "SavePlay", "Lưu kết quả và đường ray của một lượt chơi.")
         .RequireAuthorization();
     }
 }
