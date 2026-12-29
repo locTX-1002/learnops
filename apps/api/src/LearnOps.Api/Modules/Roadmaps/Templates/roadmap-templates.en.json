@@ -295,6 +295,7 @@
             },
             {
               "title": "Scan dependencies for vulnerabilities",
+              "play": "bug-hunt",
               "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
               "descriptionMd": "Most code in your app comes from other people's libraries. Scanners compare the versions you use with published vulnerabilities.\n\n**Steps:**\n\n1. Turn on Dependabot\n2. Add a package scan to CI\n3. Resolve one alert\n\n**Done when:** CI fails on high-severity issues, Dependabot opens update pull requests, and you have handled at least one alert.\n\n**Read more:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
             }

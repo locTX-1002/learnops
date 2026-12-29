@@ -295,6 +295,7 @@
             },
             {
               "title": "Quét lỗ hổng trong thư viện",
+              "play": "bug-hunt",
               "resourceUrl": "https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide",
               "descriptionMd": "Phần lớn code trong app là thư viện của người khác. Công cụ quét so phiên bản bạn dùng với danh sách lỗ hổng đã công bố.\n\n**Các bước:**\n\n1. Bật Dependabot\n2. Thêm bước quét gói trong CI\n3. Xử lý một cảnh báo\n\n**Xong khi:** CI báo đỏ khi có lỗ hổng mức cao, Dependabot tự mở pull request cập nhật, và bạn đã xử lý ít nhất một cảnh báo.\n\n**Đọc thêm:**\n\n- [NuGet: auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages)\n- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)"
             }

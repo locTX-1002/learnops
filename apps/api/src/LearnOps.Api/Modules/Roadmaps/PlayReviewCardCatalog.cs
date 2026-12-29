@@ -61,6 +61,41 @@ public sealed class PlayReviewCardCatalog
                 new PlayReviewCardText(
                     "Neutral tone in 吗 (ma, question particle): how do you say it?",
                     "Short and light, without a strong rise or fall. 吗 (ma) ends a yes-or-no question.")),
+            ["bug-hunt:idor-missing-owner"] = new(
+                new PlayReviewCardText(
+                    "API lấy ghi chú bằng FindAsync(id) và đã bắt đăng nhập. Vì sao người dùng A vẫn đọc được ghi chú của người dùng B?",
+                    "Vì truy vấn không kiểm chủ sở hữu. Lọc thêm n.UserId == currentUserId ở máy chủ và trả 404 khi không khớp."),
+                new PlayReviewCardText(
+                    "An API loads a note with FindAsync(id) and requires sign-in. Why can user A still read user B's note?",
+                    "The query never checks the owner. Add n.UserId == currentUserId on the server and return 404 when it does not match.")),
+            ["bug-hunt:efcore-n-plus-one"] = new(
+                new PlayReviewCardText(
+                    "Trang danh sách gọi DB một lần cho mỗi dòng trong vòng lặp. Lỗi này tên là gì và sửa thế nào?",
+                    "Lỗi N+1 truy vấn. Gom dữ liệu bằng một truy vấn chiếu (projection), không gọi DB bên trong vòng lặp."),
+                new PlayReviewCardText(
+                    "A list page queries the database once per row inside a loop. What is this bug called and how do you fix it?",
+                    "It is the N+1 query problem. Load everything with one projection query instead of querying inside the loop.")),
+            ["bug-hunt:sql-string-interp"] = new(
+                new PlayReviewCardText(
+                    "Vì sao ghép chữ người dùng nhập thẳng vào câu SQL lại nguy hiểm, và nên viết thế nào?",
+                    "Người dùng có thể chèn lệnh SQL của họ (SQL injection). Dùng tham số, ví dụ WHERE title = @q, rồi truyền giá trị riêng."),
+                new PlayReviewCardText(
+                    "Why is it dangerous to put user input straight into a SQL string, and what should you write instead?",
+                    "Users can inject their own SQL. Use a parameter such as WHERE title = @q and pass the value separately.")),
+            ["bug-hunt:docker-cache-bust"] = new(
+                new PlayReviewCardText(
+                    "Dockerfile chép toàn bộ mã nguồn trước khi tải thư viện. Vì sao mỗi lần sửa một dòng code lại phải tải lại hết?",
+                    "Mã nguồn đổi làm hỏng cache của các tầng phía sau. Chép file khai báo thư viện và tải trước, rồi mới chép mã nguồn."),
+                new PlayReviewCardText(
+                    "A Dockerfile copies all source code before restoring packages. Why does every code change download everything again?",
+                    "The changed source invalidates the cache of every later layer. Copy the dependency files and restore first, then copy the source.")),
+            ["bug-hunt:react-stale-fetch"] = new(
+                new PlayReviewCardText(
+                    "Ô tìm kiếm gọi API trong useEffect mỗi lần gõ. Vì sao đôi khi hiện kết quả của chữ cũ, và sửa thế nào?",
+                    "Yêu cầu cũ có thể trả về sau yêu cầu mới. Hủy yêu cầu cũ bằng AbortController trong hàm dọn dẹp của useEffect."),
+                new PlayReviewCardText(
+                    "A search box fetches inside useEffect on every keystroke. Why does it sometimes show old results, and how do you fix it?",
+                    "An older request can finish after a newer one. Cancel it with an AbortController in the effect cleanup.")),
         };
 
     private readonly IReadOnlyDictionary<string, PlayReviewCardEntry> _entries;

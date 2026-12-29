@@ -17,8 +17,13 @@ const ToneTrack = dynamic(() => import("./tone-track").then((module) => module.T
 });
 const ToneResults = dynamic(() => import("./tone-track").then((module) => module.ToneResults));
 
+const BugHunt = dynamic(() => import("@/features/bug-hunt/bug-hunt-game").then((module) => module.BugHuntLesson), { ssr: false });
+const BugHuntResults = dynamic(() => import("@/features/bug-hunt/bug-hunt-game").then((module) => module.BugHuntResults));
+
+/** opensItself: vào bài là mở sẵn. Trò tính giờ thì phải chờ bấm, để đồng hồ không chạy khi bạn còn đang đọc. */
 const GAMES = {
-  "tone-track": { title: "play.toneTrack", invite: "play.toneTrackInvite", Game: ToneTrack, Results: ToneResults },
+  "tone-track": { title: "play.toneTrack", invite: "play.toneTrackInvite", Game: ToneTrack, Results: ToneResults, opensItself: true },
+  "bug-hunt": { title: "play.bugHunt", invite: "play.bugHuntInvite", Game: BugHunt, Results: BugHuntResults, opensItself: false },
 } as const satisfies Record<PlayKey, object>;
 
 interface LessonPlayProps {
@@ -34,9 +39,9 @@ export const LessonPlay = ({ playKey, ...props }: LessonPlayProps) => (isPlayabl
 
 function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProps & { playKey: PlayKey }) {
   const { t, locale } = usePreferences();
-  const { title, invite, Game, Results } = GAMES[playKey];
+  const { title, invite, Game, Results, opensItself } = GAMES[playKey];
   const sectionRef = useRef<HTMLElement>(null);
-  const [isOpen, setOpen] = useState(!lastResults && !isDone);
+  const [isOpen, setOpen] = useState(opensItself && !lastResults && !isDone);
   const [latest, setLatest] = useState(lastResults);
   /** Mỗi lượt có mã riêng do trình duyệt sinh, nên gửi lại không thành hai lượt (BR-62). */
   const [ride, setRide] = useState(1);

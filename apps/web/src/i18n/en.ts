@@ -291,6 +291,8 @@ export const en: Record<MessageKey, string> = {
   "play.skip": "Skip",
   "play.start": "Start playing",
   "play.toneTrackInvite": "Draw the track in the shape of each tone so the train can cross the gap and pick up its passenger.",
+  "play.bugHunt": "Game: Spot the bug",
+  "play.bugHuntInvite": "Five snippets, each with one faulty line. Tap the line, then pick the fix, in 2 minutes.",
   "play.hasPlay": "Has a game",
   "play.again": "Play again",
   "play.last": "Latest result",

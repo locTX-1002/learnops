@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { BUG_HUNT_CASES } from "../src/features/bug-hunt/bug-hunt-data";
 import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, test } from "./support";
 
 interface Saved {
@@ -167,4 +168,32 @@ test("màn rộng: đang chơi thì cảnh chiếm gần hết bề ngang và n�
   await expect(page.getByRole("heading", { name: "Màn chơi: Kẻ đường ray" })).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Bỏ qua" }).click();
   expect((await sheet.boundingBox())!.width).toBe(before);
+});
+
+test("tìm dòng lỗi trong bài: chỉ chạy khi bấm, chơi xong thì lưu số lần sai và mời xong bài", async ({ page }) => {
+  const server = await openLesson(page, { title: "Quét lỗ hổng trong thư viện", playKey: "bug-hunt" });
+  const game = page.getByRole("region", { name: "Màn chơi: Tìm dòng lỗi" });
+  // Đồng hồ không được chạy khi người học chưa bấm.
+  await expect(game).not.toContainText("1/5");
+  await game.getByRole("button", { name: "Bắt đầu chơi" }).click();
+  await expect(game).toContainText("1/5");
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
+
+  for (const [index, { bugLine, lines, fixes }] of BUG_HUNT_CASES.entries()) {
+    const line = (number: number) => game.getByRole("button", { name: new RegExp(`^Dòng ${number}\\b`) });
+    if (index === 0) await line(lines.find((entry) => entry.line !== bugLine)!.line).click();
+    await line(bugLine).click();
+    await game.getByRole("button", { name: fixes.find((fix) => fix.correct)!.label.vi, exact: true }).click();
+    await game.getByRole("button", { name: index === BUG_HUNT_CASES.length - 1 ? "Xem kết quả" : "Câu tiếp theo" }).click();
+  }
+
+  await expect(game.getByRole("button", { name: "Xong bài" })).toBeVisible();
+  expect(server.plays).toHaveLength(1);
+  expect(server.plays[0]!.body).toEqual({
+    results: BUG_HUNT_CASES.map(({ key }, index) => ({ key, misses: index === 0 ? 1 : 0 })),
+    track: null,
+  });
+  expect(server.patches).toEqual([]);
+  await expectNoAxeViolations(page);
 });

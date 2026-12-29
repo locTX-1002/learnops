@@ -289,6 +289,8 @@ export const vi = {
   "play.skip": "Bỏ qua",
   "play.start": "Bắt đầu chơi",
   "play.toneTrackInvite": "Bạn kẻ đường ray theo đúng thanh điệu để tàu chạy qua khe núi và đón khách.",
+  "play.bugHunt": "Màn chơi: Tìm dòng lỗi",
+  "play.bugHuntInvite": "Năm đoạn code, mỗi đoạn có một dòng sai. Bạn chạm đúng dòng rồi chọn cách sửa, trong 2 phút.",
   "play.hasPlay": "Có màn chơi",
   "play.again": "Chơi lại",
   "play.last": "Kết quả lần gần nhất",
