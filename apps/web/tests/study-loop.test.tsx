@@ -4,13 +4,19 @@ import { describe, expect, it, vi } from "vitest";
 import { downloadMarkdown, roadmapToMarkdown, safeFilename } from "@/features/study/export-markdown";
 import {
   formatClock,
+  initialFocusMeta,
   initialTimerState,
+  isFocusWorkMode,
+  parseStoredFocusMeta,
   parseStoredTimer,
   pauseTimer,
+  recordFocusCompletion,
   remainingSeconds,
   resetTimer,
   startTimer,
   switchMode,
+  todayVietnamDate,
+  toggleFocusSound,
 } from "@/features/study/focus-timer-state";
 import { buildHeatmapCells, HEATMAP_DAYS, levelForCount } from "@/features/study/study-activity";
 import { formatHeatmapSummary, STUDY_TEXTS } from "@/features/study/study-texts";
@@ -54,7 +60,7 @@ describe("bản đồ nhiệt hoạt động học 12 tuần", () => {
   });
 });
 
-describe("đồng hồ tập trung Pomodoro", () => {
+describe("đồng hồ tập trung", () => {
   it("định dạng mm:ss chính xác và không âm", () => {
     expect(formatClock(1500)).toBe("25:00");
     expect(formatClock(65)).toBe("01:05");
@@ -74,6 +80,13 @@ describe("đồng hồ tập trung Pomodoro", () => {
     expect(remainingSeconds(started, 2_000_000)).toBe(0);
     expect(resetTimer(paused)).toEqual(initialTimerState("focus"));
     expect(switchMode("short")).toEqual(initialTimerState("short"));
+    expect(switchMode("focus15")).toEqual({ mode: "focus15", remainingSec: 900, running: false, endsAtMs: null });
+    expect(switchMode("focus45")).toEqual({ mode: "focus45", remainingSec: 2700, running: false, endsAtMs: null });
+    expect(isFocusWorkMode("focus15")).toBe(true);
+    expect(isFocusWorkMode("focus")).toBe(true);
+    expect(isFocusWorkMode("focus45")).toBe(true);
+    expect(isFocusWorkMode("short")).toBe(false);
+    expect(isFocusWorkMode("long")).toBe(false);
   });
 
   it("đọc an toàn dữ liệu localStorage bị hỏng hoặc sai dạng", () => {
@@ -86,6 +99,39 @@ describe("đồng hồ tập trung Pomodoro", () => {
       running: false,
       endsAtMs: null,
     });
+    expect(parseStoredTimer(JSON.stringify({ mode: "focus45", remainingSec: 2700, running: false }))).toEqual({
+      mode: "focus45",
+      remainingSec: 2700,
+      running: false,
+      endsAtMs: null,
+    });
+  });
+
+  it("mặc định tắt âm báo, chỉ đếm phiên tập trung và sang ngày mới tự đặt lại số phiên", () => {
+    const day1 = "2026-12-28";
+    const day2 = "2026-12-29";
+    const initial = initialFocusMeta(day1);
+    expect(initial).toEqual({ date: day1, completedCount: 0, soundEnabled: false });
+
+    const withSound = toggleFocusSound(initial);
+    expect(withSound.soundEnabled).toBe(true);
+
+    const afterWork = recordFocusCompletion(withSound, "focus15", day1);
+    expect(afterWork.completedCount).toBe(1);
+
+    const afterBreak = recordFocusCompletion(afterWork, "short", day1);
+    expect(afterBreak.completedCount).toBe(1);
+
+    const nextDay = recordFocusCompletion(afterBreak, "focus45", day2);
+    expect(nextDay).toEqual({ date: day2, completedCount: 1, soundEnabled: true });
+
+    expect(parseStoredFocusMeta("{bad", day2)).toEqual({ date: day2, completedCount: 0, soundEnabled: false });
+    expect(parseStoredFocusMeta(JSON.stringify({ date: day1, completedCount: 5, soundEnabled: true }), day2)).toEqual({
+      date: day2,
+      completedCount: 0,
+      soundEnabled: true,
+    });
+    expect(todayVietnamDate(Date.parse("2026-12-27T18:30:00Z"))).toBe("2026-12-28");
   });
 });
 
