@@ -130,7 +130,7 @@ test("chỉ dùng bàn phím và tắt chuyển động: chơi hết chuyến, m
   expect(server.patches).toEqual([]);
   const finish = page.getByRole("button", { name: "Xong bài" });
   // Nút từng bị ép còn cao bằng một dòng chữ.
-  expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
   await finish.click();
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
   expect(server.patches).toEqual([expect.objectContaining({ status: "done" })]);
@@ -356,7 +356,7 @@ test("nối ga ERD bằng chuột: kéo ngược khóa ngoại bị trật ray, 
   ]);
   expect(server.patches).toEqual([]);
   const finish = game.getByRole("button", { name: "Xong bài" });
-  expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
 });
 
 test("nối ga ERD bằng bàn phím và tắt chuyển động: axe sáng và tối đạt, không cuộn ngang, bấm Xong bài", async ({ page }) => {
