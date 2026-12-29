@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Khách nhập email. **Luôn trả 202 như nhau** ("nếu email tồn tại, link đã được gửi"), không lộ email nào đã đăng ký. Email có tài khoản thì ghi outbox gửi link một lần hạn 30 phút. Vượt giới hạn theo email hoặc theo IP (BR-24: 3 lần/giờ mỗi email, 10 lần/giờ mỗi IP, tính chung với đăng ký) vẫn trả 202, chỉ không gửi. Đặt lại mật khẩu có 30 email/ngày để riêng trong hạn mức toàn hệ thống (BR-29), nên hết phần email đăng ký vẫn đặt lại được. Liên quan: FR-10, UC-03, BR-24, BR-29, BR-46, TC-47, TC-134.
+Khách nhập email. Một IP yêu cầu tối đa 10 lần/phút (BR-40), vượt thì trả 429 kèm Retry-After trước khi đọc DB (áp trước BR-24). Trong giới hạn đó, **luôn trả 202 như nhau** ("nếu email tồn tại, link đã được gửi"), không lộ email nào đã đăng ký. Email có tài khoản thì ghi outbox gửi link một lần hạn 30 phút. Vượt giới hạn theo email hoặc theo IP (BR-24: 3 lần/giờ mỗi email, 10 lần/giờ mỗi IP, tính chung với đăng ký) vẫn trả 202, chỉ không gửi. Đặt lại mật khẩu có 30 email/ngày để riêng trong hạn mức toàn hệ thống (BR-29), nên hết phần email đăng ký vẫn đặt lại được. Liên quan: FR-10, UC-03, BR-24, BR-29, BR-40, BR-46, TC-47, TC-134, TC-242.
 
 ## API Specification
 
@@ -78,6 +78,22 @@ Không có body. Trình duyệt hiện "Nếu email tồn tại, link đã đư�
         </tr>
         <tr>
             <td>429</td>
+            <td>Một IP yêu cầu quá 10 lần/phút (BR-40), chặn trước khi đọc DB. Header <code>Retry-After</code></td>
+<td>
+
+```json
+{
+  "title": "Thử quá nhiều lần",
+  "status": 429,
+  "code": "rate_limited",
+  "retryAfterSeconds": 37,
+  "traceId": "00-4bf9...-01"
+}
+```
+</td>
+        </tr>
+        <tr>
+            <td>429</td>
             <td>Hết cả phần 30 email/ngày dành cho đặt lại (BR-29)</td>
 <td>
 
@@ -102,9 +118,12 @@ Không có body. Trình duyệt hiện "Nếu email tồn tại, link đã đư�
 
 ```mermaid
 flowchart TD
-  s([Bắt đầu]) --> c0
+  s([Bắt đầu]) --> ip
+  ip{"IP quá 10 lần/phút?"}
+  ip -- Có --> fip["Trả 429"] --> k([Kết thúc])
+  ip -- Không --> c0
   c0{"Email hợp lệ?"}
-  c0 -- Không --> f0["Trả 400"] --> k([Kết thúc])
+  c0 -- Không --> f0["Trả 400"] --> k
   c0 -- Có --> c1
   c1{"Token Turnstile đúng<br/>hoặc Turnstile lỗi?"}
   c1 -- Không --> f1["Trả 403"] --> k([Kết thúc])
@@ -130,7 +149,10 @@ sequenceDiagram
   K->>B: Nhập email ở Quên mật khẩu
   B->>F: POST /password-reset + token Turnstile
   F->>A: POST /api/auth/password-reset + IP thật
-  alt Email sai dạng
+  alt IP quá 10 lần/phút
+    A-->>F: 429 + Retry-After
+    F-->>B: Báo thử lại sau
+  else Email sai dạng
     A-->>F: 400 validation_failed
     F-->>B: Báo lỗi tại ô email
   else Hợp lệ

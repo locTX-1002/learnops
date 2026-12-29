@@ -34,7 +34,7 @@ using Npgsql;
 
 namespace LearnOps.Api.Tests;
 
-// FR-12, BR-16..18, NFR-02, TC-56, TC-58, TC-59, TC-112, TC-153 b.
+// FR-12, BR-16..18, BR-40, NFR-02, TC-56, TC-58, TC-59, TC-112, TC-153 b, TC-241.
 public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
 {
     private static readonly DateTimeOffset BaseTime = new(2026, 12, 21, 10, 0, 0, TimeSpan.Zero);
@@ -1078,6 +1078,82 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         }
 
         AssertLogsDoNotContain(validJwt, wrongAudienceJwt, tokens.AccessToken, tokens.RefreshToken);
+    }
+
+    [Fact]
+    public async Task TC241a_Lam_moi_phien_60_lan_phut_moi_IP_lan_61_tra_429_IP_khac_binh_thuong()
+    {
+        _clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        var otherSession = await CreateSessionAsync(user.Id);
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
+        using var client1 = _api.CreateBffClient(clientIp: ip1);
+        using var client2 = _api.CreateBffClient(clientIp: ip2);
+
+        for (var i = 1; i <= 60; i++)
+        {
+            using var res = await PostRefreshAsync(client1, "rt_khong-ton-tai");
+            Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        }
+
+        using var limited = await PostRefreshAsync(client1, "rt_khong-ton-tai");
+        var body = await ProblemAssert.IsAsync(limited, HttpStatusCode.TooManyRequests, "rate_limited");
+        Assert.True(limited.Headers.Contains("Retry-After"));
+        Assert.True(body.GetProperty("retryAfterSeconds").GetInt32() >= 1);
+
+        var otherRefreshed = await RefreshOkAsync(client2, otherSession.RefreshToken);
+        Assert.Equal(otherSession.SessionId, otherRefreshed.SessionId);
+        Assert.NotEqual(otherSession.RefreshToken, otherRefreshed.RefreshToken);
+    }
+
+    [Fact]
+    public async Task TC241b_Lam_moi_phien_bi_429_khong_thu_hoi_phien_token_cu_van_doi_duoc_tu_IP_khac()
+    {
+        _clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        var tokens = await CreateSessionAsync(user.Id);
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
+        using var client1 = _api.CreateBffClient(clientIp: ip1);
+        using var client2 = _api.CreateBffClient(clientIp: ip2);
+
+        for (var i = 1; i <= 60; i++)
+        {
+            using var res = await PostRefreshAsync(client1, "rt_khong-ton-tai");
+            Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        }
+
+        using var limited = await PostRefreshAsync(client1, tokens.RefreshToken);
+        var body = await ProblemAssert.IsAsync(limited, HttpStatusCode.TooManyRequests, "rate_limited");
+        Assert.True(limited.Headers.Contains("Retry-After"));
+        Assert.True(body.GetProperty("retryAfterSeconds").GetInt32() >= 1);
+
+        await using (var db = database.CreateContext())
+        {
+            var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == tokens.SessionId, Ct);
+            Assert.Null(session.RevokedAt);
+            Assert.Null(session.RevokeReason);
+
+            var onlyToken = await db.RefreshTokens.AsNoTracking().SingleAsync(t => t.SessionId == tokens.SessionId, Ct);
+            Assert.Null(onlyToken.UsedAt);
+            Assert.Null(onlyToken.ReplacedById);
+
+            Assert.Equal(0, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.UserId == user.Id, Ct));
+        }
+
+        var refreshed = await RefreshOkAsync(client2, tokens.RefreshToken);
+        Assert.Equal(tokens.SessionId, refreshed.SessionId);
+        Assert.NotEqual(tokens.RefreshToken, refreshed.RefreshToken);
+
+        await using (var db = database.CreateContext())
+        {
+            var session = await db.Sessions.AsNoTracking().SingleAsync(s => s.Id == tokens.SessionId, Ct);
+            Assert.Null(session.RevokedAt);
+            Assert.Equal(0, await db.EmailOutbox.AsNoTracking().CountAsync(x => x.UserId == user.Id, Ct));
+        }
+
+        AssertLogsDoNotContain(tokens.AccessToken, tokens.RefreshToken, refreshed.AccessToken, refreshed.RefreshToken);
     }
 
     [Fact]

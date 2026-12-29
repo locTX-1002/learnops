@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.11 · 28/12/2026 · Dựa trên SRS v1.25, ERD 0.18, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung. Vòng 27 thêm `displayName` vào 5 API đã duyệt (hoàn tất đăng ký, đăng nhập, đặt lại mật khẩu, thông tin tài khoản, đổi cài đặt), Lộc duyệt 26/12/2026. Vòng 32 thêm 6 API bài tập về nhà (#47–52), chờ Lộc review.
+Bản 0.12 · 29/12/2026 · Dựa trên SRS v1.29, ERD 0.18, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung. Vòng 27 thêm `displayName` vào 5 API đã duyệt (hoàn tất đăng ký, đăng nhập, đặt lại mật khẩu, thông tin tài khoản, đổi cài đặt), Lộc duyệt 26/12/2026. Vòng 32 thêm 6 API bài tập về nhà (#47–52), chờ Lộc review.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -307,3 +307,7 @@ Lộc đồng ý ngày 20/12/2026 (nhóm xác thực):
 11. **30 lần/phút mỗi IP** tính chung 5 API: 2 API kiểm link, nhập mã, 2 API đặt mật khẩu bằng link/vé.
 12. **Mật khẩu tối đa 128 ký tự.**
 13. **Mất phản hồi khi làm mới token** thì phải đăng nhập lại: giữ thiết kế, không thêm thời gian ân hạn (ADR-0003).
+
+Lộc đồng ý ngày 29/12/2026:
+
+14. **Giới hạn theo IP bổ sung (BR-40):** `POST /api/auth/refresh` tối đa 60 lần/phút mỗi IP (bị 429 không thu hồi phiên); `POST /api/auth/password-reset` tối đa 10 lần/phút mỗi IP (áp trước BR-24).

@@ -77,6 +77,10 @@ sequenceDiagram
       F->>D: Đọc lại bff.sessions
       Note over F: token_version đã đổi (request khác vừa làm mới)<br/>thì dùng luôn, bỏ qua bước dưới
       F->>A: POST /api/auth/refresh (R1)
+      break IP quá 60 lần/phút (BR-40, không thu hồi phiên)
+        A-->>F: 429 + Retry-After
+        F-->>B: Báo thử lại sau
+      end
       A->>D: Tìm R1
       break R1 hết hạn, không có, hoặc phiên đã thu hồi
         A-->>F: 401 reason = expired
