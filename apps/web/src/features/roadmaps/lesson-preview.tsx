@@ -71,16 +71,16 @@ export function LessonPreview({ templateId, number }: { templateId: string; numb
           </button>
         </div>
         {actions.problem && <ProblemMessage problem={actions.problem} />}
+        {lesson.descriptionMd && (
+          <section aria-labelledby="description-title">
+            <h2 id="description-title" className="visually-hidden">{t("item.description")}</h2>
+            <LessonText descriptionMd={lesson.descriptionMd} />
+          </section>
+        )}
         {lesson.resourceUrl && (
           <section aria-labelledby="link-title">
             <h2 id="link-title">{t("item.link")}</h2>
             <LessonResource url={lesson.resourceUrl} />
-          </section>
-        )}
-        {lesson.descriptionMd && (
-          <section aria-labelledby="description-title">
-            <h2 id="description-title">{t("item.description")}</h2>
-            <LessonText descriptionMd={lesson.descriptionMd} />
           </section>
         )}
         <nav className="preview-steps" aria-label={t("courses.previewSteps")}>

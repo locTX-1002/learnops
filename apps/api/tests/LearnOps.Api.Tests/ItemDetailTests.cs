@@ -93,6 +93,31 @@ public sealed class ItemDetailTests : IClassFixture<ItemDetailTests.ItemDetailHo
     }
 
     [Fact]
+    public async Task Bai_hoc_chi_tra_20_ghi_chu_va_20_loi_moi_nhat()
+    {
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var (_, _, itemId) = await SeedItemTreeAsync(user.Id, "Bài nhiều ghi chú", null, null, ItemStatus.Todo, 0);
+        await SeedNoteAsync(user.Id, itemId, "Ghi chú 0", "nd", BaseTime);
+        await SeedErrorLogAsync(user.Id, itemId, "Lỗi 0", BaseTime);
+        for (var i = 1; i <= 20; i++)
+        {
+            await SeedNoteAsync(user.Id, itemId, $"Ghi chú {i}", "nd", BaseTime.AddMinutes(i));
+            await SeedErrorLogAsync(user.Id, itemId, $"Lỗi {i}", BaseTime.AddMinutes(i));
+        }
+
+        using var client = host.Api.CreateBffClient(clientIp: "10.13.0.9");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var body = await client.GetFromJsonAsync<JsonElement>($"/api/items/{itemId}", Ct);
+
+        // Cái cũ nhất (số 0) bị bỏ, cái mới nhất đứng đầu.
+        var notes = body.GetProperty("notes").EnumerateArray().Select(n => n.GetProperty("displayTitle").GetString()).ToList();
+        var errors = body.GetProperty("errorLogs").EnumerateArray().Select(e => e.GetProperty("symptom").GetString()).ToList();
+        Assert.Equal(Enumerable.Range(1, 20).Reverse().Select(i => $"Ghi chú {i}"), notes);
+        Assert.Equal(Enumerable.Range(1, 20).Reverse().Select(i => $"Lỗi {i}"), errors);
+    }
+
+    [Fact]
     public async Task TC98_Chi_tiet_muc_cua_nguoi_khac_trong_thung_rac_va_khong_co_tra_404_giong_nhau()
     {
         // Đổi bỏ lọc user_id, bỏ lọc tuần/lộ trình đã xóa hoặc trả lỗi khác nhau thì đỏ.

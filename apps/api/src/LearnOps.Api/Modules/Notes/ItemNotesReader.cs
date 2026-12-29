@@ -21,6 +21,7 @@ public sealed class ItemNotesReader(LearnOpsDbContext db) : IItemNotesReader
               AND n.item_id = @itemId
               AND n.deleted_at IS NULL
             ORDER BY n.updated_at DESC, n.id DESC
+            LIMIT {IItemNotesReader.MaxItems}
             """;
 
         var rows = await db.Database
