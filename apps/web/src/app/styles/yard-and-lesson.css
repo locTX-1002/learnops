@@ -283,7 +283,7 @@
 .ticket-nudge {
   margin-top: 0.8rem;
   border-radius: 6px;
-  background: light-dark(#fde7b0, #45391a);
+  background: var(--accent-soft);
   padding: 0.7rem 0.9rem;
 }
 .ticket-route ul a {
@@ -467,14 +467,14 @@
 .item-page section > .main-resource {
   display: block;
   border-radius: var(--radius);
-  background: light-dark(#14262c, #0d171c);
+  background: var(--paper);
   padding: 0.8rem 1rem;
-  color: #fff6e4;
+  color: var(--ink);
   text-decoration: none;
 }
 .main-resource strong {
   display: block;
-  color: #ffd98a;
+  color: var(--accent);
   font-size: 1.1rem;
 }
 .main-resource span {
@@ -486,7 +486,7 @@
 .lesson-goal {
   margin: 1rem 0;
   border-radius: var(--radius);
-  background: light-dark(#fde7b0, #45391a);
+  background: var(--accent-soft);
   padding: 0.7rem 1rem 0.8rem;
 }
 .lesson-goal h3 {

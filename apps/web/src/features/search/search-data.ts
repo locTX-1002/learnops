@@ -30,9 +30,16 @@ export function buildQuickActions(locale: Locale): SearchHit[] {
     { id: "act-notes", group: "actions", title: searchText(locale, "actNotes"), href: "/notes" },
     { id: "act-errors", group: "actions", title: searchText(locale, "actErrorLogs"), href: "/error-logs" },
     { id: "act-new-error", group: "actions", title: searchText(locale, "actNewError"), href: "/error-logs/new" },
+    { id: "act-load-balancer", group: "actions", title: searchText(locale, "actLoadBalancer"), href: "/practice/load-balancer" },
     { id: "act-bug-hunt", group: "actions", title: searchText(locale, "actBugHunt"), href: "/practice/bug-hunt" },
     { id: "act-trash", group: "actions", title: searchText(locale, "actTrash"), href: "/trash" },
     { id: "act-settings", group: "actions", title: searchText(locale, "actSettings"), href: "/settings" },
+    {
+      id: "act-http-microscope",
+      group: "actions",
+      title: searchText(locale, "actHttpMicroscope"),
+      href: "/practice/http-microscope",
+    },
   ];
 }
 

@@ -24,9 +24,11 @@ export const SEARCH_TEXTS = {
     actNotes: "Ghi chú",
     actErrorLogs: "Nhật ký lỗi",
     actNewError: "Ghi lỗi mới",
+    actLoadBalancer: "Điều độ ga tàu HTTP (Load Balancer)",
     actBugHunt: "Tìm dòng lỗi trong 2 phút",
     actTrash: "Thùng rác",
     actSettings: "Cài đặt",
+    actHttpMicroscope: "Kính hiển vi HTTP và Auth",
   },
   en: {
     trigger: "Quick search",
@@ -51,9 +53,11 @@ export const SEARCH_TEXTS = {
     actNotes: "Notes",
     actErrorLogs: "Error logs",
     actNewError: "New error log",
+    actLoadBalancer: "HTTP Load Balancer dispatch",
     actBugHunt: "2-minute bug hunt",
     actTrash: "Trash",
     actSettings: "Settings",
+    actHttpMicroscope: "HTTP and Auth Microscope",
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 

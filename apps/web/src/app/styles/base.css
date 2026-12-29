@@ -1,17 +1,19 @@
 :root {
   color-scheme: light dark;
-  --ground: #f3f6f3;
-  --paper: #dce8df;
-  --surface: #fff;
-  --ink: #17123a;
-  --ink-soft: #4b4766;
-  --line: #b3bdba;
-  --accent: #3a32e0;
-  --accent-soft: rgba(58, 50, 224, 0.1);
-  --on-accent: #fff;
+  --ground: #eceeeb;
+  --paper: #dfe3de;
+  --surface: #ffffff;
+  --ink: #1b1d1c;
+  --ink-soft: #50565a;
+  --line: #b7bcb7;
+  --accent: #1b1d1c;
+  --accent-soft: #1b1d1c1a;
+  --on-accent: #ffffff;
+  --action: #f5b700;
+  --on-action: #1b1d1c;
   --bad: #b3124a;
   --good: #0b6b54;
-  --shadow-sm: 0 1px 2px rgba(23, 18, 58, 0.06), 0 4px 12px rgba(23, 18, 58, 0.04);
+  --shadow-sm: 0 1px 2px rgba(27, 29, 28, 0.06), 0 4px 12px rgba(27, 29, 28, 0.04);
   --level-1: #c4234f;
   --level-2: #c26a00;
   --level-3: #5f8a12;
@@ -24,51 +26,57 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground: #15132a;
-    --paper: #17123a;
-    --surface: #201d3a;
-    --ink: #eceaf8;
-    --ink-soft: #b3aecf;
-    --line: #3a3658;
-    --accent: #8f8aff;
-    --accent-soft: rgba(143, 138, 255, 0.16);
-    --on-accent: #15132a;
+    --ground: #17191a;
+    --paper: #1d2021;
+    --surface: #232627;
+    --ink: #f1f2ee;
+    --ink-soft: #b8bcb8;
+    --line: #454a49;
+    --accent: #ffc93d;
+    --accent-soft: #ffc93d29;
+    --on-accent: #1b1d1c;
+    --action: #ffc93d;
+    --on-action: #1b1d1c;
     --bad: #ff9dbc;
     --good: #5fe0c4;
-    --shadow-sm: 0 2px 10px rgba(5, 4, 15, 0.35);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
     --level-1: #ff6f95;
     --level-2: #ffb21a;
     --level-3: #b7d84b;
   }
 }
 [data-theme="dark"] {
-  --ground: #15132a;
-  --paper: #17123a;
-  --surface: #201d3a;
-  --ink: #eceaf8;
-  --ink-soft: #b3aecf;
-  --line: #3a3658;
-  --accent: #8f8aff;
-  --accent-soft: rgba(143, 138, 255, 0.16);
-  --on-accent: #15132a;
+  --ground: #17191a;
+  --paper: #1d2021;
+  --surface: #232627;
+  --ink: #f1f2ee;
+  --ink-soft: #b8bcb8;
+  --line: #454a49;
+  --accent: #ffc93d;
+  --accent-soft: #ffc93d29;
+  --on-accent: #1b1d1c;
+  --action: #ffc93d;
+  --on-action: #1b1d1c;
   --bad: #ff9dbc;
   --good: #5fe0c4;
-  --shadow-sm: 0 2px 10px rgba(5, 4, 15, 0.35);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
   --level-1: #ff6f95;
   --level-2: #ffb21a;
   --level-3: #b7d84b;
 }
 @supports (color: light-dark(white, black)) {
   :root {
-    --ground: light-dark(#f3f6f3, #15132a);
-    --paper: light-dark(#dce8df, #17123a);
-    --surface: light-dark(#fff, #201d3a);
-    --ink: light-dark(#17123a, #eceaf8);
-    --ink-soft: light-dark(#4b4766, #b3aecf);
-    --line: light-dark(#b3bdba, #3a3658);
-    --accent: light-dark(#3a32e0, #8f8aff);
-    --accent-soft: light-dark(rgba(58, 50, 224, 0.1), rgba(143, 138, 255, 0.16));
-    --on-accent: light-dark(#fff, #15132a);
+    --ground: light-dark(#eceeeb, #17191a);
+    --paper: light-dark(#dfe3de, #1d2021);
+    --surface: light-dark(#ffffff, #232627);
+    --ink: light-dark(#1b1d1c, #f1f2ee);
+    --ink-soft: light-dark(#50565a, #b8bcb8);
+    --line: light-dark(#b7bcb7, #454a49);
+    --accent: light-dark(#1b1d1c, #ffc93d);
+    --accent-soft: light-dark(#1b1d1c1a, #ffc93d29);
+    --on-accent: light-dark(#ffffff, #1b1d1c);
+    --action: light-dark(#f5b700, #ffc93d);
+    --on-action: light-dark(#1b1d1c, #1b1d1c);
     --bad: light-dark(#b3124a, #ff9dbc);
     --good: light-dark(#0b6b54, #5fe0c4);
     --level-1: light-dark(#c4234f, #ff6f95);
@@ -169,8 +177,8 @@ main {
   display: inline-block;
   border: 0;
   border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
   padding: 1.05em 1.4em;
   font-weight: 600;
   line-height: 1;
@@ -179,22 +187,44 @@ main {
   white-space: nowrap;
   transition:
     transform 0.16s var(--ease),
-    filter 0.16s;
+    filter 0.16s,
+    background-color 0.16s;
 }
 .button:hover {
-  filter: brightness(1.12);
+  filter: brightness(0.93);
+}
+.button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 .button:active {
   transform: translateY(2px) scale(0.985);
 }
+.button:disabled,
 .button[aria-disabled="true"] {
   background: var(--line);
   color: var(--ink);
   filter: none;
   transform: none;
+  cursor: not-allowed;
 }
 .button[aria-busy="true"] {
   cursor: progress;
+}
+.button.secondary {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--ink);
+}
+.button.secondary:hover {
+  background: var(--accent-soft);
+  filter: none;
+}
+.button.secondary:disabled,
+.button.secondary[aria-disabled="true"] {
+  background: var(--line);
+  box-shadow: none;
+  color: var(--ink);
 }
 .quiet {
   border: 0;
