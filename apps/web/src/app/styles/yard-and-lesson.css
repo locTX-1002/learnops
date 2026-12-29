@@ -71,6 +71,9 @@
   font-size: 1.9rem;
 }
 .station {
+  margin-top: 0.5rem;
+}
+.my-courses {
   margin-top: 3rem;
 }
 .station > .section-head {
@@ -81,6 +84,15 @@
 }
 .yard {
   background: light-dark(#cdb892, #14232b);
+}
+/* Cảnh cao bằng tờ vé, để không hở nền dưới cảnh. */
+.journey.yard .journey-stage {
+  position: relative;
+  height: auto;
+  min-height: clamp(30rem, 100dvh - 17.5rem, 60rem);
+}
+.yard[data-focused="true"] .journey-canvas {
+  cursor: grab;
 }
 .yard .journey-canvas[data-over="true"] {
   cursor: pointer;
@@ -164,6 +176,76 @@
 }
 .ticket-route ul li {
   padding: 0.15rem 0;
+}
+.ticket-route > li[data-state="done"]::before {
+  background: var(--train);
+}
+.ticket-route > li[data-state="current"]::before {
+  box-shadow: 0 0 0 4px light-dark(#f6cf6b, #8a6a1c);
+}
+/* Số tuần trên vé, dùng được bằng bàn phím thay cho chỉ vào sàn ga. */
+.ticket-weeks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.4rem;
+}
+.ticket-weeks button {
+  min-height: 44px;
+  border: 2px solid var(--train);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+.ticket-weeks button[data-state="done"] {
+  background: light-dark(#e3e8d8, #2b3a35);
+}
+.ticket-weeks button[data-state="current"] {
+  background: light-dark(#fde7b0, #45391a);
+}
+.ticket-weeks button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.ticket-week {
+  margin-top: 0.8rem;
+}
+.ticket-week h5 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.ticket-week li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+/* Xem cả ga, tàu trước, tàu sau. */
+.yard-steps {
+  position: absolute;
+  bottom: 1.2rem;
+  left: clamp(1rem, 2vw, 1.75rem);
+  display: flex;
+  gap: 0.5rem;
+}
+.yard-steps button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+}
+/* Tên khóa lật như bảng giờ ở ga khi đổi tàu. */
+.ticket h3 {
+  animation: name-flip 0.45s var(--ease);
+  transform-origin: 50% 0;
+}
+@keyframes name-flip {
+  from {
+    opacity: 0;
+    transform: perspective(30rem) rotateX(-90deg);
+  }
 }
 /* Đèn tàu chiếu tới đâu thì ga ở đó sáng lên. */
 .ticket-route > li {
@@ -498,6 +580,18 @@
   .journey-canvas[data-drawn] + .yard-labels {
     visibility: visible;
   }
+  .journey .yard-labels[data-row="true"] {
+    position: absolute;
+    inset: 1rem 27rem auto clamp(1rem, 2vw, 1.75rem);
+    height: auto;
+    width: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .journey .yard-labels[data-row="true"] button {
+    position: static;
+  }
 }
 /* Màn hẹp và bản không có 3D: tên tàu thành một hàng vuốt ngang. */
 .yard-plain {
@@ -532,8 +626,16 @@
   }
   .journey .yard-labels {
     position: absolute;
-    inset: auto 0 1.4rem;
+    inset: 0.6rem 0 auto;
+    height: auto;
     padding: 0.25rem 1rem;
+  }
+  .journey.yard .journey-stage {
+    height: 58vh;
+    min-height: 24rem;
+  }
+  .yard-steps {
+    display: none;
   }
   .yard-labels button {
     flex: none;
@@ -553,6 +655,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .ticket h3,
   .ticket-route > li {
     animation: none;
   }
@@ -561,6 +664,6 @@
     opacity: 0;
   }
 }
-[data-motion="off"] .ticket-route > li {
+[data-motion="off"] :is(.ticket h3, .ticket-route > li) {
   animation: none;
 }
