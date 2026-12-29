@@ -26,7 +26,7 @@ public sealed class Fsrs5EngineTests
     }
 
     [Theory]
-    [InlineData(1, ReviewCardState.Learning, 0.40255, 7.1949, 580, "minute")]
+    [InlineData(1, ReviewCardState.Learning, 0.40255, 7.1949, 10, "minute")]
     [InlineData(2, ReviewCardState.Review, 1.18385, 6.4883, 1, "day")]
     [InlineData(3, ReviewCardState.Review, 3.173, 5.2824, 3, "day")]
     [InlineData(4, ReviewCardState.Review, 15.69105, 3.2245, 16, "day")]
@@ -78,6 +78,39 @@ public sealed class Fsrs5EngineTests
             Assert.Equal(Fsrs5Engine.Grade(card, 2, BaseTime).Interval, preview.Hard);
             Assert.Equal(Fsrs5Engine.Grade(card, 3, BaseTime).Interval, preview.Good);
             Assert.Equal(Fsrs5Engine.Grade(card, 4, BaseTime).Interval, preview.Easy);
+        }
+    }
+
+    [Fact]
+    public void Muc_quen_luon_hen_lai_10_phut_cho_moi_the_nhung_van_cap_nhat_fsrs5()
+    {
+        var cases = new[]
+        {
+            Fsrs5CardSnapshot.NewCard,
+            new Fsrs5CardSnapshot(ReviewCardState.Learning, 0.40255, 7.1949, 1, 0, BaseTime.AddMinutes(-30)),
+            new Fsrs5CardSnapshot(ReviewCardState.Review, 60.0, 5.0, 10, 0, BaseTime.AddDays(-60)),
+            new Fsrs5CardSnapshot(ReviewCardState.Review, 15.0, 4.0, 5, 0, BaseTime.AddHours(-2)),
+            new Fsrs5CardSnapshot(ReviewCardState.Relearning, 0.8, 7.0, 5, 1, BaseTime.AddDays(-2)),
+        };
+
+        foreach (var card in cases)
+        {
+            var graded = Fsrs5Engine.Grade(card, 1, BaseTime);
+            var preview = Fsrs5Engine.PreviewIntervals(card, BaseTime);
+
+            Assert.Equal(new Fsrs5Interval(10, Fsrs5Interval.MinuteUnit), graded.Interval);
+            Assert.Equal(BaseTime.AddMinutes(10), graded.NextReviewAt);
+            Assert.Equal(graded.Interval, preview.Again);
+            Assert.True(graded.Stability > 0.0);
+            Assert.InRange(graded.Difficulty, 1.0, 10.0);
+            if (card.State != ReviewCardState.New)
+            {
+                Assert.NotEqual(card.Difficulty, graded.Difficulty);
+            }
+
+            Assert.True(preview.Again.TotalMinutes < preview.Hard.TotalMinutes);
+            Assert.True(preview.Hard.TotalMinutes < preview.Good.TotalMinutes);
+            Assert.True(preview.Good.TotalMinutes < preview.Easy.TotalMinutes);
         }
     }
 

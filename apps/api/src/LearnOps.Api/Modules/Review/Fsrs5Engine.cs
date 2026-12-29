@@ -50,6 +50,7 @@ public static class Fsrs5Engine
     private const double MinDifficulty = 1.0;
     private const double MaxDifficulty = 10.0;
     private const int MinutesPerDay = 1440;
+    private const int AgainIntervalMinutes = 10;
     private const int MinIntraDayStepMinutes = 10;
 
     public static readonly IReadOnlyList<double> DefaultWeights =
@@ -72,11 +73,15 @@ public static class Fsrs5Engine
         return outcomes[rating - 1];
     }
 
-    public static Fsrs5PreviewIntervals PreviewIntervals(Fsrs5CardSnapshot card, DateTimeOffset nowUtc) => new(
-        Grade(card, 1, nowUtc).Interval,
-        Grade(card, 2, nowUtc).Interval,
-        Grade(card, 3, nowUtc).Interval,
-        Grade(card, 4, nowUtc).Interval);
+    public static Fsrs5PreviewIntervals PreviewIntervals(Fsrs5CardSnapshot card, DateTimeOffset nowUtc)
+    {
+        var outcomes = ComputeMonotonicOutcomes(card, nowUtc);
+        return new(
+            outcomes[0].Interval,
+            outcomes[1].Interval,
+            outcomes[2].Interval,
+            outcomes[3].Interval);
+    }
 
     public static double InitialStability(int rating) => DefaultWeights[rating - 1];
 
@@ -194,8 +199,10 @@ public static class Fsrs5Engine
             }
         }
 
-        var intervalDays = NextIntervalDays(nextStability);
-        var interval = ToInterval(intervalDays);
+        // BR-66: mức Quên luôn hẹn lại sau 10 phút để hỏi lại trong cùng buổi học; độ bền và độ khó vẫn theo FSRS-5.
+        var interval = rating == 1
+            ? new Fsrs5Interval(AgainIntervalMinutes, Fsrs5Interval.MinuteUnit)
+            : ToInterval(NextIntervalDays(nextStability));
         return new Fsrs5GradeResult(
             stateBefore,
             stateAfter,

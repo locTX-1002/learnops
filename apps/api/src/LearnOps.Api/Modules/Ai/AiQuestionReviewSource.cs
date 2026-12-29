@@ -1,12 +1,17 @@
+using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Notes.Contracts;
 using LearnOps.Api.Modules.Review.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace LearnOps.Api.Modules.Ai;
 
 /// <summary>Đọc câu hỏi từ các bộ AI đã sinh xong thuộc ghi chú còn sống (FR-20, BR-64).</summary>
-public sealed class AiQuestionReviewSource(LearnOpsDbContext db, INoteContentReader notes) : IReviewCardSource
+public sealed class AiQuestionReviewSource(
+    LearnOpsDbContext db,
+    INoteContentReader notes,
+    IStringLocalizer<ErrorTexts> texts) : IReviewCardSource
 {
     public string SourceType => "ai_question";
 
@@ -20,6 +25,9 @@ public sealed class AiQuestionReviewSource(LearnOpsDbContext db, INoteContentRea
         {
             return new ReviewSourceBatch([]);
         }
+
+        var citationLabel = texts["review.ai_citation_label"].Value;
+        var defaultTitle = texts["review.ai_default_title"].Value;
 
         var noteIds = noteTitles.Keys.ToArray();
         var rows = await (
@@ -49,8 +57,8 @@ public sealed class AiQuestionReviewSource(LearnOpsDbContext db, INoteContentRea
             }
 
             var citation = row.Citation.Trim();
-            var fullAnswer = string.IsNullOrEmpty(citation) ? answer : $"{answer}\n\nTrích dẫn: {citation}";
-            var title = noteTitles.GetValueOrDefault(row.NoteId) ?? "Câu hỏi ôn tập";
+            var fullAnswer = string.IsNullOrEmpty(citation) ? answer : $"{answer}\n\n{citationLabel} {citation}";
+            var title = noteTitles.GetValueOrDefault(row.NoteId) ?? defaultTitle;
 
             candidates.Add(new ReviewSourceCandidate(
                 SourceType,

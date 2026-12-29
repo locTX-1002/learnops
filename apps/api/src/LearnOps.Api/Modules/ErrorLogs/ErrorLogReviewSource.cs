@@ -1,13 +1,18 @@
 using LearnOps.Api.Common;
+using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Review.Contracts;
 using LearnOps.Api.Modules.Roadmaps.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace LearnOps.Api.Modules.ErrorLogs;
 
 /// <summary>Đọc các bản ghi lỗi còn sống làm nguồn thẻ ôn (FR-20, BR-64). Loại bản ghi thiếu cả nguyên nhân lẫn cách sửa.</summary>
-public sealed class ErrorLogReviewSource(LearnOpsDbContext db, IItemReferenceLookup itemLookup) : IReviewCardSource
+public sealed class ErrorLogReviewSource(
+    LearnOpsDbContext db,
+    IItemReferenceLookup itemLookup,
+    IStringLocalizer<ErrorTexts> texts) : IReviewCardSource
 {
     private const int MaxTitleLength = 80;
 
@@ -22,6 +27,9 @@ public sealed class ErrorLogReviewSource(LearnOpsDbContext db, IItemReferenceLoo
         {
             return new ReviewSourceBatch([]);
         }
+
+        var rootCauseLabel = texts["review.error_log_root_cause_label"].Value;
+        var fixLabel = texts["review.error_log_fix_label"].Value;
 
         var rows = await db.ErrorLogs.AsNoTracking()
             .Where(e => e.UserId == userId)
@@ -57,9 +65,9 @@ public sealed class ErrorLogReviewSource(LearnOpsDbContext db, IItemReferenceLoo
 
             var answer = (hasRootCause, hasFix) switch
             {
-                (true, true) => $"Nguyên nhân: {rootCause}\n\nCách sửa: {fix}",
-                (true, false) => $"Nguyên nhân: {rootCause}",
-                _ => $"Cách sửa: {fix}",
+                (true, true) => $"{rootCauseLabel} {rootCause}\n\n{fixLabel} {fix}",
+                (true, false) => $"{rootCauseLabel} {rootCause}",
+                _ => $"{fixLabel} {fix}",
             };
 
             string? contextTitle = null;

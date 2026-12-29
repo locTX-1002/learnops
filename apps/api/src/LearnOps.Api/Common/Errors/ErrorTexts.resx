@@ -450,4 +450,16 @@
   <data name="review.note_id_invalid" xml:space="preserve">
     <value>noteId không hợp lệ.</value>
   </data>
+  <data name="review.error_log_root_cause_label" xml:space="preserve">
+    <value>Nguyên nhân:</value>
+  </data>
+  <data name="review.error_log_fix_label" xml:space="preserve">
+    <value>Cách sửa:</value>
+  </data>
+  <data name="review.ai_citation_label" xml:space="preserve">
+    <value>Trích dẫn:</value>
+  </data>
+  <data name="review.ai_default_title" xml:space="preserve">
+    <value>Câu hỏi ôn tập</value>
+  </data>
 </root>

@@ -19,6 +19,10 @@ public static class RoadmapsSetup
             return catalog ?? throw new OptionsValidationException(nameof(RoadmapTemplateOptions), typeof(RoadmapTemplateOptions), errors);
         });
 
+        services.AddOptions<PlayReviewCardOptions>().ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PlayReviewCardOptions>, PlayReviewCardOptionsValidator>();
+        services.AddSingleton(sp => PlayReviewCardCatalog.Create(sp.GetRequiredService<IOptions<PlayReviewCardOptions>>().Value));
+
         services.AddScoped<RoadmapService>();
         services.AddScoped<RoadmapPauseService>();
         services.AddScoped<DashboardService>();
