@@ -1,11 +1,17 @@
 .app-header .actions-list {
   top: calc(100% + 0.5rem);
-  min-width: 11rem;
+  width: min(16.5rem, calc(100vw - 2.5rem));
+  min-width: 13rem;
+  max-width: calc(100vw - 2.5rem);
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
   box-shadow: var(--shadow-sm);
 }
+.app-header .actions-list .menu-group,
 .app-header .actions-list .controls {
   display: grid;
   gap: 0;
+  border-top: 1px solid var(--line);
 }
 .app-header .actions-list :is(a, button) {
   width: 100%;
@@ -15,6 +21,7 @@
   font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
+  white-space: normal;
 }
 .app-header .actions-list [aria-current] {
   color: var(--accent);

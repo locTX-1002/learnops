@@ -294,7 +294,7 @@ test("Tổng quan có thẻ cần ôn: không giữ trang lại, không nhảy b
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Minh Thư");
   const roadmapHeading = page.getByRole("heading", { name: "Fullstack .NET" });
   await expect(roadmapHeading).toBeVisible();
-  await expect(page.locator('a[href="/review"]')).toHaveCount(0);
+  await expect(page.locator('main a[href="/review"]')).toHaveCount(0);
 
   const yBefore = (await roadmapHeading.boundingBox())!.y;
 
@@ -333,7 +333,7 @@ test("Tổng quan khi dueCount bằng 0: không hiện lối vào ôn thẻ", as
   await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
   await expect.poll(() => called).toBe(true);
   await page.waitForLoadState("networkidle");
-  await expect(page.locator('a[href="/review"]')).toHaveCount(0);
+  await expect(page.locator('main a[href="/review"]')).toHaveCount(0);
   await expect(page.getByText(/thẻ cần ôn/)).toHaveCount(0);
 });
 
@@ -351,7 +351,7 @@ test("Tổng quan khi API ôn thẻ lỗi 503: vẫn hiện bình thường, kh�
   await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
   await expect.poll(() => called).toBe(true);
   await page.waitForLoadState("networkidle");
-  await expect(page.locator('a[href="/review"]')).toHaveCount(0);
+  await expect(page.locator('main a[href="/review"]')).toHaveCount(0);
   // Next.js tự chèn route announcer rỗng có role="alert" ngoài .in-app nên chỉ kiểm trong khung ứng dụng.
   await expect(page.locator(".in-app").getByRole("alert")).toHaveCount(0);
   await expectNoAxeViolations(page);
