@@ -85,7 +85,7 @@ test("chống spam bấm đúp: review grade cùng tick chỉ gửi 1 POST", asy
       },
     }),
   );
-  await page.route("**/bff/api/review/grade", async (route) => {
+  await page.route("**/bff/api/review/grade**", async (route) => {
     gradePosts += 1;
     await new Promise((r) => setTimeout(r, 250));
     await route.fulfill({
