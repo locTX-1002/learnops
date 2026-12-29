@@ -7,6 +7,7 @@ import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { AiConsentDialog } from "./ai-consent-dialog";
 import { streamAiChat, type AiStatus, type CopilotMode } from "./ai-data";
+import { AI_QUICK_LABELS, AI_QUICK_PROMPTS } from "./ai-quick-prompts";
 import styles from "./ai.module.css";
 
 export function CopilotDrawer({
@@ -59,9 +60,8 @@ export function CopilotDrawer({
     setStreaming(false);
   }
 
-  async function submitPrompt(event: FormEvent) {
-    event.preventDefault();
-    const message = prompt.trim();
+  async function sendPrompt(rawMessage: string) {
+    const message = rawMessage.trim();
     if (!message || streaming) return;
     setError(null);
     setAnswer("");
@@ -89,6 +89,13 @@ export function CopilotDrawer({
       }
     }
   }
+
+  async function submitPrompt(event: FormEvent) {
+    event.preventDefault();
+    await sendPrompt(prompt);
+  }
+
+  const quickPrompts = AI_QUICK_PROMPTS[locale][mode];
 
   return (
     <div className={styles.copilotTriggerWrap}>
@@ -125,6 +132,23 @@ export function CopilotDrawer({
               </div>
             )}
             {streaming && !answer && <p role="status" className={styles.muted}>{t("ai.thinking")}</p>}
+          </div>
+
+          <div className={styles.quickChips} role="group" aria-label={AI_QUICK_LABELS[locale]}>
+            {quickPrompts.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                className={styles.quickChip}
+                disabled={streaming}
+                onClick={() => {
+                  setPrompt(chip.prompt);
+                  void sendPrompt(chip.prompt);
+                }}
+              >
+                {chip.label}
+              </button>
+            ))}
           </div>
 
           <form onSubmit={(e) => void submitPrompt(e)} className={styles.drawerForm}>

@@ -123,6 +123,31 @@
   border-radius: var(--radius-sm, 6px);
 }
 
+.quickChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.quickChip {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.quickChip:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.quickChip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .drawerForm {
   display: grid;
   gap: 0.55rem;

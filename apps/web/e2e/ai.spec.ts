@@ -153,6 +153,8 @@ test("AI Copilot Drawer trên trang bài học stream SSE", async ({ page }) => 
 
   await page.goto(`/items/${itemId}`);
   await page.getByRole("button", { name: "Hỏi trợ lý AI" }).click();
+  await page.getByRole("button", { name: "Tóm tắt 3 ý chính" }).click();
+  await expect(page.getByText("Async giúp không chặn luồng.")).toBeVisible();
   await page.getByLabel("Câu hỏi của bạn").fill("Giải thích async");
   await page.getByRole("button", { name: "Gửi" }).click();
   await expect(page.getByText("Async giúp không chặn luồng.")).toBeVisible();
