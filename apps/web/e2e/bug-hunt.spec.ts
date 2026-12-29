@@ -98,7 +98,12 @@ test("tìm nhanh Ctrl+K có lối tắt tới Tìm dòng lỗi trong 2 phút", a
 
   await page.goto("/practice/bug-hunt");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tìm dòng lỗi trong 2 phút");
-  await page.keyboard.press("Control+k");
-  await page.getByRole("combobox").fill("dong loi");
+  // Tiêu đề có sẵn từ máy chủ, còn phím tắt chỉ gắn sau khi trang hydrate xong: bấm lại tới khi ô tìm mở.
+  const box = page.getByRole("combobox");
+  await expect(async () => {
+    if (!(await box.isVisible())) await page.keyboard.press("Control+k");
+    await expect(box).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await box.fill("dong loi");
   await expect(page.getByRole("option", { name: /Tìm dòng lỗi trong 2 phút/ })).toBeVisible();
 });

@@ -15,6 +15,9 @@ import styles from "./account-lifecycle.module.css";
 export function PendingDeletionGate({ children }: { children: ReactNode }) {
   const { t, locale } = usePreferences();
   const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const router = useRouter();
   const drafts = useDrafts();
   const [pendingDueAt, setPendingDueAt] = useState<string | null>(null);

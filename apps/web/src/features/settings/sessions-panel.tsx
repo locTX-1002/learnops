@@ -19,6 +19,9 @@ interface SessionItem {
 export function SessionsPanel() {
   const { t, locale } = usePreferences();
   const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const [items, setItems] = useState<SessionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);

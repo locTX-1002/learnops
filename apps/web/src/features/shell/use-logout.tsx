@@ -20,16 +20,37 @@ export function useLogout(): [askThenLogout: () => void, notice: ReactNode] {
   async function askThenLogout() {
     if (leaving.current) return;
     leaving.current = true;
-    const left = await drafts.saveAll();
-    if (left > 0) setUnsaved(left);
-    else await logout();
-    leaving.current = false;
+    setFailed(false);
+    try {
+      const left = await drafts.saveAll();
+      if (left > 0) {
+        setUnsaved(left);
+        return;
+      }
+      await runLogout();
+    } finally {
+      leaving.current = false;
+    }
   }
 
   async function logout() {
+    if (leaving.current) return;
+    leaving.current = true;
+    try {
+      await runLogout();
+    } finally {
+      leaving.current = false;
+    }
+  }
+
+  async function runLogout() {
     setUnsaved(0);
+    setFailed(false);
     const result = await postAuth("logout", {}, locale);
-    if (!result.ok) return setFailed(true);
+    if (!result.ok) {
+      setFailed(true);
+      return;
+    }
     // Chỉ xóa nháp khi đã đăng xuất thật: đăng xuất hỏng thì người dùng còn ở lại và còn cần nháp.
     await drafts.discardAll();
     router.replace("/login");

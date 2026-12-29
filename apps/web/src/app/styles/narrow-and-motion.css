@@ -127,6 +127,7 @@
     padding-left: 2.2rem;
   }
   .app-header .site-tools {
+    gap: 0.5rem;
     font-size: inherit;
   }
   .app-header .controls {
