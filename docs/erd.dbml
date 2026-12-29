@@ -1,10 +1,11 @@
-// ERD LearnOps – bản 0.19 (29/12/2026), dựa trên SRS v1.26
-// Người duyệt: Lộc · Trạng thái: 0.19 **đã duyệt** (Lộc, 29/12/2026; vòng 34: items.play_key, item_plays); 0.18 **đã duyệt** (Lộc, 28/12/2026; vòng 33: roadmaps.template_id, roadmaps.paused_at); 0.17 **chờ duyệt** (vòng 32: homeworks, homework_criteria); 0.16 **đã duyệt** (Lộc, 27/12/2026; vòng 28: job_runs, ops_alert); 0.15 **đã duyệt** (Lộc, 26/12/2026; vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
+// ERD LearnOps – bản 0.20 (nháp, chờ duyệt: review_cards, review_logs cho FR-20) / 0.19 (29/12/2026), dựa trên SRS v1.27
+// Người duyệt: Lộc · Trạng thái: 0.20 **nháp, chờ duyệt** (vòng 35, FR-20: ôn thẻ ngắt quãng FSRS-5 lưu máy chủ); 0.19 **đã duyệt** (Lộc, 29/12/2026; vòng 34: items.play_key, item_plays); 0.18 **đã duyệt** (Lộc, 28/12/2026; vòng 33: roadmaps.template_id, roadmaps.paused_at); 0.17 **chờ duyệt** (vòng 32: homeworks, homework_criteria); 0.16 **đã duyệt** (Lộc, 27/12/2026; vòng 28: job_runs, ops_alert); 0.15 **đã duyệt** (Lộc, 26/12/2026; vòng 27: users.display_name); 0.14 **đã duyệt** (Lộc, 26/12/2026; vòng 25: index danh sách lỗi); 0.13 **đã duyệt** (Lộc, 22/12/2026; ghi chú AAD của content_sealed khớp code); 0.12 **đã duyệt** (Lộc, 22/12/2026; email_outbox.content_sealed theo ADR-0008); 0.11 **đã duyệt** (Lộc, 21/12/2026; notes, error_logs thêm cột lô xóa và hoàn tác liên kết); 0.10 đã duyệt (21/12/2026; theo 7 điểm Lộc chốt 20/12/2026); 0.9 đã duyệt 17/12/2026 (đóng tuần 1)
 // Mở bằng https://dbdiagram.io (dán toàn bộ file).
 // Quy ước: PostgreSQL, tên snake_case (EF Core map bằng EFCore.NamingConventions), khóa chính uuid v7,
 // thời gian timestamptz (UTC). Bảng có deleted_at = xóa mềm (FR-13); EF Core HasQueryFilter(deleted_at IS NULL).
 // Mọi bảng dữ liệu người dùng có user_id để lọc theo chủ sở hữu (chống IDOR, NFR-02).
 // Kiểm: script trong scripts/kiem-erd với docs/erd.dbml và docs/erd-kiem-them.sql (kết quả lần chạy gần nhất ghi trong commit message).
+// 0.19 → 0.20 (nháp, chờ duyệt, vòng 35, FR-20): thêm review_cards (4 nguồn: error_log, ai_question, play_mistake, lesson_check; kèm source_key) và review_logs cho ôn thẻ FSRS-5; mở rộng entity_type/action của activity_logs.
 // 0.18 → 0.19 (vòng 34, FR-19): items thêm play_key; thêm bảng item_plays (lượt chơi trong bài học).
 // 0.17 → 0.18 (vòng 33, FR-18): roadmaps thêm template_id (khóa mẫu đã dùng) và paused_at (tạm dừng).
 // 0.16 → 0.17 (vòng 32, FR-17): thêm bảng homeworks (bài tập về nhà, mỗi tuần tối đa một bài còn sống) và homework_criteria (tiêu chí tự chấm).
@@ -511,6 +512,63 @@ Table system_flags {
   Note: 'Đợt 2 (FR-08: AI tạm ngưng toàn hệ thống).'
 }
 
+// ───────────── Ôn thẻ ngắt quãng FSRS-5 (nháp, chờ duyệt, FR-20) ─────────────
+
+Enum review_source_type {
+  error_log
+  ai_question
+  play_mistake
+  lesson_check
+}
+
+Enum review_card_state {
+  new
+  learning
+  review
+  relearning
+}
+
+Table review_cards {
+  id uuid [pk]
+  user_id uuid [not null]
+  source_type review_source_type [not null]
+  source_id uuid [not null, note: 'id nguồn: error_logs.id, ai_questions.id, hoặc items.id (cho play_mistake và lesson_check); không FK cứng vì đa hình theo source_type']
+  source_key varchar(80) [not null, default: '', note: 'rỗng cho error_log/ai_question; play_key:question_key cho play_mistake; check_key cho lesson_check']
+  state review_card_state [not null, default: 'learning']
+  stability float8 [not null, note: 'độ bền trí nhớ FSRS-5 tính theo ngày (double precision)']
+  difficulty float8 [not null, note: 'độ khó FSRS-5 trong khoảng [1.0, 10.0] (double precision)']
+  reps int [not null, default: 0]
+  lapses int [not null, default: 0]
+  last_review_at timestamptz
+  next_review_at timestamptz [not null]
+  version int [not null, default: 0, note: 'optimistic concurrency khi chấm từ nhiều thiết bị']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (user_id, source_type, source_id, source_key) [unique]
+    (user_id, next_review_at)
+  }
+  Note: 'Nháp (chờ duyệt, FR-20). Khi bản ghi nguồn vào thùng rác, truy vấn hàng đợi lọc deleted_at IS NULL nhưng giữ dòng này để khôi phục còn đúng lịch. Xóa cứng bản ghi nguồn hoặc tài khoản thì xóa dòng tương ứng.'
+}
+
+Table review_logs {
+  id uuid [pk]
+  user_id uuid [not null]
+  review_card_id uuid [not null]
+  rating smallint [not null, note: '1 = Quên, 2 = Khó, 3 = Nhớ, 4 = Dễ']
+  state_before review_card_state [not null]
+  state_after review_card_state [not null]
+  interval_minutes int [not null, note: 'khoảng cách hẹn kế tiếp quy đổi ra phút để đối chiếu bất biến đơn điệu']
+  reviewed_at timestamptz [not null]
+
+  indexes {
+    (user_id, reviewed_at)
+    review_card_id
+  }
+  Note: 'Nháp (chờ duyệt, FR-20). Chỉ thêm, không sửa; dùng để đếm lượt ôn và thẻ mới trong ngày (UTC+7).'
+}
+
 // ───────────── Email (BR-24, BR-29) ─────────────
 
 Table email_outbox {
@@ -562,9 +620,9 @@ Table activity_logs {
   id uuid [pk]
   user_id uuid [not null, note: 'xóa cứng cùng tài khoản (FR-09)']
   roadmap_id uuid [note: 'không FK: lịch sử lộ trình là bộ lọc theo cột này (BR-27); xóa cứng cùng lộ trình']
-  entity_type varchar(20) [not null, note: 'roadmap | week | item | note | error_log']
+  entity_type varchar(20) [not null, note: 'roadmap | week | item | note | error_log | review_card']
   entity_id uuid [not null]
-  action varchar(30) [not null, note: 'created | updated | moved | status_changed | deleted | restored | purged | overwritten']
+  action varchar(30) [not null, note: 'created | updated | moved | status_changed | deleted | restored | purged | overwritten | review_completed']
   before jsonb [note: 'không chứa nội dung ghi chú']
   after jsonb
   occurred_at timestamptz [not null]
@@ -648,6 +706,10 @@ Ref: ai_question_sets.(note_id, user_id) > notes.(id, user_id) [delete: cascade]
 Ref: ai_questions.question_set_id > ai_question_sets.id [delete: cascade]
 Ref: ai_usage_daily.user_id > users.id [delete: cascade]
 
+Ref: review_cards.user_id > users.id [delete: cascade]
+Ref: review_logs.user_id > users.id [delete: cascade]
+Ref: review_logs.review_card_id > review_cards.id [delete: cascade]
+
 Ref: email_outbox.user_id > users.id [delete: set null]
 Ref: activity_logs.user_id > users.id [delete: cascade]
 Ref: data_exports.user_id > users.id [delete: cascade]
@@ -691,6 +753,11 @@ TableGroup ai [note: 'AI'] {
   ai_questions
   ai_usage_daily
   system_flags
+}
+
+TableGroup on_tap [note: 'Ôn thẻ FSRS-5 (nháp, FR-20)'] {
+  review_cards
+  review_logs
 }
 
 TableGroup he_thong [note: 'Email, nhật ký, xuất dữ liệu'] {
