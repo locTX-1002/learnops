@@ -39,12 +39,15 @@ export interface BugHuntCase {
 
 export type BugHuntStep = "pick_line" | "pick_fix" | "solved" | "done";
 
+export type BugHuntFeedbackTone = "good" | "warn";
+
 export interface BugHuntState {
   caseIndex: number;
   step: BugHuntStep;
   currentMisses: number;
   results: BugHuntPlayResult[];
   lastFeedback: LocalizedText | null;
+  lastFeedbackTone: BugHuntFeedbackTone | null;
   lastWrongLine: number | null;
   timed: boolean;
 }
@@ -381,9 +384,36 @@ export function initialBugHuntState(timed = true): BugHuntState {
     currentMisses: 0,
     results: [],
     lastFeedback: null,
+    lastFeedbackTone: null,
     lastWrongLine: null,
     timed,
   };
+}
+
+function hashSeed(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+// Trộn cố định theo mã câu và lượt chơi để máy chủ và trình duyệt cùng thứ tự, tránh lệch hydration.
+export function shuffleFixes(item: BugHuntCase, round = 0): BugFixOption[] {
+  const out = [...item.fixes];
+  let seed = hashSeed(`${item.key}:${round}`) || 1;
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    const current = out[i];
+    const swapped = out[j];
+    if (current && swapped) {
+      out[i] = swapped;
+      out[j] = current;
+    }
+  }
+  return out;
 }
 
 export function pickBugLine(state: BugHuntState, item: BugHuntCase, lineNumber: number): BugHuntState {
@@ -393,6 +423,7 @@ export function pickBugLine(state: BugHuntState, item: BugHuntCase, lineNumber: 
       ...state,
       step: "pick_fix",
       lastWrongLine: null,
+      lastFeedbackTone: "good",
       lastFeedback: {
         vi: "Đúng dòng lỗi rồi! Giờ chọn cách sửa tốt nhất bên dưới.",
         en: "You found the buggy line! Now pick the best fix below.",
@@ -404,6 +435,7 @@ export function pickBugLine(state: BugHuntState, item: BugHuntCase, lineNumber: 
     ...state,
     currentMisses: state.currentMisses + 1,
     lastWrongLine: lineNumber,
+    lastFeedbackTone: "warn",
     lastFeedback: wrongLine?.wrongHint ?? {
       vi: `Dòng ${lineNumber} chưa phải nguyên nhân gốc. Bạn soi lại kỹ hơn nhé.`,
       en: `Line ${lineNumber} is not the root cause. Look a bit closer.`,
@@ -419,6 +451,7 @@ export function pickBugFix(state: BugHuntState, item: BugHuntCase, fixId: string
     return {
       ...state,
       step: "solved",
+      lastFeedbackTone: "good",
       lastFeedback: chosen.feedback,
       results: [...state.results, { key: item.key, misses: state.currentMisses }],
     };
@@ -426,6 +459,7 @@ export function pickBugFix(state: BugHuntState, item: BugHuntCase, fixId: string
   return {
     ...state,
     currentMisses: state.currentMisses + 1,
+    lastFeedbackTone: "warn",
     lastFeedback: chosen.feedback,
   };
 }
@@ -434,7 +468,7 @@ export function nextBugCase(state: BugHuntState, totalCases: number = BUG_HUNT_C
   if (state.step !== "solved") return state;
   const nextIndex = state.caseIndex + 1;
   if (nextIndex >= totalCases) {
-    return { ...state, step: "done", lastFeedback: null, lastWrongLine: null };
+    return { ...state, step: "done", lastFeedback: null, lastFeedbackTone: null, lastWrongLine: null };
   }
   return {
     ...state,
@@ -442,6 +476,7 @@ export function nextBugCase(state: BugHuntState, totalCases: number = BUG_HUNT_C
     step: "pick_line",
     currentMisses: 0,
     lastFeedback: null,
+    lastFeedbackTone: null,
     lastWrongLine: null,
   };
 }

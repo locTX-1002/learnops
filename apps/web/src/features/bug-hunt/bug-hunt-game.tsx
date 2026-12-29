@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   BUG_HUNT_CASES,
@@ -12,6 +12,7 @@ import {
   nextBugCase,
   pickBugFix,
   pickBugLine,
+  shuffleFixes,
   toPlayPayload,
   type BugHuntPlayResult,
   type BugHuntState,
@@ -26,6 +27,7 @@ export function BugHuntGame({
 }) {
   const { locale } = usePreferences();
   const [state, setState] = useState<BugHuntState>(() => initialBugHuntState(true));
+  const [round, setRound] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(BUG_HUNT_DURATION_SEC);
   const completedSentRef = useRef(false);
   const firstFixRef = useRef<HTMLButtonElement | null>(null);
@@ -53,11 +55,16 @@ export function BugHuntGame({
 
   function restart() {
     completedSentRef.current = false;
+    setRound((prev) => prev + 1);
     setSecondsLeft(BUG_HUNT_DURATION_SEC);
     setState(initialBugHuntState(state.timed));
   }
 
   const currentCase = BUG_HUNT_CASES[state.caseIndex];
+  const displayedFixes = useMemo(
+    () => (currentCase ? shuffleFixes(currentCase, round) : []),
+    [currentCase, round],
+  );
   const isLastCase = state.caseIndex >= BUG_HUNT_CASES.length - 1;
   const cleanCount = state.results.filter((entry) => entry.misses === 0).length;
 
@@ -174,19 +181,35 @@ export function BugHuntGame({
               })}
             </div>
 
-            {state.lastFeedback && (
+            {state.lastFeedback && state.lastFeedbackTone && (
               <p
                 className={styles.feedback}
-                data-tone={state.step === "pick_fix" || state.step === "solved" ? "good" : "warn"}
+                data-tone={state.lastFeedbackTone}
                 role="status"
               >
-                {localized(state.lastFeedback, locale)}
+                <span className={styles.feedbackBadge}>
+                  <svg
+                    className={styles.feedbackIcon}
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  >
+                    {state.lastFeedbackTone === "good" ? (
+                      <path d="M3 8.5 6.5 12 13 4.5" />
+                    ) : (
+                      <path d="M4 4 12 12M12 4 4 12" />
+                    )}
+                  </svg>
+                  {bugHuntText(locale, state.lastFeedbackTone === "good" ? "feedbackGood" : "feedbackWarn")}
+                </span>
+                <span className={styles.feedbackText}>{localized(state.lastFeedback, locale)}</span>
               </p>
             )}
 
             {state.step === "pick_fix" && (
               <div className={styles.fixes}>
-                {currentCase.fixes.map((fix, idx) => (
+                {displayedFixes.map((fix, idx) => (
                   <button
                     key={fix.id}
                     ref={idx === 0 ? firstFixRef : undefined}

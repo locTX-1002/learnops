@@ -9,6 +9,7 @@ import {
   nextBugCase,
   pickBugFix,
   pickBugLine,
+  shuffleFixes,
   toPlayPayload,
 } from "@/features/bug-hunt/bug-hunt-data";
 import { BUG_HUNT_TEXTS } from "@/features/bug-hunt/bug-hunt-texts";
@@ -30,24 +31,29 @@ describe("thử thách tìm dòng lỗi trong 2 phút", () => {
   it("chuyển trạng thái chọn sai, chọn đúng dòng, sửa lỗi và tạo payload item_plays", () => {
     const first = BUG_HUNT_CASES[0]!;
     let state = initialBugHuntState(true);
+    expect(state.lastFeedbackTone).toBeNull();
 
     state = pickBugLine(state, first, 1);
     expect(state.step).toBe("pick_line");
     expect(state.currentMisses).toBe(1);
     expect(state.lastWrongLine).toBe(1);
+    expect(state.lastFeedbackTone).toBe("warn");
 
     state = pickBugLine(state, first, first.bugLine);
     expect(state.step).toBe("pick_fix");
     expect(state.lastWrongLine).toBeNull();
+    expect(state.lastFeedbackTone).toBe("good");
 
     const wrongFix = first.fixes.find((f) => !f.correct)!;
     state = pickBugFix(state, first, wrongFix.id);
     expect(state.step).toBe("pick_fix");
     expect(state.currentMisses).toBe(2);
+    expect(state.lastFeedbackTone).toBe("warn");
 
     const rightFix = first.fixes.find((f) => f.correct)!;
     state = pickBugFix(state, first, rightFix.id);
     expect(state.step).toBe("solved");
+    expect(state.lastFeedbackTone).toBe("good");
     expect(toPlayPayload(state)).toEqual({
       playKey: BUG_HUNT_PLAY_KEY,
       results: [{ key: first.key, misses: 2 }],
@@ -60,8 +66,35 @@ describe("thử thách tìm dòng lỗi trong 2 phút", () => {
     expect(state.caseIndex).toBe(1);
     expect(state.step).toBe("pick_line");
     expect(state.currentMisses).toBe(0);
+    expect(state.lastFeedbackTone).toBeNull();
     expect(formatCountdown(120)).toBe("02:00");
     expect(formatCountdown(-5)).toBe("00:00");
+  });
+
+  it("trộn cố định thứ tự đáp án, không cố định vị trí đúng và chấm theo id", () => {
+    const correctIndices: number[] = [];
+    for (const item of BUG_HUNT_CASES) {
+      const firstRun = shuffleFixes(item);
+      const secondRun = shuffleFixes(item);
+      expect(firstRun.map((fix) => fix.id)).toEqual(secondRun.map((fix) => fix.id));
+      expect(firstRun.map((fix) => fix.id).sort()).toEqual(item.fixes.map((fix) => fix.id).sort());
+      correctIndices.push(firstRun.findIndex((fix) => fix.correct));
+    }
+    expect(new Set(correctIndices).size).toBeGreaterThan(1);
+    expect(correctIndices.every((idx) => idx === 0)).toBe(false);
+
+    const caseWithShuffledWrongFirst = BUG_HUNT_CASES.find((item) => !shuffleFixes(item)[0]?.correct)!;
+    const shuffled = shuffleFixes(caseWithShuffledWrongFirst);
+    const rightFix = shuffled.find((fix) => fix.correct)!;
+    let state = pickBugLine(initialBugHuntState(true), caseWithShuffledWrongFirst, caseWithShuffledWrongFirst.bugLine);
+
+    state = pickBugFix(state, caseWithShuffledWrongFirst, shuffled[0]!.id);
+    expect(state.step).toBe("pick_fix");
+    expect(state.lastFeedbackTone).toBe("warn");
+
+    state = pickBugFix(state, caseWithShuffledWrongFirst, rightFix.id);
+    expect(state.step).toBe("solved");
+    expect(state.lastFeedbackTone).toBe("good");
   });
 
   it("đủ khóa song ngữ vi/en, không dùng gạch dài và không inline style", () => {
