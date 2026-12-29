@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import type { GroundPoint } from "./journey-layout";
 
 /** Nhãn ga nằm trước đường ray từng này, tính trên mặt đất. */
-export const LABEL_AHEAD = 1.9;
+export const LABEL_AHEAD = 1.75;
 
 const FIELD_OF_VIEW = 30;
 const PITCH = 0.88;
