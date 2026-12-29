@@ -41,9 +41,23 @@ export interface DashboardRoadmap {
   weeks: DashboardWeek[];
 }
 
+export interface StudyDayCount {
+  date: string;
+  count: number;
+}
+
+export interface StudyActivity {
+  currentStreakDays: number;
+  longestStreakDays: number;
+  activeDaysLast84Days: number;
+  actionsLast7Days: number;
+  days: StudyDayCount[];
+}
+
 export interface DashboardData {
   roadmaps: DashboardRoadmap[];
   errorLogsLast7Days: number;
+  studyActivity?: StudyActivity | null;
 }
 
 export interface SavedItem {

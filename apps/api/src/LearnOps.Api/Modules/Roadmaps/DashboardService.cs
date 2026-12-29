@@ -1,6 +1,7 @@
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.ErrorLogs.Contracts;
 using LearnOps.Api.Modules.Notes.Contracts;
+using LearnOps.Api.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Roadmaps;
@@ -11,12 +12,21 @@ public sealed class DashboardService(
     INoteItemCounter noteCounter,
     IErrorLogItemCounter errorLogItemCounter,
     IErrorLogRecentCounter errorLogRecentCounter,
+    IStudyActivityReader studyActivityReader,
     TimeProvider time)
 {
     public async Task<DashboardResponse> GetAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var windowStartUtc = DashboardPolicy.GetErrorLogWindowStartUtc(time.GetUtcNow());
+        var now = time.GetUtcNow();
+        var windowStartUtc = DashboardPolicy.GetErrorLogWindowStartUtc(now);
         var errorLogsLast7Days = await errorLogRecentCounter.CountSinceAsync(userId, windowStartUtc, cancellationToken);
+        var summary = await studyActivityReader.GetSummaryAsync(userId, now, cancellationToken);
+        var studyActivity = new DashboardStudyActivityResponse(
+            summary.CurrentStreakDays,
+            summary.LongestStreakDays,
+            summary.ActiveDaysLast84Days,
+            summary.ActionsLast7Days,
+            summary.Days.Select(d => new DashboardStudyDayResponse(d.Date, d.Count)).ToList());
 
         // Khóa tạm dừng rời Tổng quan nhưng vẫn còn ở trang Khóa học (BR-58).
         var roadmaps = await db.Roadmaps.AsNoTracking()
@@ -28,7 +38,7 @@ public sealed class DashboardService(
 
         if (roadmaps.Count == 0)
         {
-            return new DashboardResponse([], errorLogsLast7Days);
+            return new DashboardResponse([], errorLogsLast7Days, studyActivity);
         }
 
         var outlines = await db.GetRoadmapOutlinesAsync(userId, [.. roadmaps.Select(r => r.Id)], cancellationToken);
@@ -62,7 +72,7 @@ public sealed class DashboardService(
                 [.. outline.Weeks.Select(week => ToWeek(week, isCurrent: week == outline.CurrentWeek))]);
         });
 
-        return new DashboardResponse([.. responses], errorLogsLast7Days);
+        return new DashboardResponse([.. responses], errorLogsLast7Days, studyActivity);
     }
 
     private static DashboardWeekResponse ToWeek(OutlineWeek week, bool isCurrent) => new(
