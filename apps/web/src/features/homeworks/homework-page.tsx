@@ -17,6 +17,7 @@ import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import type { RoadmapDetail } from "@/features/roadmaps/roadmap-data";
 import { useWeekTitle } from "@/features/roadmaps/use-week-title";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
+import { HomeworkErrorPreflight } from "./error-preflight";
 import { HINTS, resolveSyncedLink, toSubmissionUrl, type HomeworkDetail } from "./homework-data";
 import { HomeworkForm } from "./homework-form";
 
@@ -96,6 +97,7 @@ export function HomeworkPage({ id }: { id: string }) {
             </section>
             <CopilotDrawer mode="socratic" contextText={homework.briefMd} />
             <Hints homework={homework} />
+            <HomeworkErrorPreflight homeworkId={homework.id} criteria={homework.criteria} />
             <Submission
               homework={homework}
               onTick={(criterionId, isMet) =>

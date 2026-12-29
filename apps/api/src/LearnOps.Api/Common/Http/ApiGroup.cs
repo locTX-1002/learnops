@@ -18,6 +18,7 @@ public static class ApiGroup
     public const string ErrorLogs = "Nhật ký lỗi";
     public const string Trash = "Thùng rác";
     public const string Ai = "Trợ lý AI";
+    public const string Review = "Ôn thẻ";
 
     /// <summary>Khai báo nhóm, tên và chú thích của một API. Tên là động từ + đối tượng, không trùng trong toàn hệ thống.</summary>
     public static RouteHandlerBuilder Describe(

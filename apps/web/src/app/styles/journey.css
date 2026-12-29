@@ -40,6 +40,10 @@
 .dashboard:has(.journey) .dashboard-head h1 {
   font-size: 2.2rem;
 }
+.dashboard:has(.journey) .dashboard-review-slot {
+  flex: 1 0 100%;
+  margin-top: 0.25rem;
+}
 /* Danh sách tuần dài hơn màn hình thì cảnh đứng yên, tờ giấy cuộn qua. */
 .journey-stage {
   position: sticky;
