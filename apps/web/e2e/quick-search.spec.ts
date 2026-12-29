@@ -27,7 +27,7 @@ async function openNotes(page: Page) {
   return server;
 }
 
-const dialog = (page: Page) => page.getByRole("dialog", { name: "Tìm nhanh toàn ứng dụng" });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Tìm nhanh trong LearnOps" });
 const box = (page: Page) => page.getByRole("combobox", { name: "Tìm lộ trình, ghi chú" });
 const openButton = (page: Page) => page.getByRole("button", { name: "Tìm nhanh" });
 
@@ -79,7 +79,7 @@ test("mất mạng thì báo chưa tải được chứ không báo không có k
   await openButton(page).click();
   await box(page).fill("docker");
   await expect(page.getByText("Chưa tải được hết kết quả.")).toBeVisible();
-  await expect(page.getByText("Không tìm thấy kết quả phù hợp.")).toHaveCount(0);
+  await expect(page.getByText("Không tìm thấy gì. Bạn thử từ khác nhé.")).toHaveCount(0);
   await expectNoAxeViolations(page);
   server.online = true;
   await page.getByRole("button", { name: "Thử lại" }).click();

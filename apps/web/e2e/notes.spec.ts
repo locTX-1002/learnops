@@ -134,7 +134,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("navigation").getByRole("link", { name: "Ghi chú" })).toHaveAttribute("aria-current", "page");
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
-    await page.getByRole("button", { name: "Lọc theo mục học" }).click();
+    await page.getByRole("button", { name: "Lọc theo bài học" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectNoAxeViolations(page);
     await page.getByRole("button", { name: "Hủy" }).click();
@@ -319,7 +319,7 @@ test("TC-61 xóa không hỏi lại, lưu nốt chữ vừa gõ; Hoàn tác thì
   await page.getByRole("button", { name: "Thao tác với Docker" }).click();
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
   await expect(page).toHaveURL(/\/notes$/);
-  await expect(page.getByText("Đã cho Docker vào thùng rác.")).toBeVisible();
+  await expect(page.getByText("Đã chuyển Docker vào thùng rác.")).toBeVisible();
   expect(server.deleted?.contentMd).toBe("vừa gõ xong");
   await page.getByRole("button", { name: "Hoàn tác" }).click();
   await expect(page.getByRole("link", { name: "Docker" })).toBeVisible();
@@ -331,8 +331,8 @@ test("TC-121 thêm ghi chú từ mục học thì gắn sẵn mục đó; đổi
   await page.getByRole("button", { name: "Thêm ghi chú" }).click();
   await expect(page).toHaveURL(/\/notes\/moi$/);
   await expect(page.getByRole("link", { name: "Quan hệ một-nhiều" })).toHaveAttribute("href", "/items/i1");
-  await page.getByRole("button", { name: "Đổi mục học" }).click();
-  await page.getByRole("combobox", { name: "Mục học" }).selectOption({ label: "Viết Dockerfile" });
+  await page.getByRole("button", { name: "Đổi bài học" }).click();
+  await page.getByRole("combobox", { name: "Bài học" }).selectOption({ label: "Viết Dockerfile" });
   await page.getByRole("button", { name: "Gắn", exact: true }).click();
   await expect(page.getByRole("link", { name: "Viết Dockerfile" })).toBeVisible();
   await expect.poll(() => server.notes[0]!.itemId, { timeout: 8_000 }).toBe("i2");
@@ -345,7 +345,7 @@ test("TC-175 mục đang gắn bị xóa ở nơi khác: chữ vẫn lưu, liên
   await page.goto("/notes/n1");
   await content(page).fill("vẫn lưu");
   await saveStatus(page, "Đã lưu");
-  await expect(page.getByRole("button", { name: "Gắn với mục học" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gắn với bài học" })).toBeVisible();
   expect(server.notes[0]!.contentMd).toBe("vẫn lưu");
   expect(server.puts).toHaveLength(1);
 });
@@ -358,11 +358,11 @@ test("TC-126 tìm, lọc, xem thêm rồi mở một ghi chú: Quay lại, link 
   await page.goto("/notes");
   await page.getByLabel("Tìm trong ghi chú").fill("docker");
   await expect(page).toHaveURL(/\?q=docker$/);
-  await page.getByRole("button", { name: "Lọc theo mục học" }).click();
-  await page.getByRole("combobox", { name: "Mục học" }).selectOption({ label: "Quan hệ một-nhiều" });
+  await page.getByRole("button", { name: "Lọc theo bài học" }).click();
+  await page.getByRole("combobox", { name: "Bài học" }).selectOption({ label: "Quan hệ một-nhiều" });
   await page.getByRole("button", { name: "Lọc", exact: true }).click();
   await expect(page).toHaveURL(/\?q=docker&itemId=i1$/);
-  await expect(page.getByText("Chỉ ghi chú của mục Quan hệ một-nhiều.")).toBeVisible();
+  await expect(page.getByText("Chỉ ghi chú của bài Quan hệ một-nhiều.")).toBeVisible();
   await page.getByRole("button", { name: "Xem thêm" }).click();
   await expect(page.getByRole("link", { name: "Docker 40", exact: true })).toBeVisible();
 
@@ -407,7 +407,7 @@ test("gõ từ khóa trước khi trang chạy xong thì vẫn tìm", async ({ p
 test("bỏ lọc rồi sửa từ khóa ngay lập tức: bộ lọc cũ không quay lại", async ({ page }) => {
   await fakeNotes(page, [{ title: "Docker" }]);
   await page.goto("/notes?q=khong-co&itemId=i2");
-  await expect(page.getByText("Không có ghi chú nào khớp.")).toBeVisible();
+  await expect(page.getByText("Không tìm thấy ghi chú nào.")).toBeVisible();
   // Hai việc trong cùng một nhịp, React chưa kịp vẽ lại ở giữa.
   await page.evaluate(() => {
     const input = document.querySelector<HTMLInputElement>("#record-search")!;
@@ -423,7 +423,7 @@ test("bỏ lọc rồi sửa từ khóa ngay lập tức: bộ lọc cũ không 
 test("không khớp từ khóa thì nói rõ, bỏ lọc thì hiện lại", async ({ page }) => {
   await fakeNotes(page, [{ title: "Docker" }]);
   await page.goto("/notes?q=khong-co&itemId=i2");
-  await expect(page.getByText("Không có ghi chú nào khớp.")).toBeVisible();
+  await expect(page.getByText("Không tìm thấy ghi chú nào.")).toBeVisible();
   await page.getByRole("button", { name: "Bỏ lọc" }).click();
   await page.getByLabel("Tìm trong ghi chú").fill("");
   await expect(page.getByRole("link", { name: "Docker" })).toBeVisible();
@@ -475,7 +475,7 @@ test("TC-131 đăng xuất khi còn nháp thì hỏi; đồng ý thì xóa nháp
   await expect(content(page)).toHaveValue("nháp của A");
   await page.getByRole("button", { name: "Tài khoản" }).click();
   await page.getByRole("button", { name: "Đăng xuất" }).click();
-  const dialog = page.getByRole("dialog", { name: "Còn 1 thay đổi chưa lưu, vẫn đăng xuất?" });
+  const dialog = page.getByRole("dialog", { name: "Bạn còn 1 thay đổi chưa lưu. Vẫn đăng xuất chứ?" });
   await expect(dialog).toBeVisible();
   await expectNoAxeViolations(page);
   await dialog.getByRole("button", { name: "Ở lại" }).click();

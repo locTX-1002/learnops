@@ -55,7 +55,7 @@ async function fakeErrorLogs(page: Page, logs: Partial<FakeLog>[] = []) {
     if (!id && request.method() === "POST") {
       server.posts.push(body!);
       if (body!.itemId && !ITEMS[body!.itemId]) {
-        return route.fulfill({ status: 400, json: problem(400, "validation_failed", { errors: { itemId: ["Mục học không tồn tại."] } }).body });
+        return route.fulfill({ status: 400, json: problem(400, "validation_failed", { errors: { itemId: ["Bài học không tồn tại."] } }).body });
       }
       server.logs.unshift({ ...body!, id: "moi", itemTitle: ITEMS[body!.itemId ?? ""] ?? null, version: 0, updatedAt: "2026-12-27T04:00:00Z" });
       return route.fulfill({ status: 201, json: { id: "moi", version: 0 } });
@@ -89,7 +89,7 @@ const symptom = (page: Page) => page.getByRole("textbox", { name: "Hiện tượ
 const rootCause = (page: Page) => page.getByRole("textbox", { name: "Nguyên nhân gốc, viết bằng markdown" });
 const tagBox = (page: Page) => page.getByRole("combobox", { name: "Thêm tag" });
 const saveStatus = (page: Page, text: string) => expect(page.locator(".note-bar [role=status]")).toHaveText(text, { timeout: 8_000 });
-const NEED_SYMPTOM = "Cần hiện tượng để lưu. Tạm giữ trên máy này.";
+const NEED_SYMPTOM = "Bạn ghi thêm hiện tượng để lưu nhé. Tạm thời app giữ bản này trên máy bạn.";
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`nhật ký lỗi ${colorScheme}: danh sách và trang ghi axe sạch, không cuộn ngang`, async ({ page }) => {
@@ -120,7 +120,7 @@ test("chưa có lỗi nào thì hướng dẫn cách ghi; tìm không ra thì n�
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
   await page.goto("/error-logs?q=khong-co");
-  await expect(page.getByText("Không có lỗi nào khớp.")).toBeVisible();
+  await expect(page.getByText("Không tìm thấy lỗi nào.")).toBeVisible();
   await expect(example).toHaveCount(0);
 });
 
@@ -130,7 +130,7 @@ test("TC-22 tìm và lọc theo tag, mục học ghi vào địa chỉ trang; Qu
     { symptom: "Migrate treo", tags: ["docker"] },
   ]);
   await page.goto("/error-logs?itemId=i1");
-  await expect(page.getByText("Chỉ lỗi của mục Quan hệ một-nhiều.")).toBeVisible();
+  await expect(page.getByText("Chỉ lỗi của bài Quan hệ một-nhiều.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Migrate treo" })).toHaveCount(0);
   await page.getByRole("button", { name: "Bỏ lọc" }).click();
   await page.getByRole("group", { name: "Lọc theo tag" }).getByRole("button", { name: "docker" }).click();
@@ -257,7 +257,7 @@ test("TC-23, TC-184 nơi khác sửa trước: chỉ có Tải lại, không ghi
   await rootCause(page).fill("ghép cả hai");
   await expect.poll(() => server.logs[0]!.rootCauseMd, { timeout: 8_000 }).toBe("ghép cả hai");
   expect(server.puts.at(-1)!.version).toBe(7);
-  await page.getByRole("button", { name: "Đã chép xong, ẩn đi" }).click();
+  await page.getByRole("button", { name: "Tôi chép xong rồi, ẩn đi" }).click();
   await expect(typed).toHaveCount(0);
 });
 
@@ -267,7 +267,7 @@ test("TC-185 xóa không hỏi lại rồi Hoàn tác", async ({ page }) => {
   await page.getByRole("button", { name: "Thao tác với FK lỗi khi migrate" }).click();
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
   await expect(page).toHaveURL(/\/error-logs$/);
-  await expect(page.getByText("Đã cho FK lỗi khi migrate vào thùng rác.")).toBeVisible();
+  await expect(page.getByText("Đã chuyển FK lỗi khi migrate vào thùng rác.")).toBeVisible();
   await page.getByRole("button", { name: "Hoàn tác" }).click();
   await expect(page.getByRole("link", { name: "FK lỗi khi migrate" })).toBeVisible();
 });
@@ -278,7 +278,7 @@ test("bị xóa ở nơi khác: chữ còn để chép; không tìm thấy thì 
   await expect(symptom(page)).toHaveValue("Gốc");
   server.logs = [];
   await rootCause(page).fill("cần chép");
-  await expect(page.getByText("Bản ghi lỗi này đã bị xóa ở nơi khác.")).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByText("Lỗi này đã bị xóa ở nơi khác.")).toBeVisible({ timeout: 8_000 });
   await expect(rootCause(page)).toHaveValue("cần chép");
   await page.getByRole("button", { name: "Bỏ bản này" }).click();
   await expect(page).toHaveURL(/\/error-logs$/);

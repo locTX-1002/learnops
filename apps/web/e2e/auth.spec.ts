@@ -78,7 +78,7 @@ test("TC-119 trang từ link: thấy yêu cầu ngay khi gõ, nút hiện ẩn, 
   await expect(page.getByRole("listitem").filter({ hasText: "Từ 8 ký tự" })).toHaveText("Từ 8 ký tự: đạt");
   await expect(save).toHaveAttribute("aria-disabled", "false");
   await repeat(page).fill("Learn@2025");
-  await expect(page.getByText("Lệch từ ký tự thứ 10.")).toBeVisible();
+  await expect(page.getByText("Hai lần nhập khác nhau từ ký tự thứ 10.")).toBeVisible();
   await save.click();
   await expect(repeat(page)).toBeFocused();
   expect(completes).toHaveLength(0);
@@ -98,7 +98,7 @@ test("TC-204 tên trống hoặc quá 50 ký tự: báo tại ô tên, không g�
   await repeat(page).fill(PASSWORD);
   const save = page.getByRole("button", { name: "Tạo tài khoản" });
   for (const [name, message] of [
-    ["   ", "Nhập tên để LearnOps gọi bạn."],
+    ["   ", "Bạn muốn LearnOps gọi bạn là gì?"],
     ["a".repeat(51), "Tên tối đa 50 ký tự, đang dài 51 ký tự."],
   ] as const) {
     await page.getByLabel("Tên hiển thị").fill(name);
@@ -116,7 +116,7 @@ test("mật khẩu đã lộ: báo tại ô mật khẩu, gõ lại thì hết b
   await password(page).fill("Password1!");
   await repeat(page).fill("Password1!");
   await page.getByRole("button", { name: "Tạo tài khoản" }).click();
-  const message = page.getByText("Mật khẩu này có trong danh sách đã bị lộ");
+  const message = page.getByText("Mật khẩu này từng bị lộ trên mạng");
   await expect(message).toBeVisible();
   await expect(password(page)).toBeFocused();
   await password(page).press("End");
@@ -129,7 +129,7 @@ test("TC-78 link hết hạn cho gửi email mới, email đã có tài khoản 
   await page.goto("/signup/set-password?token=sg_cu");
   await expect(page.getByRole("link", { name: "Đăng nhập" })).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Link hoặc mã đã hết hạn hoặc đã dùng.")).toBeVisible();
+  await expect(page.getByText("Link hoặc mã này đã hết hạn hoặc đã dùng rồi.")).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole("button", { name: "Gửi email mới" }).click();
   await expect(page).toHaveURL(/\/signup$/);
@@ -143,7 +143,7 @@ test("TC-120 gửi lại đếm ngược 60 giây rồi mới bấm được, to
   await expect(page.getByRole("button", { name: /Gửi lại sau \d+ giây/ })).toBeDisabled();
   await page.clock.fastForward("01:02");
   await page.getByRole("button", { name: "Gửi lại email" }).click();
-  await expect(page.getByText("Chỉ mã trong email mới nhất dùng được.")).toBeVisible();
+  await expect(page.getByText("Bạn dùng mã trong email mới nhất nhé.")).toBeVisible();
   expect(signups.map((body) => body.turnstileToken)).toEqual(["token-1", "token-2"]);
 });
 

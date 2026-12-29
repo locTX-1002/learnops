@@ -152,8 +152,8 @@ test("đổi trạng thái, đổi tên; xóa thì về lộ trình và còn nú
   const menu = (name: string) => page.getByRole("button", { name: `Thao tác với ${name}` }).click();
   await menu("Quan hệ một-nhiều");
   await page.getByRole("button", { name: "Đổi tên" }).click();
-  await page.getByLabel("Tên mục học").fill("Khóa ngoại");
-  await page.getByLabel("Tên mục học").press("Enter");
+  await page.getByLabel("Tên bài học").fill("Khóa ngoại");
+  await page.getByLabel("Tên bài học").press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Khóa ngoại");
   expect(server.patches).toEqual([{ status: "in_progress" }, { title: "Khóa ngoại" }]);
   await menu("Khóa ngoại");
