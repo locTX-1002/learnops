@@ -51,6 +51,9 @@
   <data name="already_registered.intro" xml:space="preserve">
     <value>Có ai đó vừa dùng email này để đăng ký LearnOps, nhưng email này đã có tài khoản.</value>
   </data>
+  <data name="already_registered.pending_deletion" xml:space="preserve">
+    <value>Có ai đó vừa dùng email này để đăng ký LearnOps. Email này đã có tài khoản và tài khoản đang chờ xóa. Hãy đăng nhập nếu bạn muốn hủy yêu cầu xóa.</value>
+  </data>
   <data name="already_registered.button" xml:space="preserve">
     <value>Đăng nhập</value>
   </data>
@@ -62,5 +65,17 @@
   </data>
   <data name="already_registered.ignore" xml:space="preserve">
     <value>Nếu bạn không đăng ký LearnOps, bạn có thể bỏ qua email này.</value>
+  </data>
+  <data name="deletion_scheduled.subject" xml:space="preserve">
+    <value>Tài khoản LearnOps của bạn đang chờ xóa</value>
+  </data>
+  <data name="deletion_scheduled.what" xml:space="preserve">
+    <value>Yêu cầu xóa tài khoản của bạn đã được ghi nhận. Tài khoản và toàn bộ dữ liệu sẽ bị xóa vĩnh viễn vào {0} (giờ Việt Nam).</value>
+  </data>
+  <data name="deletion_scheduled.cancel" xml:space="preserve">
+    <value>Nếu muốn giữ lại tài khoản, hãy đăng nhập lại trước thời điểm trên và chọn Hủy yêu cầu xóa.</value>
+  </data>
+  <data name="deletion_scheduled.backup" xml:space="preserve">
+    <value>Sau khi xóa vĩnh viễn, bản sao lưu hệ thống còn giữ dữ liệu tối đa 7 ngày rồi tự động xóa.</value>
   </data>
 </root>

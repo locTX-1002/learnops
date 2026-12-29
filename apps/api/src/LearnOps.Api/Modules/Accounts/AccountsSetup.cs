@@ -47,12 +47,15 @@ public static class AccountsSetup
         services.AddScoped<ReauthenticationService>();
         services.AddScoped<PasswordChangeService>();
         services.AddScoped<MeService>();
+        services.AddScoped<DataExportService>();
+        services.AddScoped<AccountDeletionService>();
     }
 
     /// <summary>Email thông báo không chứa link hay mã; job nền chỉ được đăng ký nhóm này (ADR-0006).</summary>
     public static void AddAccountsNoticeEmails(this IServiceCollection services)
     {
         services.AddScoped<IEmailComposer, TokenReuseAlertEmail>();
+        services.AddScoped<IEmailComposer, DeletionScheduledEmail>();
     }
 
     private sealed class SignupOptionsValidator(IHostEnvironment environment) : IValidateOptions<SignupOptions>

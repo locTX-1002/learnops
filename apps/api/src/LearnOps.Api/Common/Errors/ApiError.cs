@@ -15,6 +15,7 @@ public sealed record ApiError(int Status, string Code)
     public static readonly ApiError TurnstileRequired = new(StatusCodes.Status403Forbidden, "turnstile_required");
     public static readonly ApiError ReauthRequired = new(StatusCodes.Status403Forbidden, "reauth_required");
     public static readonly ApiError SignupClosed = new(StatusCodes.Status403Forbidden, "signup_closed");
+    public static readonly ApiError AccountPendingDeletion = new(StatusCodes.Status403Forbidden, "account_pending_deletion");
     public static readonly ApiError NotFound = new(StatusCodes.Status404NotFound, "not_found");
     public static readonly ApiError VersionConflict = new(StatusCodes.Status409Conflict, "version_conflict");
     public static readonly ApiError AlreadyRegistered = new(StatusCodes.Status409Conflict, "already_registered");
@@ -42,6 +43,7 @@ public sealed record ApiError(int Status, string Code)
         TurnstileRequired,
         ReauthRequired,
         SignupClosed,
+        AccountPendingDeletion,
         NotFound,
         VersionConflict,
         AlreadyRegistered,

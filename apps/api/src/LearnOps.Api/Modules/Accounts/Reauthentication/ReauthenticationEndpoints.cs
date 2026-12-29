@@ -50,7 +50,8 @@ public static class ReauthenticationEndpoints
             };
         })
         .Describe(ApiGroup.SignIn, "Reauthenticate", "Nhập lại mật khẩu trước thao tác nhạy cảm.")
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .WithMetadata(new AllowPendingDeletionMetadata());
     }
 
     private static Dictionary<string, string[]> Validate(string? password, IStringLocalizer<ErrorTexts> texts)

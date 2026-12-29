@@ -1,5 +1,7 @@
+using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts.Emails;
 using LearnOps.Api.Modules.Platform.Contracts;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
@@ -34,6 +36,7 @@ public sealed class SignupLinkEmail(
 
 /// <summary>Composer email báo đã có tài khoản: vẫn tạo dòng signup_requests ngẫu nhiên, không gửi link/mã đăng ký (BR-45).</summary>
 public sealed class AlreadyRegisteredEmail(
+    LearnOpsDbContext db,
     SignupRequestFactory factory,
     IOptions<SignupOptions> options,
     IStringLocalizer<AccountEmailTexts> texts) : IEmailComposer
@@ -47,9 +50,13 @@ public sealed class AlreadyRegisteredEmail(
         var loginUrl = $"{baseUrl}/login";
         var forgotUrl = $"{baseUrl}/forgot-password";
 
+        // FR-09: tài khoản đang chờ xóa thì nhắc chủ tài khoản đăng nhập để hủy; màn hình đăng ký vẫn y như thường.
+        var isPendingDeletion = await db.Users.AsNoTracking()
+            .AnyAsync(u => u.Id == email.UserId && u.Status == AccountStatus.PendingDeletion, cancellationToken);
+
         return new EmailContent(
             texts["already_registered.subject"],
-            [texts["already_registered.intro"]],
+            [texts[isPendingDeletion ? "already_registered.pending_deletion" : "already_registered.intro"]],
             ActionUrl: loginUrl,
             ActionLabel: texts["already_registered.button"],
             FooterParagraphs:

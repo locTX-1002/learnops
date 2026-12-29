@@ -34,6 +34,41 @@ namespace LearnOps.Api.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LearnOps.Api.Modules.Accounts.DataExport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("ExportDate")
+                        .HasColumnType("date")
+                        .HasColumnName("export_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_data_exports");
+
+                    b.HasIndex("UserId", "ExportDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_data_exports_user_id_export_date");
+
+                    b.ToTable("data_exports", (string)null);
+                });
+
             modelBuilder.Entity("LearnOps.Api.Modules.Accounts.LoginLockout", b =>
                 {
                     b.Property<string>("Email")
@@ -1252,6 +1287,16 @@ namespace LearnOps.Api.Data.Migrations
                         .HasFilter("deleted_at IS NOT NULL");
 
                     b.ToTable("weeks", (string)null);
+                });
+
+            modelBuilder.Entity("LearnOps.Api.Modules.Accounts.DataExport", b =>
+                {
+                    b.HasOne("LearnOps.Api.Modules.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_data_exports_users_user_id");
                 });
 
             modelBuilder.Entity("LearnOps.Api.Modules.Accounts.OneTimeToken", b =>

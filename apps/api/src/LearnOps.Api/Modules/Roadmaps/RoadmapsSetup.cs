@@ -24,6 +24,7 @@ public static class RoadmapsSetup
         services.AddScoped<RoadmapTemplateService>();
         services.AddScoped<ITrashSource, RoadmapTrashSource>();
         services.AddScoped<ITrashSource, HomeworkTrashSource>();
+        services.AddScoped<IUserDataExportSource, RoadmapDataExportSource>();
         services.AddScoped<HomeworkService>();
         services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
         services.AddScoped<ItemDetailService>();
