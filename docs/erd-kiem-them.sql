@@ -219,3 +219,29 @@ BEGIN
   DELETE FROM users WHERE id IN (u, u2);
   IF EXISTS (SELECT 1 FROM item_plays) THEN RAISE EXCEPTION 'xóa tài khoản còn sót lượt chơi'; END IF;
 END $$;
+
+-- Bản 0.20 (nháp, FR-20): ôn thẻ ngắt quãng FSRS-5 (review_cards, review_logs)
+DO $$
+DECLARE u uuid := gen_random_uuid(); rc uuid := gen_random_uuid(); src uuid := gen_random_uuid();
+BEGIN
+  INSERT INTO users (id, email, display_name, email_verified_at, security_stamp, created_at, updated_at)
+  VALUES (u, 'fsrs1@learnops.test', 'a', now(), 's', now(), now());
+
+  INSERT INTO review_cards (id, user_id, source_type, source_id, source_key, state, stability, difficulty, next_review_at, created_at, updated_at)
+  VALUES (rc, u, 'play_mistake', src, 'tone-track:ma1', 'review', 3.173, 5.2824, now() + interval '3 days', now(), now());
+
+  BEGIN
+    INSERT INTO review_cards (id, user_id, source_type, source_id, source_key, state, stability, difficulty, next_review_at, created_at, updated_at)
+    VALUES (gen_random_uuid(), u, 'play_mistake', src, 'tone-track:ma1', 'review', 1.18385, 6.4883, now() + interval '1 day', now(), now());
+    RAISE EXCEPTION 'trùng thẻ ôn mà không bị chặn';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+
+  INSERT INTO review_logs (id, user_id, review_card_id, rating, state_before, state_after, interval_minutes, reviewed_at)
+  VALUES (gen_random_uuid(), u, rc, 3, 'new', 'review', 4569, now());
+
+  DELETE FROM users WHERE id = u;
+  IF EXISTS (SELECT 1 FROM review_cards) OR EXISTS (SELECT 1 FROM review_logs) THEN
+    RAISE EXCEPTION 'xóa tài khoản còn sót thẻ ôn hoặc lịch sử ôn';
+  END IF;
+END $$;
