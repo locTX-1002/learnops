@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Chạy thử image như trên Render (512 MB RAM) và chờ trang kiểm tra trả đúng phiên bản. Không cần DB.
-#   thu-image.sh <api|web> <tên image>
+#   thu-image.sh <api|web|ai> <tên image>
 set -Eeuo pipefail
 app=$1 image=$2 name="thu-$1-$$" version=thu-nghiem
 here=$(cd "$(dirname "$0")" && pwd)
@@ -17,6 +17,9 @@ if [ "$app" = api ]; then
     -e EMAIL_PROVIDER=resend -e "EMAIL_FROM=LearnOps <thu@learnops.test>" -e RESEND_API_KEY=re_thu
     -e OPS_ALERT_EMAIL=van-hanh@learnops.test -e App__PublicUrl=https://learnops.test
   )
+elif [ "$app" = ai ]; then
+  path=/health
+  settings=(-e "INTERNAL_API_KEY=$(key)")
 else
   path=/login
   settings=(

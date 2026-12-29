@@ -53,6 +53,9 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 403 | `turnstile_required` | Cần hoặc sai token chống bot (BR-46) |
 | 403 | `reauth_required` | Thao tác nhạy cảm, lần xác thực gần nhất quá 10 phút |
 | 403 | `signup_closed` | Đủ số tài khoản tối đa (BR-37), cùng một câu cho mọi email |
+| 403 | `ai_consent_required` | Chưa đồng ý thông báo xử lý dữ liệu AI (FR-08) |
+| 403 | `ai_disabled` | Đã tắt tính năng AI trong Cài đặt (FR-08) |
+| 403 | `ai_region_blocked` | Khu vực EU, Thụy Sĩ hoặc Anh chưa hỗ trợ AI (BR-32) |
 | 403 | `account_pending_deletion` | Tài khoản đang chờ xóa 7 ngày (FR-09) |
 | 404 | `not_found` | Không có, đã ở thùng rác, hoặc **của người khác** (không lộ tồn tại) |
 | 409 | `version_conflict` | Phiên bản gửi lên đã cũ (BR-23), kèm `currentVersion`; riêng tự lưu ghi chú kèm cả bản trên máy chủ (`server`) |
@@ -62,12 +65,16 @@ Mỗi API là một file, theo đúng template của Lộc: Overview · API Spec
 | 409 | `homework_exists` | Thêm hoặc khôi phục bài tập khi tuần đã có bài tập khác |
 | 409 | `undo_conflict` | Không hoàn tác được vì lộ trình hoặc tuần đã đổi sau khi xóa; dữ liệu vẫn ở thùng rác |
 | 409 | `already_registered` | Link đăng ký khác của cùng email khi tài khoản đã được tạo (cả lúc kiểm link và lúc đặt mật khẩu) |
+| 409 | `ai_generation_in_progress` | Ghi chú đang có một lần sinh câu hỏi AI chưa xong (FR-08) |
 | 410 | `link_expired` | Link/mã hết hạn hoặc đã dùng |
 | 410 | `undo_expired` | Hoàn tác quá 10 giây |
 | 413 | `payload_too_large` | Nội dung ghi chú hoặc bản ghi lỗi vượt 200 KB (UTF-8) |
 | 423 | `locked` | Đang khóa kiểm mật khẩu (đăng nhập, xác thực lại, đổi mật khẩu) hoặc khóa nhập mã, kèm `retryAfterSeconds` |
 | 429 | `rate_limited` | Vượt giới hạn tần suất, kèm header `Retry-After` |
+| 424 | `ai_unavailable` | Dịch vụ AI chưa cấu hình, lỗi hoặc quá thời gian (không trừ hạn mức, tránh nhầm với 502/503 API ngủ) |
 | 429 | `email_quota_exhausted` | Hết hạn mức email toàn hệ thống (BR-29), kèm `Retry-After` |
+| 429 | `ai_quota_exceeded` | Vượt hạn mức token AI trong ngày (BR-11) |
+| 429 | `ai_paused` | AI tạm ngưng toàn hệ thống do nhà cung cấp trả 429 (FR-08), kèm `Retry-After` |
 | 500 | `internal_error` | Lỗi không lường trước; chỉ trả `traceId`, không lộ chi tiết |
 
 **Ở BFF (trình duyệt nhận):** 403 `origin_rejected` khi header `Origin` sai; 502/503 khi API đang được Render đánh thức hoặc quá giờ: trình duyệt coi như mất mạng, giữ nháp và thử lại (BR-43).
@@ -255,6 +262,18 @@ Hoàn tác, khôi phục và xóa vĩnh viễn, dùng chung cho mọi loại d�
 | 41 | `POST /api/trash/batches/{batchId}/undo` | `UndoTrash` | [Hoàn tác trong 10 giây](thung-rac/hoan-tac.md) | Đã viết |
 | 43 | `POST /api/trash/{type}/{id}/restore` | `RestoreFromTrash` | [Khôi phục](thung-rac/khoi-phuc.md) | Đã viết |
 | 44 | `DELETE /api/trash/{type}/{id}` | `PurgeFromTrash` | [Xóa vĩnh viễn](thung-rac/xoa-vinh-vien.md) | Đã viết |
+
+### Trợ lý AI
+
+Sinh câu hỏi ôn tập từ ghi chú và trò chuyện học tập dạng stream qua dịch vụ AI stateless (FR-08).
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 63 | `GET /api/ai/status` | `GetAiStatus` | Trạng thái đồng ý, bật/tắt, khu vực và hạn mức AI hôm nay | Đã viết |
+| 64 | `PATCH /api/ai/settings` | `UpdateAiSettings` | Lưu đồng ý dữ liệu AI hoặc bật/tắt tính năng AI | Đã viết |
+| 65 | `GET /api/notes/{id}/ai-questions` | `ListNoteAiQuestions` | Lấy các bộ câu hỏi ôn tập AI đã sinh cho ghi chú | Đã viết |
+| 66 | `POST /api/notes/{id}/ai-questions` | `GenerateNoteAiQuestions` | Sinh bộ câu hỏi ôn tập kèm đáp án và căn cứ từ ghi chú | Đã viết |
+| 67 | `POST /api/ai/chat/stream` | `StreamAiChat` | Trò chuyện học tập dạng SSE stream qua dịch vụ AI stateless | Đã viết |
 
 `GET /health` (đã có) không cần khóa nội bộ, Render dùng để kiểm sống.
 

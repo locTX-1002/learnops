@@ -45,6 +45,7 @@ ALTER TABLE job_runs ADD CONSTRAINT job_runs_time_ck CHECK (finished_at >= start
 ALTER TABLE job_runs ADD CONSTRAINT job_runs_failed_steps_ck CHECK (succeeded = (failed_steps IS NULL)); -- lỗi thì phải nêu bước
 CREATE INDEX email_outbox_sent_ix ON email_outbox (sent_at) WHERE status = 'sent';               -- BR-29 đếm hạn mức ngày
 CREATE INDEX email_outbox_done_ix ON email_outbox (created_at) WHERE status IN ('sent', 'failed', 'expired'); -- BR-36 dọn sau 32 ngày
+CREATE UNIQUE INDEX ix_ai_question_sets_note_id ON ai_question_sets (note_id) WHERE status = 'pending'; -- mỗi ghi chú một lần sinh đang chạy (FR-08)
 CREATE INDEX email_outbox_pending_ix ON email_outbox (expires_at) WHERE status IN ('queued', 'deferred', 'sending'); -- đánh dấu expired
 CREATE INDEX one_time_tokens_expires_ix ON one_time_tokens (expires_at);                          -- BR-36
 CREATE INDEX sessions_revoked_ix ON sessions (revoked_at) WHERE revoked_at IS NOT NULL;          -- BR-36

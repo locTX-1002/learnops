@@ -29,4 +29,4 @@ class QuizGenerateResponse(BaseModel):
 class ChatStreamRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8_000)
     context_text: str | None = Field(default=None, max_length=32_000)
-    mode: Literal["explain", "socratic"] = "explain"
+    mode: Literal["explain", "socratic", "debug"] = "explain"

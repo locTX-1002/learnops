@@ -8,6 +8,7 @@ using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
 using LearnOps.Api.Modules.Accounts.Sessions;
 using LearnOps.Api.Modules.Accounts.Signup;
+using LearnOps.Api.Modules.Ai;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
@@ -103,10 +104,17 @@ public sealed class AccountLifecycleTests(AccountLifecycleTests.LifecycleHost ho
         await using (var db = database.CreateContext())
         {
             db.Roadmaps.AddRange(rA, rTrash, rB);
-            db.Notes.AddRange(
-                new Note { UserId = userA.Id, Title = "Ghi chú ASP.NET", ContentMd = "# Hello LearnOps", CreatedAt = BaseTime, UpdatedAt = BaseTime },
-                new Note { UserId = userA.Id, Title = "Ghi chú xóa", ContentMd = "secret-trash", DeletedAt = BaseTime, CreatedAt = BaseTime, UpdatedAt = BaseTime },
-                new Note { UserId = userB.Id, Title = "Ghi chú B", ContentMd = "secret-user-b", CreatedAt = BaseTime, UpdatedAt = BaseTime });
+            var kept = new Note { UserId = userA.Id, Title = "Ghi chú ASP.NET", ContentMd = "# Hello LearnOps", CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var trashed = new Note { UserId = userA.Id, Title = "Ghi chú xóa", ContentMd = "secret-trash", DeletedAt = BaseTime, CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            var other = new Note { UserId = userB.Id, Title = "Ghi chú B", ContentMd = "secret-user-b", CreatedAt = BaseTime, UpdatedAt = BaseTime };
+            db.Notes.AddRange(kept, trashed, other);
+            foreach (var (note, question) in new[] { (kept, "cau-hoi-cua-A"), (trashed, "cau-hoi-trong-thung-rac"), (other, "cau-hoi-cua-B") })
+            {
+                var set = new AiQuestionSet { UserId = note.UserId, NoteId = note.Id, NoteRowVersion = 0, Provider = "gemini", Model = "m", PromptVersion = "v1", Language = "vi", Status = "done", CreatedAt = BaseTime };
+                db.AiQuestionSets.Add(set);
+                db.AiQuestions.Add(new AiQuestion { QuestionSetId = set.Id, Position = 1, Question = question, Answer = "a", Citation = "c" });
+            }
+
             db.ErrorLogs.Add(new ErrorLog { UserId = userA.Id, Symptom = "NullRef A", CreatedAt = BaseTime, UpdatedAt = BaseTime });
             await db.SaveChangesAsync(Ct);
         }
@@ -130,6 +138,11 @@ public sealed class AccountLifecycleTests(AccountLifecycleTests.LifecycleHost ho
             Assert.Contains(rA.Id.ToString(), roadmapsText);
             Assert.DoesNotContain(rTrash.Id.ToString(), roadmapsText);
             Assert.DoesNotContain(rB.Id.ToString(), roadmapsText);
+
+            var questionsText = await ReadZipEntryAsync(archive, "ai-questions.json");
+            Assert.Contains("cau-hoi-cua-A", questionsText);
+            Assert.DoesNotContain("cau-hoi-trong-thung-rac", questionsText);
+            Assert.DoesNotContain("cau-hoi-cua-B", questionsText);
 
             var mdEntry = archive.Entries.Single(e => e.FullName.EndsWith(".md", StringComparison.Ordinal));
             var mdText = await ReadZipEntryAsync(archive, mdEntry.FullName);
