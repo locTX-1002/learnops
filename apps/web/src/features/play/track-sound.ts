@@ -1,3 +1,5 @@
+import { speakWord, stopSpeaking } from "./word-voice";
+
 /** Tiếng của màn "Kẻ đường ray": tàu ngân theo độ cao của nét. Chỉ kêu sau khi người học chạm vào màn chơi. */
 export class TrackSound {
   muted = false;
@@ -29,6 +31,15 @@ export class TrackSound {
     }
   }
 
+  /** Đọc từ bằng giọng Phổ thông của máy; false là không có giọng, người gọi dùng tiếng ngân thay. */
+  say(word: string, onFail: () => void) {
+    return !this.muted && speakWord(word, "zh-CN", onFail);
+  }
+
+  stopSaying() {
+    stopSpeaking();
+  }
+
   sing(level: number) {
     if (!this.context || this.muted) return;
     this.voice!.frequency.setTargetAtTime(125 * 2 ** (((level - 1) / 4) * 1.1), this.context.currentTime, 0.015);
@@ -41,7 +52,9 @@ export class TrackSound {
 
   mute(muted: boolean) {
     this.muted = muted;
-    if (muted) this.hush();
+    if (!muted) return;
+    this.hush();
+    stopSpeaking();
   }
 
   knock(frequency: number, seconds = 0.06, delay = 0) {
@@ -53,6 +66,7 @@ export class TrackSound {
   }
 
   close() {
+    stopSpeaking();
     void this.context?.close().catch(() => undefined);
     this.context = null;
   }

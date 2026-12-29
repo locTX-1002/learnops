@@ -97,6 +97,12 @@
   cursor: default;
   opacity: 0.55;
 }
+.noVoice {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
 .tools > :is(a, button) {
   min-height: 2.75rem;
   padding: 0 0.9rem;
