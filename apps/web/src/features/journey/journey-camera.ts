@@ -1,6 +1,9 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import type { GroundPoint } from "./journey-layout";
 
+/** Nhãn ga nằm trước đường ray từng này, tính trên mặt đất. */
+export const LABEL_AHEAD = 1.9;
+
 const FIELD_OF_VIEW = 30;
 const PITCH = 0.88;
 const PITCH_RANGE = [0.5, 1.3] as const;
@@ -26,22 +29,43 @@ export class JourneyCamera {
   private view: View = { x: 0, z: 0, distance: 100, yaw: 0, pitch: PITCH };
   private goal: View = { ...this.view };
 
-  /** Lùi tới khi mọi ga trong `shown` nằm gọn. Có `near` thì tiến lại gần ga đó. */
-  aim(shown: readonly GroundPoint[], near: GroundPoint | null) {
+  /** Lùi tới khi mọi ga trong `shown` nằm gọn, kể cả nhãn, và chừa `edge` px trên dưới. Có `near` thì tiến lại gần ga đó. */
+  aim(shown: readonly GroundPoint[], near: GroundPoint | null, label: { width: number; height: number }, edge: { top: number; bottom: number }) {
     const middleOf = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
     const base = { x: middleOf(shown.map(({ x }) => x)), z: middleOf(shown.map(({ z }) => z)) - 1.5, yaw: 0, pitch: PITCH };
     const corners = shown.flatMap(({ x, z }) => [new Vector3(x - 5, 0, z + 4), new Vector3(x + 5, 4, z - 6)]);
-    let least = 20;
+    const anchors = shown.map(({ x, z }) => new Vector3(x, 0, z + LABEL_AHEAD));
+    const { free, height } = this.size;
+    /** Khoảng trống còn lại ở bốn phía, âm là bị cắt. */
+    const room = () => {
+      const [tips, tags] = [corners.map((corner) => this.onScreen(corner)), anchors.map((anchor) => this.onScreen(anchor))];
+      const side = (free * (1 - MARGIN)) / 2;
+      const lefts = [...tips.map(({ left }) => left - side), ...tags.map(({ left }) => left - label.width / 2 - 8)];
+      const rights = [...tips.map(({ left }) => left + side), ...tags.map(({ left }) => left + label.width / 2 + 8)];
+      const lowest = Math.max(...tips.map(({ top }) => top), ...tags.map(({ top }) => top + label.height));
+      return {
+        sides: Math.min(...lefts, free - Math.max(...rights)),
+        top: Math.min(...tips.map(({ top }) => top)) - edge.top,
+        bottom: height - edge.bottom - lowest,
+      };
+    };
     let most = 220;
-    for (let i = 0; i < 12; i++) {
-      const distance = (least + most) / 2;
-      this.place({ ...base, distance });
-      const fits = corners.every((corner) => {
-        const { x, y } = corner.clone().project(this.lens);
-        return Math.abs(x) < MARGIN && Math.abs(y) < MARGIN;
-      });
-      if (fits) most = distance;
-      else least = distance;
+    // Nhãn chỉ nằm phía dưới ga nên cảnh lệch tâm: tìm khoảng cách rồi dời lại cho cân, vài lần là đứng yên.
+    for (let round = 0; round < 4; round++) {
+      let least = 20;
+      most = 220;
+      for (let i = 0; i < 12; i++) {
+        const distance = (least + most) / 2;
+        this.place({ ...base, distance });
+        const { sides, top, bottom } = room();
+        // Trên dưới tính chung vì phần thừa phía này dời được sang phía kia.
+        if (sides > 0 && top + bottom > 0) most = distance;
+        else least = distance;
+      }
+      this.place({ ...base, distance: most });
+      const { top, bottom } = room();
+      const perUnit = this.onScreen(new Vector3(base.x, 0, base.z + 1)).top - this.onScreen(new Vector3(base.x, 0, base.z)).top;
+      base.z += (top - bottom) / 2 / perUnit;
     }
     const { yaw, pitch } = this.goal;
     this.goal = { ...base, yaw, pitch, distance: most };

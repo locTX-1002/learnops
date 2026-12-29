@@ -1,9 +1,10 @@
 import { ACESFilmicToneMapping, PCFShadowMap, Plane, Raycaster, Vector2, Vector3, WebGLRenderer } from "three";
-import { JourneyCamera } from "./journey-camera";
+import { JourneyCamera, LABEL_AHEAD } from "./journey-camera";
 import type { CargoItem } from "./journey-cargo";
 import { journeyColumns, journeyLayout, nearestIndex, stationsInView } from "./journey-layout";
 import { JourneyScene, type Picked } from "./journey-scene";
 import type { TrainColors } from "./journey-train";
+import { fitLabels, measureLabels, type Box, type LabelSpot } from "./label-fit";
 
 /** Hẹp hơn mức này thì camera bám ga đang học. */
 const NARROW = 600;
@@ -32,6 +33,8 @@ export interface JourneyOptions {
   sheet: HTMLElement | null;
   /** Thẻ của ga đang ghé, đặt ngay chỗ nhãn ga. */
   card: HTMLElement;
+  /** Lời mời nằm góc trên cảnh, có thể đã biến mất. */
+  hint: () => HTMLElement | null;
   /** Tên thùng hàng, đi theo con trỏ. */
   tag: HTMLElement;
   colors: TrainColors;
@@ -59,7 +62,7 @@ interface Hold {
 
 /** Vẽ hành trình và cho cầm nắm mọi vật trong cảnh. Chỉ vẽ khi có gì đổi, nên trang mở lâu không làm nóng máy. */
 export function startJourney(options: JourneyOptions) {
-  const { canvas, labels, sheet, card, tag, colors, finalLabel, onLost, onVisit, onLoad, onTouch } = options;
+  const { canvas, labels, sheet, card, hint, tag, colors, finalLabel, onLost, onVisit, onLoad, onTouch } = options;
   let { state } = options;
   const root = document.documentElement;
   const abort = new AbortController();
@@ -85,6 +88,7 @@ export function startJourney(options: JourneyOptions) {
   const poses = labels.map(() => ({ lift: 0, turn: 0, spin: 0 }));
   let last = 0;
   let request = 0;
+  let sizes: ReturnType<typeof measureLabels> = [];
 
   const isStill = () => reduced.matches || root.dataset.motion === "off";
   const isNight = () => root.dataset.theme === "dark" || (root.dataset.theme !== "light" && systemDark.matches);
@@ -161,14 +165,19 @@ export function startJourney(options: JourneyOptions) {
   }
 
   function placeLabels() {
-    layout.stations.forEach(({ x, z }, i) => {
-      const { left, top } = camera.onScreen(new Vector3(x, 0, z + 1.9));
+    const taken: Box[] = [];
+    const spots = layout.stations.map(({ x, z }, i): LabelSpot | null => {
+      const { left, top } = camera.onScreen(new Vector3(x, 0, z + LABEL_AHEAD));
       labels[i]!.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translateX(-50%)`;
-      if (i !== visiting) return;
+      if (i !== visiting) return labels[i]!.hidden ? null : { center: left, top, ...sizes[i]! };
       const half = card.offsetWidth / 2 + 12;
       card.style.setProperty("--left", `${Math.max(half, Math.min(camera.size.free - half, left)).toFixed(1)}px`);
       card.style.setProperty("--top", `${Math.max(12, Math.min(camera.size.height - card.offsetHeight - 12, top)).toFixed(1)}px`);
+      return null;
     });
+    const invite = hint();
+    if (invite) taken.push({ left: invite.offsetLeft, top: invite.offsetTop, width: invite.offsetWidth, height: invite.offsetHeight });
+    fitLabels(spots, [hovered, state.current], taken).forEach((fit, i) => (labels[i]!.dataset.fit = fit));
     camera.crop();
   }
 
@@ -201,10 +210,11 @@ export function startJourney(options: JourneyOptions) {
     // Màn hẹp thì tờ giấy nằm dưới cảnh, mép trái gần sát lề nên không che gì.
     const free = beforeSheet > width / 3 ? beforeSheet : width;
     camera.size = { free, width, height };
+    sizes = measureLabels(labels);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(width, height, false);
-    if (columns !== journeyColumns(free)) {
-      columns = journeyColumns(free);
+    if (columns !== journeyColumns(free, height)) {
+      columns = journeyColumns(free, height);
       world?.dispose();
       layout = journeyLayout(weekCount, columns);
       world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null);
@@ -227,7 +237,10 @@ export function startJourney(options: JourneyOptions) {
     const focus = isNarrow && hold && isHolding("train") ? nearestIndex(world!.stops, hold.want) : (visiting ?? state.current);
     const inView = stationsInView(layout.stations.length, columns, focus, isNarrow);
     const near = visiting !== null && !isNarrow && !isStill() ? layout.stations[visiting]! : null;
-    camera.aim(inView.map((index) => layout.stations[index]!), near);
+    // Màn hẹp: chừa lời mời ở trên, tờ giấy đè mép dưới. Nhãn dài mấy thì cũng rút gọn được nên chỉ tính bề ngang bản gọn.
+    const shown = inView.map((index) => sizes[index]!);
+    const label = { width: Math.max(...shown.map(({ short }) => short.width)), height: Math.max(...shown.map(({ full }) => full.height)) };
+    camera.aim(inView.map((index) => layout.stations[index]!), near, label, { top: 48, bottom: isNarrow ? 24 : 12 });
     labels.forEach((label, i) => (label.hidden = !inView.includes(i) || i === visiting));
   }
 
@@ -394,6 +407,10 @@ export function startJourney(options: JourneyOptions) {
   const resizing = new ResizeObserver(resize);
   resizing.observe(canvas);
   resize();
+  // Font chữ về muộn thì nhãn to nhỏ khác đi.
+  void document.fonts.ready.then(() => {
+    if (!abort.signal.aborted) resize();
+  });
 
   return {
     update(next: JourneyState) {

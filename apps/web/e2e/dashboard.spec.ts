@@ -259,6 +259,41 @@ test.describe("hành trình đoàn tàu", () => {
     await expectNoSidewaysScroll(page);
   });
 
+  test("lộ trình 10 tuần tên dài: nhãn không đè nhau, không đè lời mời, không bị cắt", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await allowSoftwareWebGl(page);
+    const long = structuredClone(overview);
+    long.roadmaps[0]!.weeks = Array.from({ length: 10 }, (_, i) => ({
+      ...overview.roadmaps[0]!.weeks[1]!,
+      id: `w${i + 1}`,
+      position: i + 1,
+      name: "Đăng nhập và phân quyền",
+    }));
+    await openDashboard(page, [{ status: 200, body: long }]);
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect(page.locator(".journey-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const stage = document.querySelector(".journey-stage")!.getBoundingClientRect();
+            const shown = [...document.querySelectorAll<HTMLElement>(".journey-labels > span, .journey-hint")]
+              .filter((label) => label.checkVisibility({ visibilityProperty: true }))
+              .map((label) => ({ name: label.innerText, box: label.getBoundingClientRect() }));
+            const cut = shown.filter(({ box }) => box.top < stage.top || box.bottom > stage.bottom || box.left < 0);
+            const covered = shown.filter(({ box }, i) =>
+              shown.some(
+                ({ box: other }, j) =>
+                  i !== j && box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom,
+              ),
+            );
+            return { few: shown.length < 8, bad: [...cut, ...covered].map(({ name }) => name) };
+          }),
+        )
+        .toEqual({ few: false, bad: [] });
+    }
+  });
+
   /** Tâm của một nhãn ga, tính theo màn hình. Cảnh vẽ xong thì nhãn mới đứng yên. */
   async function labelAt(page: Page, text: string) {
     const label = page.locator(".journey-labels > span").filter({ hasText: text });
