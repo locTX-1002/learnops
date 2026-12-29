@@ -168,6 +168,10 @@ main:focus {
 .ropes[data-scene="landing"] {
   position: fixed;
 }
+/* Trang không có dây thì không còn gì để tắt. */
+.public:not(:has(.ropes)) .motion-toggle {
+  display: none;
+}
 main {
   position: relative;
   z-index: 1;

@@ -413,9 +413,25 @@ a.track-stop:hover {
   border: 1.5px solid var(--ink-soft);
   border-radius: var(--radius);
   background: var(--surface);
-  padding: 0.5rem 0.8rem;
+  /* Đệm nhỏ để chiều cao luôn do min-height quyết định: ô nhập và ô chọn đứng cạnh nhau thì bằng nhau. */
+  padding: 0.4rem 0.8rem;
   color: var(--ink);
   font: inherit;
+}
+/* Tự vẽ mũi tên để nó cách mép phải bằng chữ cách mép trái. */
+.app select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%);
+  background-position:
+    right 1.15rem top 50%,
+    right 0.8rem top 50%;
+  background-repeat: no-repeat;
+  background-size: 0.36rem 0.36rem;
+  padding-right: 2rem;
+}
+.app option {
+  background: var(--surface);
+  color: var(--ink);
 }
 .actions-list select {
   margin-top: 0.3rem;
