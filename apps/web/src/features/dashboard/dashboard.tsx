@@ -17,6 +17,7 @@ export function Dashboard() {
   const { t, locale } = usePreferences();
   const [name, setName] = useState<string | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
+  const [reviewDueCount, setReviewDueCount] = useState(0);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const localeRef = useRef(locale);
@@ -41,6 +42,29 @@ export function Dashboard() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Gọi riêng bằng fetch để API ôn thẻ chậm hoặc lỗi không giữ trang lại, không hiện báo máy chủ chậm hay đẩy sang đăng nhập.
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/bff/api/review/due?limit=1", {
+          headers: { "accept-language": localeRef.current },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const body: unknown = await response.json().catch(() => null);
+        if (controller.signal.aborted || typeof body !== "object" || body === null || !("dueCount" in body)) return;
+        const { dueCount } = body as { dueCount?: unknown };
+        if (typeof dueCount === "number" && Number.isFinite(dueCount) && dueCount > 0) {
+          setReviewDueCount(dueCount);
+        }
+      } catch {
+        // Lối vào ôn thẻ là phụ: lỗi mạng hay bị hủy khi rời trang đều bỏ qua im lặng.
+      }
+    })();
+    return () => controller.abort();
+  }, []);
 
   async function toggle(item: DashboardItem) {
     if (saving.has(item.id)) return;
@@ -81,6 +105,13 @@ export function Dashboard() {
             <Link href="/error-logs">{t("dashboard.errors7", { count: data.errorLogsLast7Days })}</Link>
           </p>
         )}
+        <div className="dashboard-review-slot">
+          {reviewDueCount > 0 && (
+            <Link className="dashboard-review-link" href="/review">
+              {t("dashboard.reviewDue", { count: reviewDueCount })}
+            </Link>
+          )}
+        </div>
       </div>
       {problem && (
         <div role="alert" className="form-message">
