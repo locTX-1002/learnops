@@ -19,11 +19,17 @@ const ToneResults = dynamic(() => import("./tone-track").then((module) => module
 
 const BugHunt = dynamic(() => import("@/features/bug-hunt/bug-hunt-game").then((module) => module.BugHuntLesson), { ssr: false });
 const BugHuntResults = dynamic(() => import("@/features/bug-hunt/bug-hunt-game").then((module) => module.BugHuntResults));
+const HttpLesson = dynamic(() => import("./http-lesson").then((module) => module.HttpLesson), { ssr: false });
+const HttpResults = dynamic(() => import("./http-lesson").then((module) => module.HttpResults));
+const LoadLesson = dynamic(() => import("./load-lesson").then((module) => module.LoadLesson), { ssr: false });
+const LoadResults = dynamic(() => import("./load-lesson").then((module) => module.LoadResults));
 
 /** opensItself: vào bài là mở sẵn. Trò tính giờ thì phải chờ bấm, để đồng hồ không chạy khi bạn còn đang đọc. */
 const GAMES = {
   "tone-track": { title: "play.toneTrack", invite: "play.toneTrackInvite", Game: ToneTrack, Results: ToneResults, opensItself: true },
   "bug-hunt": { title: "play.bugHunt", invite: "play.bugHuntInvite", Game: BugHunt, Results: BugHuntResults, opensItself: false },
+  "http-microscope": { title: "play.http", invite: "play.httpInvite", Game: HttpLesson, Results: HttpResults, opensItself: false },
+  "load-balancer": { title: "play.load", invite: "play.loadInvite", Game: LoadLesson, Results: LoadResults, opensItself: false },
 } as const satisfies Record<PlayKey, object>;
 
 interface LessonPlayProps {

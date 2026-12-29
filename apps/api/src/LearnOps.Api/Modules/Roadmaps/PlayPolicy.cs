@@ -16,11 +16,13 @@ public static partial class PlayPolicy
     public const string ToneTrack = "tone-track";
     public const string ErdStations = "erd-stations";
     public const string BugHunt = "bug-hunt";
+    public const string HttpMicroscope = "http-microscope";
+    public const string LoadBalancer = "load-balancer";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>Mã mà web có màn chơi tương ứng; khóa mẫu ghi mã khác thì API không khởi động.</summary>
-    public static readonly IReadOnlyList<string> Keys = [ToneTrack, ErdStations, BugHunt];
+    public static readonly IReadOnlyList<string> Keys = [ToneTrack, ErdStations, BugHunt, HttpMicroscope, LoadBalancer];
 
     /// <summary>Các mã câu đã chốt của từng màn chơi; màn chưa code giao diện để rỗng tới khi chốt mã câu.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> QuestionKeysByPlay =
@@ -29,6 +31,8 @@ public static partial class PlayPolicy
             [ToneTrack] = ["ma1", "ma2", "ma3", "ma4", "ma5"],
             [ErdStations] = [],
             [BugHunt] = ["idor-missing-owner", "efcore-n-plus-one", "sql-string-interp", "docker-cache-bust", "react-stale-fetch"],
+            [HttpMicroscope] = ["valid-201", "invalid-400", "expired-401", "conflict-409"],
+            [LoadBalancer] = ["round-robin-split", "redis-cache-shield", "db-index-boost", "rate-limit-guard"],
         };
 
     public static IReadOnlyList<PlayResult>? ParseResults(IReadOnlyList<PlayResultRequest?>? results)
