@@ -165,3 +165,18 @@ test("máy tìm kiếm chỉ đọc trang công khai; có biểu tượng tab", 
   const preview = await page.locator('meta[property="og:image"]').getAttribute("content");
   expect((await request.get(new URL(preview!).pathname)).headers()["content-type"]).toContain("image/png");
 });
+
+test("điện thoại: nút dừng chuyển động không che link ở chân trang", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
+  // Không có WebGL thì nút này tự ẩn.
+  await allowSoftwareWebGl(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ["/", "/login"]) {
+    await page.goto(path);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const link = (await page.getByRole("contentinfo").getByRole("link").boundingBox())!;
+    const button = (await page.locator(".motion-toggle").boundingBox())!;
+    const apart = link.y + link.height <= button.y || button.y + button.height <= link.y || link.x + link.width <= button.x || button.x + button.width <= link.x;
+    expect(apart, path).toBe(true);
+  }
+});
