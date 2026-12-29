@@ -5,11 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Platform;
 
-/// <summary>Tính chuỗi ngày học và bản đồ hoạt động 12 tuần (84 ngày UTC) chỉ bằng một câu SQL.</summary>
+/// <summary>Tính chuỗi ngày học và bản đồ hoạt động 12 tuần. Ngày tính theo giờ Việt Nam (BR-44).</summary>
 public sealed class StudyActivityReader(LearnOpsDbContext db) : IStudyActivityReader
 {
     public const int WindowDays = 84;
     public const int RecentDays = 7;
+
+    private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
 
     private static readonly ActivityAction[] ConstructiveActions =
     [
@@ -24,10 +26,10 @@ public sealed class StudyActivityReader(LearnOpsDbContext db) : IStudyActivityRe
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken = default)
     {
-        var today = DateOnly.FromDateTime(nowUtc.UtcDateTime);
+        var today = DateOnly.FromDateTime(nowUtc.ToOffset(VietnamOffset).DateTime);
         var windowStartDate = today.AddDays(-(WindowDays - 1));
         var recentStartDate = today.AddDays(-(RecentDays - 1));
-        var windowStartUtc = new DateTimeOffset(windowStartDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        var windowStartUtc = new DateTimeOffset(windowStartDate.ToDateTime(TimeOnly.MinValue), VietnamOffset).ToUniversalTime();
 
         var timestamps = await db.ActivityLogs.AsNoTracking()
             .Where(a => a.UserId == userId
@@ -40,7 +42,7 @@ public sealed class StudyActivityReader(LearnOpsDbContext db) : IStudyActivityRe
         var countsByDay = new Dictionary<DateOnly, int>();
         foreach (var ts in timestamps)
         {
-            var day = DateOnly.FromDateTime(ts.UtcDateTime);
+            var day = DateOnly.FromDateTime(ts.ToOffset(VietnamOffset).DateTime);
             countsByDay[day] = countsByDay.GetValueOrDefault(day) + 1;
         }
 

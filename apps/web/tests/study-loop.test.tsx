@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { downloadMarkdown, roadmapToMarkdown, safeFilename } from "@/features/study/export-markdown";
 import {
   formatClock,
@@ -36,6 +36,15 @@ describe("bản đồ nhiệt hoạt động học 12 tuần", () => {
     expect(cells[0]).toEqual({ date: "2026-10-06", count: 8, level: 4 });
     expect(cells.at(-2)).toEqual({ date: "2026-12-27", count: 1, level: 1 });
     expect(cells.at(-1)).toEqual({ date: "2026-12-28", count: 5, level: 3 });
+  });
+
+  it("ô cuối là hôm nay theo giờ Việt Nam, dù giờ UTC còn ở hôm trước", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-27T18:30:00Z") });
+    try {
+      expect(buildHeatmapCells([{ date: "2026-12-28", count: 1 }]).at(-1)).toEqual({ date: "2026-12-28", count: 1, level: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("tạo mô tả trợ năng đầy đủ cho cả vi và en", () => {

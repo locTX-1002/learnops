@@ -62,49 +62,54 @@ export function FocusTimer() {
 
   return (
     <section className={styles.bar} aria-label={studyText(locale, "timerTitle")}>
-      <div className={styles.left}>
-        <span className={styles.title}>{studyText(locale, "timerTitle")}</span>
-        <span className={styles.clock}>{formatClock(remaining)}</span>
-        <div className={styles.modes} role="group" aria-label={studyText(locale, "timerTitle")}>
-          {MODES.map(({ mode, labelKey }) => (
+      {/* Thu thành một dòng để bài học vẫn ở đầu màn hình điện thoại. */}
+      <details>
+        <summary className={styles.summary}>
+          <span className={styles.title}>{studyText(locale, "timerTitle")}</span>
+          <span className={styles.clock}>{formatClock(remaining)}</span>
+        </summary>
+        <div className={styles.panel}>
+          <div className={styles.modes} role="group" aria-label={studyText(locale, "timerTitle")}>
+            {MODES.map(({ mode, labelKey }) => (
+              <button
+                key={mode}
+                type="button"
+                className={styles.modeBtn}
+                aria-pressed={state.mode === mode}
+                onClick={() => {
+                  setNowMs(Date.now());
+                  setState(switchMode(mode));
+                }}
+              >
+                {studyText(locale, labelKey)}
+              </button>
+            ))}
+          </div>
+          <div className={styles.controls}>
             <button
-              key={mode}
               type="button"
-              className={styles.modeBtn}
-              aria-pressed={state.mode === mode}
+              className={`${styles.actionBtn} ${styles.primary}`}
               onClick={() => {
-                setNowMs(Date.now());
-                setState(switchMode(mode));
+                const current = Date.now();
+                setNowMs(current);
+                setState((prev) => (prev.running ? pauseTimer(prev, current) : startTimer(prev, current)));
               }}
             >
-              {studyText(locale, labelKey)}
+              {studyText(locale, state.running ? "pause" : "start")}
             </button>
-          ))}
+            <button
+              type="button"
+              className={styles.actionBtn}
+              onClick={() => {
+                setNowMs(Date.now());
+                setState((prev) => resetTimer(prev));
+              }}
+            >
+              {studyText(locale, "reset")}
+            </button>
+          </div>
         </div>
-      </div>
-      <div className={styles.controls}>
-        <button
-          type="button"
-          className={`${styles.actionBtn} ${styles.primary}`}
-          onClick={() => {
-            const current = Date.now();
-            setNowMs(current);
-            setState((prev) => (prev.running ? pauseTimer(prev, current) : startTimer(prev, current)));
-          }}
-        >
-          {studyText(locale, state.running ? "pause" : "start")}
-        </button>
-        <button
-          type="button"
-          className={styles.actionBtn}
-          onClick={() => {
-            setNowMs(Date.now());
-            setState((prev) => resetTimer(prev));
-          }}
-        >
-          {studyText(locale, "reset")}
-        </button>
-      </div>
+      </details>
       {finished && (
         <p className={styles.done} role="status">
           {studyText(locale, "done")}

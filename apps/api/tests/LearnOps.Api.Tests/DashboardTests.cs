@@ -481,6 +481,32 @@ public sealed class DashboardTests : IClassFixture<DashboardTests.DashboardHost>
     }
 
     [Fact]
+    public async Task Ngay_hoc_tinh_theo_gio_Viet_Nam_chu_khong_theo_UTC()
+    {
+        var user = await database.AddUserAsync(Ct);
+        await using var db = database.CreateContext();
+        ActivityLog Log(DateTimeOffset at) => new()
+        {
+            UserId = user.Id,
+            EntityType = ActivityEntityType.Item,
+            EntityId = Guid.CreateVersion7(),
+            Action = ActivityAction.Created,
+            OccurredAt = at,
+        };
+
+        // Cùng ngày 25 theo UTC, nhưng ở Việt Nam là 23:30 ngày 25 và 00:30 ngày 26.
+        db.ActivityLogs.AddRange(
+            Log(new DateTimeOffset(2026, 12, 25, 16, 30, 0, TimeSpan.Zero)),
+            Log(new DateTimeOffset(2026, 12, 25, 17, 30, 0, TimeSpan.Zero)));
+        await db.SaveChangesAsync(Ct);
+
+        var summary = await new StudyActivityReader(db).GetSummaryAsync(user.Id, BaseTime, Ct);
+
+        Assert.Equal(["2026-12-25", "2026-12-26"], summary.Days.Select(d => d.Date));
+        Assert.Equal(2, summary.CurrentStreakDays);
+    }
+
+    [Fact]
     public async Task Thieu_Bearer_tra_401_unauthenticated()
     {
         using (var client = host.Api.CreateBffClient(clientIp: "10.12.1.1"))

@@ -45,5 +45,6 @@ export function downloadMarkdown(filename: string, content: string): void {
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+  // Thu hồi ngay thì Safari có thể chưa kịp đọc file.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

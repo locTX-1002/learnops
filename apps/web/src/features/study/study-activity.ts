@@ -20,14 +20,17 @@ function toUtcDateIso(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Dựng đủ 84 ô ngày UTC từ cũ tới mới cho bản đồ 12 tuần × 7 ngày. */
+/** Giờ Việt Nam đi trước UTC 7 tiếng; API chia ngày theo giờ này (BR-44). */
+const VIETNAM_OFFSET_MS = 7 * 3_600_000;
+
+/** Dựng đủ 84 ô ngày theo giờ Việt Nam, từ cũ tới mới, cho bản đồ 12 tuần × 7 ngày. */
 export function buildHeatmapCells(days: readonly StudyDayCount[], todayIso?: string): HeatmapCell[] {
   const counts = new Map<string, number>();
   for (const entry of days) {
     counts.set(entry.date, (counts.get(entry.date) ?? 0) + entry.count);
   }
 
-  const anchor = todayIso ? new Date(`${todayIso}T00:00:00Z`) : new Date();
+  const anchor = todayIso ? new Date(`${todayIso}T00:00:00Z`) : new Date(Date.now() + VIETNAM_OFFSET_MS);
   const baseMs = Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth(), anchor.getUTCDate());
   const dayMs = 86_400_000;
   const cells: HeatmapCell[] = [];
