@@ -3,12 +3,13 @@
 import { toResourceUrl } from "@/features/markdown/links";
 import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { splitGoal } from "./lesson-guide";
+import { splitAnswers, splitGoal } from "./lesson-guide";
 
 /** Phần đọc của một bài, dùng chung cho bài đang học và bài xem thử. */
 export function LessonText({ descriptionMd }: { descriptionMd: string }) {
   const { t } = usePreferences();
   const guide = splitGoal(descriptionMd);
+  const check = splitAnswers(guide.after);
   return (
     <>
       {guide.before && <Markdown source={guide.before} />}
@@ -18,7 +19,14 @@ export function LessonText({ descriptionMd }: { descriptionMd: string }) {
           <Markdown source={guide.goal} />
         </div>
       )}
-      {guide.after && <Markdown source={guide.after} />}
+      {check.before && <Markdown source={check.before} />}
+      {check.answers && (
+        <details className="lesson-answers">
+          <summary>{t("item.answers")}</summary>
+          <Markdown source={check.answers} />
+        </details>
+      )}
+      {check.after && <Markdown source={check.after} />}
     </>
   );
 }

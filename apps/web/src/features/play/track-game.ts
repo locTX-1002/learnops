@@ -1,4 +1,5 @@
 import { askAgain, firstRounds, lineFromStroke, readLine, STEPS, toneLevel, toneLine, toneSpan, type Point, type Reading, type Round, type Tone } from "./tones";
+import { TONE_WORDS } from "./tone-texts";
 import type { TrackSound } from "./track-sound";
 
 /** Đơn vị trong cảnh: khe rộng 320, mỗi bậc cao độ 36, hai khe cách nhau 1000. */
@@ -71,7 +72,8 @@ export class TrackGame {
   built = 0;
   greeter: Tone | null = null;
   boarding: { from: number; tone: Tone; x: number } | null = null;
-  demo: { tone: Tone; from: number } | null = null;
+  /** Nét mẫu đang chạy; spoken là máy đang đọc từ nên không ngân đè lên. */
+  demo: { tone: Tone; from: number; spoken: boolean } | null = null;
   now = 0;
   helped = false;
   private speed = 0;
@@ -103,13 +105,14 @@ export class TrackGame {
 
   hear() {
     this.sound.wake();
-    this.demo = { tone: this.round.tone, from: this.now };
+    this.playWord(this.round.tone);
   }
 
   press(point: Point) {
     if (this.mode !== "draw") return false;
     this.stroke = [point];
     this.demo = null;
+    this.sound.stopSaying();
     this.sound.knock(300, 0.03);
     return true;
   }
@@ -181,7 +184,7 @@ export class TrackGame {
   private ask() {
     const { kind, tone } = this.round;
     const key = kind !== "learn" ? "free" : this.index === 0 ? "first" : "dotted";
-    if (kind !== "recall") this.demo = { tone, from: this.now };
+    if (kind !== "recall") this.playWord(tone);
     this.enter("draw", { key });
   }
 
@@ -349,13 +352,20 @@ export class TrackGame {
     }
   }
 
+  private playWord(tone: Tone) {
+    const spoken = this.sound.say(TONE_WORDS[tone].han, () => {
+      if (this.demo?.spoken) this.demo = { tone, from: this.now, spoken: false };
+    });
+    this.demo = { tone, from: this.now, spoken };
+  }
+
   private playDemo() {
     if (!this.demo) return;
-    const { tone, from } = this.demo;
+    const { tone, from, spoken } = this.demo;
     const share = (this.now - from) / (tone === 5 ? 220 : 750);
     if (share > 1) {
       this.demo = null;
       this.sound.hush();
-    } else if (!this.stroke) this.sound.sing(toneLevel(tone, share));
+    } else if (!this.stroke && !spoken) this.sound.sing(toneLevel(tone, share));
   }
 }

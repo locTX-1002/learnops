@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { Lever } from "./lever";
 import styles from "./play.module.css";
 import { TONE_WORDS, TRACK_TEXTS } from "./tone-texts";
 import { STEPS, toneLevel, TONES, toneSpan, toResults, toTrack, type PlayResult, type Tone } from "./tones";
+import { hasVoice, watchVoices } from "./word-voice";
 import type { Message, TrackView } from "./track-game";
 import { startTrack, type TrackStage } from "./track-runner";
 
@@ -34,6 +35,7 @@ export function ToneTrack({
   const [results, setResults] = useState<PlayResult[] | null>(null);
   const [isMuted, setMuted] = useState(false);
   const [isPicking, setPicking] = useState(false);
+  const canSpeak = useSyncExternalStore(watchVoices, () => hasVoice("zh-CN"), () => true);
 
   useEffect(() => {
     finishRef.current = onFinish;
@@ -116,6 +118,7 @@ export function ToneTrack({
             >
               {isMuted ? texts.unmute : texts.mute}
             </button>
+            {!canSpeak && !isMuted && <p className={styles.noVoice}>{texts.noVoice}</p>}
             {isPicking && (
               <div className={styles.shapes}>
                 {TONES.map((tone) => (

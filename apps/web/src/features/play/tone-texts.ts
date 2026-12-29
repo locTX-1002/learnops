@@ -28,6 +28,7 @@ interface TrackTexts {
   hearTitle: string;
   hearHow: string;
   hearMuted: string;
+  noVoice: string;
   first: string;
   dotted: string;
   free: string;
@@ -71,6 +72,7 @@ export const TRACK_TEXTS: Record<Locale, TrackTexts> = {
     hearTitle: "Nghe rồi kẻ lại đúng nét",
     hearHow: "Bấm \"Nghe thanh\" để nghe lại.",
     hearMuted: "Bạn đang tắt tiếng, nên câu này hiện chữ thay cho tiếng.",
+    noVoice: "Máy bạn chưa có giọng đọc tiếng Trung, nên bạn sẽ nghe tiếng ngân theo thanh.",
     first: "Kéo từ mép trái khe núi sang mép phải, theo nét chấm.",
     dotted: "Kẻ theo nét chấm.",
     free: "Kẻ đường ray qua khe.",
@@ -112,6 +114,7 @@ export const TRACK_TEXTS: Record<Locale, TrackTexts> = {
     hearTitle: "Listen, then draw the same line",
     hearHow: "Select \"Hear the tone\" to listen again.",
     hearMuted: "Sound is off, so this one shows the word instead.",
+    noVoice: "Your device has no Chinese voice, so you will hear a hum that follows the tone.",
     first: "Drag from the left edge of the gap to the right edge, along the dots.",
     dotted: "Follow the dots.",
     free: "Draw the track across the gap.",

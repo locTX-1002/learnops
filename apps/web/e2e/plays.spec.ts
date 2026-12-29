@@ -157,9 +157,17 @@ test("bỏ qua được; bài đã chơi thì hiện kết quả cũ; bài thư�
   await expect(page.getByRole("heading", { name: /Màn chơi/ })).toHaveCount(0);
 });
 
-test("màn rộng: đang chơi thì cảnh chiếm gần hết bề ngang và nằm trọn trong màn hình; bỏ qua thì bài học về cỡ cũ", async ({ page }) => {
+for (const has3d of [true, false]) test(`màn rộng ${has3d ? "có" : "không có"} cảnh 3D: đang chơi thì màn chơi chiếm gần hết bề ngang và nằm trọn trong màn hình; bỏ qua thì bài học về cỡ cũ`, async ({ page }) => {
   await page.setViewportSize({ width: 1536, height: 730 });
-  await allowSoftwareWebGl(page);
+  if (has3d) await allowSoftwareWebGl(page);
+  else {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext as (type: string, options?: object) => unknown;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+        return type.includes("webgl") ? null : original.call(this, type, options);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    });
+  }
   await openLesson(page, { status: "done" });
   const sheet = page.getByRole("article");
   const before = (await sheet.boundingBox())!.width;
@@ -249,4 +257,32 @@ test("điều độ ga tàu trong bài: thua thì chỉ lưu những đợt đã
   expect(results[1]!.misses).toBeGreaterThan(0);
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
+
+test("nghe thanh: đọc đúng chữ Hán bằng giọng Phổ thông của máy; tắt tiếng thì im", async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: { text: string; voice: string }[] = [];
+    const voices = [["Google 粤語（香港）", "zh-HK"], ["Tingting", "zh-CN"]].map(([name, lang]) => ({ name, lang }));
+    class Word {
+      voice = { name: "" };
+      constructor(readonly text: string) {}
+    }
+    const synth = Object.assign(new EventTarget(), {
+      getVoices: () => voices,
+      speak: ({ text, voice }: Word) => spoken.push({ text, voice: voice.name }),
+      cancel: () => undefined,
+    });
+    Object.defineProperty(window, "speechSynthesis", { value: synth });
+    Object.assign(window, { SpeechSynthesisUtterance: Word, spoken });
+  });
+  const spoken = () => page.evaluate(() => (window as unknown as { spoken: { text: string; voice: string }[] }).spoken);
+  await openLesson(page, { status: "done" });
+  await page.getByRole("button", { name: "Bắt đầu chơi" }).click();
+  await drawing(page);
+  await expect(page.getByText("Máy bạn chưa có giọng đọc tiếng Trung")).toHaveCount(0);
+  await expect.poll(spoken).toEqual([{ text: "妈", voice: "Tingting" }]);
+  await page.getByRole("button", { name: "Nghe thanh" }).click();
+  await expect.poll(spoken).toHaveLength(2);
+  await page.getByRole("button", { name: "Tắt tiếng" }).click();
+  await expect(page.getByRole("button", { name: "Nghe thanh" })).toHaveAttribute("aria-disabled", "true");
+  expect(await spoken()).toHaveLength(2);
 });

@@ -441,6 +441,10 @@
   .item-page:has([data-playing]) {
     max-width: none;
   }
+  /* Máy không vẽ được cảnh 3D thì không có tờ giấy, nên bài học tự giãn ra bằng đúng bề ngang đó. */
+  .lesson-plain:has([data-playing]) {
+    margin-inline: calc(50% - 50vw + clamp(1rem, 2vw, 1.75rem) + 2rem);
+  }
   .item-page:has([data-playing]) > :not([data-playing]) {
     max-width: 48rem;
     margin-inline: auto;
