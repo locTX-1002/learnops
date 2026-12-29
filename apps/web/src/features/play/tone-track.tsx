@@ -45,6 +45,12 @@ export function ToneTrack({ onFinish, children }: { onFinish: (play: FinishedPla
   }, [locale]);
 
   const isDrawing = view?.mode === "draw";
+  function depart(byKeyboard: boolean) {
+    stageRef.current?.sound.wake();
+    stageRef.current?.game.start();
+    // Cần gạt và nút Bắt đầu biến mất, nên trao tiêu điểm cho nút kế tiếp.
+    if (byKeyboard) requestAnimationFrame(() => pickRef.current?.focus());
+  }
   const choose = (tone: Tone) => {
     stageRef.current?.sound.wake();
     stageRef.current?.game.choose(tone);
@@ -63,13 +69,15 @@ export function ToneTrack({ onFinish, children }: { onFinish: (play: FinishedPla
           <Lever
             label={texts.lever}
             onTouch={() => stageRef.current?.sound.wake()}
-            onPush={(byKeyboard) => {
-              stageRef.current?.game.start();
-              // Cần gạt biến mất, nên trao tiêu điểm cho nút kế tiếp.
-              if (byKeyboard) requestAnimationFrame(() => pickRef.current?.focus());
-            }}
+            onPush={depart}
           />
-          <p>{texts.intro}</p>
+          <div>
+            <p>{texts.intro}</p>
+            {/* detail bằng 0 là bấm bằng bàn phím. */}
+            <button type="button" className="button" onClick={(event) => depart(event.detail === 0)}>
+              {texts.begin}
+            </button>
+          </div>
         </div>
       )}
       {view && !results && (

@@ -127,6 +127,8 @@ test("chỉ dùng bàn phím và tắt chuyển động: chơi hết chuyến, m
 
 test("bỏ qua được; bài đã chơi thì hiện kết quả cũ; bài thường không có màn chơi", async ({ page }) => {
   const server = await openLesson(page);
+  await page.getByRole("button", { name: "Bắt đầu chơi" }).click();
+  await drawing(page);
   await page.getByRole("button", { name: "Bỏ qua" }).click();
   await expect(scene(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Chơi", exact: true })).toBeVisible();

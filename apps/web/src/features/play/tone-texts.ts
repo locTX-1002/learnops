@@ -20,6 +20,7 @@ interface TrackTexts {
   tones: Record<Tone, ToneText>;
   intro: string;
   lever: string;
+  begin: string;
   scene: string;
   mean: (han: string, meaning: string) => string;
   pickUp: (who: string) => string;
@@ -60,7 +61,8 @@ export const TRACK_TEXTS: Record<Locale, TrackTexts> = {
       4: { meaning: "mắng", who: "ông hay mắng", how: "Từ cao rơi thẳng xuống, dứt khoát.", shape: "rơi xuống" },
       5: { meaning: "từ để hỏi ở cuối câu", who: "dấu hỏi", how: "Thanh nhẹ: đọc ngắn và nhẹ. Chỉ kẻ một nét ngắn.", shape: "thật ngắn" },
     },
-    intro: "Mỗi khe núi là một chữ. Bạn kẻ nét cao thấp ra sao thì tàu kêu lên như vậy. Đẩy cần lên để khởi hành.",
+    intro: "Mỗi khe núi là một chữ. Bạn kẻ nét cao thấp ra sao thì tàu kêu lên như vậy. Đẩy cần lên hoặc bấm nút để khởi hành.",
+    begin: "Bắt đầu chơi",
     lever: "Cần khởi hành",
     scene: "Đoàn tàu đứng trước khe núi cần kẻ đường ray",
     mean: (han, meaning) => `${han} nghĩa là ${meaning}`,
@@ -100,7 +102,8 @@ export const TRACK_TEXTS: Record<Locale, TrackTexts> = {
       4: { meaning: "to scold", who: "the scolding man", how: "Falls sharply from high to low.", shape: "falling" },
       5: { meaning: "a word that ends a question", who: "the question mark", how: "Neutral tone: short and light. Draw just a short line.", shape: "very short" },
     },
-    intro: "Each gap is a word. The train sings the line you draw, high or low. Push the lever up to depart.",
+    intro: "Each gap is a word. The train sings the line you draw, high or low. Push the lever up or use the button to depart.",
+    begin: "Start playing",
     lever: "Departure lever",
     scene: "A train waiting at a gap that needs a track",
     mean: (han, meaning) => `${han} means ${meaning}`,
