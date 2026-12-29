@@ -46,6 +46,23 @@ async function openItem(page: Page, fields: object = {}) {
   return server;
 }
 
+/** Lệnh sửa nằm trong menu ba chấm, để lúc đọc không vướng mắt. */
+async function edit(page: Page, command: string) {
+  await page.getByRole("button", { name: /^Thao tác với/ }).click();
+  await page.getByRole("button", { name: command }).click();
+}
+
+test("điện thoại: mở bài ra thấy ngay dòng đầu bài giảng; bài giảng đứng trước tài liệu và ghi chú", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openItem(page, { descriptionMd: "User story nói ai cần gì và để làm gì.", resourceUrl: "https://a.com", notes: [{ id: "n1", displayTitle: "Ghi chú Docker" }] });
+  const top = async (text: string) => (await page.getByText(text, { exact: true }).first().boundingBox())!.y;
+  const lecture = await top("User story nói ai cần gì và để làm gì.");
+  expect(lecture).toBeLessThan(450);
+  expect(await top("Tài liệu")).toBeGreaterThan(lecture);
+  expect(await top("Của bạn")).toBeGreaterThan(await top("Tài liệu"));
+  await expectNoSidewaysScroll(page);
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`trang mục học ${colorScheme}: đủ mô tả, link, ghi chú, lỗi; axe sạch, không cuộn ngang`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
@@ -55,16 +72,30 @@ for (const colorScheme of ["light", "dark"] as const) {
       notes: [{ id: "n1", displayTitle: "Ghi chú Docker" }],
       errorLogs: [{ id: "e1", symptom: "FK lỗi khi migrate" }],
     });
+    // Ghi chú và lỗi thu gọn kèm số lượng, bấm một lần là thấy.
+    await expect(page.getByText("Ghi chú Docker")).toBeHidden();
+    await page.getByText("1 ghi chú, 1 lỗi").click();
     for (const text of ["Đọc trước", "khóa ngoại", "Ghi chú Docker", "FK lỗi khi migrate"]) {
       await expect(page.getByText(text)).toBeVisible();
     }
     await expect(page.getByRole("link", { name: "Về lộ trình" })).toHaveAttribute("href", "/roadmaps/r1");
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
-    await page.getByRole("button", { name: "Sửa mô tả" }).click();
+    await edit(page, "Sửa mô tả");
     await expectNoAxeViolations(page);
   });
 }
+
+test("bài có nhiều ghi chú và lỗi: hiện 20 cái mới nhất kèm link xem hết của bài", async ({ page }) => {
+  await openItem(page, {
+    notes: Array.from({ length: 20 }, (_, i) => ({ id: `n${i}`, displayTitle: `Ghi chú ${i}` })),
+    errorLogs: Array.from({ length: 19 }, (_, i) => ({ id: `e${i}`, symptom: `Lỗi ${i}` })),
+  });
+  await page.getByText("20+ ghi chú, 19 lỗi").click();
+  await expect(page.getByRole("link", { name: "Xem mọi ghi chú của bài này" })).toHaveAttribute("href", /^\/notes\?itemId=/);
+  await expect(page.getByRole("link", { name: "Xem mọi lỗi của bài này" })).toHaveCount(0);
+  await expectNoAxeViolations(page);
+});
 
 test("BR-43 mô tả tự lưu khi rời ô mà ô vẫn mở; bấm Xong chỉ gửi một lần rồi hiện bản đã trình bày", async ({ page }) => {
   const server = await openItem(page);
@@ -97,7 +128,7 @@ test("lưu mô tả hỏng thì ô còn mở, chữ còn nguyên, bấm Xong l�
 
 test("BR-42 mô tả vừa bị sửa ở nơi khác: giữ chữ đang gõ và cho xem bản kia trước khi lưu đè", async ({ page }) => {
   const server = await openItem(page, { descriptionMd: "Bản cũ" });
-  await page.getByRole("button", { name: "Sửa mô tả" }).click();
+  await edit(page, "Sửa mô tả");
   const box = page.getByRole("textbox", { name: "Mô tả" });
   await box.fill("Bản của tôi");
   Object.assign(server.item, { descriptionMd: "Bản từ tab khác", version: 7 });
@@ -128,7 +159,7 @@ test("BR-30 link tài liệu: tự thêm https, từ chối javascript, để tr
   await field.fill("docs.docker.com");
   await field.press("Enter");
   await expect(page.getByRole("link", { name: "https://docs.docker.com" })).toHaveAttribute("rel", "noopener noreferrer");
-  await page.getByRole("button", { name: "Sửa link" }).click();
+  await edit(page, "Sửa link");
   await field.fill("");
   await field.press("Enter");
   await expect(page.getByRole("button", { name: "Thêm link tài liệu" })).toBeVisible();
@@ -137,8 +168,9 @@ test("BR-30 link tài liệu: tự thêm https, từ chối javascript, để tr
 
 test("đổi trạng thái, đổi tên; xóa thì về lộ trình và còn nút Hoàn tác", async ({ page }) => {
   const server = await openItem(page);
-  await page.getByRole("radio", { name: "Đang làm" }).click();
-  await expect(page.getByRole("radio", { name: "Đang làm" })).toBeChecked();
+  const status = page.getByRole("combobox", { name: "Trạng thái" });
+  await status.selectOption({ label: "Đang làm" });
+  await expect(status).toHaveValue("in_progress");
   const menu = (name: string) => page.getByRole("button", { name: `Thao tác với ${name}` }).click();
   await menu("Quan hệ một-nhiều");
   await page.getByRole("button", { name: "Đổi tên" }).click();
@@ -156,7 +188,8 @@ test("link lưu sẵn bị hỏng hoặc nguy hiểm: thành chữ thường, tr
   await openItem(page, { resourceUrl: "javascript:alert(1)" });
   await expect(page.getByText("javascript:alert(1)")).toBeVisible();
   await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Sửa link" })).toBeVisible();
+  await edit(page, "Sửa link");
+  await expect(page.getByLabel("Link tài liệu, để trống để xóa")).toBeVisible();
 });
 
 /** Lộ trình hai tuần; bài đang mở là bài cuối tuần 1. */

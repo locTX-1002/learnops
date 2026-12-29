@@ -22,6 +22,7 @@ public sealed class ItemErrorLogsReader(LearnOpsDbContext db) : IItemErrorLogsRe
               AND e.item_id = @itemId
               AND e.deleted_at IS NULL
             ORDER BY e.created_at DESC, e.id DESC
+            LIMIT {IItemErrorLogsReader.MaxItems}
             """;
 
         var rows = await db.Database

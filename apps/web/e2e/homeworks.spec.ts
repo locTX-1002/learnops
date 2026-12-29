@@ -182,8 +182,8 @@ test("tuần sau đóng ở trang lộ trình và trang bài học; nộp bài x
 
   await page.goto("/items/i2");
   await expect(page.getByText("Tuần này chưa mở")).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Xong" })).toBeDisabled();
-  await expect(page.getByRole("radio", { name: "Đang làm" })).toBeEnabled();
+  await expect(page.getByRole("option", { name: "Xong" })).toBeDisabled();
+  await expect(page.getByRole("option", { name: "Đang làm" })).toBeEnabled();
   await expect(page.getByRole("button", { name: /^Xong/ })).toHaveCount(0);
   await expectNoAxeViolations(page);
   await page.getByRole("link", { name: "Mở bài tập đó" }).click();

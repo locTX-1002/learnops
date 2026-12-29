@@ -26,8 +26,7 @@
   color: var(--accent);
   font-weight: 600;
 }
-.checklist input:disabled,
-.status-choice input:disabled {
+.checklist input:disabled {
   cursor: not-allowed;
 }
 
