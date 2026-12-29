@@ -62,6 +62,10 @@ export function ToneTrack({
   function depart(byKeyboard: boolean) {
     stageRef.current?.sound.wake();
     stageRef.current?.game.start();
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
+    requestAnimationFrame(() =>
+      canvasRef.current?.closest("section")?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" }),
+    );
     // Cần gạt và nút Bắt đầu biến mất, nên trao tiêu điểm cho nút kế tiếp.
     if (byKeyboard) requestAnimationFrame(() => pickRef.current?.focus());
   }

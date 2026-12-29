@@ -450,7 +450,7 @@
     margin-inline: auto;
   }
   .item-page [data-playing] canvas {
-    height: clamp(18rem, 100dvh - 21rem, 46rem);
+    height: clamp(16rem, 100dvh - 20rem, 44rem);
   }
 }
 .lesson .roadmap-title {

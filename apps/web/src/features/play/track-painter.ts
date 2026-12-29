@@ -26,22 +26,25 @@ const spread = (seed: number) => {
 const afterGap = (x: number) => (((x - FIRST_GAP) % SPACING) + SPACING) % SPACING;
 
 /** Cỡ cảnh trên màn hình: đủ chỗ cho cả khe lẫn bậc cao nhất. */
-export function sceneFrame({ width, height }: View) {
-  const scale = Math.min(width / 420, height / 390);
-  return { scale, ground: height * 0.67 };
+export function sceneFrame({ width, height }: View, zoom = 1) {
+  const scale = Math.min(width / 420, height / 390) * zoom;
+  const ground = height * 0.67 + (zoom - 1) * height * 0.45;
+  return { scale, ground };
 }
 
 export function paintScene(g: CanvasRenderingContext2D, game: TrackGame, view: View, isNight: boolean, labels: SceneLabels, font: string) {
   const palette = paletteOf(isNight);
   const pen = new Pen(g, font);
-  const { scale, ground } = sceneFrame(view);
+  const { scale, ground } = sceneFrame(view, game.zoom);
+  const shakeX = game.still || game.shake <= 0 ? 0 : Math.sin(game.now * 0.09) * game.shake;
+  const shakeY = game.still || game.shake <= 0 ? 0 : Math.cos(game.now * 0.13) * game.shake * 0.6;
   const half = view.width / scale / 2 + 60;
   const [left, right] = [game.camera - half, game.camera + half];
   const bottom = (view.height - ground) / scale + 20;
 
   g.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
   paintSky(pen, palette, view, ground);
-  g.setTransform(scale * view.ratio, 0, 0, scale * view.ratio, (view.width / 2 - game.camera * scale) * view.ratio, ground * view.ratio);
+  g.setTransform(scale * view.ratio, 0, 0, scale * view.ratio, (view.width / 2 - game.camera * scale + shakeX) * view.ratio, (ground + shakeY) * view.ratio);
 
   paintFar(pen, palette, game.camera, half, ground / scale);
   paintWater(pen, palette, left, right, bottom, game.still ? 0 : game.now);
@@ -50,6 +53,11 @@ export function paintScene(g: CanvasRenderingContext2D, game: TrackGame, view: V
   paintRails(pen, palette, game, left, right);
   if (game.mode === "draw") paintBoard(pen, palette, game, labels);
   for (const bit of game.bits) pen.placed(bit.x, bit.y, 1, bit.y / 30, () => pen.box(-7, -2, 14, 4, 1, bit.kind % 4 ? palette.wood : palette.rail));
+  for (const spark of game.sparks) {
+    g.globalAlpha = Math.max(0, 1 - spark.age / 0.6);
+    pen.dot(spark.x, spark.y, 4.2 * (1 - spark.age * 0.8), "#ffc93d");
+  }
+  g.globalAlpha = 1;
   for (const puff of game.smoke) {
     g.globalAlpha = Math.max(0, 0.62 - puff.age / 3);
     pen.dot(puff.x, puff.y, (6 + puff.age * 13) * puff.size, palette.steam);
@@ -251,7 +259,9 @@ function paintBoard(pen: Pen, palette: Palette, game: TrackGame, labels: SceneLa
   if (stroke) {
     pen.g.lineCap = "round";
     pen.g.lineJoin = "round";
-    pen.line(RED, 7, ...stroke.map(([x, y]): [number, number] => [x, Math.max(-LEVEL * 4 - 14, Math.min(4, y))]));
+    const clamped = stroke.map(([x, y]): [number, number] => [x, Math.max(-LEVEL * 4 - 14, Math.min(4, y))]);
+    pen.line("#ffc93d80", 13, ...clamped);
+    pen.line(RED, 7, ...clamped);
   } else if (round.kind === "learn" || game.helped) paintPattern(pen, game, gap, round.tone);
   else if (round.kind === "hear" && game.demo) {
     for (let bar = 0; bar < 5; bar++) {
@@ -281,9 +291,10 @@ function paintPattern(pen: Pen, game: TrackGame, gap: number, tone: Tone) {
 }
 
 function paintTrain(pen: Pen, palette: Palette, game: TrackGame) {
+  const bob = game.still ? 0 : Math.sin(game.head * 0.08) * 1.4;
   const onTrack = (x: number, draw: () => void) => {
     const [back, front] = [game.trackY(x - 24), game.trackY(x + 24)];
-    pen.placed(x, (back + front) / 2, 1, Math.atan2(front - back, 48), draw);
+    pen.placed(x, (back + front) / 2 + bob, 1, Math.atan2(front - back, 48), draw);
   };
   game.cars
     .map((car, index) => ({ ...car, isBoarding: index === 0 && !!game.boarding }))
@@ -292,7 +303,27 @@ function paintTrain(pen: Pen, palette: Palette, game: TrackGame) {
   onTrack(game.head, () => drawEngine(pen, palette, game.head));
   if (!game.boarding) return;
   const { from, tone, x } = game.boarding;
-  const share = game.still ? 1 : Math.max(0, Math.min(1, (game.now - from - 150) / 750));
+  const raw = game.still ? 1 : Math.max(0, Math.min(1, (game.now - from) / 900));
   const seat = game.head - game.cars[0].offset - 2;
-  drawFigure(pen, tone, lerp(x, seat, share), lerp(-12, -19, share) - Math.sin(share * Math.PI) * 70, lerp(1.05, 0.95, share), share < 1 ? share * Math.PI * 2 : 0);
+  if (raw < 0.2) {
+    // Anticipation crouch before leaping into the carriage.
+    const squat = 1 - Math.sin((raw / 0.2) * Math.PI) * 0.18;
+    pen.g.save();
+    pen.g.translate(x, -12);
+    pen.g.scale(1 / squat, squat);
+    drawFigure(pen, tone, 0, 0, 1.05, 0);
+    pen.g.restore();
+    return;
+  }
+  const share = Math.min(1, (raw - 0.2) / 0.65);
+  const settle = raw > 0.85 ? Math.sin(((raw - 0.85) / 0.15) * Math.PI) * 0.12 : 0;
+  const tilt = share < 1 ? Math.sin(share * Math.PI * 2) * 0.28 : 0;
+  const hop = Math.sin(share * Math.PI) * 76;
+  const stretch = share < 1 ? 1 + Math.sin(share * Math.PI) * 0.14 : 1 - settle;
+  pen.g.save();
+  pen.g.translate(lerp(x, seat, share), lerp(-12, -19, share) - hop);
+  pen.g.rotate(tilt);
+  pen.g.scale(1 / stretch, stretch);
+  drawFigure(pen, tone, 0, 0, lerp(1.05, 0.95, share), 0);
+  pen.g.restore();
 }

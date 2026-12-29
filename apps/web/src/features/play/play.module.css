@@ -28,7 +28,7 @@
 .canvas {
   display: block;
   width: 100%;
-  height: clamp(16rem, 46vh, 24rem);
+  height: clamp(14rem, 39vh, 21rem);
   border-radius: var(--radius);
   background: light-dark(#7fc0c4, #0c1a2b);
   font-family: "Barlow Condensed", sans-serif;
@@ -181,18 +181,27 @@
   font-weight: 600;
 }
 @media (max-width: 33rem) {
+  .play[data-playing] {
+    margin-inline: -0.75rem;
+    border-inline: 0;
+    border-radius: 0;
+    padding: 0.65rem 0.5rem 0.85rem;
+  }
   .canvas {
-    height: 16.5rem;
+    height: 16rem;
   }
   .say {
     min-height: 4.5em;
   }
   .tools {
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
   .tools > button {
-    padding: 0 0.6rem;
-    font-size: 0.92rem;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 0.45rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
   }
 }
 
