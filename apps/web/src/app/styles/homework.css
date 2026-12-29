@@ -32,7 +32,11 @@
 }
 
 .homework-hints details {
-  border-top: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-top: 0.65rem;
+  padding: 0 1rem;
 }
 .homework-hints details:last-child {
   border-bottom: 1px solid var(--line);
