@@ -25,6 +25,7 @@ export const SEARCH_TEXTS = {
     actNewError: "Ghi lỗi mới",
     actBugHunt: "Tìm dòng lỗi trong 2 phút",
     actTrash: "Thùng rác",
+    actProfile: "Hồ sơ của bạn",
     actSettings: "Cài đặt",
   },
   en: {
@@ -51,6 +52,7 @@ export const SEARCH_TEXTS = {
     actNewError: "New error log",
     actBugHunt: "2-minute bug hunt",
     actTrash: "Trash",
+    actProfile: "Your profile",
     actSettings: "Settings",
   },
 } as const satisfies Record<Locale, Record<string, string>>;

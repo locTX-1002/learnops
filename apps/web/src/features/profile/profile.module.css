@@ -1,0 +1,153 @@
+.profile {
+  max-width: 54rem;
+}
+.profile > section {
+  margin-top: 1.8rem;
+}
+.profile > section > h2 {
+  margin-bottom: 0.7rem;
+  font-size: 1.3rem;
+}
+/* Vé tàu: thân vé bên trái, cuống vé bên phải, ngăn nhau bằng đường xé. */
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.holder {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  min-width: 0;
+  padding: 1.4rem;
+}
+.holder > div {
+  min-width: 0;
+}
+.holder h2 {
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.holder p {
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 2.2rem/1 "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+}
+.stub {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+  margin: 0;
+  border-left: 2px dashed var(--line);
+  padding: 1.2rem 1.6rem;
+}
+.stub dt {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.stub dd {
+  margin: 0;
+  font: 700 2.4rem/1.1 "Barlow Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.courses {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.courses li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 0.5rem 1rem 0.9rem;
+}
+.courses a {
+  align-content: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.courses span {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.courses progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--line);
+}
+.courses progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.courses progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.courses progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+.actions > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 1.1rem;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+}
+.actions > *:hover {
+  border-color: var(--ink);
+}
+@media (max-width: 38rem) {
+  .ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .holder {
+    gap: 0.9rem;
+    padding: 1.1rem;
+  }
+  .initial {
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1.8rem;
+  }
+  .stub {
+    border-top: 2px dashed var(--line);
+    border-left: 0;
+    padding: 1rem 1.1rem;
+  }
+}

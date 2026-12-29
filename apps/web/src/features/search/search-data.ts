@@ -31,6 +31,7 @@ export function buildQuickActions(locale: Locale): SearchHit[] {
     { id: "act-new-error", group: "actions", title: searchText(locale, "actNewError"), href: "/error-logs/new" },
     { id: "act-bug-hunt", group: "actions", title: searchText(locale, "actBugHunt"), href: "/practice/bug-hunt" },
     { id: "act-trash", group: "actions", title: searchText(locale, "actTrash"), href: "/trash" },
+    { id: "act-profile", group: "actions", title: searchText(locale, "actProfile"), href: "/profile" },
     { id: "act-settings", group: "actions", title: searchText(locale, "actSettings"), href: "/settings" },
   ];
 }
