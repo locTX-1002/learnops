@@ -41,13 +41,13 @@ const STYLE = `
     margin: 2.5rem auto;
     padding: 0 1.25rem;
     font: 400 16px/1.65 system-ui, -apple-system, sans-serif;
-    color: #17123a;
+    color: #0f172a;
     background: #fff;
   }
   h1, h2, h3, h4 { line-height: 1.25; margin: 1.5em 0 0.5em; }
   pre {
-    background: #f3f6f3;
-    border: 1px solid #b3bdba;
+    background: #f6faf8;
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
     padding: 0.9rem 1rem;
     overflow-x: auto;
@@ -56,12 +56,12 @@ const STYLE = `
   blockquote {
     margin: 1rem 0;
     padding: 0.25rem 0 0.25rem 1rem;
-    border-left: 3px solid #3a32e0;
-    color: #4b4766;
+    border-left: 3px solid #047857;
+    color: #475569;
   }
-  a { color: #3a32e0; }
+  a { color: #047857; }
   table { border-collapse: collapse; }
-  th, td { border: 1px solid #b3bdba; padding: 0.4rem 0.7rem; text-align: left; }
+  th, td { border: 1px solid #cbd5e1; padding: 0.4rem 0.7rem; text-align: left; }
   @media print { body { margin: 0; color: #000; background: #fff; } a { color: #000; } }
 `;
 

@@ -37,7 +37,7 @@
 }
 /* Đường ray nhẹ: vuốt ngang xem các ga, tàu đỗ ở tuần đang học. */
 .track-line {
-  --train: #c8261c;
+  --train: light-dark(#a81f12, #ec5a4c);
   margin: 1rem 0 0.6rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -47,13 +47,13 @@
   display: none;
 }
 .track-line[data-color="1"] {
-  --train: light-dark(#4a42f0, #7d75ff);
+  --train: light-dark(#0b5a58, #35b5ab);
 }
 .track-line[data-color="2"] {
-  --train: light-dark(#d98a00, #ffb21a);
+  --train: light-dark(#0d4391, #6a9ef2);
 }
 .track-line[data-color="3"] {
-  --train: #14a08a;
+  --train: light-dark(#b87c08, #f0b93a);
 }
 .track-bed {
   position: relative;

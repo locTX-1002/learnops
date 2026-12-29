@@ -1,13 +1,5 @@
-/* Trong ứng dụng: màu giấy và đỏ tàu của bản thiết kế đoàn tàu. Trang công khai giữ màu dây. */
+/* Trong ứng dụng dùng chung bảng màu với trang công khai (base.css). */
 .in-app {
-  --ground: light-dark(#eef1e4, #0f1a20);
-  --surface: light-dark(#fffdf7, #18262d);
-  --ink: light-dark(#14262c, #eef1ec);
-  --ink-soft: light-dark(#42545a, #b3c1c4);
-  --line: light-dark(#b9b2a2, #3a4f57);
-  --accent: light-dark(#a81f12, #ff9a85);
-  --accent-soft: light-dark(rgb(168 31 18 / 0.1), rgb(255 154 133 / 0.16));
-  --on-accent: light-dark(#fff, #2a0905);
   min-height: 100dvh;
   background: var(--ground);
   color: var(--ink);

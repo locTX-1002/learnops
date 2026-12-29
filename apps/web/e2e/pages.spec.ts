@@ -36,7 +36,7 @@ test("TC-52, TC-97 đổi ngôn ngữ và sáng tối giữ nguyên chữ đang 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/login");
   const background = () => page.evaluate(() => getComputedStyle(document.querySelector(".public")!).backgroundColor);
-  await expect.poll(background).toBe("rgb(23, 18, 58)");
+  await expect.poll(background).toBe("rgb(17, 26, 42)");
 
   await page.getByLabel("Email").fill("dang-go@learnops.test");
   await page.getByRole("button", { name: "Nền sáng" }).click();
