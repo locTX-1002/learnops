@@ -299,6 +299,7 @@ export const en: Record<MessageKey, string> = {
   "item.next": "Next lesson",
   "item.finishLast": "Done, back to the roadmap",
   "item.goal": "Done when",
+  "item.answers": "Show answers",
   "item.status": "Status",
   "item.todo": "To do",
   "item.inProgress": "In progress",

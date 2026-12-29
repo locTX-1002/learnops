@@ -226,7 +226,7 @@ test("TC-233 xem thử: đọc được bài và link, không có ô tích, khô
     return route.fulfill({
       json: {
         templateId: "fullstack-dotnet", templateTitle: "Fullstack .NET", number, itemCount: 2, weekPosition: number, weekName: "Mở đầu",
-        title: `Bài thử ${number}`, descriptionMd: "Học để làm gì.\n\n**Xong khi:** đọc xong.", resourceUrl: "https://learn.microsoft.com/dotnet/",
+        title: `Bài thử ${number}`, descriptionMd: "Học để làm gì.\n\n**Xong khi:** đọc xong.\n\n# Thử nhanh\n\n1. Hỏi gì?\n\n**Đáp án:**\n\n1. Đáp án mẫu.", resourceUrl: "https://learn.microsoft.com/dotnet/",
       },
     });
   });
@@ -234,6 +234,9 @@ test("TC-233 xem thử: đọc được bài và link, không có ô tích, khô
   await page.getByRole("link", { name: "Xem thử bài đầu" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bài thử 1");
   await expect(page.getByText("Đọc xong.")).toBeVisible();
+  await expect(page.getByText("Đáp án mẫu.")).toBeHidden();
+  await page.getByText("Xem đáp án").click();
+  await expect(page.getByText("Đáp án mẫu.")).toBeVisible();
   await expect(page.getByRole("link", { name: /learn\.microsoft\.com/ })).toBeVisible();
   await expect(page.getByRole("main").locator("input")).toHaveCount(0);
   await expectNoAxeViolations(page);
