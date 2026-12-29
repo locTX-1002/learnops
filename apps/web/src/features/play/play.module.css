@@ -4,6 +4,8 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   padding: 0.9rem 1rem 1rem;
+  /* Thanh đầu trang ghim ở trên, chừa chỗ để không che tên màn chơi. */
+  scroll-margin-top: 5rem;
 }
 .head {
   display: flex;

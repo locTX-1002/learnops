@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, test } from "./support";
+import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, test } from "./support";
 
 interface Saved {
   id: string;
@@ -144,4 +144,20 @@ test("bỏ qua được; bài đã chơi thì hiện kết quả cũ; bài thư�
 
   await openLesson(page, { playKey: "erd-stations" });
   await expect(page.getByRole("heading", { name: /Màn chơi/ })).toHaveCount(0);
+});
+
+test("màn rộng: đang chơi thì cảnh chiếm gần hết bề ngang và nằm trọn trong màn hình; bỏ qua thì bài học về cỡ cũ", async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 730 });
+  await allowSoftwareWebGl(page);
+  await openLesson(page, { status: "done" });
+  const sheet = page.getByRole("article");
+  const before = (await sheet.boundingBox())!.width;
+  await page.getByRole("button", { name: "Bắt đầu chơi" }).click();
+  await drawing(page);
+  const box = (await scene(page).boundingBox())!;
+  expect(box.width).toBeGreaterThan(1536 * 0.85);
+  await expect(page.getByRole("button", { name: "Tắt tiếng" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("heading", { name: "Màn chơi: Kẻ đường ray" })).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Bỏ qua" }).click();
+  expect((await sheet.boundingBox())!.width).toBe(before);
 });

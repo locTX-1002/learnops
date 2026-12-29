@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { callApi } from "@/features/api/api-client";
 import type { Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
@@ -35,6 +35,7 @@ export const LessonPlay = ({ playKey, ...props }: LessonPlayProps) => (isPlayabl
 function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProps & { playKey: PlayKey }) {
   const { t, locale } = usePreferences();
   const { title, invite, Game, Results } = GAMES[playKey];
+  const sectionRef = useRef<HTMLElement>(null);
   const [isOpen, setOpen] = useState(!lastResults && !isDone);
   const [latest, setLatest] = useState(lastResults);
   /** Mỗi lượt có mã riêng do trình duyệt sinh, nên gửi lại không thành hai lượt (BR-62). */
@@ -61,10 +62,12 @@ function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProp
     setRide(ride + 1);
     setStartsAtOnce(true);
     setOpen(true);
+    // Chờ tờ bài học giãn ra rồi mới đưa trò chơi lên đầu màn hình.
+    requestAnimationFrame(() => sectionRef.current?.scrollIntoView({ block: "start" }));
   }
 
   return (
-    <section className={styles.play} aria-labelledby="play-title">
+    <section ref={sectionRef} className={styles.play} data-playing={isOpen || undefined} aria-labelledby="play-title">
       <div className={styles.head}>
         <h2 id="play-title">{t(title)}</h2>
         {isOpen ? (
