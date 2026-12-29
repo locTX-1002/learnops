@@ -7,6 +7,7 @@ import { postAuth } from "@/features/auth/auth-client";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
+import { CommandPalette } from "@/features/search/command-palette";
 import { ConfirmDialog } from "./confirm-dialog";
 import { NavIcon } from "./nav-icon";
 import { DisplayControls } from "./site-header";
@@ -58,6 +59,7 @@ export function AppHeader() {
         ))}
       </nav>
       <div className="site-tools">
+        <CommandPalette />
         <ActionsMenu id="menu-account" label={t("nav.account")} text={t("nav.account")}>
           <DisplayControls signedIn />
           <Link href="/trash" aria-current={section === "trash" ? "page" : undefined}>
