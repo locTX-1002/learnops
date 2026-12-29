@@ -310,6 +310,7 @@ export const en: Record<MessageKey, string> = {
   "item.linkWrong": "Enter a link that starts with http or https, up to 2,000 characters.",
   "item.allNotes": "See all notes for this lesson",
   "item.allErrors": "See all errors for this lesson",
+  "item.mine": "Yours",
   "item.description": "Description",
   "item.addDescription": "Add a description",
   "item.editDescription": "Edit description",
@@ -318,9 +319,7 @@ export const en: Record<MessageKey, string> = {
   "item.finish": "Finish",
   "item.savedElsewhere": "Version saved somewhere else",
   "item.notes": "Notes",
-  "item.noNotes": "No notes are linked to this item yet.",
   "item.errors": "Errors you hit",
-  "item.noErrors": "No errors are linked to this item yet.",
   "item.finishHomework": "Done, on to this week's homework",
 
   "homework.title": "Homework",

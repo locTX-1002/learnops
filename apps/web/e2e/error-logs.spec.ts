@@ -198,6 +198,7 @@ test("TC-121 ghi lỗi từ mục học thì gắn sẵn mục đó, bỏ gắn 
   await saveStatus(page, "Đã lưu");
   expect(server.posts[0]).toMatchObject({ symptom: "Sai chiều quan hệ", itemId: "i1", rootCauseMd: null, tags: [] });
   await page.getByRole("link", { name: "Quan hệ một-nhiều" }).click();
+  await page.getByText("1 lỗi", { exact: true }).click();
   await page.getByRole("link", { name: "Sai chiều quan hệ" }).click();
   await page.getByRole("button", { name: "Bỏ gắn" }).click();
   await expect.poll(() => server.logs[0]!.itemId, { timeout: 8_000 }).toBeNull();

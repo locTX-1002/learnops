@@ -16,6 +16,7 @@ import { CourseSwitcher } from "@/features/roadmaps/course-switcher";
 import { InlineEdit } from "@/features/roadmaps/inline-edit";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { MAX_TITLE_LENGTH } from "@/features/roadmaps/roadmap-data";
+import { FocusTimer } from "@/features/study/focus-timer";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { LessonScene } from "@/features/journey/lesson-scene";
 import { DescriptionEditor } from "./description-editor";
@@ -25,6 +26,7 @@ import { useLessonPlace, type LessonPlace } from "./use-lesson-place";
 
 /** API trả tối đa từng này ghi chú và lỗi, mới nhất trước. */
 const LIST_LIMIT = 20;
+const countOf = ({ length }: { length: number }) => (length >= LIST_LIMIT ? `${LIST_LIMIT}+` : length);
 
 const STATUSES = [
   ["todo", "item.todo"],
@@ -103,6 +105,12 @@ export function ItemPage({ id }: { id: string }) {
             <button type="button" onClick={() => setEditing("title")}>
               {t("roadmap.rename")}
             </button>
+            <button type="button" onClick={() => setEditing("description")}>
+              {t(item.descriptionMd ? "item.editDescription" : "item.addDescription")}
+            </button>
+            <button type="button" onClick={() => setEditing("link")}>
+              {t(item.resourceUrl ? "item.editLink" : "item.addLink")}
+            </button>
             <button type="button" onClick={() => void trash(item.title)}>
               {t("roadmap.delete")}
             </button>
@@ -123,33 +131,42 @@ export function ItemPage({ id }: { id: string }) {
             <ProblemMessage problem={problem} onReload={reload} />
           </div>
         )}
-        <fieldset className="status-choice">
-          <legend className="visually-hidden">{t("item.status")}</legend>
-          {STATUSES.map(([status, label]) => (
-            <label key={status}>
-              <input
-                type="radio"
-                name="status"
-                checked={item.status === status}
-                disabled={locked && status === "done"}
-                aria-describedby={locked && status === "done" ? "week-locked" : undefined}
-                onChange={() => void update({ status })}
-              />
-              {t(label)}
-            </label>
-          ))}
-        </fieldset>
+        <div className="lesson-tools">
+          <select
+            aria-label={t("item.status")}
+            aria-describedby={locked ? "week-locked" : undefined}
+            value={item.status}
+            onChange={(event) => void update({ status: event.target.value })}
+          >
+            {STATUSES.map(([status, label]) => (
+              <option key={status} value={status} disabled={locked && status === "done"}>
+                {t(label)}
+              </option>
+            ))}
+          </select>
+          <FocusTimer />
+        </div>
         {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}
-        <CopilotDrawer mode="explain" contextText={`${item.title}\n\n${item.descriptionMd ?? ""}`} />
+        <section aria-labelledby="description-title">
+          <h2 id="description-title" className={editing === "description" ? undefined : "visually-hidden"}>
+            {t("item.description")}
+          </h2>
+          {editing === "description" ? (
+            <DescriptionEditor
+              saved={item.descriptionMd ?? ""}
+              onSave={(text) => update({ descriptionMd: text === "" ? null : text })}
+              onClose={stopEditing}
+            />
+          ) : item.descriptionMd ? (
+            <LessonText descriptionMd={item.descriptionMd} />
+          ) : (
+            <button type="button" className="text-link" onClick={() => setEditing("description")}>
+              {t("item.addDescription")}
+            </button>
+          )}
+        </section>
         <section aria-labelledby="link-title">
-          <div className="section-head">
-            <h2 id="link-title">{t("item.link")}</h2>
-            {editing !== "link" && (
-              <button type="button" className="text-link" onClick={() => setEditing("link")}>
-                {t(item.resourceUrl ? "item.editLink" : "item.addLink")}
-              </button>
-            )}
-          </div>
+          <h2 id="link-title">{t("item.link")}</h2>
           {editing === "link" ? (
             <InlineEdit
               label={t("item.linkField")}
@@ -161,67 +178,64 @@ export function ItemPage({ id }: { id: string }) {
               onSave={(text) => updateAndClose({ resourceUrl: text === "" ? null : toResourceUrl(text) })}
               onCancel={stopEditing}
             />
+          ) : item.resourceUrl ? (
+            <LessonResource url={item.resourceUrl} />
           ) : (
-            item.resourceUrl && <LessonResource url={item.resourceUrl} />
+            <button type="button" className="text-link" onClick={() => setEditing("link")}>
+              {t("item.addLink")}
+            </button>
           )}
         </section>
-        <section aria-labelledby="description-title">
-          <div className="section-head">
-            <h2 id="description-title">{t("item.description")}</h2>
-            {editing !== "description" && (
-              <button type="button" className="text-link" onClick={() => setEditing("description")}>
-                {t(item.descriptionMd ? "item.editDescription" : "item.addDescription")}
-              </button>
-            )}
-          </div>
-          {editing === "description" ? (
-            <DescriptionEditor
-              saved={item.descriptionMd ?? ""}
-              onSave={(text) => update({ descriptionMd: text === "" ? null : text })}
-              onClose={stopEditing}
-            />
-          ) : (
-            item.descriptionMd && <LessonText descriptionMd={item.descriptionMd} />
-          )}
-        </section>
-        <section aria-labelledby="notes-title">
-          <div className="section-head">
-            <h2 id="notes-title">{t("item.notes")}</h2>
-            <button type="button" className="text-link" aria-disabled={creating} onClick={() => create(id)}>
+        <section aria-labelledby="mine-title">
+          <h2 id="mine-title">{t("item.mine")}</h2>
+          <div className="lesson-actions">
+            <button type="button" aria-disabled={creating} onClick={() => create(id)}>
               {t("notes.add")}
             </button>
+            <Link href={`${NEW_PATH}?itemId=${id}`}>
+              {t("errorLogs.add")}
+            </Link>
+            <CopilotDrawer mode="explain" contextText={`${item.title}\n\n${item.descriptionMd ?? ""}`} />
           </div>
           {createProblem && <ProblemMessage problem={createProblem} />}
-          {item.notes.length === 0 ? (
-            <p className="note">{t("item.noNotes")}</p>
-          ) : (
-            <ul className="linked">
-              {item.notes.map((note) => (
-                <li key={note.id}>
-                  <Link href={`/notes/${note.id}`}>{note.displayTitle || t("notes.blank")}</Link>
-                </li>
-              ))}
-            </ul>
+          {item.notes.length + item.errorLogs.length > 0 && (
+            <details className="lesson-mine">
+              <summary>
+                {[
+                  item.notes.length > 0 && t("dashboard.notes", { count: countOf(item.notes) }),
+                  item.errorLogs.length > 0 && t("dashboard.errors", { count: countOf(item.errorLogs) }),
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </summary>
+              {item.notes.length > 0 && (
+                <>
+                  <h3>{t("item.notes")}</h3>
+                  <ul className="linked">
+                    {item.notes.map((note) => (
+                      <li key={note.id}>
+                        <Link href={`/notes/${note.id}`}>{note.displayTitle || t("notes.blank")}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                  {item.notes.length >= LIST_LIMIT && <Link href={`/notes?itemId=${id}`}>{t("item.allNotes")}</Link>}
+                </>
+              )}
+              {item.errorLogs.length > 0 && (
+                <>
+                  <h3>{t("item.errors")}</h3>
+                  <ul className="linked">
+                    {item.errorLogs.map((log) => (
+                      <li key={log.id}>
+                        <Link href={`/error-logs/${log.id}`}>{log.symptom}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                  {item.errorLogs.length >= LIST_LIMIT && <Link href={`/error-logs?itemId=${id}`}>{t("item.allErrors")}</Link>}
+                </>
+              )}
+            </details>
           )}
-          {item.notes.length >= LIST_LIMIT && <Link href={`/notes?itemId=${id}`}>{t("item.allNotes")}</Link>}
-        </section>
-        <section aria-labelledby="errors-title">
-          <div className="section-head">
-            <h2 id="errors-title">{t("item.errors")}</h2>
-            <Link href={`${NEW_PATH}?itemId=${id}`}>{t("errorLogs.add")}</Link>
-          </div>
-          {item.errorLogs.length === 0 ? (
-            <p className="note">{t("item.noErrors")}</p>
-          ) : (
-            <ul className="linked">
-              {item.errorLogs.map((log) => (
-                <li key={log.id}>
-                  <Link href={`/error-logs/${log.id}`}>{log.symptom}</Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {item.errorLogs.length >= LIST_LIMIT && <Link href={`/error-logs?itemId=${id}`}>{t("item.allErrors")}</Link>}
         </section>
         {place && (place.next || !locked) && (
           <p className="lesson-next">
