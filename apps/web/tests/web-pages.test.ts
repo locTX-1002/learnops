@@ -166,11 +166,13 @@ describe("lỗi từ BFF", () => {
 });
 
 describe("CSP", () => {
-  it("bản chạy thật không có unsafe, chỉ cho khung Turnstile, nâng https khi web chạy https", () => {
+  it("bản chạy thật không có unsafe, chỉ cho khung Turnstile và YouTube nocookie, nâng https khi web chạy https", () => {
     const policy = buildContentSecurityPolicy({ nonce: "abc", isDev: false, isHttps: true });
     expect(policy).not.toContain("unsafe");
     expect(policy).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic'");
-    expect(policy).toContain("frame-src https://challenges.cloudflare.com;");
+    expect(policy).toContain("frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com;");
+    expect(policy).not.toContain("youtube.com;");
+    expect(policy).not.toContain("i.ytimg.com");
     expect(policy).toContain("upgrade-insecure-requests");
     expect(buildContentSecurityPolicy({ nonce: "abc", isDev: false, isHttps: false })).not.toContain("upgrade");
   });
