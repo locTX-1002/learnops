@@ -128,7 +128,10 @@ test("chỉ dùng bàn phím và tắt chuyển động: chơi hết chuyến, m
 
   // Chơi xong không tự tích bài (BR-61); bấm "Xong bài" mới tích.
   expect(server.patches).toEqual([]);
-  await page.getByRole("button", { name: "Xong bài" }).click();
+  const finish = page.getByRole("button", { name: "Xong bài" });
+  // Nút từng bị ép còn cao bằng một dòng chữ.
+  expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await finish.click();
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
   expect(server.patches).toEqual([expect.objectContaining({ status: "done" })]);
 });
