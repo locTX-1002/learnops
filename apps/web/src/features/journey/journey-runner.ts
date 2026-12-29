@@ -39,6 +39,8 @@ export interface JourneyOptions {
   tag: HTMLElement;
   colors: TrainColors;
   finalLabel: string;
+  /** Mã khóa mẫu, để công trình ở ga hợp với môn học. */
+  templateId: string | null;
   state: JourneyState;
   onLost: () => void;
   /** Người dùng cho tàu ghé một ga, hoặc về ga đang học (null). */
@@ -217,9 +219,9 @@ export function startJourney(options: JourneyOptions) {
       columns = journeyColumns(free, height);
       world?.dispose();
       layout = journeyLayout(weekCount, columns);
-      world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null);
+      world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null, options.templateId);
       world.setNight(isNight());
-      world.setBuilt(state.done);
+      world.setBuilt(state.done, state.current);
       setCargo();
       hold = null;
       // Lần đầu mở trang, tàu chạy từ ga trước vào ga đang học.
@@ -416,7 +418,7 @@ export function startJourney(options: JourneyOptions) {
     update(next: JourneyState) {
       const isNewStation = next.current !== state.current;
       state = next;
-      world?.setBuilt(next.done);
+      world?.setBuilt(next.done, next.current);
       setCargo();
       if (isNewStation) visit(null);
       else redraw();

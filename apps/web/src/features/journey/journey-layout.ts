@@ -1,5 +1,7 @@
-/** Khoảng cách giữa hai ga cạnh nhau và giữa hai hàng ga. */
+/** Khoảng cách giữa hai ga cạnh nhau. */
 const CELL = 15;
+/** Khoảng cách giữa hai hàng ga, rộng hơn để nhãn hàng trên không che công trình hàng dưới. */
+export const ROW = 18;
 const TURN = 6;
 
 export interface GroundPoint {
@@ -23,7 +25,7 @@ export function journeyLayout(weekCount: number, columns: number): JourneyLayout
     const row = Math.floor(index / columns);
     const step = index % columns;
     const column = row % 2 === 0 ? step : columns - 1 - step;
-    return { x: (column - (columns - 1) / 2) * CELL, z: (row - (rows - 1) / 2) * CELL };
+    return { x: (column - (columns - 1) / 2) * CELL, z: (row - (rows - 1) / 2) * ROW };
   };
   const stations = Array.from({ length: count }, (_, index) => place(index));
   const first = stations[0]!;
@@ -31,7 +33,7 @@ export function journeyLayout(weekCount: number, columns: number): JourneyLayout
   stations.forEach((station, index) => {
     if (index > 0 && index % columns === 0) {
       const outward = Math.floor(index / columns) % 2 === 1 ? 1 : -1;
-      track.push({ x: station.x + outward * TURN, z: station.z - CELL / 2 });
+      track.push({ x: station.x + outward * TURN, z: station.z - ROW / 2 });
     }
     track.push(station);
   });
