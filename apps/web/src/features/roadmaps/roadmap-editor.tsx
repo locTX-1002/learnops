@@ -26,7 +26,7 @@ import {
   type RoadmapDetail,
   type RoadmapWeek,
 } from "./roadmap-data";
-import { useRoadmapIds } from "./use-roadmap-ids";
+import { useRoadmapMarks } from "./use-roadmap-marks";
 import { useWeekTitle } from "./use-week-title";
 import { weekFact } from "./week-fact";
 import { WeekSection, type WeekActions } from "./week-section";
@@ -37,7 +37,9 @@ export function RoadmapEditor({ id }: { id: string }) {
   const weekTitle = useWeekTitle();
   const { offerUndo } = useUndo();
   const { data: roadmap, problem, reload, change } = useEditable<RoadmapDetail>(`roadmaps/${id}`);
-  const ids = useRoadmapIds() ?? [];
+  const marks = useRoadmapMarks() ?? [];
+  const ids = marks.map((mark) => mark.id);
+  const templateId = marks.find((mark) => mark.id === id)?.templateId ?? null;
   const [renaming, setRenaming] = useState(false);
   const [drawn, setDrawn] = useState(() => typeof window !== "undefined" && canAffordRopes());
   const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
@@ -216,7 +218,13 @@ export function RoadmapEditor({ id }: { id: string }) {
       )}
       {roadmap.weeks.length > 0 &&
         (drawn ? (
-          <JourneyMap {...rope} color={ropeColor(ids, id)} weekHref={(week) => `#week-${week.id}`} onUnavailable={() => setDrawn(false)} />
+          <JourneyMap
+            {...rope}
+            color={ropeColor(ids, id)}
+            templateId={templateId}
+            weekHref={(week) => `#week-${week.id}`}
+            onUnavailable={() => setDrawn(false)}
+          />
         ) : (
           <TrackLine {...rope} color={ropeColor(ids, id)} weekHref={(week) => `#week-${week.id}`} />
         ))}

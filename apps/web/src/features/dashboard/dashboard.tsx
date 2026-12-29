@@ -6,7 +6,7 @@ import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
-import { useRoadmapIds } from "@/features/roadmaps/use-roadmap-ids";
+import { useRoadmapMarks } from "@/features/roadmaps/use-roadmap-marks";
 import { StudyHeatmap } from "@/features/study/study-heatmap";
 import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem } from "./dashboard-data";
 import { AllPaused, FirstRoadmap } from "./first-roadmap";
@@ -64,8 +64,8 @@ export function Dashboard() {
     });
   }
 
-  const allIds = useRoadmapIds();
-  const ids = allIds ?? [];
+  const marks = useRoadmapMarks();
+  const ids = marks?.map((mark) => mark.id) ?? [];
   // API đã xếp khóa sửa gần nhất lên trước. Khóa đã xong chỉ hiện khi không còn khóa nào đang học.
   const studying = data?.roadmaps.filter(({ status }) => status !== "done") ?? [];
   const leading = studying[0] ?? data?.roadmaps[0];
@@ -104,12 +104,13 @@ export function Dashboard() {
           <span className="visually-hidden">{t("dashboard.loading")}</span>
         </div>
       )}
-      {data?.roadmaps.length === 0 && allIds && (ids.length > 0 ? <AllPaused /> : <FirstRoadmap onCreated={load} />)}
+      {data?.roadmaps.length === 0 && marks && (ids.length > 0 ? <AllPaused /> : <FirstRoadmap onCreated={load} />)}
       {leading && (
         <RoadmapProgress
           key={leading.id}
           roadmap={leading}
           color={ropeColor(ids, leading.id)}
+          templateId={marks?.find((mark) => mark.id === leading.id)?.templateId ?? null}
           saving={saving}
           onToggle={toggle}
           onNextWeek={load}

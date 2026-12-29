@@ -56,6 +56,10 @@
 .journey-canvas[data-drawn] {
   opacity: 1;
 }
+/* Tờ giấy dài hơn cảnh thì đáy cảnh tan vào màu cỏ, không bị cắt thành một đường. */
+.journey:not(.journey-band, .yard) .journey-canvas {
+  mask-image: linear-gradient(#000 calc(100% - 4rem), transparent);
+}
 .journey-labels {
   pointer-events: none;
   visibility: hidden;

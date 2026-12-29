@@ -72,7 +72,7 @@
   background: repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 16px);
   content: "";
 }
-.track-train {
+.track-bed .track-train {
   position: absolute;
   top: calc(2.4rem - 33px);
   left: calc((var(--at) + 0.5) * 100% / var(--stops));
@@ -83,14 +83,14 @@
 .track-car {
   fill: var(--train);
 }
-.track-window {
+.track-bed .track-window {
   fill: light-dark(#fff3d6, #ffd98a);
 }
 .track-coupling {
   stroke: var(--ink);
   stroke-width: 2;
 }
-.track-train circle {
+.track-bed .track-train circle {
   fill: var(--ink);
   stroke: var(--ground);
   stroke-width: 1.5;

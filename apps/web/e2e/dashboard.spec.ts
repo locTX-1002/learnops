@@ -196,6 +196,26 @@ test("API chưa trả lời thì báo và tải lại được; hết phiên th�
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);
 });
 
+test("máy chủ ngủ dậy chậm thì nói rõ đang chờ gì, có dữ liệu thì lời báo tự mất", async ({ page }) => {
+  // Khung chờ nhấp nháy mãi, mà soát axe thì chờ mọi hiệu ứng dừng.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let wake = () => {};
+  const awake = new Promise<void>((resolve) => (wake = resolve));
+  await fakeSession(page);
+  await page.route("**/bff/api/**", async (route) => {
+    await awake;
+    await route.fulfill({ json: route.request().url().endsWith("/dashboard") ? overview : { displayName: "Minh Thư", items: [] } });
+  });
+  await page.goto("/dashboard");
+  const note = page.getByText("Máy chủ vừa nghỉ vì vắng người");
+  await expect(note).toBeVisible({ timeout: 10_000 });
+  await expectNoSidewaysScroll(page);
+  await expectNoAxeViolations(page);
+  wake();
+  await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
+  await expect(note).toHaveCount(0);
+});
+
 test("chưa có cookie phiên thì vào thẳng trang đăng nhập", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard$/);

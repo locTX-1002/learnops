@@ -276,6 +276,15 @@ Sinh câu hỏi ôn tập từ ghi chú và trò chuyện học tập dạng str
 | 66 | `POST /api/notes/{id}/ai-questions` | `GenerateNoteAiQuestions` | Sinh bộ câu hỏi ôn tập kèm đáp án và căn cứ từ ghi chú | Đã viết |
 | 67 | `POST /api/ai/chat/stream` | `StreamAiChat` | Trò chuyện học tập dạng SSE stream qua dịch vụ AI stateless | Đã viết |
 
+### Ôn thẻ
+
+Hàng đợi ôn tập ngắt quãng FSRS-5 lưu ở máy chủ (xem [tổng quan Ôn thẻ](on-tap/README.md) và SRS FR-20).
+
+| # | API | Tên | Mô tả | Trạng thái |
+|---|---|---|---|---|
+| 69 | `GET /api/review/due` | `ListDueReviewCards` | [Hàng đợi thẻ đến hạn và thẻ mới](on-tap/hang-doi.md) | Nháp (chờ duyệt) |
+| 70 | `POST /api/review/grade` | `GradeReviewCard` | [Chấm 1 thẻ và cập nhật lịch FSRS-5](on-tap/cham-the.md) | Nháp (chờ duyệt) |
+
 `GET /health` (đã có) không cần khóa nội bộ, Render dùng để kiểm sống.
 
 ## Quyết định đã chốt

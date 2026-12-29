@@ -39,6 +39,8 @@ export interface JourneyOptions {
   tag: HTMLElement;
   colors: TrainColors;
   finalLabel: string;
+  /** Mã khóa mẫu, để công trình ở ga hợp với môn học. */
+  templateId: string | null;
   state: JourneyState;
   onLost: () => void;
   /** Người dùng cho tàu ghé một ga, hoặc về ga đang học (null). */
@@ -114,10 +116,12 @@ export function startJourney(options: JourneyOptions) {
     const heldTree = isHolding("tree") && hold?.picked?.kind === "tree" ? hold.picked.key : null;
     const heldCrate = isHolding("crate") && hold?.picked?.kind === "crate" ? hold.picked.index : -1;
     moving.push(world.grove.frame(seconds, heldTree, still), world.cargo?.frame(still ? 2 : seconds, heldCrate) ?? false);
+    const areThingsMoving = moving.includes(true);
     moving.push(camera.frame(still ? 1 : 1 - Math.exp(-seconds * 6)));
     placeLabels();
     canvas.dataset.station = String(nearestIndex(world.stops, train));
-    renderer.shadowMap.needsUpdate = true;
+    // Chỉ xoay góc nhìn thì bóng đổ nằm yên, khỏi vẽ lại cả cảnh thêm một lượt.
+    renderer.shadowMap.needsUpdate = areThingsMoving || !(hold?.moved && hold.picked === null);
     renderer.render(world.scene, camera.lens);
     canvas.dataset.drawn = "true";
     if (moving.includes(true)) redraw();
@@ -217,9 +221,9 @@ export function startJourney(options: JourneyOptions) {
       columns = journeyColumns(free, height);
       world?.dispose();
       layout = journeyLayout(weekCount, columns);
-      world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null);
+      world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null, options.templateId);
       world.setNight(isNight());
-      world.setBuilt(state.done);
+      world.setBuilt(state.done, state.current);
       setCargo();
       hold = null;
       // Lần đầu mở trang, tàu chạy từ ga trước vào ga đang học.
@@ -298,9 +302,12 @@ export function startJourney(options: JourneyOptions) {
     if (!hold) {
       if (event.pointerType === "touch") return;
       const picked = pick(event, false);
-      hovered = picked?.kind === "station" ? picked.index : -1;
+      const station = picked?.kind === "station" ? picked.index : -1;
       canvas.style.cursor = "grab";
       showTag(picked, event);
+      // Rê chuột mà không vào ga khác thì cảnh không đổi, nên không vẽ lại.
+      if (station === hovered) return;
+      hovered = station;
       redraw();
       return;
     }
@@ -416,7 +423,7 @@ export function startJourney(options: JourneyOptions) {
     update(next: JourneyState) {
       const isNewStation = next.current !== state.current;
       state = next;
-      world?.setBuilt(next.done);
+      world?.setBuilt(next.done, next.current);
       setCargo();
       if (isNewStation) visit(null);
       else redraw();
