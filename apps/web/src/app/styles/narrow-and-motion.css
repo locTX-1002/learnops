@@ -147,7 +147,7 @@
     min-height: calc(100dvh - 4rem);
     padding: 31vh 1.25rem 3rem;
   }
-  .public main:not(:has(.story)) + .motion-toggle {
+  .public main:not(:has(.story)) ~ .motion-toggle {
     position: relative;
     right: auto;
     bottom: auto;
