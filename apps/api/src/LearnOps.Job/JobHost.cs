@@ -9,6 +9,7 @@ using LearnOps.Api.Modules.Platform.Cleanup;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Platform.Email;
 using LearnOps.Api.Modules.Platform.Ops;
+using LearnOps.Api.Modules.Review;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +54,7 @@ public static class JobHost
         builder.Services.AddErrorLogsCleanup();
         builder.Services.AddNotesCleanup();
         builder.Services.AddRoadmapsCleanup();
+        builder.Services.AddReviewCleanup();
         builder.Services.AddAccountsCleanup();
         builder.Services.AddScoped<ICleanupStep, BffSessionCleanup>();
 

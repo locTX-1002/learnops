@@ -187,7 +187,7 @@ public sealed class ReviewApiTests(TrashTestBase.TrashHost host) : TrashTestBase
             Assert.Equal(savedNextReview, card.NextReviewAt);
         }
 
-        await RestoreOkAsync(user, "error_log", errorId);
+        await RestoreOkAsync(user, "error-log", errorId);
         await using (var db = Database.CreateContext())
         {
             await db.ReviewCards
@@ -200,7 +200,7 @@ public sealed class ReviewApiTests(TrashTestBase.TrashHost host) : TrashTestBase
         Assert.Equal(errorId, restored.GetProperty("cards")[0].GetProperty("sourceId").GetGuid());
 
         await DeleteAsync(user, $"/api/error-logs/{errorId}");
-        await OkAsync(user, HttpMethod.Delete, $"/api/trash/error_log/{errorId}");
+        await OkAsync(user, HttpMethod.Delete, $"/api/trash/error-log/{errorId}");
 
         await using (var db = Database.CreateContext())
         {

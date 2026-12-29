@@ -8,7 +8,10 @@ public static class ReviewSetup
     public static void AddReviewModule(this IServiceCollection services)
     {
         services.AddScoped<ReviewService>();
-        services.AddScoped<IReviewCardCleanup, ReviewCardCleanup>();
+        services.AddReviewCleanup();
         services.AddScoped<IUserDataExportSource, ReviewDataExportSource>();
     }
+
+    public static void AddReviewCleanup(this IServiceCollection services) =>
+        services.AddScoped<IReviewCardCleanup, ReviewCardCleanup>();
 }
