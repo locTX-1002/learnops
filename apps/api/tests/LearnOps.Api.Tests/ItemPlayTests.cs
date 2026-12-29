@@ -18,6 +18,8 @@ public sealed class ItemPlayTests(TrashTestBase.TrashHost host) : TrashTestBase(
         var empty = await OkAsync(user, HttpMethod.Get, $"/api/items/{itemId}");
         Assert.Equal(PlayPolicy.ToneTrack, empty.GetProperty("playKey").GetString());
         Assert.Equal(JsonValueKind.Null, empty.GetProperty("lastPlay").ValueKind);
+        var roadmap = await OkAsync(user, HttpMethod.Get, $"/api/roadmaps/{empty.GetProperty("roadmapId").GetGuid()}");
+        Assert.Equal(PlayPolicy.ToneTrack, roadmap.GetProperty("weeks")[0].GetProperty("items")[0].GetProperty("playKey").GetString());
 
         var id = Guid.CreateVersion7();
         await OkAsync(user, HttpMethod.Put, $"/api/items/{itemId}/plays/{id}", Body);
