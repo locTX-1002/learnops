@@ -12,6 +12,10 @@ import styles from "./ai.module.css";
 export function NoteQuizPanel({ noteId }: { noteId: string }) {
   const { t, locale } = usePreferences();
   const localeRef = useRef(locale);
+  const generatingRef = useRef(false);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [sets, setSets] = useState<AiQuestionSet[]>([]);
   const [showConsent, setShowConsent] = useState(false);
@@ -55,30 +59,34 @@ export function NoteQuizPanel({ noteId }: { noteId: string }) {
   if (!status?.enabled || !status.configured) return null;
 
   async function generate(skipConsentCheck = false) {
-    if (!status) return;
+    if (!status || generatingRef.current) return;
     if (!skipConsentCheck && !status.consented) {
       setShowConsent(true);
       return;
     }
+    generatingRef.current = true;
     setBusy(true);
     setError(null);
-    const res = await callApi<AiQuestionSet>("POST", `notes/${noteId}/ai-questions`, locale, {});
-    if (!res.ok) {
-      if (res.problem.code === "ai_consent_required") {
-        setShowConsent(true);
-      } else {
-        setError(t(problemKey(res.problem), problemParams(res.problem, locale, t("error.later"))));
-        // Trình duyệt hết giờ chờ nhưng máy chủ có thể vẫn đang sinh: tải lại để thấy lần đang chạy.
-        const list = await callApi<{ items: AiQuestionSet[] }>("GET", `notes/${noteId}/ai-questions`, locale);
-        if (list.ok) setSets(list.data.items);
+    try {
+      const res = await callApi<AiQuestionSet>("POST", `notes/${noteId}/ai-questions`, localeRef.current, {});
+      if (!res.ok) {
+        if (res.problem.code === "ai_consent_required") {
+          setShowConsent(true);
+        } else {
+          setError(t(problemKey(res.problem), problemParams(res.problem, localeRef.current, t("error.later"))));
+          // Trình duyệt hết giờ chờ nhưng máy chủ có thể vẫn đang sinh: tải lại để thấy lần đang chạy.
+          const list = await callApi<{ items: AiQuestionSet[] }>("GET", `notes/${noteId}/ai-questions`, localeRef.current);
+          if (list.ok) setSets(list.data.items);
+        }
+        return;
       }
+      setSets((prev) => [res.data, ...prev]);
+      const refreshed = await callApi<AiStatus>("GET", "ai/status", localeRef.current);
+      if (refreshed.ok) setStatus(refreshed.data);
+    } finally {
+      generatingRef.current = false;
       setBusy(false);
-      return;
     }
-    setSets((prev) => [res.data, ...prev]);
-    const refreshed = await callApi<AiStatus>("GET", "ai/status", locale);
-    if (refreshed.ok) setStatus(refreshed.data);
-    setBusy(false);
   }
 
   const hasReviewCards = sets.some((set) => set.status === "done" && set.questions.length > 0);

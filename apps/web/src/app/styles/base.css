@@ -3,9 +3,11 @@
   --ground: #eceeeb;
   --paper: #dfe3de;
   --surface: #ffffff;
+  --surface-raised: #f7f8f6;
   --ink: #1b1d1c;
   --ink-soft: #50565a;
   --line: #b7bcb7;
+  --line-subtle: #d8ddd8;
   --accent: #1b1d1c;
   --accent-soft: #1b1d1c1a;
   --on-accent: #ffffff;
@@ -13,7 +15,9 @@
   --on-action: #1b1d1c;
   --bad: #b3124a;
   --good: #0b6b54;
+  --shadow-xs: 0 1px 2px rgba(27, 29, 28, 0.05);
   --shadow-sm: 0 1px 2px rgba(27, 29, 28, 0.06), 0 4px 12px rgba(27, 29, 28, 0.04);
+  --shadow-md: 0 4px 12px rgba(27, 29, 28, 0.08), 0 14px 32px rgba(27, 29, 28, 0.06);
   --level-1: #c4234f;
   --level-2: #c26a00;
   --level-3: #5f8a12;
@@ -29,9 +33,11 @@
     --ground: #17191a;
     --paper: #1d2021;
     --surface: #232627;
+    --surface-raised: #2b2f30;
     --ink: #f1f2ee;
     --ink-soft: #b8bcb8;
     --line: #454a49;
+    --line-subtle: #323637;
     --accent: #ffc93d;
     --accent-soft: #ffc93d29;
     --on-accent: #1b1d1c;
@@ -39,7 +45,9 @@
     --on-action: #1b1d1c;
     --bad: #ff9dbc;
     --good: #5fe0c4;
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
     --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48);
     --level-1: #ff6f95;
     --level-2: #ffb21a;
     --level-3: #b7d84b;
@@ -49,9 +57,11 @@
   --ground: #17191a;
   --paper: #1d2021;
   --surface: #232627;
+  --surface-raised: #2b2f30;
   --ink: #f1f2ee;
   --ink-soft: #b8bcb8;
   --line: #454a49;
+  --line-subtle: #323637;
   --accent: #ffc93d;
   --accent-soft: #ffc93d29;
   --on-accent: #1b1d1c;
@@ -59,7 +69,9 @@
   --on-action: #1b1d1c;
   --bad: #ff9dbc;
   --good: #5fe0c4;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48);
   --level-1: #ff6f95;
   --level-2: #ffb21a;
   --level-3: #b7d84b;
@@ -69,9 +81,11 @@
     --ground: light-dark(#eceeeb, #17191a);
     --paper: light-dark(#dfe3de, #1d2021);
     --surface: light-dark(#ffffff, #232627);
+    --surface-raised: light-dark(#f7f8f6, #2b2f30);
     --ink: light-dark(#1b1d1c, #f1f2ee);
     --ink-soft: light-dark(#50565a, #b8bcb8);
     --line: light-dark(#b7bcb7, #454a49);
+    --line-subtle: light-dark(#d8ddd8, #323637);
     --accent: light-dark(#1b1d1c, #ffc93d);
     --accent-soft: light-dark(#1b1d1c1a, #ffc93d29);
     --on-accent: light-dark(#ffffff, #1b1d1c);

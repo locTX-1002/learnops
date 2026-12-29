@@ -33,6 +33,10 @@
   background: light-dark(#7fc0c4, #0c1a2b);
   font-family: "Barlow Condensed", sans-serif;
 }
+/* Lúc chưa chạy thì thu gọn chiều cao cảnh để cần gạt và nút Bắt đầu hiện ngay trong màn đầu 800px. */
+.game:has(.start) .canvas {
+  height: clamp(11rem, 29vh, 15.5rem);
+}
 /* Chỉ giữ ngón tay lúc cần kẻ nét, để lúc khác vẫn cuộn được trang. */
 .canvas[data-mode="draw"] {
   cursor: crosshair;
@@ -111,11 +115,11 @@
 .start {
   display: flex;
   align-items: center;
-  gap: 1.2rem;
-  margin-top: 0.8rem;
+  gap: 1.1rem;
+  margin-top: 0.65rem;
 }
 .start p {
-  margin: 0 0 0.8rem;
+  margin: 0 0 0.6rem;
 }
 .lever,
 .canvas {
@@ -125,8 +129,8 @@
 .lever {
   position: relative;
   flex: none;
-  width: 3.6rem;
-  height: 8.5rem;
+  width: 3.4rem;
+  height: 7.25rem;
   border-radius: 1.8rem;
   background: light-dark(#14262c, #0a1418);
   cursor: grab;
@@ -181,6 +185,7 @@
   font-weight: 600;
 }
 @media (max-width: 33rem) {
+  .play:has(.task),
   .play[data-playing] {
     margin-inline: -0.75rem;
     border-inline: 0;

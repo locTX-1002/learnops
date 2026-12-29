@@ -4,24 +4,36 @@ export interface VoiceInfo {
   lang: string;
 }
 
-// Máy Apple xếp chung các giọng vui này với giọng đọc thật; chúng đọc méo thanh điệu.
-const NOVELTY = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+// Máy Apple xếp chung các giọng vui này với giọng đọc thật; chúng đọc méo thanh điệu và ngữ điệu.
+const NOVELTY = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox)\b/i;
 const NATURAL = /natural|neural|premium|enhanced|google|siri/i;
-const CLEAR = /xiaoxiao|xiaoyi|yunxi|yunyang|ting-?ting|li-?li|huihui|yaoyao|kangkang/i;
+const CLEAR_BY_LANG: Record<string, RegExp> = {
+  "zh-cn": /xiaoxiao|xiaoyi|yunxi|yunyang|ting-?ting|li-?li|huihui|yaoyao|kangkang/i,
+  "en-us": /aria|jenny|guy|samantha|ava|andrew|allison|alex|sara/i,
+  "en-gb": /sonia|ryan|libby|daniel|serena|kate|oliver|arthur/i,
+  "ja-jp": /nanami|keita|kyoko|otoya|o-ren|haruka|ichiro|ayumi/i,
+};
 
 /**
  * Chọn giọng đọc đúng chuẩn của một ngôn ngữ, ưu tiên giọng tự nhiên. Chỉ nhận đúng mã vùng:
  * zh-HK là tiếng Quảng Đông, còn zh-CN-liaoning hay zh-CN-shaanxi là giọng địa phương, học thanh điệu theo sẽ sai.
  */
 export function pickVoice<T extends VoiceInfo>(voices: readonly T[], lang: string): T | null {
-  const score = ({ name }: T) => (NATURAL.test(name) ? 2 : 0) + (CLEAR.test(name) ? 1 : 0);
+  const target = normalize(lang);
+  const clear = CLEAR_BY_LANG[target];
+  const score = ({ name }: T) => (NATURAL.test(name) ? 2 : 0) + (clear?.test(name) ? 1 : 0);
   return voices
-    .filter((voice) => normalize(voice.lang) === lang.toLowerCase() && !NOVELTY.test(voice.name))
+    .filter((voice) => normalize(voice.lang) === target && !NOVELTY.test(voice.name))
     .reduce<T | null>((best, voice) => (best && score(best) >= score(voice) ? best : voice), null);
 }
 
-/** Android ghi zh_CN, vài máy ghi cmn-Hans-CN; đều là tiếng Phổ thông. */
-const normalize = (lang: string) => lang.toLowerCase().replaceAll("_", "-").replace(/^(cmn|zh)-hans-cn$/, "zh-cn").replace(/^cmn-cn$/, "zh-cn");
+/** Chuẩn hóa mã vùng của Android/Safari/Chrome (vd. zh_CN, cmn-Hans-CN, en_US, ja_JP). */
+const normalize = (lang: string) =>
+  lang
+    .toLowerCase()
+    .replaceAll("_", "-")
+    .replace(/^(cmn|zh)-hans-cn$/, "zh-cn")
+    .replace(/^cmn-cn$/, "zh-cn");
 
 const synth = () => (typeof speechSynthesis === "undefined" ? null : speechSynthesis);
 
