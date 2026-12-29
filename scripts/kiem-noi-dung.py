@@ -67,7 +67,7 @@ def check_lesson(text, locale):
 
 
 def shape(item):
-    """Những gì hai ngôn ngữ phải giống nhau, trừ video vì mỗi bản được chọn video riêng."""
+    """Những gì hai ngôn ngữ phải giống nhau. Video chỉ so chỗ đặt, như RoadmapTemplateCatalog.ComparableLinks, sai thì API không khởi động."""
     text = item.get("descriptionMd") or ""
     links = re.findall(r"\]\(([^)]*)\)", text)
     return {
@@ -75,7 +75,7 @@ def shape(item):
         "play": item.get("play"),
         "số tiêu đề": len(headings(text)),
         "khối code": [found[1] for found in FENCE.finditer(text)],
-        "link": sorted(url for url in links if "youtube.com/watch" not in url),
+        "link": ["video" if url.startswith("https://www.youtube.com/watch?v=") else url for url in links],
     }
 
 
