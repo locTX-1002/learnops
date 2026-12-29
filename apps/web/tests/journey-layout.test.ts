@@ -12,7 +12,8 @@ describe("đường tàu của lộ trình", () => {
     const { stations } = journeyLayout(10, 4);
     for (let i = 1; i < stations.length; i++) {
       const [a, b] = [stations[i - 1]!, stations[i]!];
-      expect(Math.abs(a.x - b.x) + Math.abs(a.z - b.z)).toBe(15);
+      // Cùng hàng thì cách 15, xuống hàng thì cách 18 và thẳng cột.
+      expect([Math.abs(a.x - b.x), Math.abs(a.z - b.z)]).toEqual(i % 4 === 0 ? [0, 18] : [15, 0]);
     }
   });
 

@@ -21,6 +21,14 @@ public static partial class PlayPolicy
     /// <summary>Mã mà web có màn chơi tương ứng; khóa mẫu ghi mã khác thì API không khởi động.</summary>
     public static readonly IReadOnlyList<string> Keys = [ToneTrack, ErdStations];
 
+    /// <summary>Các mã câu đã chốt của từng màn chơi; màn chưa code giao diện để rỗng tới khi chốt mã câu.</summary>
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> QuestionKeysByPlay =
+        new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        {
+            [ToneTrack] = ["ma1", "ma2", "ma3", "ma4", "ma5"],
+            [ErdStations] = [],
+        };
+
     public static IReadOnlyList<PlayResult>? ParseResults(IReadOnlyList<PlayResultRequest?>? results)
     {
         if (results is null || results.Count is 0 or > MaxResults)

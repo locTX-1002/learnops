@@ -99,6 +99,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const [title, status] of [["Fullstack .NET", "Đang học 40%"], ["Tiếng Nhật", "Tạm dừng ở 20%"], ["DevOps", "Đã xong"], ["Tiếng Anh", "Chưa học"]] as const) {
       await expect(departures(page).filter({ hasText: title })).toContainText(status);
     }
+    const track = (await mine(page, "Fullstack .NET").locator(".track-progress").boundingBox())!;
+    const body = (await mine(page, "Fullstack .NET").locator(".track-train").boundingBox())!;
+    const glass = (await mine(page, "Fullstack .NET").locator(".track-window").boundingBox())!;
+    expect(body.x).toBeGreaterThanOrEqual(track.x - 1);
+    expect(glass.x).toBeGreaterThan(body.x);
+    expect(glass.x + glass.width).toBeLessThan(body.x + body.width);
     await expect(page.getByLabel("Tên lộ trình")).toBeVisible();
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);

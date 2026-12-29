@@ -1,19 +1,19 @@
 import {
+  AdditiveBlending,
+  BufferAttribute,
   CanvasTexture,
   CatmullRomCurve3,
   Color,
-  ConeGeometry,
   DirectionalLight,
   Fog,
   HemisphereLight,
-  IcosahedronGeometry,
   InstancedMesh,
   Material,
+  Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
-  Object3D,
   PlaneGeometry,
-  Float32BufferAttribute,
   SRGBColorSpace,
   Scene,
   Sprite,
@@ -22,19 +22,25 @@ import {
   type Raycaster,
 } from "three";
 import { Cargo, type CargoItem } from "./journey-cargo";
-import { Grove } from "./journey-grove";
+import type { Grove } from "./journey-grove";
+import { Land } from "./journey-land";
 import { stationAt, type JourneyLayout } from "./journey-layout";
 import { Birds, Smoke } from "./journey-life";
 import { MeshBuilder } from "./journey-mesh";
-import { MACHINE_PARTS } from "./journey-parts";
+import { landmarkFor } from "./journey-parts";
 import { buildTrain, CARGO_CAR, type TrainColors } from "./journey-train";
+import { puffTexture } from "./puff-texture";
+import { buildScaffold, buildStation, DECK } from "./station-kit";
+import { addTrackBed } from "./track-bed";
 
-const TIE_GAP = 0.62;
 const TRACK_SAMPLES = 400;
 const CAR_GAP = 0.16;
 /** Mũi tàu dừng quá giữa ga một chút để toa đầu nằm trước nhà chờ. */
 const STOP_AHEAD = 2.6;
-const PLATFORM_BACK = 4.7;
+/** Công trình đứng bên phải nhà ga, trên khoảng nền phía sau sân. */
+const LANDMARK = { x: 1.75, z: -5.2, scale: 1.3 };
+/** Màu của công trình chưa tới lượt: nhạt đi nhưng vẫn ra hình. */
+const PALE = new Color("#cfd0c6");
 
 interface Mood {
   sky: string;
@@ -44,19 +50,8 @@ interface Mood {
   lamp: number;
 }
 
-const DAY: Mood = { sky: "#b9d18a", sun: 4.4, sunColor: "#fff1d6", ambient: 1.7, lamp: 0 };
+const DAY: Mood = { sky: "#b9d18a", sun: 3.7, sunColor: "#fff1d6", ambient: 1.55, lamp: 0 };
 const NIGHT: Mood = { sky: "#0d1b2a", sun: 1.2, sunColor: "#9db8e8", ambient: 0.8, lamp: 5 };
-
-/** Số giả ngẫu nhiên cố định, để cây cối đứng yên chỗ cũ mỗi lần mở trang. */
-function sequence(seed: number): () => number {
-  let state = seed;
-  return () => (state = (state * 16807) % 2147483647) / 2147483647;
-}
-
-const smooth = (from: number, to: number, value: number) => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
-  return t * t * (3 - 2 * t);
-};
 
 /** Biển tên ga cuối. */
 function signFace(text: string, background: string, at: Vector3): Mesh {
@@ -73,7 +68,7 @@ function signFace(text: string, background: string, at: Vector3): Mesh {
   context.fillText(text, 256, 57);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
-  const face = new Mesh(new PlaneGeometry(5.8, 1.2), new MeshStandardMaterial({ map, roughness: 0.6 }));
+  const face = new Mesh(new PlaneGeometry(4.2, 0.87), new MeshStandardMaterial({ map, roughness: 0.6 }));
   face.position.copy(at);
   return face;
 }
@@ -86,24 +81,35 @@ export class JourneyScene {
   readonly smoke = new Smoke(this.scene);
   readonly birds = new Birds(this.scene, 62);
   readonly cargo: Cargo | null;
-  grove!: Grove;
+  readonly grove: Grove;
   private hop = 0;
+  private readonly glow = new MeshBasicMaterial({
+    map: puffTexture(),
+    color: "#ffb75e",
+    transparent: true,
+    opacity: 0.55,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
   private readonly curve: CatmullRomCurve3;
   readonly length: number;
   private readonly samples: Vector3[];
   private readonly parts: Mesh[] = [];
+  private readonly scaffolds: Mesh[] = [];
+  /** Màu đủ và màu nhạt của từng công trình. */
+  private readonly tints: { full: BufferAttribute; pale: BufferAttribute }[] = [];
   private readonly train;
   private readonly sun = new DirectionalLight();
   private readonly ambient = new HemisphereLight("#ffffff", "#8a9a6a");
-  private readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
-  private readonly unbuilt = new MeshStandardMaterial({ color: "#a9b4b2", roughness: 0.85 });
-  private readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87", emissiveIntensity: 0 });
+  readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+  readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87", emissiveIntensity: 0 });
 
   constructor(
     private readonly layout: JourneyLayout,
     colors: TrainColors,
     finalLabel: string,
     hasCargo: boolean,
+    private readonly templateId: string | null,
   ) {
     this.curve = new CatmullRomCurve3(layout.track.map(({ x, z }) => new Vector3(x, 0, z)), false, "centripetal");
     this.curve.arcLengthDivisions = TRACK_SAMPLES;
@@ -113,10 +119,10 @@ export class JourneyScene {
     this.train = buildTrain(colors, undefined, undefined, hasCargo);
     this.cargo = hasCargo ? new Cargo(this.scene, this.painted, this.train[CARGO_CAR]!.group) : null;
     for (const { group } of this.train) this.scene.add(group);
-    this.addGround();
-    this.addTrack();
-    this.addNature();
+    addTrackBed(this.scene, this.curve, this.painted);
+    this.grove = new Land(this.scene, layout, (x, z) => this.distanceToTrack(x, z), this).grove;
     this.addStations(colors.body, finalLabel);
+    this.addGlow();
     this.addSun();
   }
 
@@ -128,11 +134,16 @@ export class JourneyScene {
     this.sun.color.set(mood.sunColor);
     this.ambient.intensity = mood.ambient;
     this.lamps.emissiveIntensity = mood.lamp;
+    this.glow.visible = night;
   }
 
-  /** Tuần xong thì phần máy ở ga đó hiện màu, chưa xong thì còn là khối xám. */
-  setBuilt(done: readonly boolean[]) {
-    this.parts.forEach((part, i) => (part.material = done[i] ? this.painted : this.unbuilt));
+  /** Tuần xong thì công trình đủ màu, tuần đang học thì đủ màu nhưng còn giàn giáo, tuần sau thì nhạt. */
+  setBuilt(done: readonly boolean[], current: number) {
+    this.parts.forEach((part, i) => {
+      const isBuilt = done[i] ?? false;
+      part.geometry.setAttribute("color", isBuilt || i === current ? this.tints[i]!.full : this.tints[i]!.pale);
+      this.scaffolds[i]!.visible = !isBuilt && i === current;
+    });
   }
 
   /** `at` là vị trí đầu tàu trên đường ray, 0 đến 1. */
@@ -166,9 +177,9 @@ export class JourneyScene {
   poseStation(index: number, lift: number, turn: number) {
     const part = this.parts[index];
     if (!part) return;
-    part.position.y = 0.3 + lift * 0.7;
+    part.position.y = DECK - 0.04 + lift * 0.7;
     part.rotation.y = turn;
-    part.scale.setScalar(1.45 * (1 + lift * 0.16));
+    part.scale.setScalar(LANDMARK.scale * (1 + lift * 0.16));
   }
 
   setCargo(items: readonly CargoItem[], station: number) {
@@ -210,7 +221,7 @@ export class JourneyScene {
   }
 
   dispose() {
-    const materials = new Set<Material>([this.painted, this.unbuilt]);
+    const materials = new Set<Material>([this.painted]);
     this.scene.traverse((object) => {
       if (object instanceof Sprite) {
         object.material.map?.dispose();
@@ -221,7 +232,7 @@ export class JourneyScene {
       materials.add(object.material as Material);
     });
     for (const material of materials) {
-      if (material instanceof MeshStandardMaterial) material.map?.dispose();
+      if (material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) material.map?.dispose();
       material.dispose();
     }
     this.sun.shadow.map?.dispose();
@@ -245,143 +256,70 @@ export class JourneyScene {
     return nearest;
   }
 
-  private groundHeight(x: number, z: number, distance: number): number {
-    const hills = Math.sin(x * 0.11 + 1) * Math.cos(z * 0.13) * 2.2 + Math.sin(x * 0.05 - z * 0.07) * 2.8 + 1.6;
-    return hills * smooth(4.5, 16, distance) - 0.12;
-  }
-
-  private addGround() {
-    const depth = 130 + this.layout.rows * 15;
-    const geometry = new PlaneGeometry(230, depth, 150, Math.round(depth / 1.6));
-    geometry.rotateX(-Math.PI / 2);
-    const position = geometry.getAttribute("position");
-    const colors: number[] = [];
-    const [grass, light, dark] = ["#7fa356", "#9db865", "#5f8a4e"].map((color) => new Color(color)) as [Color, Color, Color];
-    const mixed = new Color();
-    for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i);
-      const z = position.getZ(i);
-      position.setY(i, this.groundHeight(x, z, this.distanceToTrack(x, z)));
-      const tone = smooth(-1, 1, Math.sin(x * 0.21) * Math.cos(z * 0.17 + x * 0.05));
-      mixed.copy(grass).lerp(tone > 0.5 ? light : dark, Math.abs(tone - 0.5) * 1.6);
-      colors.push(mixed.r, mixed.g, mixed.b);
-    }
-    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-    geometry.computeVertexNormals();
-    const ground = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
-    ground.receiveShadow = true;
-    this.scene.add(ground);
-  }
-
-  private addTrack() {
-    const mesh = new MeshBuilder();
-    const ties = Math.floor(this.length / TIE_GAP);
-    for (let i = 0; i < ties; i++) {
-      const u = (i + 0.5) / ties;
-      const point = this.curve.getPointAt(u);
-      const direction = this.curve.getTangentAt(u);
-      const turn = [0, -Math.atan2(direction.z, direction.x), 0] as const;
-      const side = (offset: number, y: number) => [point.x - direction.z * offset, y, point.z + direction.x * offset] as const;
-      mesh.box([0.75, 0.06, 2.4], "#b3a896", side(0, -0.03), turn);
-      mesh.box([0.24, 0.1, 1.5], "#7d766a", side(0, 0.04), turn);
-      for (const rail of [-0.42, 0.42]) mesh.box([0.7, 0.08, 0.09], "#c3c9ca", side(rail, 0.13), turn);
-    }
-    const track = mesh.build(this.painted);
-    track.castShadow = false;
-    this.scene.add(track);
-  }
-
-  private addNature() {
-    const random = sequence(5);
-    const depth = 70 + this.layout.rows * 15;
-    const isFree = (x: number, z: number) =>
-      this.distanceToTrack(x, z) > 3.1 &&
-      !this.layout.stations.some((s) => Math.abs(s.x - x) < 5 && z - s.z > -10 && z - s.z < 6);
-    const scatter = (count: number, minDistance = 0) => {
-      const spots: { x: number; y: number; z: number; size: number }[] = [];
-      for (let tries = 0; tries < count * 12 && spots.length < count; tries++) {
-        const x = (random() - 0.5) * 130;
-        const z = (random() - 0.5) * depth;
-        const distance = this.distanceToTrack(x, z);
-        if (distance < minDistance || !isFree(x, z)) continue;
-        spots.push({ x, y: this.groundHeight(x, z, distance), z, size: 0.8 + random() * 0.8 });
-      }
-      return spots;
-    };
-    type Spot = ReturnType<typeof scatter>[number];
-    const helper = new Object3D();
-    const plant = (geometry: BufferGeometry, spots: Spot[], lift: number, colors: string[]) => {
-      const mesh = new InstancedMesh(geometry, new MeshStandardMaterial({ roughness: 0.95 }), spots.length);
-      spots.forEach((spot, i) => {
-        const { size } = spot;
-        helper.position.set(spot.x, spot.y + lift * size, spot.z);
-        helper.scale.setScalar(size);
-        helper.updateMatrix();
-        mesh.setMatrixAt(i, helper.matrix);
-        mesh.setColorAt(i, new Color(colors[i % colors.length]));
-      });
-      mesh.castShadow = mesh.receiveShadow = true;
-      this.scene.add(mesh);
-      return mesh;
-    };
-    const pines = scatter(210);
-    const oaks = scatter(150);
-    this.grove = new Grove([
-      { mesh: plant(new ConeGeometry(0.85, 2.7, 9), pines, 1.75, ["#3f6e46", "#4d7f4f", "#345f42"]), spots: pines, lift: 1.75 },
-      { mesh: plant(new IcosahedronGeometry(1, 2), oaks, 1.7, ["#6d9a4a", "#8bb055", "#d98f3d", "#5c8b48"]), spots: oaks, lift: 1.7 },
-    ]);
-
-    const houses = new MeshBuilder();
-    const windows = new MeshBuilder();
-    for (const { x, y, z } of [...pines, ...oaks]) houses.box([0.2, 1.2, 0.2], "#6b4a38", [x, y + 0.45, z]);
-    scatter(24, 5).forEach(({ x, y, z }, i) => {
-      houses.box([2, 1.3, 1.6], ["#f1ece0", "#e9d3b0", "#dfe6e2"][i % 3]!, [x, y + 0.6, z]);
-      for (const side of [-1, 1]) {
-        const roof = ["#b04a32", "#8c4a3a", "#4a5f69"][i % 3]!;
-        houses.box([2.3, 0.12, 1.25], roof, [x, y + 1.5, z + side * 0.48], [side * 0.6, 0, 0]);
-        windows.box([0.4, 0.45, 0.04], "#fff3da", [x + side * 0.5, y + 0.65, z + 0.81]);
-      }
-    });
-    this.scene.add(houses.build(this.painted), windows.build(this.lamps));
-  }
-
   private addStations(sign: string, finalLabel: string) {
     const mesh = new MeshBuilder();
     const lights = new MeshBuilder();
-    this.layout.stations.forEach(({ x, z }, index) => {
-      mesh.box([7, 0.42, 2.1], "#cfc8b8", [x, 0.1, z - 2.1]).box([7, 0.05, 0.16], "#e2a93b", [x, 0.34, z - 1.2]);
-      mesh.box([4.6, 0.42, 3.6], "#cfc8b8", [x + 0.3, 0.1, z - 4.8]);
-      for (const side of [-1, 1]) {
-        mesh.box([0.1, 1.7, 0.1], "#e9e6dc", [x - 2.3 + side * 0.9, 1.1, z - 2.3]);
-        mesh.box([0.08, 1.9, 0.08], "#e9e6dc", [x + side * 3.2, 1.2, z - 3]);
-        lights.ball(0.17, "#fff3da", [x + side * 3.2, 2.2, z - 3]);
-      }
-      mesh.box([2.6, 0.08, 1.7], "#dfe6e2", [x - 2.3, 2, z - 2.2]).box([1.4, 0.07, 0.4], "#a8683f", [x - 2.3, 0.65, z - 2.4]);
+    this.layout.stations.forEach((station, index) => {
+      const { x, z } = station;
+      buildStation(mesh, lights, station, index, this.distanceToTrack(x + 5.2, z - 2.3) > 2.4);
       if (index === this.layout.stations.length - 1) {
-        for (const side of [-1, 1]) mesh.box([0.6, 1.7, 0.6], "#f4efe3", [x + side * 2.2, 0.95, z - 3.6]);
-        // Biển thấp để không che nhãn của hàng ga phía sau.
-        mesh.box([6, 1.3, 0.3], sign, [x, 2.1, z - 3.6]);
+        this.addFinish(mesh, sign, station);
         return;
       }
       const builder = new MeshBuilder();
-      MACHINE_PARTS[index % MACHINE_PARTS.length]!(builder);
-      const part = builder.build(this.unbuilt);
-      part.position.set(x + 0.6, 0.3, z - PLATFORM_BACK);
-      part.scale.setScalar(1.45);
+      landmarkFor(this.templateId, index)(builder);
+      const part = builder.build(this.painted);
+      part.position.set(x + LANDMARK.x, DECK, z + LANDMARK.z);
+      this.tints.push(this.tintsOf(part));
+      part.geometry.computeBoundingBox();
+      const frame = new MeshBuilder();
+      buildScaffold(frame, Math.max(1.7, part.geometry.boundingBox!.max.y * 0.8));
+      const scaffold = frame.build(this.painted);
+      part.add(scaffold);
+      this.scaffolds.push(scaffold);
       this.parts.push(part);
       this.scene.add(part);
     });
     this.scene.add(mesh.build(this.painted), lights.build(this.lamps));
     const last = this.layout.stations.at(-1)!;
-    this.scene.add(signFace(finalLabel, sign, new Vector3(last.x, 2.1, last.z - 3.44)));
+    this.scene.add(signFace(finalLabel, sign, new Vector3(last.x + 1.6, 2.35, last.z - 4.33)));
+  }
+
+  /** Cổng về đích ở ga cuối, thấp để không che nhãn của hàng ga phía sau. */
+  private addFinish(mesh: MeshBuilder, sign: string, { x, z }: { x: number; z: number }) {
+    for (const side of [-1, 1]) {
+      mesh.block([0.5, 2.5, 0.5], "#f4efe3", [x + 1.6 + side * 2.1, DECK + 1.2, z - 4.6]);
+      mesh.box([0.05, 1.1, 0.05], "#33474f", [x + 1.6 + side * 2.1, 3.3, z - 4.6]).box([0.6, 0.36, 0.04], "#e2a93b", [x + 1.92 + side * 2.1, 3.65, z - 4.6]);
+    }
+    mesh.block([4.5, 1.1, 0.4], sign, [x + 1.6, 2.35, z - 4.6]);
+  }
+
+  private tintsOf(part: Mesh) {
+    const full = part.geometry.getAttribute("color") as BufferAttribute;
+    const pale = full.clone();
+    const color = new Color();
+    for (let i = 0; i < pale.count; i++) {
+      color.fromBufferAttribute(pale, i).lerp(PALE, 0.34);
+      pale.setXYZ(i, color.r, color.g, color.b);
+    }
+    return { full, pale };
+  }
+
+  /** Quầng sáng dưới chân đèn, chỉ bật ban đêm. */
+  private addGlow() {
+    const spots = this.layout.stations.flatMap(({ x, z }) => [[x - 4, z - 2.7, 4], [x + 4, z - 2.7, 4], [x - 2.4, z - 3.2, 5]] as const);
+    const glow = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.glow, spots.length);
+    spots.forEach(([x, z, size], i) => glow.setMatrixAt(i, new Matrix4().makeScale(size, 1, size).setPosition(x, DECK + 0.05, z)));
+    this.scene.add(glow);
   }
 
   private addSun() {
-    const reach = 26 + this.layout.rows * 5;
+    const reach = 26 + this.layout.rows * 6;
     this.sun.position.set(26, 40, 24);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.normalBias = 0.08;
+    this.sun.shadow.normalBias = 0.05;
+    this.sun.shadow.radius = 2.5;
     Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 140 });
     this.scene.add(this.sun, this.sun.target, this.ambient);
   }

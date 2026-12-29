@@ -1,13 +1,17 @@
 using LearnOps.Api.Common;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Platform.Contracts;
+using LearnOps.Api.Modules.Review.Contracts;
 using LearnOps.Api.Modules.Roadmaps.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.ErrorLogs;
 
 /// <summary>Phần nhật ký lỗi của Thùng rác (FR-13). Mọi câu bỏ query filter đều phải tự lọc user_id.</summary>
-public sealed class ErrorLogTrashSource(LearnOpsDbContext db, IItemReferenceLookup itemLookup) : ITrashSource
+public sealed class ErrorLogTrashSource(
+    LearnOpsDbContext db,
+    IItemReferenceLookup itemLookup,
+    IReviewCardCleanup reviewCleanup) : ITrashSource
 {
     public bool Handles(ActivityEntityType type) => type == ActivityEntityType.ErrorLog;
 
@@ -62,7 +66,13 @@ public sealed class ErrorLogTrashSource(LearnOpsDbContext db, IItemReferenceLook
             .Where(e => e.Id == id && e.UserId == userId && e.DeletedAt != null
                 && (deletedBefore == null || e.DeletedAt < deletedBefore))
             .ExecuteDeleteAsync(cancellationToken);
-        return deleted == 0 ? TrashResult.Gone : new TrashResult(TrashStatus.Ok);
+        if (deleted == 0)
+        {
+            return TrashResult.Gone;
+        }
+
+        await reviewCleanup.DeleteForSourcesAsync(userId, "error_log", [id], cancellationToken);
+        return new TrashResult(TrashStatus.Ok);
     }
 
     public async Task<IReadOnlyList<ExpiredTrash>> ListExpiredAsync(

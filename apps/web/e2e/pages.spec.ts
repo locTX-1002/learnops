@@ -36,11 +36,11 @@ test("TC-52, TC-97 đổi ngôn ngữ và sáng tối giữ nguyên chữ đang 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/login");
   const background = () => page.evaluate(() => getComputedStyle(document.querySelector(".public")!).backgroundColor);
-  await expect.poll(background).toBe("rgb(23, 18, 58)");
+  await expect.poll(background).toBe("rgb(29, 32, 33)");
 
   await page.getByLabel("Email").fill("dang-go@learnops.test");
   await page.getByRole("button", { name: "Nền sáng" }).click();
-  await expect.poll(background).toBe("rgb(220, 232, 223)");
+  await expect.poll(background).toBe("rgb(223, 227, 222)");
   await page.getByRole("button", { name: /English/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
   await expect(page).toHaveTitle("Sign in, LearnOps");
@@ -48,7 +48,7 @@ test("TC-52, TC-97 đổi ngôn ngữ và sáng tối giữ nguyên chữ đang 
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect.poll(background).toBe("rgb(220, 232, 223)");
+  await expect.poll(background).toBe("rgb(223, 227, 222)");
 });
 
 test("lỗi đang hiện cũng đổi theo ngôn ngữ", async ({ page }) => {

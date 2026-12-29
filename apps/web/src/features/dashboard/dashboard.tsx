@@ -6,7 +6,7 @@ import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
-import { useRoadmapIds } from "@/features/roadmaps/use-roadmap-ids";
+import { useRoadmapMarks } from "@/features/roadmaps/use-roadmap-marks";
 import { StudyHeatmap } from "@/features/study/study-heatmap";
 import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem } from "./dashboard-data";
 import { AllPaused, FirstRoadmap } from "./first-roadmap";
@@ -17,6 +17,7 @@ export function Dashboard() {
   const { t, locale } = usePreferences();
   const [name, setName] = useState<string | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
+  const [reviewDueCount, setReviewDueCount] = useState(0);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const localeRef = useRef(locale);
@@ -42,6 +43,29 @@ export function Dashboard() {
     void load();
   }, [load]);
 
+  // Gọi riêng bằng fetch để API ôn thẻ chậm hoặc lỗi không giữ trang lại, không hiện báo máy chủ chậm hay đẩy sang đăng nhập.
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/bff/api/review/due?limit=1", {
+          headers: { "accept-language": localeRef.current },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const body: unknown = await response.json().catch(() => null);
+        if (controller.signal.aborted || typeof body !== "object" || body === null || !("dueCount" in body)) return;
+        const { dueCount } = body as { dueCount?: unknown };
+        if (typeof dueCount === "number" && Number.isFinite(dueCount) && dueCount > 0) {
+          setReviewDueCount(dueCount);
+        }
+      } catch {
+        // Lối vào ôn thẻ là phụ: lỗi mạng hay bị hủy khi rời trang đều bỏ qua im lặng.
+      }
+    })();
+    return () => controller.abort();
+  }, []);
+
   async function toggle(item: DashboardItem) {
     if (saving.has(item.id)) return;
     setSaving((current) => new Set(current).add(item.id));
@@ -64,8 +88,8 @@ export function Dashboard() {
     });
   }
 
-  const allIds = useRoadmapIds();
-  const ids = allIds ?? [];
+  const marks = useRoadmapMarks();
+  const ids = marks?.map((mark) => mark.id) ?? [];
   // API đã xếp khóa sửa gần nhất lên trước. Khóa đã xong chỉ hiện khi không còn khóa nào đang học.
   const studying = data?.roadmaps.filter(({ status }) => status !== "done") ?? [];
   const leading = studying[0] ?? data?.roadmaps[0];
@@ -81,6 +105,13 @@ export function Dashboard() {
             <Link href="/error-logs">{t("dashboard.errors7", { count: data.errorLogsLast7Days })}</Link>
           </p>
         )}
+        <div className="dashboard-review-slot">
+          {reviewDueCount > 0 && (
+            <Link className="dashboard-review-link" href="/review">
+              {t("dashboard.reviewDue", { count: reviewDueCount })}
+            </Link>
+          )}
+        </div>
       </div>
       {problem && (
         <div role="alert" className="form-message">
@@ -104,12 +135,13 @@ export function Dashboard() {
           <span className="visually-hidden">{t("dashboard.loading")}</span>
         </div>
       )}
-      {data?.roadmaps.length === 0 && allIds && (ids.length > 0 ? <AllPaused /> : <FirstRoadmap onCreated={load} />)}
+      {data?.roadmaps.length === 0 && marks && (ids.length > 0 ? <AllPaused /> : <FirstRoadmap onCreated={load} />)}
       {leading && (
         <RoadmapProgress
           key={leading.id}
           roadmap={leading}
           color={ropeColor(ids, leading.id)}
+          templateId={marks?.find((mark) => mark.id === leading.id)?.templateId ?? null}
           saving={saving}
           onToggle={toggle}
           onNextWeek={load}

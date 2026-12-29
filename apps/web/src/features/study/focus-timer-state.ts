@@ -102,6 +102,27 @@ export function toggleFocusSound(meta: FocusMetaState): FocusMetaState {
   return { ...meta, soundEnabled: !meta.soundEnabled };
 }
 
+/**
+ * Hoàn tất phiên đã hết giờ khi mở lại trang.
+ * Tính ngày theo `stored.endsAtMs`: phiên kết thúc ở ngày cũ (theo giờ Việt Nam)
+ * thì chỉ dừng đồng hồ về 00:00, không cộng nhầm vào số phiên hôm nay.
+ */
+export function resolveExpiredTimerOnLoad(
+  stored: FocusTimerState,
+  storedMeta: FocusMetaState,
+  nowMs: number,
+): { state: FocusTimerState; meta: FocusMetaState; completed: boolean } {
+  const today = todayVietnamDate(nowMs);
+  const normalizedMeta = storedMeta.date === today ? storedMeta : { ...storedMeta, date: today, completedCount: 0 };
+  if (!stored.running || stored.endsAtMs === null || nowMs < stored.endsAtMs) {
+    return { state: stored, meta: normalizedMeta, completed: false };
+  }
+  const finishedState: FocusTimerState = { ...stored, remainingSec: 0, running: false, endsAtMs: null };
+  const endedDate = todayVietnamDate(stored.endsAtMs);
+  const nextMeta = endedDate === today ? recordFocusCompletion(normalizedMeta, stored.mode, today) : normalizedMeta;
+  return { state: finishedState, meta: nextMeta, completed: true };
+}
+
 function isFocusMode(value: unknown): value is FocusMode {
   return (
     value === "focus15" ||
