@@ -277,3 +277,12 @@ Lộc thấy học vẫn dễ chán vì vào bài chỉ có đọc rồi tích. 
 - Màn chơi nằm ngay đầu bài, trên phần bài giảng, bỏ qua được.
 - Chơi xong không tự tích bài, để luật nộp bài tập mở tuần giữ nguyên.
 - Lưu kết quả từng câu và đường ray đã kẻ. Chơi lại thì đường ray mới thay đường ray cũ, kết quả cũ vẫn giữ.
+
+## Vòng 36 (29/12/2026)
+
+Lộc chốt 5 câu hỏi về ôn thẻ ngắt quãng (FR-20) → **v1.28**, ERD 0.20:
+
+- Mỗi lượt ôn 5 câu. Mỗi ngày tối đa 10 thẻ mới, thẻ đến hạn không giới hạn.
+- Bấm "Quên" thì 10 phút sau hỏi lại, thay cho mốc khoảng 580 phút của công thức gốc.
+- Câu thử nhanh chỉ lấy từ khóa có sẵn, không lấy từ bài tự tạo.
+- Chưa thêm "Ôn tập" lên thanh chính. Vào từ Tổng quan, trang Ghi chú và ô tìm nhanh.

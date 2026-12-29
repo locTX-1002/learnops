@@ -1,16 +1,23 @@
-/* Trong ứng dụng: màu giấy và đỏ tàu của bản thiết kế đoàn tàu. Trang công khai giữ màu dây. */
+/* Trong ứng dụng: dùng chung bộ màu Vàng tín hiệu; màu đỏ chỉ giữ cho đoàn tàu và cảnh 3D. */
 .in-app {
-  --ground: light-dark(#eef1e4, #0f1a20);
-  --surface: light-dark(#fffdf7, #18262d);
-  --ink: light-dark(#14262c, #eef1ec);
-  --ink-soft: light-dark(#42545a, #b3c1c4);
-  --line: light-dark(#b9b2a2, #3a4f57);
-  --accent: light-dark(#a81f12, #ff9a85);
-  --accent-soft: light-dark(rgb(168 31 18 / 0.1), rgb(255 154 133 / 0.16));
-  --on-accent: light-dark(#fff, #2a0905);
   min-height: 100dvh;
   background: var(--ground);
   color: var(--ink);
+}
+@supports (color: light-dark(white, black)) {
+  .in-app {
+    --ground: light-dark(#eceeeb, #17191a);
+    --paper: light-dark(#dfe3de, #1d2021);
+    --surface: light-dark(#ffffff, #232627);
+    --ink: light-dark(#1b1d1c, #f1f2ee);
+    --ink-soft: light-dark(#50565a, #b8bcb8);
+    --line: light-dark(#b7bcb7, #454a49);
+    --accent: light-dark(#1b1d1c, #ffc93d);
+    --accent-soft: light-dark(#1b1d1c1a, #ffc93d29);
+    --on-accent: light-dark(#ffffff, #1b1d1c);
+    --action: light-dark(#f5b700, #ffc93d);
+    --on-action: light-dark(#1b1d1c, #1b1d1c);
+  }
 }
 .in-app :is(h1, h2, h3),
 .in-app .brand,
@@ -39,6 +46,10 @@
 }
 .dashboard:has(.journey) .dashboard-head h1 {
   font-size: 2.2rem;
+}
+.dashboard:has(.journey) .dashboard-review-slot {
+  flex: 1 0 100%;
+  margin-top: 0.25rem;
 }
 /* Danh sách tuần dài hơn màn hình thì cảnh đứng yên, tờ giấy cuộn qua. */
 .journey-stage {
@@ -145,7 +156,7 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 10px 30px rgb(20 38 44 / 0.35);
+  box-shadow: 0 10px 30px rgb(23 25 26 / 0.35);
   transform: translateX(-50%);
 }
 .station-card:empty {
@@ -170,7 +181,7 @@
   border-top: 12px solid #a81f12;
   border-radius: 12px;
   background: var(--surface);
-  box-shadow: 0 14px 50px rgb(20 38 44 / 0.33);
+  box-shadow: 0 14px 50px rgb(23 25 26 / 0.33);
 }
 .journey-sheet[data-color="1"] {
   border-top-color: #0b5a58;

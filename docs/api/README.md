@@ -282,8 +282,8 @@ Hàng đợi ôn tập ngắt quãng FSRS-5 lưu ở máy chủ (xem [tổng qua
 
 | # | API | Tên | Mô tả | Trạng thái |
 |---|---|---|---|---|
-| 69 | `GET /api/review/due` | `ListDueReviewCards` | [Hàng đợi thẻ đến hạn và thẻ mới](on-tap/hang-doi.md) | Nháp (chờ duyệt) |
-| 70 | `POST /api/review/grade` | `GradeReviewCard` | [Chấm 1 thẻ và cập nhật lịch FSRS-5](on-tap/cham-the.md) | Nháp (chờ duyệt) |
+| 69 | `GET /api/review/due` | `ListDueReviewCards` | [Hàng đợi thẻ đến hạn và thẻ mới](on-tap/hang-doi.md) | Đã duyệt, chưa code |
+| 70 | `POST /api/review/grade` | `GradeReviewCard` | [Chấm 1 thẻ và cập nhật lịch FSRS-5](on-tap/cham-the.md) | Đã duyệt, chưa code |
 
 `GET /health` (đã có) không cần khóa nội bộ, Render dùng để kiểm sống.
 
