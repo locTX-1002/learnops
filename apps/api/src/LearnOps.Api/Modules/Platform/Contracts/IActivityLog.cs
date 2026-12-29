@@ -8,6 +8,7 @@ public enum ActivityEntityType
     Note,
     ErrorLog,
     Homework,
+    ReviewCard,
 }
 
 public enum ActivityAction
@@ -20,6 +21,7 @@ public enum ActivityAction
     Restored,
     Purged,
     Overwritten,
+    ReviewCompleted,
 }
 
 /// <param name="Before">Trạng thái trước khi đổi, lưu JSON; không chứa nội dung ghi chú.</param>

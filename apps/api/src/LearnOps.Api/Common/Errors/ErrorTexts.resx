@@ -429,4 +429,25 @@
   <data name="homework.submission_url_invalid" xml:space="preserve">
     <value>Link bài làm phải là link https, tối đa {0} ký tự.</value>
   </data>
+  <data name="review.limit_invalid" xml:space="preserve">
+    <value>limit trong khoảng 1–50.</value>
+  </data>
+  <data name="review.source_type_invalid" xml:space="preserve">
+    <value>sourceType chỉ nhận error_log, ai_question, play_mistake hoặc lesson_check.</value>
+  </data>
+  <data name="review.source_key_invalid" xml:space="preserve">
+    <value>sourceKey không hợp lệ.</value>
+  </data>
+  <data name="review.rating_invalid" xml:space="preserve">
+    <value>rating phải nằm trong khoảng 1–4.</value>
+  </data>
+  <data name="review.version_invalid" xml:space="preserve">
+    <value>version phải là số nguyên không âm.</value>
+  </data>
+  <data name="review.note_id_conflict" xml:space="preserve">
+    <value>noteId chỉ dùng với sourceType là ai_question.</value>
+  </data>
+  <data name="review.note_id_invalid" xml:space="preserve">
+    <value>noteId không hợp lệ.</value>
+  </data>
 </root>

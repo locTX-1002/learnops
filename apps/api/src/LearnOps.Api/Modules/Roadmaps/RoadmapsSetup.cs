@@ -1,4 +1,5 @@
 using LearnOps.Api.Modules.Platform.Contracts;
+using LearnOps.Api.Modules.Review.Contracts;
 using LearnOps.Api.Modules.Roadmaps.Contracts;
 using Microsoft.Extensions.Options;
 
@@ -25,6 +26,8 @@ public static class RoadmapsSetup
         services.AddScoped<ITrashSource, RoadmapTrashSource>();
         services.AddScoped<ITrashSource, HomeworkTrashSource>();
         services.AddScoped<IUserDataExportSource, RoadmapDataExportSource>();
+        services.AddScoped<IReviewCardSource, PlayMistakeReviewSource>();
+        services.AddScoped<IReviewCardSource, LessonCheckReviewSource>();
         services.AddScoped<HomeworkService>();
         services.AddScoped<IItemReferenceLookup, ItemReferenceLookup>();
         services.AddScoped<ItemDetailService>();

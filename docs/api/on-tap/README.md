@@ -1,6 +1,6 @@
-# Ôn thẻ ngắt quãng FSRS-5 (nháp, chờ duyệt)
+# Ôn thẻ ngắt quãng FSRS-5 (đã chốt 5 quyết định, 29/12/2026)
 
-Trạng thái: **Nháp (chờ Claude và chủ dự án duyệt trước khi làm DB, API và giao diện).** Liên kết: SRS **FR-20** (`BR-64..BR-68`, bản `v1.27`), ERD **`0.20`**, API **`#69`** và **`#70`**.
+Trạng thái: **Đã chốt 5 câu hỏi mở (29/12/2026), dùng FSRS-5 thuần.** Liên kết: SRS **FR-20** (`BR-64..BR-68`, bản `v1.27`), ERD **`0.20`**, API **`#69`** và **`#70`**.
 
 ## 1. Mục tiêu
 
@@ -17,15 +17,15 @@ Hàng đợi lấy thẻ còn sống của chính người dùng (`user_id = cur
    - `sourceId = ai_questions.id`, `sourceKey = ""`.
 3. `"play_mistake"`: câu có `misses > 0` trong cột `results` (mảng `{key, misses}`) của bảng `item_plays` thuộc `items` còn sống (`deleted_at IS NULL`). Gom theo từng cặp `(items.id, play_key, question_key)` để mỗi câu sai chỉ tạo tối đa 1 thẻ ôn.
    - `sourceId = items.id`, `sourceKey = "<play_key>:<question_key>"`.
-4. `"lesson_check"`: câu thử nhanh gắn với mục học (`items`) đã ở trạng thái `done` và chưa bị xóa mềm. Phạm vi nguồn câu (chỉ bài mẫu hay cả bài tự tạo) chờ chủ dự án chốt ở câu hỏi #4 của SRS FR-20.
+4. `"lesson_check"`: chỉ lấy câu thử nhanh sẵn của khóa mẫu gắn với mục học (`items`) đã ở trạng thái `done` và chưa bị xóa mềm (đã chốt 29/12/2026: không làm CRUD câu tự tạo).
    - `sourceId = items.id`, `sourceKey = "<check_key>"`.
 
 ## 3. Thứ tự ưu tiên và giới hạn
 
 1. Thẻ **đến hạn / quá hạn** (`next_review_at <= now`) xếp trước theo `next_review_at ASC, id ASC`.
 2. Thẻ **mới** (chưa từng chấm, chưa có dòng trong `review_cards`) xếp sau theo thứ tự tạo tăng dần, bị chặn bởi hạn mức thẻ mới trong ngày (đặt lại `0:00 UTC+7`).
-3. **Giá trị đề xuất chờ chủ dự án chốt (SRS FR-20):**
-   - Mỗi lượt ôn mặc định **5 câu** (`limit = 5`, cho phép `1..50`).
+3. **Giá trị đã chốt (29/12/2026, SRS FR-20):**
+   - Mỗi lượt ôn mặc định **5 thẻ** (`limit = 5`, cho phép `1..50`).
    - Hạn mức thẻ mới mặc định **10 thẻ mới/ngày** (thẻ đã có lịch và đến hạn không bị giới hạn).
 
 ## 4. Thuật toán FSRS-5 thuần và bộ trọng số chuẩn
@@ -59,7 +59,7 @@ w = [
 | `3` | Nhớ / Good | `review` | `3.173` | `5.2824` | `3 ngày` |
 | `4` | Dễ / Easy | `review` | `15.69105` | `3.2245` | `16 ngày` |
 
-*(Ghi chú: Câu hỏi #3 trong SRS FR-20 chờ chủ dự án xác nhận giữa giữ nguyên FSRS-5 thuần `580 phút` hay thêm bước nhắc lại `10 phút` trong phiên khi bấm Quên.)*
+*(Đã chốt 29/12/2026: máy chủ giữ nguyên **FSRS-5 thuần** `580 phút` với 19 trọng số mặc định chính thức; giao diện tự xử lý 1 lần nhắc lại cục bộ ở cuối lượt khi bấm Quên mà không gửi POST trùng.)*
 
 - **Bất biến đơn điệu bắt buộc:** Với mọi trạng thái thẻ (thẻ mới và thẻ ôn lại sau khi làm tròn phút/ngày), nếu `interval(k) <= interval(k - 1)` thì ép tối thiểu `interval(k) = interval(k - 1) + 1 ngày` (hoặc `+ 10 phút` nếu cùng trong bước học trong ngày) để luôn thỏa mãn `1 < 2 < 3 < 4`.
 - **Cập nhật thẻ đang ôn:** dùng công thức chuẩn FSRS-5 với `w6..w18` (kể cả cập nhật cùng ngày dùng `w17, w18`).
@@ -73,7 +73,7 @@ w = [
 
 ## 6. Quy ước giao diện và câu chữ
 
-- **Chưa thêm mục "Ôn tập" lên thanh điều hướng chính** (chờ chốt câu hỏi #5 của SRS FR-20).
+- **Chưa thêm mục "Ôn tập" lên thanh điều hướng chính** (đã chốt 29/12/2026, SRS FR-20).
 - Lối vào gồm: Tổng quan (`"X thẻ cần ôn"` khi `dueCount > 0`), trang Ghi chú (`"Luyện thẻ"` mở `/review?noteId={id}`), và `Ctrl+K` (`"Ôn tập thẻ"`).
 - Không dùng các thuật ngữ `"SM-2"`, `"AI Quiz"`, `"10 hành động / 7 ngày"` trên giao diện người dùng.
 - Mỗi lượt chấm ghi thêm 1 dòng `activity_logs` (`entity_type = "review_card"`, `action = "review_completed"`, không chứa nội dung thẻ) để tính vào mục tiêu ngày cùng bài xong và bài tập đã nộp.

@@ -4,6 +4,7 @@ using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Ops;
+using LearnOps.Api.Modules.Review;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -60,6 +61,10 @@ public sealed class LearnOpsDbContext(DbContextOptions<LearnOpsDbContext> option
     public DbSet<AiUsageDaily> AiUsageDaily => Set<AiUsageDaily>();
 
     public DbSet<SystemFlag> SystemFlags => Set<SystemFlag>();
+
+    public DbSet<ReviewCard> ReviewCards => Set<ReviewCard>();
+
+    public DbSet<ReviewLog> ReviewLogs => Set<ReviewLog>();
 
     // Index khai báo tay đúng theo ERD, không để EF tự thêm index cho khóa ngoại.
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>

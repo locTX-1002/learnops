@@ -346,7 +346,7 @@ App chỉ public sau khi xong đợt 2.
   - BR-63 mỗi bài giữ 20 lượt mới nhất. Lượt chơi đi theo mục học khi xóa và khôi phục, có trong bản tải toàn bộ dữ liệu.
 - **Ưu tiên:** Should · **Đợt 1**
 
-### FR-20: Ôn thẻ ngắt quãng (chờ duyệt)
+### FR-20: Ôn thẻ ngắt quãng (đã chốt 5 câu hỏi, 29/12/2026)
 - **User story:** Là người học, tôi muốn ôn lại lỗi đã gặp, câu sai trong màn chơi, câu thử nhanh của bài đã học và câu hỏi AI đúng lúc sắp quên trên mọi thiết bị, để nhớ lâu mà không phải tự tạo lịch ôn.
 - **Acceptance criteria:**
   - Given đã đăng nhập và có dữ liệu ở ít nhất một trong bốn nguồn (nhật ký lỗi đủ mặt sau, câu sai từ màn chơi `item_plays`, câu thử nhanh của bài đã xong, câu hỏi AI đã sinh xong), When mở trang `/review`, Then thấy hàng đợi gồm thẻ đến hạn trước và thẻ mới sau, bị giới hạn số thẻ mỗi lượt và hạn mức thẻ mới mỗi ngày (BR-65).
@@ -362,13 +362,13 @@ App chỉ public sau khi xong đợt 2.
   - BR-66 lịch ôn tính bằng **FSRS-5 thuần** trên máy chủ (19 trọng số mặc định chính thức, `desired_retention = 0.9`, đặc tả chi tiết ở `docs/api/on-tap/README.md`). Khoảng hẹn dự kiến (`previewIntervals`) và lịch lưu thật dùng cùng một hàm tính và phải tăng đơn điệu `1 < 2 < 3 < 4`.
   - BR-67 `review_cards` và `review_logs` lưu ở PostgreSQL. Giữ lịch ôn khi nguồn xóa mềm; xóa cứng khi nguồn xóa vĩnh viễn, dọn thùng rác quá 30 ngày hoặc xóa tài khoản (FR-09). Dữ liệu ôn tập nằm trong bản tải toàn bộ dữ liệu (FR-15).
   - BR-68 mỗi lượt chấm thành công ghi `activity_logs` (`entity_type = "review_card"`, `action = "review_completed"`, không chứa nội dung thẻ) để tính vào mục tiêu ngày cùng bài xong và bài tập đã nộp (không tính sửa tên ghi chú). Giao diện không dùng các chữ `"SM-2"`, `"AI Quiz"`, `"10 hành động / 7 ngày"`.
-- **Câu hỏi chờ chủ dự án chốt (FR-20):**
-  1. Số thẻ mỗi lượt ôn: chốt mặc định **5 câu/lượt** hay con số khác?
-  2. Hạn mức thẻ mới mỗi ngày: chốt **10 thẻ mới/ngày** (thẻ đến hạn không giới hạn) hay con số khác?
-  3. Khi bấm **Quên (`1`)** ở thẻ mới: dùng đúng công thức **FSRS-5 thuần** (`w0 = 0.40255 ngày ≈ 580 phút`) hay thêm bước nhắc lại trong phiên (`10 phút`)?
-  4. Nguồn `"lesson_check"`: chỉ lấy từ bộ câu kiểm tra sẵn của khóa mẫu sau khi bài đã xong, hay cho phép người học tự thêm câu thử nhanh cho bài tự tạo?
-  5. Điểm vào `/review`: giữ chưa thêm lên thanh điều hướng chính (chỉ vào từ Tổng quan `"X thẻ cần ôn"`, trang Ghi chú và `Ctrl+K`)?
-- **Ưu tiên:** Should · **Đợt 2 (chờ duyệt đặc tả)**
+- **5 quyết định đã chốt (FR-20, 29/12/2026):**
+  1. Số thẻ mỗi lượt ôn: **5 thẻ/lượt** (mặc định `limit = 5`, cho phép `1..50`).
+  2. Hạn mức thẻ mới mỗi ngày (UTC+7): **10 thẻ mới/ngày** (thẻ đã có lịch và đến hạn không bị giới hạn).
+  3. Đánh giá `1` (Quên): máy chủ dùng **FSRS-5 thuần** (`w0 = 0.40255 ngày ≈ 580 phút`) với bộ 19 trọng số mặc định chính thức (`desired_retention = 0.9`, `decay = -0.5`, `factor = 19/81`); giao diện tự xử lý 1 lần nhắc lại cục bộ cuối lượt mà không gửi `POST` trùng.
+  4. Nguồn `"lesson_check"`: chỉ lấy câu kiểm tra sẵn của khóa mẫu sau khi bài đạt `status = done` (không có CRUD câu tự tạo).
+  5. Điểm vào `/review`: chưa thêm lên thanh điều hướng chính (vào từ Tổng quan `"X thẻ cần ôn"` ở Đợt 2, trang Ghi chú `"Luyện thẻ"` → `/review?noteId={id}`, và `Ctrl+K` `"Ôn tập thẻ"`).
+- **Ưu tiên:** Should · **Đợt 2 (đã chốt đặc tả, đang triển khai API #69/#70)**
 
 ### FR-04: Nhật ký lỗi
 - **User story:** Là người dùng, tôi muốn ghi lại lỗi đã gặp, nguyên nhân gốc và cách sửa để lần sau tra lại nhanh.
@@ -695,7 +695,7 @@ Sơ đồ vẽ bằng Mermaid trong `docs/so-do/` (dựng thử bằng mermaid-c
 | FR-12 | BFF Next.js, API Auth, bảng phiên | TC-55 token không đọc được từ JS · TC-56 đăng xuất thu hồi phiên · TC-57 đăng xuất từ xa · TC-58 refresh token dùng lại thu hồi chuỗi · TC-59 hết hạn 7/90 ngày · TC-112 `last_seen_at` ghi tối đa 5 phút/lần · TC-60 xác thực lại sau 10 phút · TC-127 xác thực lại tại chỗ, không mất dữ liệu đã nhập · TC-89 email thiết bị mới theo cookie thiết bị · TC-131 nháp gắn tài khoản khi đăng xuất/đổi người · TC-153 mất phản hồi khi làm mới token |
 | FR-13 | Query filter, job nền, nhật ký hoạt động | TC-61 xóa không hỏi lại, hoàn tác 10 giây · TC-117 thông báo dừng đếm khi rê chuột/focus · TC-62 khôi phục lộ trình kèm mục học · TC-63 xóa vĩnh viễn xóa file (đợt 2) · TC-63b xóa vĩnh viễn không file (đợt 1) · TC-64 job 30 ngày chạy lặp an toàn · TC-65 API không trả bản ghi đã xóa · TC-65b tên ghi chú được trùng · TC-65c dùng lại tag còn dùng · TC-65d tạo lại tag đã bị dọn · TC-88 khôi phục mục khi tuần còn trong thùng rác · TC-93 job dọn dữ liệu hệ thống · TC-163 hoàn tác gắn lại liên kết ghi chú/lỗi · TC-186 Thùng rác gom theo lô · TC-187 xóa vĩnh viễn lộ trình · TC-193 khôi phục mục khi không còn tuần · TC-194 chỉ xóa vĩnh viễn dòng đang hiện · TC-195 khôi phục về cuối · TC-199 hoàn tác mục khi mục khác đã bị xóa · TC-200 tự lưu đan xen với hoàn tác |
 | FR-19 | API `item_plays`, Web màn chơi bài học | Đang triển khai (PR #103 đã merge) |
-| FR-20 | API ôn thẻ `#69`/`#70`, DB `review_cards`/`review_logs`, Web `/review` | Chờ duyệt đặc tả (`docs/api/on-tap/`, ERD 0.20) |
+| FR-20 | API ôn thẻ `#69`/`#70`, DB `review_cards`/`review_logs`, Web `/review` | Đã chốt 5 câu hỏi (29/12/2026); unit test `Fsrs5EngineTests`, integration test `ReviewApiTests` (`docs/api/on-tap/`, ERD 0.20) |
 | FR-15 | API Xuất dữ liệu (streaming), trang tĩnh | TC-66 zip đủ dữ liệu, không có thùng rác/người khác · TC-67 giới hạn 1 lần/ngày · TC-68 trang chính sách song ngữ |
 | Bảo mật xuyên suốt (NFR-02, BR-16..18, ADR-0003, ADR-0004) | BFF, API, toàn bộ endpoint dữ liệu | TC-98 IDOR theo ma trận endpoint trả 404 · TC-99 vượt 60 lần/phút → 429 + Retry-After · TC-100 thiếu/sai Origin → 403 · TC-101 làm mới token song song không thu hồi nhầm · TC-140 không giữ transaction khi chờ API làm mới · TC-102 bỏ qua X-Forwarded-For giả · TC-145 chốt nguồn IP thật trên Render · TC-136 API công khai từ chối request thiếu khóa nội bộ |
 | NFR-01..10 | Toàn hệ thống | Theo cột "Cách đo": TC-69 NFR-01 (k6, request đầu sau khi ngủ ≤ 90 giây) · TC-70 NFR-02 (cùng TC-58, TC-98, TC-99, TC-100, TC-101, TC-136, TC-160) · TC-71 NFR-03 · TC-72, TC-146 NFR-04 (TC-146: đổi tên miền email chỉ bằng cấu hình, ADR-0007) · TC-73 NFR-05 · TC-74 NFR-06 · TC-75, TC-161 NFR-07 · TC-76 NFR-08 · TC-77 NFR-09 · TC-128, TC-135, TC-203, TC-206, TC-207, TC-208, TC-209 NFR-10; CI kiểm 2 file chuỗi vi/en đủ khóa |
