@@ -20,6 +20,9 @@ test("vào chính sách từ trang giới thiệu: dây rối không theo sang �
   await page.locator('footer a[href="/privacy"]').click();
   await expect(page.getByRole("heading", { name: "Chính sách quyền riêng tư" })).toBeVisible();
   await expect(page.locator("canvas.ropes")).toHaveCount(0);
+  const header = await page.locator("header").first().boundingBox();
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  expect(title!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
   await expect(page.locator(".motion-toggle")).toBeHidden();
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
