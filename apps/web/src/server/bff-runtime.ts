@@ -1,6 +1,7 @@
 import "server-only";
 import { Pool } from "pg";
 import { createApiClient, type BffApiClient } from "./api-client";
+import { fetchWhenAwake } from "./api-wakeup";
 import { getConfig, type BffConfig } from "./config";
 import { defaultLogger, type BffLogger } from "./logger";
 import { createSessionStore, type BffSessionStore } from "./session-store";
@@ -42,6 +43,7 @@ export function getBffRuntime(): BffRuntime {
     apiBaseUrl: config.apiBaseUrl,
     internalApiKey: config.internalApiKey,
     timeoutMs: config.apiTimeoutMs,
+    fetchImpl: fetchWhenAwake,
   });
 
   const runtime: BffRuntime = {
