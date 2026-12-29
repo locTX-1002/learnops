@@ -94,6 +94,10 @@
 .lesson-mine {
   margin-top: 0.8rem;
 }
+.lesson-answers {
+  margin: 0.9rem 0;
+}
+.lesson-answers > summary,
 .lesson-mine > summary {
   min-height: 2.75rem;
   align-content: center;
@@ -146,6 +150,10 @@
 }
 .markdown :is(h3, h4, h5, h6) {
   font-size: 1.1rem;
+}
+.markdown h3 {
+  margin-top: 2rem;
+  font-size: 1.4rem;
 }
 .markdown pre,
 .markdown .table {

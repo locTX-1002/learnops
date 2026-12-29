@@ -283,7 +283,7 @@
 .ticket-nudge {
   margin-top: 0.8rem;
   border-radius: 6px;
-  background: light-dark(#fde7b0, #45391a);
+  background: var(--accent-soft);
   padding: 0.7rem 0.9rem;
 }
 .ticket-route ul a {
@@ -432,6 +432,27 @@
   margin-block: 1.25rem 3rem;
   padding: 1.4rem 2rem 2rem;
 }
+/* Đang chơi thì tờ bài học giãn hết bề ngang, để cảnh chơi không bị ép vào nửa màn hình. */
+@media (min-width: 900px) {
+  .lesson .journey-sheet:has([data-playing]) {
+    justify-self: stretch;
+    width: auto;
+  }
+  .item-page:has([data-playing]) {
+    max-width: none;
+  }
+  /* Máy không vẽ được cảnh 3D thì không có tờ giấy, nên bài học tự giãn ra bằng đúng bề ngang đó. */
+  .lesson-plain:has([data-playing]) {
+    margin-inline: calc(50% - 50vw + clamp(1rem, 2vw, 1.75rem) + 2rem);
+  }
+  .item-page:has([data-playing]) > :not([data-playing]) {
+    max-width: 48rem;
+    margin-inline: auto;
+  }
+  .item-page [data-playing] canvas {
+    height: clamp(18rem, 100dvh - 21rem, 46rem);
+  }
+}
 .lesson .roadmap-title {
   display: flex;
   align-items: flex-start;
@@ -450,14 +471,14 @@
 .item-page section > .main-resource {
   display: block;
   border-radius: var(--radius);
-  background: light-dark(#14262c, #0d171c);
+  background: var(--paper);
   padding: 0.8rem 1rem;
-  color: #fff6e4;
+  color: var(--ink);
   text-decoration: none;
 }
 .main-resource strong {
   display: block;
-  color: #ffd98a;
+  color: var(--accent);
   font-size: 1.1rem;
 }
 .main-resource span {
@@ -469,7 +490,7 @@
 .lesson-goal {
   margin: 1rem 0;
   border-radius: var(--radius);
-  background: light-dark(#fde7b0, #45391a);
+  background: var(--accent-soft);
   padding: 0.7rem 1rem 0.8rem;
 }
 .lesson-goal h3 {

@@ -1,4 +1,5 @@
 import type { ItemStatus } from "@/features/dashboard/dashboard-data";
+import type { PlayResult } from "@/features/play/tones";
 
 export interface ItemPlace {
   weekPosition: number;
@@ -22,4 +23,7 @@ export interface ItemDetail {
   notes: { id: string; displayTitle: string }[];
   errorLogs: { id: string; symptom: string }[];
   place?: ItemPlace | null;
+  /** Màn chơi gắn với bài và lượt chơi gần nhất (FR-19). */
+  playKey?: string | null;
+  lastPlay?: { results: PlayResult[] } | null;
 }

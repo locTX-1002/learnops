@@ -1,0 +1,197 @@
+.play {
+  margin: 1.2rem 0 1.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 0.9rem 1rem 1rem;
+  /* Bấm chơi thì trang cuộn tới đây, chừa một khe nhỏ phía trên. */
+  scroll-margin-top: 0.75rem;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+.head h2 {
+  margin: 0;
+}
+.head p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.game {
+  margin-top: 0.7rem;
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: clamp(16rem, 46vh, 24rem);
+  border-radius: var(--radius);
+  background: light-dark(#7fc0c4, #0c1a2b);
+  font-family: "Barlow Condensed", sans-serif;
+}
+/* Chỉ giữ ngón tay lúc cần kẻ nét, để lúc khác vẫn cuộn được trang. */
+.canvas[data-mode="draw"] {
+  cursor: crosshair;
+  touch-action: none;
+}
+.task {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4.6rem;
+  margin-bottom: 0.6rem;
+}
+.task b {
+  min-width: 1.6em;
+  font: 700 2.7rem/1 "Barlow Condensed", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+.task p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+/* Câu dài nhất chiếm ba dòng trên điện thoại; chừa sẵn chỗ để nút không nhảy. */
+.say {
+  min-height: 3em;
+  margin: 0.7rem 0 0.5rem;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+.say[data-tone="right"] {
+  color: var(--good);
+}
+.say:is([data-tone="wrong"], [data-tone="low"], [data-tone="hump"]) {
+  color: var(--bad);
+}
+.tools,
+.shapes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 3.4rem));
+  flex-basis: 100%;
+}
+.shapes button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.play :is(.head, .tools, .saving) button:not(:global(.text-link), :global(.button)) {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 600;
+}
+.play .tools button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.55;
+}
+.noVoice {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.tools > :is(a, button) {
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  align-content: center;
+}
+.start {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 0.8rem;
+}
+.start p {
+  margin: 0 0 0.8rem;
+}
+.lever,
+.canvas {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lever {
+  position: relative;
+  flex: none;
+  width: 3.6rem;
+  height: 8.5rem;
+  border-radius: 1.8rem;
+  background: light-dark(#14262c, #0a1418);
+  cursor: grab;
+  touch-action: none;
+}
+.lever::before {
+  position: absolute;
+  inset: 1.1rem calc(50% - 3px);
+  border-radius: 3px;
+  background: #5d7177;
+  content: "";
+}
+.knob {
+  position: absolute;
+  left: 4px;
+  width: calc(100% - 8px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff7f6b, #c8261c 60%, #8d1710);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 45%);
+}
+.end h3 {
+  margin: 0.9rem 0 0.3rem;
+  outline: none;
+}
+.end p {
+  margin: 0 0 0.4rem;
+}
+.results {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.results li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0;
+}
+.results b {
+  margin-right: 0.4rem;
+  font: 700 1.3rem "Barlow Condensed", sans-serif;
+}
+.saving {
+  margin-bottom: 0.8rem;
+}
+.last > summary {
+  min-height: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+@media (max-width: 33rem) {
+  .canvas {
+    height: 16.5rem;
+  }
+  .say {
+    min-height: 4.5em;
+  }
+  .tools {
+    gap: 0.4rem;
+  }
+  .tools > button {
+    padding: 0 0.6rem;
+    font-size: 0.92rem;
+  }
+}

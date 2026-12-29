@@ -473,7 +473,7 @@ a.track-stop:hover {
   color: var(--ink);
 }
 .dialog::backdrop {
-  background: rgb(23 18 58 / 0.5);
+  background: rgb(23 25 26 / 0.5);
 }
 .dialog h2 {
   font-size: 1.35rem;
@@ -544,6 +544,14 @@ a.track-stop:hover {
 }
 
 /* Mục mở ra tại chỗ: nút nằm cùng dòng với tên, nội dung xuống dòng riêng và thụt vào theo ô tích. */
+.play-chip {
+  flex: none;
+  border-radius: 99px;
+  background: light-dark(#fde7b0, #45391a);
+  padding: 0.1rem 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
 .item-toggle {
   flex: none;
   font-size: 0.95rem;

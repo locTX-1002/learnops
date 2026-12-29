@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams } from "@/features/auth/auth-client";
@@ -80,13 +81,22 @@ export function NoteQuizPanel({ noteId }: { noteId: string }) {
     setBusy(false);
   }
 
+  const hasReviewCards = sets.some((set) => set.status === "done" && set.questions.length > 0);
+
   return (
     <section aria-labelledby="note-ai-quiz" className={styles.quizPanel}>
       <div className={styles.row}>
         <h2 id="note-ai-quiz">{t("ai.quizTitle")}</h2>
-        <button type="button" className="button" disabled={busy || generating || status.regionBlocked} onClick={() => void generate()}>
-          {busy || generating ? t("ai.generating") : t("ai.generateQuiz")}
-        </button>
+        <div className={styles.actions}>
+          {hasReviewCards && (
+            <Link className="button" href={`/review?noteId=${noteId}`}>
+              {t("ai.practiceCards")}
+            </Link>
+          )}
+          <button type="button" className="button" disabled={busy || generating || status.regionBlocked} onClick={() => void generate()}>
+            {busy || generating ? t("ai.generating") : t("ai.generateQuiz")}
+          </button>
+        </div>
       </div>
       {status.regionBlocked ? (
         <p className={styles.muted}>{t("error.ai_region_blocked")}</p>
