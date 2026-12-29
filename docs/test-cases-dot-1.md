@@ -365,6 +365,13 @@ TC-189 đến TC-198 chứng minh 12 quyết định của vòng 25; TC-199 đ�
 | TC-239 | I | Bài có màn chơi | Gửi thiếu kết quả, mã trùng, số lần sai ngoài 0 đến 99, đường ray ngoài 0 đến 100 | 400 đúng trường sai, không lưu |
 | TC-240 | I | Bài đã có lượt chơi | a) Cho vào thùng rác rồi lưu thêm b) Khôi phục c) Xóa hẳn | a) 404 b) Còn nguyên lượt cũ c) Lượt chơi mất theo |
 
+## Vòng 37: giới hạn theo IP cho làm mới phiên và quên mật khẩu (BR-40, Lộc đồng ý giữ hai số 29/12/2026)
+
+| Mã | Tầng | Điều kiện | Bước | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-241 | I | Phiên đang sống ở IP khác; từ IP 1 trong 1 phút | a) Gửi 60 lần `POST /api/auth/refresh` từ IP 1, rồi gửi lần 61; sau đó gửi từ IP 2 b) Sau khi IP 1 đã chạm ngưỡng 60 lần/phút, gửi refresh token hợp lệ của phiên đang sống từ IP 1, rồi gửi lại đúng token đó từ IP 2 | a) 60 lần đầu không bị 429; lần 61 trả 429 `rate_limited` kèm `Retry-After` và `retryAfterSeconds` ≥ 1; IP 2 vẫn làm mới bình thường (BR-40) b) Lần gửi từ IP 1 trả 429 `rate_limited`, phiên không bị thu hồi, không gửi email cảnh báo; token cũ vẫn đổi được 200 từ IP 2 |
+| TC-242 | I | Tài khoản A đã có; từ IP 1 trong 1 phút | Gửi 10 lần `POST /api/auth/password-reset` từ IP 1 (email chưa có tài khoản nên không xếp outbox, tránh chạm BR-24), rồi gửi lần 11 với email của A; sau đó gửi email của A từ IP 2 | 10 lần đầu trả 202 (không bị 429); lần 11 trả 429 `rate_limited` kèm `Retry-After` và `retryAfterSeconds` ≥ 1 (phân biệt với BR-24 trả 202 trung tính và BR-29 trả `email_quota_exhausted`), không xếp outbox; IP 2 trả 202 và xếp outbox bình thường (BR-40) |
+
 ## Vòng 38: thẻ Hôm nay và mục tiêu ngày (FR-21, 29/12/2026)
 
 | Mã | Tầng | Điều kiện | Bước | Kết quả mong đợi |

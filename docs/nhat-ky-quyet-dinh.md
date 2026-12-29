@@ -286,3 +286,18 @@ Lộc chốt 5 câu hỏi về ôn thẻ ngắt quãng (FR-20) → **v1.28**, ER
 - Bấm "Quên" thì 10 phút sau hỏi lại, thay cho mốc khoảng 580 phút của công thức gốc.
 - Câu thử nhanh chỉ lấy từ khóa có sẵn, không lấy từ bài tự tạo.
 - Chưa thêm "Ôn tập" lên thanh chính. Vào từ Tổng quan, trang Ghi chú và ô tìm nhanh.
+
+## Vòng 37 (29/12/2026)
+
+Lộc đồng ý giữ hai giới hạn theo IP từ PR #123 và bổ sung vào BR-40 → **v1.29**:
+
+- Làm mới phiên (`POST /api/auth/refresh`): tối đa 60 lần/phút mỗi IP; bị 429 không thu hồi phiên.
+- Yêu cầu quên mật khẩu (`POST /api/auth/password-reset`): tối đa 10 lần/phút mỗi IP (áp trước giới hạn 10 email/giờ mỗi IP của BR-24).
+
+## Vòng 38 (29/12/2026)
+
+Lộc duyệt ba quy tắc cho thẻ "Hôm nay" và mục tiêu ngày (FR-21) → **v1.30**, ERD 0.21:
+
+- Thẻ có tối đa ba việc: ôn thẻ đến hạn, học tiếp bài dở, gặp lại một lỗi cũ. Việc nào không có thì ẩn.
+- Người học chọn mục tiêu 1, 2 hoặc 3 việc mỗi ngày, mặc định 1. Không đạt thì không trừ gì.
+- Ngày mới bắt đầu lúc 4 giờ sáng theo giờ nơi người học ở.

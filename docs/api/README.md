@@ -308,3 +308,7 @@ Lộc đồng ý ngày 20/12/2026 (nhóm xác thực):
 11. **30 lần/phút mỗi IP** tính chung 5 API: 2 API kiểm link, nhập mã, 2 API đặt mật khẩu bằng link/vé.
 12. **Mật khẩu tối đa 128 ký tự.**
 13. **Mất phản hồi khi làm mới token** thì phải đăng nhập lại: giữ thiết kế, không thêm thời gian ân hạn (ADR-0003).
+
+Lộc đồng ý ngày 29/12/2026:
+
+14. **Giới hạn theo IP bổ sung (BR-40):** `POST /api/auth/refresh` tối đa 60 lần/phút mỗi IP (bị 429 không thu hồi phiên); `POST /api/auth/password-reset` tối đa 10 lần/phút mỗi IP (áp trước BR-24).

@@ -33,7 +33,7 @@ using Npgsql;
 namespace LearnOps.Api.Tests;
 
 // FR-10, UC-03, BR-01, BR-03, BR-24, BR-29, BR-40, BR-46, NFR-07.
-// TC-03d, TC-47, TC-48, TC-49, TC-134, TC-151, TC-152, TC-161.
+// TC-03d, TC-47, TC-48, TC-49, TC-134, TC-151, TC-152, TC-161, TC-242.
 public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTests.PasswordResetHost>
 {
     private static readonly DateTimeOffset BaseTime = new(2026, 12, 22, 10, 0, 0, TimeSpan.Zero);
@@ -1434,6 +1434,62 @@ public sealed partial class PasswordResetTests : IClassFixture<PasswordResetTest
 
         using var otherIp = await client2.GetAsync("/api/auth/password-reset/links/pr_bad", Ct);
         await ProblemAssert.IsAsync(otherIp, HttpStatusCode.Gone, "link_expired");
+    }
+
+    [Fact]
+    public async Task TC242_Quen_mat_khau_10_lan_phut_moi_IP_lan_11_tra_429_IP_khac_binh_thuong()
+    {
+        var user = await SeedUserAsync(NewEmail(), OldPassword, UiLanguage.Vi);
+        var ip1 = TestIpGenerator.NextIpv4();
+        var ip2 = TestIpGenerator.NextIpv4();
+        using var client1 = host.Api.CreateBffClient(clientIp: ip1);
+        using var client2 = host.Api.CreateBffClient(clientIp: ip2);
+
+        try
+        {
+            // Dùng email chưa có tài khoản để không xếp dòng email_outbox (tránh chạm BR-24 10 email/giờ/IP và BR-29).
+            for (var i = 1; i <= 10; i++)
+            {
+                using var res = await client1.PostAsJsonAsync(
+                    "/api/auth/password-reset",
+                    new { email = NewEmail(), turnstileToken = ValidTurnstileToken },
+                    Ct);
+                Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
+            }
+
+            // Phân biệt 429 rate_limited của giới hạn IP (BR-40) với BR-24 (202 trung tính) và BR-29 (429 email_quota_exhausted).
+            using var limited = await client1.PostAsJsonAsync(
+                "/api/auth/password-reset",
+                new { email = user.Email, turnstileToken = ValidTurnstileToken },
+                Ct);
+            var body = await ProblemAssert.IsAsync(limited, HttpStatusCode.TooManyRequests, "rate_limited");
+            Assert.True(limited.Headers.Contains("Retry-After"));
+            Assert.True(body.GetProperty("retryAfterSeconds").GetInt32() >= 1);
+
+            await using (var db = database.CreateContext())
+            {
+                Assert.False(await db.EmailOutbox.AsNoTracking().AnyAsync(x => x.ToEmail == user.Email, Ct));
+            }
+
+            using var otherIp = await client2.PostAsJsonAsync(
+                "/api/auth/password-reset",
+                new { email = user.Email, turnstileToken = ValidTurnstileToken },
+                Ct);
+            Assert.Equal(HttpStatusCode.Accepted, otherIp.StatusCode);
+
+            await using (var db = database.CreateContext())
+            {
+                var outbox = await db.EmailOutbox.AsNoTracking().SingleAsync(x => x.ToEmail == user.Email, Ct);
+                Assert.Equal(EmailKind.ResetPassword, outbox.Kind);
+            }
+        }
+        finally
+        {
+            await using var db = database.CreateContext();
+            await db.EmailOutbox
+                .Where(x => x.ToEmail == user.Email && x.Status == EmailStatus.Queued)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, EmailStatus.Expired), Ct);
+        }
     }
 
     [Fact]
