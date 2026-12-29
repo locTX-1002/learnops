@@ -25,6 +25,7 @@ export const SEARCH_TEXTS = {
     actNewError: "Ghi lỗi mới",
     actTrash: "Thùng rác",
     actSettings: "Cài đặt",
+    actHttpMicroscope: "Kính hiển vi HTTP và Auth",
   },
   en: {
     trigger: "Quick search",
@@ -50,6 +51,7 @@ export const SEARCH_TEXTS = {
     actNewError: "New error log",
     actTrash: "Trash",
     actSettings: "Settings",
+    actHttpMicroscope: "HTTP and Auth Microscope",
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 
