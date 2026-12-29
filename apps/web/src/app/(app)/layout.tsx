@@ -2,7 +2,6 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { DraftsProvider } from "@/features/drafts/drafts-provider";
-import { CommandPalette } from "@/features/search/command-palette";
 import { AppHeader } from "@/features/shell/app-header";
 import { UndoProvider } from "@/features/undo/undo-provider";
 import { SESSION_COOKIE_NAME } from "@/server/session-cookie";
@@ -21,7 +20,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <main id="main" tabIndex={-1} className="app">
             {children}
           </main>
-          <CommandPalette />
         </div>
       </UndoProvider>
     </DraftsProvider>

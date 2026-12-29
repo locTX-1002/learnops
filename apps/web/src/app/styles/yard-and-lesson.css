@@ -23,10 +23,9 @@
   border-top-color: var(--train);
 }
 
-/* Đường ray trong danh sách lộ trình. Chừa bên trái đúng một thân tàu. */
+/* Đường ray thu gọn trong danh sách khóa. */
 .track-progress {
   margin-top: 0.4rem;
-  padding: 0 0.3rem 0 5.6rem;
 }
 .track-progress svg {
   display: block;
@@ -61,15 +60,24 @@
 }
 
 /* Sân ga. */
-.templates:has(.yard) .dashboard-head {
+.courses .section-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0 1.5rem;
-  margin: -1.2rem 0 1rem;
 }
-.templates:has(.yard) .dashboard-head h1 {
-  font-size: 2.2rem;
+.courses h2 {
+  font-size: 1.9rem;
+}
+.station {
+  margin-top: 3rem;
+}
+.station > .section-head {
+  margin-bottom: 0.8rem;
+}
+.station > .section-head p {
+  color: var(--ink-soft);
 }
 .yard {
   background: light-dark(#cdb892, #14232b);
@@ -102,10 +110,11 @@
   background: var(--ink);
   color: var(--surface);
 }
-.ticket h2 {
+.ticket h3 {
+  margin: 0.2rem 0;
   font-size: 2rem;
 }
-.ticket h3 {
+.ticket h4 {
   margin: 1.3rem 0 0.6rem;
   padding-top: 1rem;
   border-top: 2px dashed var(--line);
@@ -199,22 +208,13 @@
 .departures {
   margin: 3rem 0 2rem;
 }
-.departures .section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.departures h2 {
-  font-size: 1.9rem;
-}
 .departures label {
   display: block;
   margin: 0.8rem 0 0.3rem;
   font-weight: 600;
 }
 .departures input[type="search"] {
-  width: min(26rem, 100%);
+  width: 100%;
   min-height: 44px;
   border: 1.5px solid var(--ink-soft);
   border-radius: var(--radius);
@@ -245,8 +245,176 @@
 .departures li span {
   color: var(--ink-soft);
 }
-.departures .auth-form {
+.departures .auth-form,
+.no-course {
   margin-top: 1rem;
+}
+.no-course .button {
+  margin-top: 0.8rem;
+}
+.course-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+.departures .course-facts {
+  display: grid;
+  justify-items: end;
+}
+.course-facts [data-status],
+.my-courses [data-status] .course-head p {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ticket-other {
+  display: grid;
+  justify-items: start;
+  margin-top: 0.6rem;
+}
+.ticket-other :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.ticket-other span {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.ticket-nudge {
+  margin-top: 0.8rem;
+  border-radius: 6px;
+  background: light-dark(#fde7b0, #45391a);
+  padding: 0.7rem 0.9rem;
+}
+.ticket-route ul a {
+  display: inline-block;
+  padding: 0.3rem 0;
+}
+
+/* Khóa của bạn và các khóa còn lại ở Tổng quan. */
+.my-courses > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+  gap: 2rem 3rem;
+  margin-top: 1rem;
+}
+.my-courses li {
+  min-width: 0;
+}
+.course-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.course-head h3,
+.other-courses h3 {
+  margin: 0;
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.course-head p {
+  grid-row: 2;
+}
+.course-head .actions {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.my-courses [data-status="paused"] .track-progress {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.course-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-top: 0.8rem;
+}
+.course-next p {
+  flex: 1 1 10rem;
+  color: var(--ink-soft);
+}
+.own-roadmap .auth-form {
+  margin-top: 1rem;
+}
+.other-courses {
+  margin-top: 3rem;
+}
+.other-courses h2 {
+  font-size: 1.6rem;
+}
+.other-courses li {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 3.5rem auto;
+  align-items: center;
+  gap: 0.3rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.6rem 0 0.9rem;
+}
+
+/* Nút đổi khóa. */
+.course-switcher .actions-list {
+  width: min(20rem, calc(100vw - 3rem));
+  max-width: none;
+}
+.course-switcher .actions-list > p {
+  padding: 0.6rem 0.7rem;
+}
+.course-switcher .actions > button {
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.course-switcher .actions-list button {
+  display: grid;
+}
+.course-switcher .form-message {
+  margin-top: 0.4rem;
+}
+
+/* Đọc thử trước khi lên tàu. */
+.preview-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.5rem;
+  margin: 1.2rem 0;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 1rem;
+}
+.preview-notice p {
+  flex: 1 1 14rem;
+}
+.preview-steps {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2rem;
+}
+.preview-steps a {
+  padding: 0.7rem 0;
+}
+.preview-steps a:only-child:last-child {
+  margin-left: auto;
+}
+@media (max-width: 48rem) {
+  .course-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .departures .course-facts {
+    justify-items: start;
+  }
+  .other-courses li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .other-courses .track-progress {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .other-courses .button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
 }
 
 /* Màn học trong toa tàu. */
@@ -272,10 +440,11 @@
 .lesson-place {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 0 1rem;
 }
-.lesson-place span {
+.lesson-place > span {
   color: var(--ink-soft);
 }
 .item-page section > .main-resource {
@@ -340,6 +509,7 @@
 .yard-plain .journey-stage {
   position: static;
   height: auto;
+  min-height: 0;
 }
 .yard-plain .journey-sheet {
   width: auto;

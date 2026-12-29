@@ -1,5 +1,7 @@
 import { isHomeworkDue, type WeekHomework } from "@/features/homeworks/homework-data";
 
+import type { CourseStatus, NextStep } from "@/features/roadmaps/course-data";
+
 export type ItemStatus = "todo" | "in_progress" | "done";
 
 export interface DashboardItem {
@@ -23,6 +25,8 @@ export interface DashboardWeek {
 
 export interface DashboardRoadmap {
   id: string;
+  status: CourseStatus;
+  nextStep: NextStep | null;
   title: string;
   percent: number | null;
   doneCount: number;

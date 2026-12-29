@@ -178,7 +178,8 @@ export function tokenizeCode(code: string, langId: string): CodeToken[] {
       i = stop;
       continue;
     }
-    if (HASH_COMMENT_LANGS.has(langId) && ch === "#") {
+    // Trong shell và YAML, # chỉ mở ghi chú khi đứng đầu từ: `$#` và `http://x/#a` không phải ghi chú.
+    if (HASH_COMMENT_LANGS.has(langId) && ch === "#" && (langId === "python" || i === 0 || /\s/.test(code[i - 1]!))) {
       const end = code.indexOf("\n", i);
       const stop = end === -1 ? code.length : end;
       pushToken(tokens, "comment", code.slice(i, stop));

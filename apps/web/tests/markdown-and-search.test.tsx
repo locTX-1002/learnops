@@ -22,6 +22,13 @@ describe("tô màu cú pháp markdown an toàn CSP", () => {
     expect(tokens.some((t) => t.kind === "keyword")).toBe(true);
   });
 
+  it.each([
+    ["shell", 'echo $#\nif true; then echo ok; fi'],
+    ["yaml", "url: http://x/#a\nok: true"],
+  ])("dấu # giữa từ trong %s không phải ghi chú", (lang, code) => {
+    expect(tokenizeCode(code, lang).some((token) => token.kind === "comment")).toBe(false);
+  });
+
   it("nhận diện alias ngôn ngữ phổ biến", () => {
     expect(normalizeLanguage("language-cs")).toEqual({ id: "csharp", label: "C#" });
     expect(normalizeLanguage("language-tsx")).toEqual({ id: "ts", label: "TypeScript" });
@@ -73,9 +80,8 @@ describe("tìm nhanh toàn cục và song ngữ feature-local", () => {
   it("khớp tiếng Việt có dấu và không dấu kể cả chữ đ", () => {
     expect(normalizeSearchText("Đường sắt Lộ trình")).toBe("duong sat lo trinh");
     const actions = buildQuickActions("vi");
-    expect(filterHits(actions, "lo trinh").map((hit) => hit.href)).toEqual(
-      expect.arrayContaining(["/roadmaps", "/roadmaps/templates"]),
-    );
+    expect(filterHits(actions, "lo trinh").map((hit) => hit.href)).toEqual(["/roadmaps"]);
+    expect(filterHits(actions, "khoa hoc").map((hit) => hit.href)).toEqual(["/roadmaps"]);
     expect(filterHits(actions, "khong ton tai")).toEqual([]);
   });
 

@@ -1,5 +1,5 @@
-import { RoadmapList } from "@/features/roadmaps/roadmap-list";
+import { CoursesPage } from "@/features/roadmaps/courses-page";
 
 export default function RoadmapsPage() {
-  return <RoadmapList />;
+  return <CoursesPage />;
 }

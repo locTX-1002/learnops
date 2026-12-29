@@ -7,12 +7,14 @@ export function ActionsMenu({
   id,
   label,
   text,
+  onOpen,
   children,
 }: {
   id: string;
   label: string;
   /** Chữ hiện trên nút thay cho ba chấm. */
   text?: string;
+  onOpen?: () => void;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -56,7 +58,10 @@ export function ActionsMenu({
         aria-label={label}
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open);
+          if (!open) onOpen?.();
+        }}
       >
         {text ?? "⋯"}
       </button>
