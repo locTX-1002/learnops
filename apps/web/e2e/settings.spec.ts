@@ -68,7 +68,7 @@ test("TC-205 đổi tên: cắt khoảng trắng, chặn tên trống và quá d
   await expect(name).toBeHidden();
   await unfold(page, "Đổi tên hiển thị");
   await expect(name).toHaveValue("Minh Thư");
-  for (const [value, text] of [["   ", "Nhập tên để LearnOps gọi bạn."], ["a".repeat(51), "đang dài 51 ký tự"]] as const) {
+  for (const [value, text] of [["   ", "Bạn muốn LearnOps gọi bạn là gì?"], ["a".repeat(51), "đang dài 51 ký tự"]] as const) {
     await name.fill(value);
     await page.getByRole("button", { name: "Lưu tên" }).click();
     await expect(page.getByText(text)).toBeVisible();
@@ -169,6 +169,6 @@ test("mật khẩu mới đã bị lộ hoặc chưa đủ 8 ký tự thì báo 
   expect(calls).toEqual([]);
   await fillPasswords(page);
   await change(page);
-  await expect(page.getByText("có trong danh sách đã bị lộ")).toBeVisible();
+  await expect(page.getByText("từng bị lộ trên mạng")).toBeVisible();
   await expect(page.getByLabel("Mật khẩu mới")).toBeFocused();
 });
