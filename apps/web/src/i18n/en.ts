@@ -157,6 +157,7 @@ export const en: Record<MessageKey, string> = {
   "dashboard.heading": "Overview",
   "dashboard.title": "Hi {name}",
   "dashboard.errors7": "Errors logged in the last 7 days: {count}.",
+  "dashboard.reviewDue": "Cards to review: {count}",
   "dashboard.loading": "Loading your overview",
   "dashboard.retry": "Reload",
   "dashboard.changedElsewhere": "This item was changed somewhere else. You are now seeing the latest version.",

@@ -25,7 +25,7 @@ const SAMPLE_CARD: ReviewCard = {
   contextTitle: "Async/Await",
   nextReviewAt: null,
   previewIntervals: {
-    again: { value: 580, unit: "minute" },
+    again: { value: 10, unit: "minute" },
     hard: { value: 1, unit: "day" },
     good: { value: 3, unit: "day" },
     easy: { value: 7, unit: "day" },
@@ -41,6 +41,8 @@ const SECOND_CARD: ReviewCard = {
 
 describe("review-data helpers", () => {
   it("định dạng khoảng ôn phút, giờ và ngày đúng song ngữ vi/en", () => {
+    expect(formatReviewInterval({ value: 10, unit: "minute" }, "vi")).toBe("10 phút");
+    expect(formatReviewInterval({ value: 10, unit: "minute" }, "en")).toBe("10m");
     expect(formatReviewInterval({ value: 15, unit: "minute" }, "vi")).toBe("15 phút");
     expect(formatReviewInterval({ value: 15, unit: "minute" }, "en")).toBe("15m");
     expect(formatReviewInterval({ value: 580, unit: "minute" }, "vi")).toBe("~10 giờ");
@@ -99,6 +101,9 @@ describe("review texts and hygiene", () => {
           expect(value, `${locale}.${key}`).not.toMatch(/SM-2|AI Quiz|10 hành động/i);
         }
       }
+    }
+    for (const [key, value] of Object.entries(REVIEW_TEXTS.vi)) {
+      expect(value, `vi.${key}`).not.toMatch(/hàng đợi/i);
     }
   });
 

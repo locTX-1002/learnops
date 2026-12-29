@@ -318,23 +318,6 @@ export function ReviewPage() {
         <p className={styles.intro}>{reviewText(locale, "pageIntro")}</p>
       </header>
 
-      {stats && (
-        <section className={styles.stats} aria-label={reviewText(locale, "pageTitle")}>
-          <div className={styles.stat}>
-            <span className={styles.statValue}>{stats.dueCount}</span>
-            <span className={styles.statLabel}>{reviewText(locale, "statDue")}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statValue}>{stats.newRemainingToday}</span>
-            <span className={styles.statLabel}>{reviewText(locale, "statNewRemaining")}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statValue}>{stats.reviewedTodayCount}</span>
-            <span className={styles.statLabel}>{reviewText(locale, "statReviewedToday")}</span>
-          </div>
-        </section>
-      )}
-
       <div className={styles.filters} role="group" aria-label={reviewText(locale, "filterLabel")}>
         <button
           type="button"
@@ -371,15 +354,6 @@ export function ReviewPage() {
             {reviewText(locale, "clearFilters")}
           </button>
         </div>
-      )}
-
-      {stats && stats.incompleteErrorLogCount > 0 && (
-        <aside className={styles.banner}>
-          <span>{reviewText(locale, "incompletePrefix", { count: stats.incompleteErrorLogCount })}</span>
-          <Link href="/error-logs" className={styles.bannerLink}>
-            {reviewText(locale, "incompleteLink")}
-          </Link>
-        </aside>
       )}
 
       {notice && (
@@ -572,6 +546,33 @@ export function ReviewPage() {
             </div>
           )}
         </article>
+      )}
+
+      {/* Đặt số liệu và dải nhắc lỗi thiếu dưới thẻ để điện thoại 360px thấy ngay thẻ đầu tiên mà vẫn đúng thứ tự Tab. */}
+      {stats && (
+        <section className={styles.stats} aria-label={reviewText(locale, "statsLabel")}>
+          <div className={styles.stat}>
+            <span className={styles.statValue}>{stats.dueCount}</span>
+            <span className={styles.statLabel}>{reviewText(locale, "statDue")}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statValue}>{stats.newRemainingToday}</span>
+            <span className={styles.statLabel}>{reviewText(locale, "statNewRemaining")}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statValue}>{stats.reviewedTodayCount}</span>
+            <span className={styles.statLabel}>{reviewText(locale, "statReviewedToday")}</span>
+          </div>
+        </section>
+      )}
+
+      {stats && stats.incompleteErrorLogCount > 0 && (
+        <aside className={styles.banner}>
+          <span>{reviewText(locale, "incompletePrefix", { count: stats.incompleteErrorLogCount })}</span>
+          <Link href="/error-logs" className={styles.bannerLink}>
+            {reviewText(locale, "incompleteLink")}
+          </Link>
+        </aside>
       )}
     </div>
   );

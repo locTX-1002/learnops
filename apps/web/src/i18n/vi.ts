@@ -155,6 +155,7 @@ export const vi = {
   "dashboard.heading": "Tổng quan",
   "dashboard.title": "Chào {name}",
   "dashboard.errors7": "7 ngày qua bạn đã ghi lại {count} lỗi.",
+  "dashboard.reviewDue": "{count} thẻ cần ôn",
   "dashboard.loading": "Đang tải Tổng quan",
   "dashboard.retry": "Tải lại",
   "dashboard.changedElsewhere": "Bài này vừa được sửa ở nơi khác. Đây là bản mới nhất.",
