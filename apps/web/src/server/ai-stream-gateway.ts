@@ -19,6 +19,7 @@ export const OPEN_AI_ROUTES = new Set(["chat/stream", "quiz/generate"]);
 
 /** Trần body cho request AI (kể cả ghi chú dài hoặc đoạn code + ngữ cảnh bài học). */
 const MAX_AI_BODY_BYTES = 256 * 1024;
+/** AI chậm hơn API thường nhiều, nên không dùng `apiTimeoutMs` (NFR-01). */
 const STREAM_TIMEOUT_MS = 90_000;
 
 /**
@@ -108,7 +109,7 @@ async function callUpstreamStream(
   clientSignal: AbortSignal,
 ): Promise<{ ok: true; response: Response } | { ok: false; cause: string }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), runtime.config.apiTimeoutMs || STREAM_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
   const onClientAbort = () => controller.abort();
   if (clientSignal.aborted) {
     clearTimeout(timer);

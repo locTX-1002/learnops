@@ -33,12 +33,17 @@ updates:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
   - package-ecosystem: docker
-    directories: [/apps/api, /apps/web]
+    directories: [/apps/api, /apps/web, /apps/ai]
     schedule: { interval: weekly }
     ignore:
       # Bản lớn của .NET và Node đổi cùng code và CI, không nâng lẻ image.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+  - package-ecosystem: pip
+    directory: /apps/ai
+    schedule: { interval: weekly }
+    groups:
+      minor-patch: { update-types: [minor, patch] }
   - package-ecosystem: npm
     directory: /scripts/kiem-erd
     schedule: { interval: weekly }
