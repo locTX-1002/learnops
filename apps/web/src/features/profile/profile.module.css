@@ -43,8 +43,8 @@
   width: 4.5rem;
   height: 4.5rem;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--action, var(--accent));
+  color: var(--on-action, var(--on-accent));
   font: 700 2.2rem/1 "Barlow Condensed", "Be Vietnam Pro", sans-serif;
 }
 .stub {
