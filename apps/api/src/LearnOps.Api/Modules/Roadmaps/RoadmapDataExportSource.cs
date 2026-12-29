@@ -53,11 +53,21 @@ public sealed class RoadmapDataExportSource(LearnOpsDbContext db) : IUserDataExp
                     i.Title,
                     i.DescriptionMd,
                     i.ResourceUrl,
+                    i.PlayKey,
                     Status = RoadmapPolicy.FormatItemStatus(i.Status),
                     i.CompletedAt,
                     i.CreatedAt,
                     i.UpdatedAt,
                 })
+                .ToListAsync(cancellationToken);
+
+        var itemIds = items.Where(i => i.PlayKey is not null).Select(i => i.Id).ToArray();
+        var plays = itemIds.Length == 0
+            ? []
+            : await db.ItemPlays.AsNoTracking()
+                .Where(p => p.UserId == userId && itemIds.Contains(p.ItemId))
+                .OrderBy(p => p.FinishedAt)
+                .ThenBy(p => p.Id)
                 .ToListAsync(cancellationToken);
 
         var homeworks = weekIds.Length == 0
@@ -92,6 +102,7 @@ public sealed class RoadmapDataExportSource(LearnOpsDbContext db) : IUserDataExp
                 .ToListAsync(cancellationToken);
 
         var itemsByWeek = items.ToLookup(i => i.WeekId);
+        var playsByItem = plays.ToLookup(p => p.ItemId, PlayPolicy.ToResponse);
         var criteriaByHw = criteria.ToLookup(c => c.HomeworkId);
         var hwByWeek = homeworks.ToLookup(h => h.WeekId);
         var weeksByRoadmap = weeks.ToLookup(w => w.RoadmapId);
@@ -112,7 +123,21 @@ public sealed class RoadmapDataExportSource(LearnOpsDbContext db) : IUserDataExp
                 w.Name,
                 w.CreatedAt,
                 w.UpdatedAt,
-                Items = itemsByWeek[w.Id],
+                Items = itemsByWeek[w.Id].Select(i => new
+                {
+                    i.Id,
+                    i.WeekId,
+                    i.Position,
+                    i.Title,
+                    i.DescriptionMd,
+                    i.ResourceUrl,
+                    i.PlayKey,
+                    i.Status,
+                    i.CompletedAt,
+                    i.CreatedAt,
+                    i.UpdatedAt,
+                    Plays = playsByItem[i.Id],
+                }),
                 Homework = hwByWeek[w.Id].Select(h => new
                 {
                     h.Id,

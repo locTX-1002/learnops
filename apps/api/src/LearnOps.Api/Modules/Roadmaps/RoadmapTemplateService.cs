@@ -222,6 +222,7 @@ public sealed class RoadmapTemplateService(
                     Title = templateItem.Title,
                     DescriptionMd = templateItem.DescriptionMd,
                     ResourceUrl = templateItem.ResourceUrl,
+                    PlayKey = templateItem.PlayKey,
                     Status = ItemStatus.Todo,
                     CompletedAt = null,
                     RowVersion = 0,

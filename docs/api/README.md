@@ -213,6 +213,7 @@ Mục học thuộc một tuần. Thêm mục thì gọi qua tuần; các thao t
 | 27 | `PATCH /api/items/{id}` | `UpdateItem` | [Sửa tên, mô tả, link, trạng thái](lo-trinh/sua-muc.md) | Đã duyệt |
 | 28 | `POST /api/items/{id}/move` | `MoveItem` | [Chuyển tuần, đổi thứ tự](lo-trinh/chuyen-muc.md) | Đã viết |
 | 29 | `DELETE /api/items/{id}` | `TrashItem` | [Cho mục học vào thùng rác](lo-trinh/xoa-muc.md) | Đã viết |
+| 68 | `PUT /api/items/{id}/plays/{playId}` | `SavePlay` | [Lưu lượt chơi của bài](lo-trinh/luu-luot-choi.md) | Đã viết |
 
 ### Bài tập về nhà
 

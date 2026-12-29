@@ -1,0 +1,63 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace LearnOps.Api.Modules.Roadmaps;
+
+/// <summary>Danh sách màn chơi và giới hạn dữ liệu của một lượt chơi (BR-60 đến BR-63).</summary>
+public static partial class PlayPolicy
+{
+    public const int MaxKeyLength = 40;
+    public const int MaxResults = 40;
+    public const int MaxMisses = 99;
+    public const int MaxTrackPoints = 400;
+    public const int MaxTrackHeight = 100;
+    public const int KeptPlaysPerItem = 20;
+
+    public const string ToneTrack = "tone-track";
+    public const string ErdStations = "erd-stations";
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Mã mà web có màn chơi tương ứng; khóa mẫu ghi mã khác thì API không khởi động.</summary>
+    public static readonly IReadOnlyList<string> Keys = [ToneTrack, ErdStations];
+
+    public static IReadOnlyList<PlayResult>? ParseResults(IReadOnlyList<PlayResultRequest?>? results)
+    {
+        if (results is null || results.Count is 0 or > MaxResults)
+        {
+            return null;
+        }
+
+        var parsed = new List<PlayResult>(results.Count);
+        foreach (var result in results)
+        {
+            if (result?.Key is not { Length: > 0 and <= MaxKeyLength } key
+                || !KeyRegex().IsMatch(key)
+                || result.Misses is not (>= 0 and <= MaxMisses)
+                || parsed.Any(p => p.Key == key))
+            {
+                return null;
+            }
+
+            parsed.Add(new PlayResult(key, result.Misses.Value));
+        }
+
+        return parsed;
+    }
+
+    public static bool IsValidTrack(IReadOnlyList<int>? track) =>
+        track is null || (track.Count is >= 2 and <= MaxTrackPoints && track.All(h => h is >= 0 and <= MaxTrackHeight));
+
+    public static string Serialize(IReadOnlyList<PlayResult> results) => JsonSerializer.Serialize(results, JsonOptions);
+
+    public static PlayResponse ToResponse(ItemPlay play) => new(
+        play.Id,
+        play.PlayKey,
+        JsonSerializer.Deserialize<List<PlayResult>>(play.Results, JsonOptions) ?? [],
+        play.Track,
+        play.FinishedAt);
+
+    // \z thay cho $ vì $ vẫn khớp khi chuỗi có xuống dòng ở cuối.
+    [GeneratedRegex(@"^[a-z0-9]+(?:-[a-z0-9]+)*\z")]
+    private static partial Regex KeyRegex();
+}

@@ -17,6 +17,7 @@
             },
             {
               "title": "Draw an ERD for your app",
+              "play": "erd-stations",
               "resourceUrl": "https://mermaid.js.org/syntax/entityRelationshipDiagram.html",
               "descriptionMd": "An ERD shows which tables your app stores and how they connect. Fixing a wrong relationship on paper costs far less than fixing it with live data.\n\n**Steps:**\n\n1. Underline the nouns in your 5 stories\n2. Draw tables, primary keys and foreign keys\n3. Note what happens to the child when the parent is deleted\n\n**Done when:** every user story maps to a table that holds its data, and every foreign key states what happens to the child when the parent is deleted.\n\n**Read more:**\n\n- [DBML](https://dbml.dbdiagram.io/docs/)\n- [PostgreSQL: Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)"
             },
@@ -1338,6 +1339,7 @@
           "items": [
             {
               "title": "The four tones and the neutral tone",
+              "play": "tone-track",
               "resourceUrl": "https://chinese.yabla.com/chinese-pinyin-chart.php",
               "descriptionMd": "The wrong tone is the wrong word: 妈 is mother, 马 is horse. Learning it right first is easier than fixing it later.\n\n| Characters | Pinyin | Meaning |\n|---|---|---|\n| 妈 | mā | mother |\n| 麻 | má | hemp, numb |\n| 马 | mǎ | horse |\n| 骂 | mà | to scold |\n| 吗 | ma | question particle |\n\n**Done when:** you hear 10 syllables and pick the right tone at least 8 times.\n\n**Read more:**\n\n- [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)"
             },

@@ -9,7 +9,8 @@ namespace LearnOps.Api.Modules.Roadmaps;
 public sealed class ItemDetailService(
     LearnOpsDbContext db,
     IItemNotesReader notesReader,
-    IItemErrorLogsReader errorLogsReader)
+    IItemErrorLogsReader errorLogsReader,
+    PlayService plays)
 {
     public async Task<ItemDetailResponse?> GetDetailAsync(
         Guid userId, Guid itemId, CancellationToken cancellationToken = default)
@@ -29,6 +30,7 @@ public sealed class ItemDetailService(
                 i.ResourceUrl,
                 i.Status,
                 i.RowVersion,
+                i.PlayKey,
             })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -39,6 +41,8 @@ public sealed class ItemDetailService(
 
         var blockingHomeworkId = await db.GetBlockingHomeworkIdAsync(userId, item.RoadmapId, item.WeekId, cancellationToken);
         var place = await BuildPlaceAsync(userId, item.RoadmapId, item.WeekId, item.Id, cancellationToken);
+
+        var lastPlay = item.PlayKey is null ? null : await plays.GetLatestAsync(userId, itemId, cancellationToken);
 
         // Gọi tuần tự vì hai reader dùng chung DbContext scoped của request.
         var notes = await notesReader.ListByItemAsync(userId, itemId, cancellationToken);
@@ -56,7 +60,9 @@ public sealed class ItemDetailService(
             blockingHomeworkId,
             notes.Select(n => new ItemNoteResponse(n.Id, n.DisplayTitle)).ToList(),
             errorLogs.Select(e => new ItemErrorLogResponse(e.Id, e.Symptom)).ToList(),
-            place);
+            place,
+            item.PlayKey,
+            lastPlay);
     }
 
     private async Task<LessonPlaceResponse?> BuildPlaceAsync(

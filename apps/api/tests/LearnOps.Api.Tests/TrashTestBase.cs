@@ -261,6 +261,7 @@ public abstract class TrashTestBase : IClassFixture<TrashTestBase.TrashHost>
                 (SELECT string_agg(t::text, E'\n' ORDER BY id) FROM roadmaps t WHERE user_id = @u),
                 (SELECT string_agg(t::text, E'\n' ORDER BY id) FROM weeks t WHERE user_id = @u),
                 (SELECT string_agg(t::text, E'\n' ORDER BY id) FROM items t WHERE user_id = @u),
+                (SELECT string_agg(t::text, E'\n' ORDER BY id) FROM item_plays t WHERE user_id = @u),
                 (SELECT string_agg(t::text, E'\n' ORDER BY id) FROM homeworks t WHERE user_id = @u),
                 (SELECT string_agg(t::text, E'\n' ORDER BY id) FROM homework_criteria t WHERE user_id = @u),
                 (SELECT string_agg(t::text, E'\n' ORDER BY id) FROM notes t WHERE user_id = @u),
