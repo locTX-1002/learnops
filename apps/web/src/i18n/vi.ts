@@ -146,6 +146,7 @@ export const vi = {
   "error.unknown": "Có lỗi xảy ra. Bạn thử lại sau ít phút nhé.",
   "error.slow": "Máy chủ vừa nghỉ, đang khởi động lại. Bạn chờ khoảng một phút nhé.",
   "error.later": "ít phút",
+  "error.serverWaking": "Máy chủ vừa nghỉ vì vắng người, đang khởi động lại. Bạn chờ khoảng nửa phút nhé, trang sẽ tự hiện.",
   "error.notFoundTitle": "Không tìm thấy trang này",
   "error.notFoundBody": "Có thể đường dẫn bị gõ sai, hoặc trang đã chuyển đi nơi khác.",
   "error.goHome": "Về trang giới thiệu",
