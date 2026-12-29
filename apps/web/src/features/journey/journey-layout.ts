@@ -55,8 +55,9 @@ export function stationsInView(count: number, columns: number, current: number, 
   });
 }
 
-/** Màn càng hẹp càng ít cột, để nhãn ga không đè lên nhau. */
-export function journeyColumns(width: number): number {
+/** Màn càng hẹp càng ít cột, để nhãn ga không đè lên nhau. Dải ngang thấp thì nhiều cột, để ít hàng và ga to hơn. */
+export function journeyColumns(width: number, height: number): number {
+  if (width >= 1000 && width > height * 2.3) return 6;
   return width < 600 ? 2 : width < 1000 ? 3 : width < 1300 ? 4 : 6;
 }
 

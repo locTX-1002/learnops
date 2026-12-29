@@ -22,6 +22,7 @@ import {
 } from "three";
 import { MeshBuilder } from "./journey-mesh";
 import { buildTrain, type TrainColors } from "./journey-train";
+import { stackLabels } from "./label-fit";
 import type { StageScene } from "./stage";
 import { puffTexture } from "./puff-texture";
 
@@ -99,6 +100,7 @@ export class YardScene implements StageScene {
   private last = 0;
   private free = 1;
   private size = { width: 1, height: 1 };
+  private labelSizes: { width: number; height: number }[] = [];
 
   constructor(private readonly options: YardOptions) {
     this.trains = options.colors.map((colors, index) => this.addTrain(colors, this.trackX(index)));
@@ -155,6 +157,7 @@ export class YardScene implements StageScene {
     const canvasLeft = this.options.labels[0]?.parentElement?.getBoundingClientRect().left ?? 0;
     const beforeTicket = this.options.ticket.getBoundingClientRect().left - canvasLeft;
     this.size = { width, height };
+    this.labelSizes = this.options.labels.map(({ offsetWidth, offsetHeight }) => ({ width: offsetWidth, height: offsetHeight }));
     this.free = beforeTicket > width / 3 ? beforeTicket : width;
     this.camera.aspect = this.free / height;
     this.camera.setViewOffset(this.free, height, 0, 0, width, height);
@@ -237,12 +240,15 @@ export class YardScene implements StageScene {
       for (const label of this.options.labels) label.style.transform = "";
       return;
     }
-    this.options.labels.forEach((label, index) => {
+    const spots = this.options.labels.map((_, index) => {
       const { x, y } = new Vector3(this.trackX(index), -0.3, 1.6).project(this.camera);
       // Tọa độ chiếu tính theo cả canvas vì camera đã chừa chỗ cho tờ vé.
-      const left = ((x + 1) / 2) * this.size.width;
-      const top = ((1 - y) / 2) * this.size.height;
-      label.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translateX(-50%)`;
+      const half = this.labelSizes[index]!.width / 2;
+      const center = Math.max(half + 8, Math.min(this.free - half - 8, ((x + 1) / 2) * this.size.width));
+      return { center, left: center - half, top: ((1 - y) / 2) * this.size.height, ...this.labelSizes[index]! };
+    });
+    stackLabels(spots).forEach((top, index) => {
+      this.options.labels[index]!.style.transform = `translate(${spots[index]!.center.toFixed(1)}px, ${top.toFixed(1)}px) translateX(-50%)`;
     });
   }
 

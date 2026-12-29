@@ -51,6 +51,9 @@ describe("đường tàu của lộ trình", () => {
   });
 
   it("màn hẹp xếp ít cột hơn", () => {
-    expect([390, 768, 1012, 1440].map(journeyColumns)).toEqual([2, 3, 4, 6]);
+    expect([390, 768, 1012, 1440].map((width) => journeyColumns(width, 600))).toEqual([2, 3, 4, 6]);
+    // Dải ngang trên trang Lộ trình: rộng mà thấp.
+    expect(journeyColumns(1265, 375)).toBe(6);
+    expect(journeyColumns(768, 320)).toBe(3);
   });
 });
