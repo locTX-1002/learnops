@@ -15,7 +15,15 @@ export interface FinishedPlay {
 }
 
 /** Màn "Kẻ đường ray": kẻ nét theo thanh điệu, tàu chạy trên đúng nét đó. */
-export function ToneTrack({ onFinish, children }: { onFinish: (play: FinishedPlay) => void; children?: ReactNode }) {
+export function ToneTrack({
+  startsAtOnce,
+  onFinish,
+  children,
+}: {
+  startsAtOnce: boolean;
+  onFinish: (play: FinishedPlay) => void;
+  children?: ReactNode;
+}) {
   const { locale } = usePreferences();
   const texts = TRACK_TEXTS[locale];
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -41,8 +49,12 @@ export function ToneTrack({ onFinish, children }: { onFinish: (play: FinishedPla
       finishRef.current(play);
     });
     stageRef.current = stage;
+    if (startsAtOnce) {
+      stage.sound.wake();
+      stage.game.start();
+    }
     return () => stage.stop();
-  }, [locale]);
+  }, [locale, startsAtOnce]);
 
   const isDrawing = view?.mode === "draw";
   function depart(byKeyboard: boolean) {

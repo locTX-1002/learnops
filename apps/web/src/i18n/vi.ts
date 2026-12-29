@@ -286,7 +286,9 @@ export const vi = {
 
   "play.toneTrack": "Màn chơi: Kẻ đường ray",
   "play.skip": "Bỏ qua",
-  "play.start": "Chơi",
+  "play.start": "Bắt đầu chơi",
+  "play.toneTrackInvite": "Bạn kẻ đường ray theo đúng thanh điệu để tàu chạy qua khe núi và đón khách.",
+  "play.hasPlay": "Có màn chơi",
   "play.again": "Chơi lại",
   "play.last": "Kết quả lần gần nhất",
   "play.saving": "Đang lưu kết quả",

@@ -131,7 +131,7 @@ test("bỏ qua được; bài đã chơi thì hiện kết quả cũ; bài thư�
   await drawing(page);
   await page.getByRole("button", { name: "Bỏ qua" }).click();
   await expect(scene(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Chơi", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bắt đầu chơi" })).toBeVisible();
   expect(server.plays).toEqual([]);
 
   await openLesson(page, { status: "done", lastPlay: { results: [{ key: "ma3", misses: 2 }] } });
@@ -139,7 +139,8 @@ test("bỏ qua được; bài đã chơi thì hiện kết quả cũ; bài thư�
   await page.getByText("Kết quả lần gần nhất").click();
   await expect(page.getByRole("listitem").filter({ hasText: "con ngựa" })).toContainText("sai 2 lần");
   await page.getByRole("button", { name: "Chơi lại" }).click();
-  await expect(page.getByRole("slider", { name: "Cần khởi hành" })).toBeVisible();
+  // Bấm nút chơi rồi thì tàu chạy luôn, không phải đẩy cần thêm lần nữa.
+  await drawing(page);
 
   await openLesson(page, { playKey: "erd-stations" });
   await expect(page.getByRole("heading", { name: /Màn chơi/ })).toHaveCount(0);

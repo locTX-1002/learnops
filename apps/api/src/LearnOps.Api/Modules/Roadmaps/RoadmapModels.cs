@@ -56,7 +56,8 @@ public sealed record RoadmapItemResponse(
     string Status,
     int Version,
     int NoteCount,
-    int ErrorLogCount);
+    int ErrorLogCount,
+    string? PlayKey);
 
 public sealed record RenameRoadmapResponse(
     Guid Id,

@@ -8,6 +8,7 @@ interface Item {
   version: number;
   noteCount: number;
   errorLogCount: number;
+  playKey?: string;
 }
 interface Week {
   id: string;
@@ -670,4 +671,16 @@ test("lộ trình trống mở sẵn để soạn, thêm bài đầu tiên xong 
   await add.press("Enter");
   await expect(page.getByRole("checkbox", { name: "Bảng" })).toBeVisible();
   await expect(add).toBeVisible();
+});
+
+test("bài có màn chơi thì có nhãn trên lộ trình; mã màn web chưa dựng thì không", async ({ page }) => {
+  await fakeRoadmap(page, [
+    { id: "w1", name: "Pinyin", version: 1, items: [{ ...item("i1", "Bốn thanh"), playKey: "tone-track" }, { ...item("i2", "Vận mẫu"), playKey: "chua-co" }, item("i3", "Ghép vần")] },
+  ]);
+  await page.goto("/roadmaps/r1");
+  const rows = page.locator(".checklist > li");
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByText("Có màn chơi")).toHaveCount(1);
+  await expect(rows.first()).toContainText("Có màn chơi");
+  await expectNoSidewaysScroll(page);
 });

@@ -6,6 +6,7 @@ import { callApi } from "@/features/api/api-client";
 import type { Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
+import { isPlayable, type PlayKey } from "./play-keys";
 import styles from "./play.module.css";
 import type { FinishedPlay } from "./tone-track";
 import type { PlayResult } from "./tones";
@@ -16,10 +17,9 @@ const ToneTrack = dynamic(() => import("./tone-track").then((module) => module.T
 });
 const ToneResults = dynamic(() => import("./tone-track").then((module) => module.ToneResults));
 
-/** Màn đã dựng trên web. Bài gắn mã khác thì chỉ hiện bài giảng như cũ. */
-const GAMES = { "tone-track": { title: "play.toneTrack", Game: ToneTrack, Results: ToneResults } } as const;
-type GameKey = keyof typeof GAMES;
-const isGame = (key: string | null | undefined): key is GameKey => !!key && Object.hasOwn(GAMES, key);
+const GAMES = {
+  "tone-track": { title: "play.toneTrack", invite: "play.toneTrackInvite", Game: ToneTrack, Results: ToneResults },
+} as const satisfies Record<PlayKey, object>;
 
 interface LessonPlayProps {
   itemId: string;
@@ -30,15 +30,17 @@ interface LessonPlayProps {
   children: ReactNode;
 }
 
-export const LessonPlay = ({ playKey, ...props }: LessonPlayProps) => (isGame(playKey) ? <Play {...props} playKey={playKey} /> : null);
+export const LessonPlay = ({ playKey, ...props }: LessonPlayProps) => (isPlayable(playKey) ? <Play {...props} playKey={playKey} /> : null);
 
-function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProps & { playKey: GameKey }) {
+function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProps & { playKey: PlayKey }) {
   const { t, locale } = usePreferences();
-  const { title, Game, Results } = GAMES[playKey];
+  const { title, invite, Game, Results } = GAMES[playKey];
   const [isOpen, setOpen] = useState(!lastResults && !isDone);
   const [latest, setLatest] = useState(lastResults);
   /** Mỗi lượt có mã riêng do trình duyệt sinh, nên gửi lại không thành hai lượt (BR-62). */
   const [ride, setRide] = useState(1);
+  /** Đã bấm nút chơi thì tàu chạy luôn, không bắt bấm thêm lần nữa. */
+  const [startsAtOnce, setStartsAtOnce] = useState(false);
   const [unsaved, setUnsaved] = useState<{ id: string; play: FinishedPlay; problem: Problem | null } | null>(null);
   const [isSaved, setSaved] = useState(false);
 
@@ -57,6 +59,7 @@ function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProp
     setSaved(false);
     setUnsaved(null);
     setRide(ride + 1);
+    setStartsAtOnce(true);
     setOpen(true);
   }
 
@@ -71,13 +74,14 @@ function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProp
             </button>
           )
         ) : (
-          <button type="button" onClick={playAgain}>
+          <button type="button" className={latest ? undefined : "button"} onClick={playAgain}>
             {t(latest ? "play.again" : "play.start")}
           </button>
         )}
+        {!isOpen && !latest && <p>{t(invite)}</p>}
       </div>
       {isOpen ? (
-        <Game key={ride} onFinish={finish}>
+        <Game key={ride} startsAtOnce={startsAtOnce} onFinish={finish}>
           {unsaved && (
             <div role="status" className={styles.saving}>
               {unsaved.problem ? (

@@ -288,7 +288,9 @@ export const en: Record<MessageKey, string> = {
 
   "play.toneTrack": "Game: Draw the track",
   "play.skip": "Skip",
-  "play.start": "Play",
+  "play.start": "Start playing",
+  "play.toneTrackInvite": "Draw the track in the shape of each tone so the train can cross the gap and pick up its passenger.",
+  "play.hasPlay": "Has a game",
   "play.again": "Play again",
   "play.last": "Latest result",
   "play.saving": "Saving your result",

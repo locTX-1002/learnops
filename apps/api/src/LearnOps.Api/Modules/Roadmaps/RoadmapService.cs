@@ -109,7 +109,7 @@ public sealed class RoadmapService(
             .Where(i => i.RoadmapId == roadmapId && i.UserId == userId && weekIds.Contains(i.WeekId))
             .OrderBy(i => i.Position)
             .ThenBy(i => i.Id)
-            .Select(i => new { i.Id, i.WeekId, i.Position, i.Title, i.Status, i.RowVersion })
+            .Select(i => new { i.Id, i.WeekId, i.Position, i.Title, i.Status, i.RowVersion, i.PlayKey })
             .ToListAsync(cancellationToken);
 
         // Gọi tuần tự vì hai counter dùng chung DbContext scoped của request.
@@ -149,7 +149,8 @@ public sealed class RoadmapService(
                     RoadmapPolicy.FormatItemStatus(item.Status),
                     item.RowVersion,
                     noteCounts.GetValueOrDefault(item.Id),
-                    errorLogCounts.GetValueOrDefault(item.Id)));
+                    errorLogCounts.GetValueOrDefault(item.Id),
+                    item.PlayKey));
             }
 
             totalDone += weekDone;

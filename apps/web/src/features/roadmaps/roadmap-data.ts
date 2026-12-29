@@ -10,6 +10,7 @@ export interface RoadmapItem {
   version: number;
   noteCount: number;
   errorLogCount: number;
+  playKey?: string | null;
 }
 
 export interface RoadmapWeek {
