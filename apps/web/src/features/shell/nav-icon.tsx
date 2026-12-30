@@ -1,4 +1,4 @@
-/** Hình của bốn mục ở thanh dưới trên điện thoại và của nút đăng xuất. Chữ bên cạnh đã nói đủ nên trình đọc màn hình bỏ qua. */
+/** Hình của năm mục ở thanh dưới trên điện thoại và của nút đăng xuất. Chữ bên cạnh đã nói đủ nên trình đọc màn hình bỏ qua. */
 const SHAPES = {
   dashboard: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14",
   roadmaps: "M6 15V8a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2M6 10h12M9.5 13.7h.01M14.5 13.7h.01M8 17l-2 4M16 17l2 4",
