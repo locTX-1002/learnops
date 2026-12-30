@@ -110,9 +110,26 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
       const [inFrom, inTo, outFrom, outTo] = TEXT_WINDOWS[i]!;
       const p = motion.scroll;
       const visible = segment(p, inFrom, inTo) * (1 - segment(p, outFrom, outTo));
+      const drift = motion.still
+        ? 0
+        : i === 0
+          ? clamp(p / 0.1, 0, 1)
+          : i === 3
+            ? clamp((p - 1) / 0.12, -1, 0)
+            : clamp((p - (inFrom + outTo) * 0.5) / ((outTo - inFrom) * 0.5), -1, 1);
+      const baseOffset = (1 - visible) * (i === 0 ? -40 : 22);
+      const parallaxOffset = motion.still ? 0 : drift * -8;
       element.style.opacity = String(visible);
-      element.style.transform = `translateY(${(1 - visible) * (i === 0 ? -40 : 22)}px)`;
+      element.style.transform = `translate3d(0, ${(baseOffset + parallaxOffset).toFixed(2)}px, 0)`;
       element.style.visibility = visible < 0.01 ? "hidden" : "visible";
+      element.style.setProperty("--scene-drift", drift === 0 ? "0" : drift.toFixed(4));
+      if (i === 3) {
+        if (motion.still) {
+          delete element.dataset.entryReveal;
+        } else {
+          element.dataset.entryReveal = visible > 0.12 ? "shown" : "waiting";
+        }
+      }
       const heading = element.querySelector<HTMLElement>("h1, h2");
       if (motion.still || i === 0) {
         element.style.clipPath = "";
@@ -142,15 +159,28 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
     const holder = document.querySelector<HTMLElement>("[data-rope-labels]");
     if (!holder) return;
     const p = motion.scroll;
-    const visible = stations.length > 0 ? segment(p, 0.5, 0.55) * (1 - segment(p, 0.75, 0.78)) : 0;
-    holder.style.opacity = String(visible);
-    if (visible === 0) return;
+    const outFade = 1 - segment(p, 0.75, 0.78);
+    const visible = stations.length > 0 ? segment(p, 0.5, 0.55) * outFade : 0;
+    holder.style.opacity = stations.length > 0 && (motion.still ? visible > 0 : p >= 0.49 && p <= 0.79) ? (motion.still ? String(visible) : "1") : "0";
+    if (visible === 0 && (motion.still || p < 0.49 || p > 0.79)) return;
     const lift = scenes.radius * (scenes.narrow ? 1.5 : 1.75);
+    const labelDrift = motion.still ? 0 : (p - 0.64) * -32;
     Array.from(holder.children).forEach((label, i) => {
       const station = stations[i];
       if (!station) return;
+      const el = label as HTMLElement;
       const [x, y] = engine.project(station.x, station.y - lift, station.z);
-      (label as HTMLElement).style.transform = `translate(${x}px, ${y}px) translateX(-50%)`;
+      if (motion.still) {
+        el.style.opacity = "";
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateX(-50%)`;
+      } else {
+        const delay = (i % 3) * 0.012 + Math.floor(i / 3) * 0.005;
+        const spanIn = segment(p, 0.5 + delay, 0.545 + delay);
+        const spanOpacity = spanIn * outFade;
+        const staggerY = (1 - spanIn) * 10;
+        el.style.opacity = spanOpacity.toFixed(3);
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + labelDrift + staggerY).toFixed(1)}px, 0) translateX(-50%)`;
+      }
     });
   }
 
