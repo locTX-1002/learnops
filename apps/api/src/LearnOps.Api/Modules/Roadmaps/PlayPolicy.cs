@@ -19,11 +19,25 @@ public static partial class PlayPolicy
     public const string HttpMicroscope = "http-microscope";
     public const string LoadBalancer = "load-balancer";
     public const string PromptLab = "prompt-lab";
+    public const string MinimalPairs = "minimal-pairs";
+    public const string KanaMatch = "kana-match";
+    public const string ToneSandhi = "tone-sandhi";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>Mã mà web có màn chơi tương ứng; khóa mẫu ghi mã khác thì API không khởi động.</summary>
-    public static readonly IReadOnlyList<string> Keys = [ToneTrack, ErdStations, BugHunt, HttpMicroscope, LoadBalancer, PromptLab];
+    public static readonly IReadOnlyList<string> Keys =
+    [
+        ToneTrack,
+        ErdStations,
+        BugHunt,
+        HttpMicroscope,
+        LoadBalancer,
+        PromptLab,
+        MinimalPairs,
+        KanaMatch,
+        ToneSandhi,
+    ];
 
     /// <summary>Các mã câu đã chốt của từng màn chơi; màn chưa code giao diện để rỗng tới khi chốt mã câu.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> QuestionKeysByPlay =
@@ -35,6 +49,9 @@ public static partial class PlayPolicy
             [HttpMicroscope] = ["valid-201", "invalid-400", "expired-401", "conflict-409"],
             [LoadBalancer] = ["round-robin-split", "redis-cache-shield", "db-index-boost", "rate-limit-guard"],
             [PromptLab] = ["indirect-hidden-comment", "delimiter-breakout", "tool-param-injection", "rag-poison-citation", "over-privileged-agent"],
+            [MinimalPairs] = ["ship-sheep", "live-leave", "bat-bet", "light-right", "think-sink", "full-fool"],
+            [KanaMatch] = ["shi-tsu", "so-n", "nu-me", "ne-re", "a-o", "ka-ga"],
+            [ToneSandhi] = ["ni-hao", "bu-dui", "yi-ge", "yi-tian", "hen-hao"],
         };
 
     public static IReadOnlyList<PlayResult>? ParseResults(IReadOnlyList<PlayResultRequest?>? results)

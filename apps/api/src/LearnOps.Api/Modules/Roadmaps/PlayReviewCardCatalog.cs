@@ -215,6 +215,125 @@ public sealed class PlayReviewCardCatalog
                 new PlayReviewCardText(
                     "A document-summarizing agent is granted raw SQL and delete-user tools. How should you redesign it?",
                     "Apply least privilege: expose only scoped read-only tools, enforce user_id ownership on the server, and remove raw SQL access.")),
+            ["minimal-pairs:ship-sheep"] = new(
+                new PlayReviewCardText(
+                    "Cặp âm ship (/ʃɪp/) và sheep (/ʃiːp/): khác nhau ở đâu khi nghe?",
+                    "ship có nguyên âm ngắn /ɪ/ (thả lỏng môi, đọc gọn), còn sheep có nguyên âm dài /iː/ (kéo căng khóe miệng như đang cười)."),
+                new PlayReviewCardText(
+                    "How do ship (/ʃɪp/) and sheep (/ʃiːp/) differ when listening?",
+                    "ship uses the short, relaxed vowel /ɪ/, while sheep uses the long, tense vowel /iː/ with lips spread slightly wider.")),
+            ["minimal-pairs:live-leave"] = new(
+                new PlayReviewCardText(
+                    "Cặp âm live (/lɪv/, sống) và leave (/liːv/, rời đi): phân biệt bằng cách nào?",
+                    "live dùng /ɪ/ ngắn và mở nhẹ miệng; leave dùng /iː/ dài và căng môi hơn. Đừng chỉ đoán theo ngữ cảnh."),
+                new PlayReviewCardText(
+                    "How do you distinguish live (/lɪv/, verb) from leave (/liːv/)?",
+                    "live has the short, lax /ɪ/ vowel; leave has the long, tense /iː/ vowel. Contrast vowel quality, not just length.")),
+            ["minimal-pairs:bat-bet"] = new(
+                new PlayReviewCardText(
+                    "Cặp âm bat (/bæt/) và bet (/bet/): vị trí hàm và lưỡi khác nhau thế nào?",
+                    "bat có nguyên âm bẹt /æ/ (há hàm rộng hơn, hạ lưỡi thấp); bet có nguyên âm /e/ (khép hàm hơn, đọc gọn như \"e\" tiếng Việt)."),
+                new PlayReviewCardText(
+                    "How do bat (/bæt/) and bet (/bet/) differ in jaw and tongue position?",
+                    "bat uses /æ/ with a wider, lower jaw drop; bet uses /e/ with a mid-height, more relaxed mouth opening.")),
+            ["minimal-pairs:light-right"] = new(
+                new PlayReviewCardText(
+                    "Cặp âm light (/laɪt/) và right (/raɪt/): đầu lưỡi đặt khác nhau ra sao?",
+                    "Với /l/ trong light, đầu lưỡi chạm lợi trên; với /r/ trong right, đầu lưỡi cong nhẹ ra sau và không chạm vòm miệng, môi hơi tròn."),
+                new PlayReviewCardText(
+                    "How does tongue placement differ between light (/laɪt/) and right (/raɪt/)?",
+                    "For /l/ in light, the tongue tip touches the alveolar ridge; for /r/ in right, the tongue curls slightly back without touching and the lips round softly.")),
+            ["minimal-pairs:think-sink"] = new(
+                new PlayReviewCardText(
+                    "Cặp âm think (/θɪŋk/) và sink (/sɪŋk/): phân biệt phụ âm đầu thế nào?",
+                    "Âm /θ/ trong think đặt đầu lưỡi nhẹ giữa hai hàm răng rồi thổi hơi; âm /s/ trong sink giữ lưỡi sau răng và xì hơi sắc hơn."),
+                new PlayReviewCardText(
+                    "How do you tell the initial sound of think (/θɪŋk/) apart from sink (/sɪŋk/)?",
+                    "/θ/ in think puts the tongue tip lightly between the teeth with soft airflow; /s/ in sink keeps the tongue behind the teeth for a sharper hiss.")),
+            ["minimal-pairs:full-fool"] = new(
+                new PlayReviewCardText(
+                    "Cặp âm full (/fʊl/) và fool (/fuːl/): khẩu hình môi và độ dài khác gì nhau?",
+                    "full dùng /ʊ/ ngắn, môi thả lỏng và hơi mở; fool dùng /uː/ dài, chu tròn môi chắc hơn."),
+                new PlayReviewCardText(
+                    "How do full (/fʊl/) and fool (/fuːl/) differ in lip shape and vowel quality?",
+                    "full has the short, relaxed /ʊ/ vowel; fool has the long, tense /uː/ with tighter lip rounding.")),
+            ["kana-match:shi-tsu"] = new(
+                new PlayReviewCardText(
+                    "Phân biệt katakana シ (shi) và ツ (tsu) theo hướng nét thế nào?",
+                    "シ (shi) có hai nét ngắn xếp dọc và nét dài hất từ dưới lên phải; ツ (tsu) xếp hai nét ngắn ngang hàng phía trên và nét dài kéo từ trên xuống trái."),
+                new PlayReviewCardText(
+                    "How do you tell katakana シ (shi) and ツ (tsu) apart by stroke direction?",
+                    "シ (shi) stacks its two short strokes vertically and sweeps the long stroke upward from bottom-left; ツ (tsu) places the two short strokes side by side and pulls the long stroke downward from the top.")),
+            ["kana-match:so-n"] = new(
+                new PlayReviewCardText(
+                    "Phân biệt katakana ソ (so) và ン (n) theo góc nét thế nào?",
+                    "ソ (so) đặt nét ngắn ở trên hướng xuống và kéo nét dài từ trên xuống trái; ン (n) đặt nét ngắn hơi ngang bên trái và hất nét dài từ dưới lên phải."),
+                new PlayReviewCardText(
+                    "How do you distinguish katakana ソ (so) from ン (n) by stroke angle?",
+                    "ソ (so) drops its short stroke downward and pulls the long stroke down-left; ン (n) sits the short stroke flatter and sweeps the long stroke up-right from the bottom.")),
+            ["kana-match:nu-me"] = new(
+                new PlayReviewCardText(
+                    "Hiragana ぬ (nu) và め (me) khác nhau ở chi tiết nét nào?",
+                    "ぬ (nu) có vòng xoắn nhỏ ở đuôi nét cuối (như cuộn sợi mì / noodle); め (me) kết thúc bằng nét cong trơn, không có vòng xoắn."),
+                new PlayReviewCardText(
+                    "What stroke detail separates hiragana ぬ (nu) from め (me)?",
+                    "ぬ (nu) ends with a little loop curl at the bottom right (think \"noodle\"); め (me) finishes smoothly with no loop.")),
+            ["kana-match:ne-re"] = new(
+                new PlayReviewCardText(
+                    "Hiragana ね (ne) và れ (re) khác nhau ở đuôi nét phải như thế nào?",
+                    "ね (ne) khép đuôi bằng một vòng xoắn cuộn vào trong; れ (re) vẩy nhẹ đuôi hướng ra ngoài, không thắt vòng."),
+                new PlayReviewCardText(
+                    "How does the ending stroke separate hiragana ね (ne) from れ (re)?",
+                    "ね (ne) curls into a tight loop at the bottom right; れ (re) flicks outward with an open tail and no loop.")),
+            ["kana-match:a-o"] = new(
+                new PlayReviewCardText(
+                    "Hiragana あ (a) và お (o) khác nhau ở đâu để không đọc nhầm?",
+                    "あ (a) có nét dọc xuyên giữa rồi vòng cong tròn rộng, không có dấu riêng; お (o) cuộn vòng dưới rồi thêm một nét chấm ngắn ở góc trên phải."),
+                new PlayReviewCardText(
+                    "How do you avoid mixing up hiragana あ (a) and お (o)?",
+                    "あ (a) crosses the center with a big smooth loop and no floating mark; お (o) turns straight into a bottom-right loop and adds a small separate tick at the top right.")),
+            ["kana-match:ka-ga"] = new(
+                new PlayReviewCardText(
+                    "Hiragana か (ka) và が (ga) khác nhau về ký hiệu và âm đọc thế nào?",
+                    "が (ga) thêm hai dấu phẩy nhỏ (dakuten ゛) ở góc trên phải của か (ka), biến âm vô thanh /k/ thành âm hữu thanh /g/."),
+                new PlayReviewCardText(
+                    "How do hiragana か (ka) and が (ga) differ in shape and sound?",
+                    "が (ga) adds two small strokes (dakuten ゛) at the top right of か (ka), voicing the sound from /k/ to /g/.")),
+            ["tone-sandhi:ni-hao"] = new(
+                new PlayReviewCardText(
+                    "Chữ 你好 có thanh gốc nǐ hǎo (3 + 3). Khi nói liền bạn đọc biến điệu thế nào?",
+                    "Đọc thành ní hǎo (2 + 3). Quy tắc: hai thanh 3 đi liền thì chữ thứ nhất đổi sang thanh 2."),
+                new PlayReviewCardText(
+                    "你好 has base tones nǐ hǎo (3 + 3). How do you pronounce it smoothly in speech?",
+                    "Say ní hǎo (2 + 3). Rule: when two 3rd tones meet, the first shifts to a 2nd tone.")),
+            ["tone-sandhi:bu-dui"] = new(
+                new PlayReviewCardText(
+                    "Chữ 不对 có thanh gốc bù duì (4 + 4). Khi nói liền, chữ 不 đổi sang thanh mấy?",
+                    "Đọc thành bú duì (2 + 4). Quy tắc: 不 (bù) đứng trước thanh 4 sẽ đổi lên thanh 2 (bú)."),
+                new PlayReviewCardText(
+                    "不对 has base tones bù duì (4 + 4). What tone does 不 shift to before a 4th tone?",
+                    "Say bú duì (2 + 4). Rule: 不 (bù) changes to 2nd tone (bú) right before another 4th tone.")),
+            ["tone-sandhi:yi-ge"] = new(
+                new PlayReviewCardText(
+                    "Cụm 一个 có thanh gốc yī gè (1 + 4). Khi nói tự nhiên bạn đọc chữ 一 thế nào?",
+                    "Đọc thành yí gè (2 + 4). Quy tắc: 一 (yī) đứng trước thanh 4 sẽ đổi sang thanh 2 (yí)."),
+                new PlayReviewCardText(
+                    "一个 has base tones yī gè (1 + 4). How is 一 pronounced in natural speech?",
+                    "Say yí gè (2 + 4). Rule: 一 (yī) shifts to 2nd tone (yí) before a 4th-tone syllable.")),
+            ["tone-sandhi:yi-tian"] = new(
+                new PlayReviewCardText(
+                    "Cụm 一天 có thanh gốc yī tiān (1 + 1). Khi nói liền bạn đọc biến điệu thế nào?",
+                    "Đọc thành yì tiān (4 + 1). Quy tắc: 一 (yī) đứng trước thanh 1, 2 hoặc 3 sẽ đổi sang thanh 4 (yì)."),
+                new PlayReviewCardText(
+                    "一天 has base tones yī tiān (1 + 1). How does tone sandhi change 一 here?",
+                    "Say yì tiān (4 + 1). Rule: 一 (yī) shifts to 4th tone (yì) before any 1st, 2nd, or 3rd tone.")),
+            ["tone-sandhi:hen-hao"] = new(
+                new PlayReviewCardText(
+                    "Cụm 很好 có thanh gốc hěn hǎo (3 + 3). Khi nói liền bạn đọc thế nào?",
+                    "Đọc thành hén hǎo (2 + 3). Quy tắc: hai thanh 3 đi liền nhau thì âm đầu (很) nâng lên thành thanh 2 (hén)."),
+                new PlayReviewCardText(
+                    "很好 has base tones hěn hǎo (3 + 3). How do you pronounce it with tone sandhi?",
+                    "Say hén hǎo (2 + 3). Rule: with two consecutive 3rd tones, the first (很) rises to a 2nd tone (hén).")),
         };
 
     private readonly IReadOnlyDictionary<string, PlayReviewCardEntry> _entries;
