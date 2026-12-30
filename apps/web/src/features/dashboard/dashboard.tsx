@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { emitReviewDueCount } from "@/features/shell/review-due-event";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
 import { useRoadmapMarks } from "@/features/roadmaps/use-roadmap-marks";
 import { StudyHeatmap } from "@/features/study/study-heatmap";
@@ -60,6 +61,9 @@ export function Dashboard() {
         const { dueCount } = body as { dueCount?: unknown };
         if (typeof dueCount === "number" && Number.isFinite(dueCount) && dueCount > 0) {
           setReviewDueCount(dueCount);
+          emitReviewDueCount(dueCount);
+        } else if (dueCount === 0) {
+          emitReviewDueCount(0);
         }
       } catch {
         // Lối vào ôn thẻ là phụ: lỗi mạng hay bị hủy khi rời trang đều bỏ qua im lặng.

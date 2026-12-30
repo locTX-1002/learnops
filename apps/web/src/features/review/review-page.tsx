@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { emitReviewDueCount } from "@/features/shell/review-due-event";
 import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import {
   REVIEW_SOURCE_TYPES,
@@ -102,6 +103,10 @@ export function ReviewPage() {
 
   const loading = loadedKey !== filterKey;
   const submitting = submittingKey === filterKey;
+
+  useEffect(() => {
+    if (stats) emitReviewDueCount(stats.dueCount);
+  }, [stats]);
 
   const generationRef = useRef(0);
   const submittingRef = useRef(false);

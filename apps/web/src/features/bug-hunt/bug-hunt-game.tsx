@@ -18,6 +18,7 @@ import {
   type BugHuntState,
 } from "./bug-hunt-data";
 import { bugHuntText } from "./bug-hunt-texts";
+import { highlightCodeLine } from "./syntax-highlight";
 import styles from "./bug-hunt.module.css";
 
 /** Từng đoạn code: bạn tìm đúng ngay hay phải thử lại mấy lần. */
@@ -211,7 +212,17 @@ export function BugHuntGame({
                       <span className="visually-hidden">{bugHuntText(locale, "linePrefix")} </span>
                       {entry.line}
                     </span>
-                    <code className={styles.codeText}>{entry.code}</code>
+                    <code className={styles.codeText}>
+                      {highlightCodeLine(entry.code).map((tok, idx) =>
+                        tok.kind === "plain" ? (
+                          tok.text
+                        ) : (
+                          <span key={idx} className={styles[`tok_${tok.kind}`]}>
+                            {tok.text}
+                          </span>
+                        ),
+                      )}
+                    </code>
                   </button>
                 );
               })}

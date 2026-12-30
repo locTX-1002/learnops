@@ -230,6 +230,54 @@
   color: var(--ink);
 }
 
+.tok_keyword {
+  color: #8f2d56;
+  font-weight: 600;
+}
+.tok_string {
+  color: #0b6b54;
+}
+.tok_type {
+  color: #1f5f8b;
+}
+.tok_number {
+  color: #9e5200;
+}
+.tok_comment {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tok_keyword {
+    color: #ff9dbc;
+  }
+  .tok_string {
+    color: #7ee3cb;
+  }
+  .tok_type {
+    color: #9bd0ff;
+  }
+  .tok_number {
+    color: #ffd166;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  .tok_keyword {
+    color: light-dark(#8f2d56, #ff9dbc);
+  }
+  .tok_string {
+    color: light-dark(#0b6b54, #7ee3cb);
+  }
+  .tok_type {
+    color: light-dark(#1f5f8b, #9bd0ff);
+  }
+  .tok_number {
+    color: light-dark(#9e5200, #ffd166);
+  }
+}
+
 .feedback {
   margin: 0;
   display: flex;

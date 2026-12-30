@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { CommandPalette } from "@/features/search/command-palette";
 import { searchText } from "@/features/search/search-texts";
+import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import { NavIcon } from "./nav-icon";
+import { REVIEW_DUE_EVENT } from "./review-due-event";
+import { ShortcutsHelp } from "./shortcuts-help";
 import { DisplayControls } from "./site-header";
 import { useLogout } from "./use-logout";
+
+const NAV_PAGES = ["dashboard", "roadmaps", "review", "notes", "error-logs"] as const;
 
 export function AppHeader() {
   const { t, locale } = usePreferences();
@@ -16,6 +22,50 @@ export function AppHeader() {
   // Mục học và bài tập mở ra từ lộ trình, nên menu vẫn sáng ở Khóa học.
   const section = /^\/(items|homeworks)\//.test(pathname) ? "roadmaps" : pathname.split("/")[1];
   const [askThenLogout, logoutNotice] = useLogout();
+  const [dueCount, setDueCount] = useState(0);
+  const localeRef = useRef(locale);
+
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+
+  useEffect(() => {
+    const onUpdate = (event: Event) => {
+      const next = (event as CustomEvent<unknown>).detail;
+      if (typeof next === "number" && Number.isFinite(next) && next >= 0) {
+        setDueCount(next);
+      }
+    };
+    window.addEventListener(REVIEW_DUE_EVENT, onUpdate);
+    return () => window.removeEventListener(REVIEW_DUE_EVENT, onUpdate);
+  }, []);
+
+  useEffect(() => {
+    // ReviewPage and Dashboard already fetch /review/due and emit REVIEW_DUE_EVENT; avoid duplicate requests.
+    if (pathname === "/review" || pathname === "/dashboard") return;
+    const controller = new AbortController();
+    const tz = encodeURIComponent(detectBrowserTimeZone());
+    void (async () => {
+      try {
+        const response = await fetch(`/bff/api/review/due?limit=1&tz=${tz}`, {
+          headers: { "accept-language": localeRef.current },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const body: unknown = await response.json().catch(() => null);
+        if (controller.signal.aborted || typeof body !== "object" || body === null || !("dueCount" in body)) return;
+        const count = (body as { dueCount?: unknown }).dueCount;
+        if (typeof count === "number" && Number.isFinite(count) && count >= 0) {
+          setDueCount(count);
+        }
+      } catch {
+        // Silent best-effort badge: never block navigation or trigger slow-server UI.
+      }
+    })();
+    return () => controller.abort();
+  }, [pathname]);
+
+  const badgeText = dueCount > 99 ? "99+" : String(dueCount);
 
   return (
     <header className="app-header">
@@ -26,12 +76,21 @@ export function AppHeader() {
         LearnOps
       </Link>
       <nav aria-label={t("nav.main")}>
-        {(["dashboard", "roadmaps", "notes", "error-logs"] as const).map((page) => (
-          <Link key={page} href={`/${page}`} aria-current={section === page ? "page" : undefined}>
-            <NavIcon page={page} />
-            {t(`nav.${page}`)}
-          </Link>
-        ))}
+        {NAV_PAGES.map((page) => {
+          const isReview = page === "review";
+          const showBadge = isReview && dueCount > 0;
+          return (
+            <Link key={page} href={`/${page}`} aria-current={section === page ? "page" : undefined}>
+              <NavIcon page={page} />
+              <span className="nav-label">{t(`nav.${page}`)}</span>
+              {showBadge && (
+                <span className="nav-badge" aria-label={t("nav.reviewDue", { count: dueCount })}>
+                  {badgeText}
+                </span>
+              )}
+            </Link>
+          );
+        })}
       </nav>
       <div className="site-tools">
         <CommandPalette />
@@ -66,6 +125,7 @@ export function AppHeader() {
           </button>
         </ActionsMenu>
       </div>
+      <ShortcutsHelp />
       {logoutNotice}
     </header>
   );

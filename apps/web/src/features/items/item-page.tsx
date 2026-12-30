@@ -23,6 +23,7 @@ import { LessonScene } from "@/features/journey/lesson-scene";
 import { DescriptionEditor } from "./description-editor";
 import type { ItemDetail } from "./item-detail";
 import { LessonResource, LessonText } from "./lesson-text";
+import { ReadingProgress } from "./reading-progress";
 import { useLessonPlace, type LessonPlace } from "./use-lesson-place";
 
 /** API trả tối đa từng này ghi chú và lỗi, mới nhất trước. */
@@ -93,6 +94,7 @@ export function ItemPage({ id }: { id: string }) {
 
   return (
     <LessonScene>
+      <ReadingProgress />
       <article className="item-page">
         <title>{`${item.title}, LearnOps`}</title>
         <div className="lesson-place">
