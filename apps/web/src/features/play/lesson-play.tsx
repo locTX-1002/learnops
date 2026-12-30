@@ -29,6 +29,8 @@ const HttpLesson = dynamic(() => import("./http-lesson").then((module) => module
 const HttpResults = dynamic(() => import("./http-lesson").then((module) => module.HttpResults));
 const LoadLesson = dynamic(() => import("./load-lesson").then((module) => module.LoadLesson), { ssr: false });
 const LoadResults = dynamic(() => import("./load-lesson").then((module) => module.LoadResults));
+const PromptLab = dynamic(() => import("@/features/bug-hunt/prompt-lab-game").then((module) => module.PromptLabLesson), { ssr: false });
+const PromptLabResults = dynamic(() => import("@/features/bug-hunt/prompt-lab-game").then((module) => module.PromptLabResults));
 
 /** opensItself: vào bài là mở sẵn. Trò tính giờ thì phải chờ bấm, để đồng hồ không chạy khi bạn còn đang đọc. */
 const GAMES = {
@@ -37,6 +39,7 @@ const GAMES = {
   "bug-hunt": { title: "play.bugHunt", invite: "play.bugHuntInvite", Game: BugHunt, Results: BugHuntResults, opensItself: false },
   "http-microscope": { title: "play.http", invite: "play.httpInvite", Game: HttpLesson, Results: HttpResults, opensItself: false },
   "load-balancer": { title: "play.load", invite: "play.loadInvite", Game: LoadLesson, Results: LoadResults, opensItself: false },
+  "prompt-lab": { title: "play.promptLab", invite: "play.promptLabInvite", Game: PromptLab, Results: PromptLabResults, opensItself: false },
 } as const satisfies Record<PlayKey, object>;
 
 interface LessonPlayProps {

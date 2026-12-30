@@ -481,9 +481,12 @@ export function nextBugCase(state: BugHuntState, totalCases: number = BUG_HUNT_C
   };
 }
 
-export function toPlayPayload(state: BugHuntState): { playKey: string; results: BugHuntPlayResult[] } {
+export function toPlayPayload(
+  state: BugHuntState,
+  playKey: string = BUG_HUNT_PLAY_KEY,
+): { playKey: string; results: BugHuntPlayResult[] } {
   return {
-    playKey: BUG_HUNT_PLAY_KEY,
+    playKey,
     results: state.results.map((entry) => ({
       key: entry.key,
       misses: Math.max(0, Math.min(99, entry.misses)),
