@@ -47,6 +47,69 @@ public static class RoadmapEndpoints
         .Describe(ApiGroup.Roadmaps, "CreateRoadmap", "Tạo lộ trình trống.")
         .RequireAuthorization();
 
+        endpoints.MapPost("/api/roadmaps/from-draft", async (
+            CreateRoadmapFromDraftRequest request,
+            RoadmapService service,
+            IStringLocalizer<ErrorTexts> texts,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!http.User.TryGetUserId(out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var normalized = RoadmapPolicy.NormalizeTitle(request.Title ?? "");
+            if (ValidateTitle(normalized, texts) is { } titleError)
+            {
+                return titleError;
+            }
+
+            if (request.Weeks is null || request.Weeks.Count is 0 or > 12)
+            {
+                return ApiProblemWriter.ToValidationResult(
+                    new Dictionary<string, string[]> { ["weeks"] = ["Lộ trình cần từ 1 đến 12 tuần."] });
+            }
+
+            foreach (var week in request.Weeks)
+            {
+                if (string.IsNullOrWhiteSpace(week.Title) || week.Title.Trim().Length > 120)
+                {
+                    return ApiProblemWriter.ToValidationResult(
+                        new Dictionary<string, string[]> { ["weeks"] = ["Tên tuần cần từ 1 đến 120 ký tự."] });
+                }
+
+                if (week.Items is null || week.Items.Count is 0 or > 8)
+                {
+                    return ApiProblemWriter.ToValidationResult(
+                        new Dictionary<string, string[]> { ["items"] = ["Mỗi tuần cần từ 1 đến 8 bài học."] });
+                }
+
+                foreach (var item in week.Items)
+                {
+                    if (string.IsNullOrWhiteSpace(item.Title) || item.Title.Trim().Length > 120)
+                    {
+                        return ApiProblemWriter.ToValidationResult(
+                            new Dictionary<string, string[]> { ["items"] = ["Tên bài học cần từ 1 đến 120 ký tự."] });
+                    }
+
+                    if (item.DescriptionMd is { Length: > 2_000 })
+                    {
+                        return ApiProblemWriter.ToValidationResult(
+                            new Dictionary<string, string[]> { ["items"] = ["Mô tả bài học tối đa 2.000 ký tự."] });
+                    }
+                }
+            }
+
+            var created = await service.CreateFromDraftAsync(
+                userId,
+                request with { Title = normalized },
+                cancellationToken);
+            return Results.Created($"/api/roadmaps/{created.Id}", created);
+        })
+        .Describe(ApiGroup.Roadmaps, "CreateRoadmapFromDraft", "Lưu bản nháp lộ trình (đã qua người dùng duyệt/chỉnh) trong một giao dịch.")
+        .RequireAuthorization();
+
         endpoints.MapGet("/api/roadmaps/{id:guid}", async (
             Guid id,
             RoadmapService service,
@@ -162,3 +225,9 @@ public static class RoadmapEndpoints
             statusCode: ApiError.ValidationFailed.Status,
             extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
 }
+
+public sealed record DraftRoadmapItemInput(string Title, string? DescriptionMd);
+
+public sealed record DraftRoadmapWeekInput(string Title, IReadOnlyList<DraftRoadmapItemInput> Items);
+
+public sealed record CreateRoadmapFromDraftRequest(string Title, IReadOnlyList<DraftRoadmapWeekInput> Weeks);

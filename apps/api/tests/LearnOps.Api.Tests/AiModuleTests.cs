@@ -224,6 +224,63 @@ public sealed class AiModuleTests(AiModuleTests.AiHost host) : IClassFixture<AiM
     }
 
     [Fact]
+    public async Task AI_roadmap_from_pdf_validates_magic_bytes_and_saves_draft_atomically()
+    {
+        host.Clock.SetUtcNow(BaseTime);
+        host.FakeClient.Reset();
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        await using (var db = database.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == user.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.AiConsentAt, BaseTime), Ct);
+        }
+
+        using var client = NewClient(token);
+
+        using (var fakeForm = new MultipartFormDataContent())
+        {
+            fakeForm.Add(new ByteArrayContent(Encoding.ASCII.GetBytes("not-a-pdf")), "file", "bad.pdf");
+            using var badRes = await client.PostAsync("/api/ai/roadmap/from-pdf", fakeForm, Ct);
+            await ProblemAssert.IsAsync(badRes, HttpStatusCode.BadRequest, "validation_failed");
+        }
+
+        using (var pdfForm = new MultipartFormDataContent())
+        {
+            pdfForm.Add(new ByteArrayContent(Encoding.ASCII.GetBytes("%PDF-1.4 sample syllabus")), "file", "syllabus.pdf");
+            pdfForm.Add(new StringContent("2"), "targetWeeks");
+            pdfForm.Add(new StringContent("vi"), "locale");
+            using var draftRes = await client.PostAsync("/api/ai/roadmap/from-pdf", pdfForm, Ct);
+            Assert.Equal(HttpStatusCode.OK, draftRes.StatusCode);
+            var draft = await draftRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal("Sample Draft", draft.GetProperty("title").GetString());
+        }
+
+        var saveBody = new
+        {
+            title = "Edited PDF Roadmap",
+            weeks = new[]
+            {
+                new
+                {
+                    title = "Week 1",
+                    items = new[] { new { title = "Read chapter 1", descriptionMd = "Summarize key points." } },
+                },
+            },
+        };
+        using var saveRes = await client.PostAsJsonAsync("/api/roadmaps/from-draft", saveBody, Ct);
+        Assert.Equal(HttpStatusCode.Created, saveRes.StatusCode);
+        var created = await saveRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var roadmapId = created.GetProperty("id").GetGuid();
+
+        using var detailRes = await client.GetAsync($"/api/roadmaps/{roadmapId}", Ct);
+        Assert.Equal(HttpStatusCode.OK, detailRes.StatusCode);
+        var detail = await detailRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("Edited PDF Roadmap", detail.GetProperty("title").GetString());
+        Assert.Equal(1, detail.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
     public async Task FR08_bam_hai_lan_cung_luc_chi_mot_lan_duoc_sinh_va_tru_han_muc_mot_lan()
     {
         host.Clock.SetUtcNow(BaseTime);
@@ -334,6 +391,27 @@ public sealed class AiModuleTests(AiModuleTests.AiHost host) : IClassFixture<AiM
             };
             return Task.FromResult(response);
         }
+
+        public Task<AiRoadmapDraftResult> GenerateRoadmapFromTextAsync(
+            string text, int? targetWeeks, string locale, string? goalNote, string? correlationId, CancellationToken cancellationToken = default)
+        {
+            if (ThrowRateLimited)
+            {
+                throw new AiUpstreamException(HttpStatusCode.TooManyRequests, "ai_paused", "rate limited");
+            }
+
+            return Task.FromResult(new AiRoadmapDraftResult(
+                "Sample Draft",
+                "Two-week study roadmap",
+                [],
+                [new AiRoadmapDraftWeek(1, "Week 1", [new AiRoadmapDraftItem("Core", "Read and summarize", 1, 45)])],
+                new AiTokenUsage(400, 150),
+                "gemini-2.0-flash"));
+        }
+
+        public Task<AiRoadmapDraftResult> GenerateRoadmapFromPdfAsync(
+            byte[] pdfBytes, string fileName, int? targetWeeks, string locale, string? goalNote, string? correlationId, CancellationToken cancellationToken = default) =>
+            GenerateRoadmapFromTextAsync("pdf", targetWeeks, locale, goalNote, correlationId, cancellationToken);
     }
 
     public sealed class AiHost(DatabaseFixture database) : IAsyncLifetime
