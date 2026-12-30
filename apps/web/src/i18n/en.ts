@@ -334,6 +334,8 @@ export const en: Record<MessageKey, string> = {
   "play.httpInvite": "Guess where each request stops: the browser, the BFF, the API or the database.",
   "play.load": "Game: Run the yard",
   "play.loadInvite": "Split the trains between two servers and keep the yard clear through 4 waves, about 70 seconds.",
+  "play.promptLab": "Prompt Injection Lab",
+  "play.promptLabInvite": "Spot the vulnerable line and choose the safest guardrail across 5 real AI security cases.",
   "play.rightAway": "Right first time",
   "play.misses": "Missed: {count}",
   "play.hasPlay": "Has a game",

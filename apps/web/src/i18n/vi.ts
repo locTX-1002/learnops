@@ -332,6 +332,8 @@ export const vi = {
   "play.httpInvite": "Bạn đoán xem mỗi yêu cầu dừng ở trạm nào: trình duyệt, BFF, API hay cơ sở dữ liệu.",
   "play.load": "Màn chơi: Điều độ ga tàu",
   "play.loadInvite": "Bạn chia tàu cho hai máy chủ và giữ ga không nghẽn qua 4 đợt, khoảng 70 giây.",
+  "play.promptLab": "Phòng thí nghiệm Prompt Injection",
+  "play.promptLabInvite": "Tìm dòng dễ bị chèn lệnh và chọn chốt chặn an toàn qua 5 tình huống AI thực tế.",
   "play.rightAway": "Đúng ngay lần đầu",
   "play.misses": "Chưa đúng {count} lần",
   "play.hasPlay": "Có màn chơi",

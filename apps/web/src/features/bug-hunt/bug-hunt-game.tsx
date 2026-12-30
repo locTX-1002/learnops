@@ -14,6 +14,7 @@ import {
   pickBugLine,
   shuffleFixes,
   toPlayPayload,
+  type BugHuntCase,
   type BugHuntPlayResult,
   type BugHuntState,
 } from "./bug-hunt-data";
@@ -22,11 +23,17 @@ import { highlightCodeLine } from "./syntax-highlight";
 import styles from "./bug-hunt.module.css";
 
 /** Từng đoạn code: bạn tìm đúng ngay hay phải thử lại mấy lần. */
-export function BugHuntResults({ results }: { results: readonly BugHuntPlayResult[] }) {
+export function BugHuntResults({
+  results,
+  cases = BUG_HUNT_CASES,
+}: {
+  results: readonly BugHuntPlayResult[];
+  cases?: readonly BugHuntCase[];
+}) {
   const { locale } = usePreferences();
   return (
     <ul className={styles.summaryList}>
-      {BUG_HUNT_CASES.map((item) => {
+      {cases.map((item) => {
         const result = results.find((entry) => entry.key === item.key);
         const misses = result?.misses ?? 0;
         return (
@@ -61,10 +68,14 @@ export function BugHuntLesson({
 export function BugHuntGame({
   onComplete,
   lessonFooter,
+  cases = BUG_HUNT_CASES,
+  playKey = "bug-hunt",
 }: {
   /** Có mặt khi trò chơi nằm trong bài học: phần này thay cho nút chơi lại và link của trang riêng. */
   lessonFooter?: ReactNode;
   onComplete?: (payload: { playKey: string; results: BugHuntPlayResult[] }) => void;
+  cases?: readonly BugHuntCase[];
+  playKey?: string;
 }) {
   const { locale } = usePreferences();
   const [state, setState] = useState<BugHuntState>(() => initialBugHuntState(true));
@@ -90,9 +101,9 @@ export function BugHuntGame({
   useEffect(() => {
     if (state.step === "done" && !completedSentRef.current) {
       completedSentRef.current = true;
-      onComplete?.(toPlayPayload(state));
+      onComplete?.(toPlayPayload(state, playKey));
     }
-  }, [state, onComplete]);
+  }, [state, onComplete, playKey]);
 
   function restart() {
     completedSentRef.current = false;
@@ -101,12 +112,12 @@ export function BugHuntGame({
     setState(initialBugHuntState(state.timed));
   }
 
-  const currentCase = BUG_HUNT_CASES[state.caseIndex];
+  const currentCase = cases[state.caseIndex];
   const displayedFixes = useMemo(
     () => (currentCase ? shuffleFixes(currentCase, round) : []),
     [currentCase, round],
   );
-  const isLastCase = state.caseIndex >= BUG_HUNT_CASES.length - 1;
+  const isLastCase = state.caseIndex >= cases.length - 1;
   const cleanCount = state.results.filter((entry) => entry.misses === 0).length;
 
   const inLesson = lessonFooter !== undefined;
@@ -132,7 +143,7 @@ export function BugHuntGame({
         {state.step !== "done" && (
           <div className={styles.hud}>
             <span className={styles.progress}>
-              {bugHuntText(locale, "caseLabel")} {state.caseIndex + 1}/{BUG_HUNT_CASES.length}
+              {bugHuntText(locale, "caseLabel")} {state.caseIndex + 1}/{cases.length}
             </span>
             <span className={styles.timer} data-expired={state.timed && secondsLeft === 0 ? "true" : undefined}>
               {formatCountdown(secondsLeft)}
@@ -160,10 +171,10 @@ export function BugHuntGame({
           <p className={styles.score}>
             {bugHuntText(locale, "cleanSummaryPrefix")}:{" "}
             <strong>
-              {cleanCount}/{BUG_HUNT_CASES.length}
+              {cleanCount}/{cases.length}
             </strong>
           </p>
-          <BugHuntResults results={state.results} />
+          <BugHuntResults results={state.results} cases={cases} />
           {inLesson ? (
             lessonFooter
           ) : (
@@ -278,7 +289,7 @@ export function BugHuntGame({
                   ref={nextBtnRef}
                   type="button"
                   className="button"
-                  onClick={() => setState((prev) => nextBugCase(prev, BUG_HUNT_CASES.length))}
+                  onClick={() => setState((prev) => nextBugCase(prev, cases.length))}
                 >
                   {bugHuntText(locale, isLastCase ? "seeSummary" : "nextCase")}
                 </button>
