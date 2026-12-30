@@ -4,6 +4,18 @@ import { usePreferences } from "@/features/preferences/preferences-provider";
 import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
 
+const RAIL_STOPS = [0, 0.33, 0.64, 1] as const;
+
+function jumpToStop(ratio: number) {
+  const story = document.querySelector<HTMLElement>("[data-rope-story]");
+  if (!story) return;
+  const still =
+    document.documentElement.dataset.motion === "off" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const top = Math.max(0, (story.offsetHeight - window.innerHeight) * ratio);
+  window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
+}
+
 /** Có phiên thì mời học tiếp. Chưa có thì đăng nhập và tạo tài khoản đứng cạnh nhau. */
 function EntryLinks({ signedIn }: { signedIn: boolean }) {
   const { t } = usePreferences();
@@ -61,6 +73,27 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
                 <span key={i}>{stop}</span>
               ))}
           </div>
+          <nav className="station-rail" data-rope-rail aria-label={t("landing.railLabel")}>
+            <span className="station-rail-track" aria-hidden="true">
+              <span className="station-rail-fill" />
+            </span>
+            {t("landing.railStops")
+              .split("|")
+              .map((label, i) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="station-dot"
+                  data-stop={i}
+                  aria-current={i === 0 ? "step" : undefined}
+                  aria-label={`0${i + 1} ${label}`}
+                  onClick={() => jumpToStop(RAIL_STOPS[i] ?? 0)}
+                >
+                  <span className="station-dot-node" aria-hidden="true" />
+                  <span className="station-dot-label">{label}</span>
+                </button>
+              ))}
+          </nav>
         </div>
       </div>
     </div>

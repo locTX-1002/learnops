@@ -24,6 +24,8 @@ export const vi = {
   "landing.mapAlt": "Bản đồ mẫu có bốn tuyến C#, Web, SQL và Git, mỗi tuyến ba tuần.",
   "landing.stops":
     "Tham chiếu|Nullable|LINQ|HTTP|CORS|Cookie|Khóa chính|Unique|Upsert|Nhánh|Xung đột|Rebase",
+  "landing.railLabel": "Bốn chặng hành trình",
+  "landing.railStops": "Gỡ rối|Đọc lỗi|Lộ trình|Về đích",
 
   "nav.login": "Đăng nhập",
   "nav.signup": "Tạo tài khoản",

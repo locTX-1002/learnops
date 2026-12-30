@@ -26,6 +26,8 @@ export const en: Record<MessageKey, string> = {
   "landing.mapAlt": "A sample map with four lines, C#, Web, SQL and Git, three weeks each.",
   "landing.stops":
     "References|Nullable|LINQ|HTTP|CORS|Cookies|Primary key|Unique|Upsert|Branches|Conflicts|Rebase",
+  "landing.railLabel": "Four journey stops",
+  "landing.railStops": "Untangle|Read errors|Roadmap|Finish",
 
   "nav.login": "Sign in",
   "nav.signup": "Create account",
