@@ -232,7 +232,7 @@ export const en: Record<MessageKey, string> = {
   "shortcuts.help": "Show this shortcuts dialog",
   "shortcuts.dialogClose": "Close active dialog",
   "shortcuts.reviewFlip": "Reveal answer in review",
-  "shortcuts.reviewGrade": "Rate card recall (1–4)",
+  "shortcuts.reviewGrade": "Rate card recall (1-4)",
 
   "roadmaps.pageTitle": "Courses, LearnOps",
   "roadmaps.heading": "Courses",

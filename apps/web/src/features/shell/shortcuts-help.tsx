@@ -15,7 +15,7 @@ const SHORTCUTS = [
   { keys: ["?"], labelKey: "shortcuts.help" },
   { keys: ["Esc"], labelKey: "shortcuts.dialogClose" },
   { keys: ["Space"], labelKey: "shortcuts.reviewFlip" },
-  { keys: ["1–4"], labelKey: "shortcuts.reviewGrade" },
+  { keys: ["1-4"], labelKey: "shortcuts.reviewGrade" },
 ] as const;
 
 export function ShortcutsHelp() {

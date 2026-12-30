@@ -230,7 +230,7 @@ export const vi = {
   "shortcuts.help": "Hiện bảng phím tắt này",
   "shortcuts.dialogClose": "Đóng hộp thoại đang mở",
   "shortcuts.reviewFlip": "Lật đáp án khi ôn tập",
-  "shortcuts.reviewGrade": "Chấm mức nhớ thẻ (1–4)",
+  "shortcuts.reviewGrade": "Chấm mức nhớ thẻ (1-4)",
 
   "roadmaps.pageTitle": "Khóa học, LearnOps",
   "roadmaps.heading": "Khóa học",
