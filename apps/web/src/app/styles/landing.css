@@ -9,10 +9,15 @@
   overflow: clip;
 }
 .scene {
+  --scene-drift: 0;
   position: absolute;
   inset: clamp(5rem, 11vh, 7.5rem) var(--gutter) auto;
   opacity: 0;
   visibility: hidden;
+}
+.scene h1,
+.scene h2 {
+  transform: translate3d(0, calc(var(--scene-drift) * -8px), 0);
 }
 .scene h2 {
   max-width: 18ch;
@@ -23,16 +28,29 @@
   margin-top: 1rem;
   font-size: 1.125rem;
   text-wrap: pretty;
+  transform: translate3d(0, calc(var(--scene-drift) * -4px), 0);
+}
+.scene .entry-links {
+  transform: translate3d(0, calc(var(--scene-drift) * -1.5px), 0);
 }
 .scene .button {
   margin-top: 1.7rem;
 }
 .scene .button:not(.secondary) {
+  --mag-x: 0px;
+  --mag-y: 0px;
   position: relative;
   overflow: hidden;
   box-shadow: 0 2px 0 rgba(27, 29, 28, 0.22);
+  transform: translate3d(var(--mag-x), var(--mag-y), 0);
   transition:
-    transform 0.18s var(--ease),
+    transform 0.24s var(--ease),
+    box-shadow 0.18s var(--ease),
+    filter 0.16s;
+}
+.scene .button:not(.secondary):hover {
+  transition:
+    transform 0.12s var(--ease),
     box-shadow 0.18s var(--ease),
     filter 0.16s;
 }
@@ -49,8 +67,36 @@
   transform: translateX(130%);
 }
 .scene .button:not(.secondary):active {
-  transform: translateY(2px) scale(0.985);
+  transform: translate3d(var(--mag-x), calc(var(--mag-y) + 2px), 0) scale(0.985);
   box-shadow: 0 0 0 rgba(27, 29, 28, 0.22);
+}
+
+@keyframes entry-reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+html:not([data-ropes="off"]):not([data-motion="off"])
+  .scene[data-entry-reveal="waiting"]
+  :is(.entry-links > .button, .scene > .button) {
+  opacity: 0;
+  translate: 0 10px;
+}
+html:not([data-ropes="off"]):not([data-motion="off"])
+  .scene[data-entry-reveal="shown"]
+  :is(.entry-links > .button, .scene > .button) {
+  animation: entry-reveal-up 0.4s var(--ease) both;
+}
+html:not([data-ropes="off"]):not([data-motion="off"])
+  .scene[data-entry-reveal="shown"]
+  .entry-links
+  > .button:nth-child(2) {
+  animation-delay: 0.08s;
 }
 
 /* Thanh hành trình 4 ga dạng dock mảnh ở đáy trái trên desktop, ngang gọn dưới header trên mobile. */
@@ -109,6 +155,20 @@
   white-space: nowrap;
   transition: color 0.2s var(--ease);
 }
+@keyframes station-node-arrive {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--action) 55%, transparent);
+  }
+  55% {
+    transform: scale(1.36);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--action) 16%, transparent);
+  }
+  100% {
+    transform: scale(1.28);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 24%, transparent);
+  }
+}
 .station-dot-node {
   position: relative;
   z-index: 1;
@@ -120,7 +180,8 @@
   transition:
     transform 0.22s var(--ease),
     background-color 0.2s var(--ease),
-    border-color 0.2s var(--ease);
+    border-color 0.2s var(--ease),
+    box-shadow 0.24s var(--ease);
 }
 .station-dot-label {
   position: relative;
@@ -128,7 +189,10 @@
   padding: 0.08rem 0.28rem;
   border-radius: 4px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
-  transition: color 0.2s var(--ease);
+  transition:
+    color 0.2s var(--ease),
+    background-color 0.2s var(--ease),
+    transform 0.22s var(--ease);
 }
 .station-dot:hover,
 .station-dot:focus-visible,
@@ -139,6 +203,12 @@
   border-color: var(--accent);
   background: var(--action);
   transform: scale(1.28);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 24%, transparent);
+  animation: station-node-arrive 0.36s var(--ease) both;
+}
+.station-dot[aria-current="step"] .station-dot-label {
+  background: color-mix(in srgb, var(--surface) 96%, var(--accent-soft));
+  transform: translateY(-0.5px);
 }
 
 @media (max-width: 899px) {
@@ -173,10 +243,10 @@
     white-space: nowrap;
   }
   .scene:not(.hero) {
-    top: 6.1rem;
+    top: 6.55rem;
   }
-  .hero {
-    top: 5.95rem;
+  .scene.hero {
+    top: 6.45rem;
   }
 }
 .entry-links {
@@ -231,6 +301,45 @@
   translate: none;
   opacity: 1;
   visibility: visible;
+}
+[data-ropes="off"] .scene :is(h1, h2, p:not(.visually-hidden), .entry-links, .button) {
+  transform: none;
+  translate: none;
+  opacity: 1;
+}
+[data-motion="off"] .scene :is(h1, h2, p:not(.visually-hidden), .entry-links),
+[data-motion="off"] .scene .button:not(.secondary) {
+  transform: none;
+}
+[data-motion="off"] .scene .button:not(.secondary)::after {
+  transition-duration: 0s !important;
+  transform: translateX(-130%);
+}
+[data-motion="off"] .scene[data-entry-reveal] :is(.entry-links > .button, .scene > .button) {
+  opacity: 1;
+  translate: none;
+  animation: none;
+}
+[data-motion="off"] .station-dot[aria-current="step"] .station-dot-node {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene :is(h1, h2, p:not(.visually-hidden), .entry-links),
+  .scene .button:not(.secondary) {
+    transform: none;
+  }
+  .scene .button:not(.secondary)::after {
+    transition-duration: 0s !important;
+    transform: translateX(-130%);
+  }
+  .scene[data-entry-reveal] :is(.entry-links > .button, .scene > .button) {
+    opacity: 1;
+    translate: none;
+    animation: none;
+  }
+  .station-dot[aria-current="step"] .station-dot-node {
+    animation: none;
+  }
 }
 @media (scripting: none) {
   .ropes,

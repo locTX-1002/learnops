@@ -1,17 +1,46 @@
 "use client";
 
+import type { PointerEvent } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
 
 const RAIL_STOPS = [0, 0.33, 0.64, 1] as const;
+const MAX_MAGNETIC_PULL_PX = 4;
+
+function isMotionStill() {
+  return (
+    document.documentElement.dataset.motion === "off" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+function handleMagneticMove(event: PointerEvent<HTMLAnchorElement>) {
+  if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+  if (isMotionStill() || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    return;
+  }
+  const el = event.currentTarget;
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+  const x = Math.max(-MAX_MAGNETIC_PULL_PX, Math.min(MAX_MAGNETIC_PULL_PX, nx * MAX_MAGNETIC_PULL_PX));
+  const y = Math.max(-MAX_MAGNETIC_PULL_PX, Math.min(MAX_MAGNETIC_PULL_PX, ny * MAX_MAGNETIC_PULL_PX));
+  el.style.setProperty("--mag-x", `${x.toFixed(2)}px`);
+  el.style.setProperty("--mag-y", `${y.toFixed(2)}px`);
+}
+
+function handleMagneticLeave(event: PointerEvent<HTMLAnchorElement>) {
+  const el = event.currentTarget;
+  el.style.setProperty("--mag-x", "0px");
+  el.style.setProperty("--mag-y", "0px");
+}
 
 function jumpToStop(ratio: number) {
   const story = document.querySelector<HTMLElement>("[data-rope-story]");
   if (!story) return;
-  const still =
-    document.documentElement.dataset.motion === "off" ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = isMotionStill();
   const top = Math.max(0, (story.offsetHeight - window.innerHeight) * ratio);
   window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
 }
@@ -21,14 +50,24 @@ function EntryLinks({ signedIn }: { signedIn: boolean }) {
   const { t } = usePreferences();
   if (signedIn) {
     return (
-      <SceneLink className="button" href="/dashboard">
+      <SceneLink
+        className="button"
+        href="/dashboard"
+        onPointerMove={handleMagneticMove}
+        onPointerLeave={handleMagneticLeave}
+      >
         {t("landing.continue")}
       </SceneLink>
     );
   }
   return (
     <div className="entry-links">
-      <SceneLink className="button" href="/login">
+      <SceneLink
+        className="button"
+        href="/login"
+        onPointerMove={handleMagneticMove}
+        onPointerLeave={handleMagneticLeave}
+      >
         {t("nav.login")}
       </SceneLink>
       <SceneLink className="button secondary" href="/signup">
