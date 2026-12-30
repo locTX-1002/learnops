@@ -41,6 +41,8 @@ export function RoadmapEditor({ id }: { id: string }) {
   const ids = marks.map((mark) => mark.id);
   const templateId = marks.find((mark) => mark.id === id)?.templateId ?? null;
   const [renaming, setRenaming] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [drawn, setDrawn] = useState(() => typeof window !== "undefined" && canAffordRopes());
   const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
   /** Chưa bấm gì thì lộ trình có bài mở ra để học, lộ trình trống mở ra để soạn. */
@@ -135,6 +137,21 @@ export function RoadmapEditor({ id }: { id: string }) {
     },
   };
 
+  async function syncTemplateContent() {
+    if (syncing) return;
+    setSyncing(true);
+    setSyncNotice(null);
+    const result = await callApi<{ updatedItems: number }>("POST", `roadmaps/${id}/sync-content`, locale);
+    setSyncing(false);
+    if (!result.ok) {
+      setSyncNotice(t("roadmap.syncFailed"));
+      return;
+    }
+    const count = result.data.updatedItems;
+    setSyncNotice(count > 0 ? t("roadmap.syncDone", { count }) : t("roadmap.syncUpToDate"));
+    if (count > 0) void reload();
+  }
+
   async function trashRoadmap(title: string) {
     const result = await callApi<TrashedBatch>("DELETE", `roadmaps/${id}`, locale);
     if (!result.ok) return void reload();
@@ -191,6 +208,11 @@ export function RoadmapEditor({ id }: { id: string }) {
           <button type="button" onClick={() => setRenaming(true)}>
             {t("roadmap.rename")}
           </button>
+          {templateId && (
+            <button type="button" disabled={syncing} onClick={() => void syncTemplateContent()}>
+              {t(syncing ? "roadmap.syncing" : "roadmap.syncContent")}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => downloadMarkdown(safeFilename(roadmap.title), roadmapToMarkdown(roadmap, locale))}
@@ -228,6 +250,11 @@ export function RoadmapEditor({ id }: { id: string }) {
         ) : (
           <TrackLine {...rope} color={ropeColor(ids, id)} weekHref={(week) => `#week-${week.id}`} />
         ))}
+      {syncNotice && (
+        <p className="problem-bar" role="status">
+          {syncNotice}
+        </p>
+      )}
       {problem && (
         <div className="problem-bar">
           <ProblemMessage problem={problem} onReload={reload} />
