@@ -192,6 +192,7 @@ Tạo, xem, đổi tên, tạm dừng, xóa lộ trình; lên tàu, xem thử v�
 | 55 | `POST /api/roadmaps/{id}/resume` | `ResumeRoadmap` | [Học tiếp khóa đang tạm dừng](lo-trinh/hoc-tiep.md) | Đã viết |
 | 56 | `POST /api/roadmaps/{id}/restart` | `RestartRoadmap` | [Bắt đầu lại khóa](lo-trinh/bat-dau-lai.md) | Đã viết |
 | 72 | `POST /api/roadmaps/from-draft` | `CreateRoadmapFromDraft` | Lưu bản nháp lộ trình đã duyệt trong một giao dịch | Đã viết |
+| 75 | `POST /api/roadmaps/{id}/sync-content` | `SyncRoadmapContent` | Cập nhật nội dung bài giảng, link và mã màn chơi từ khóa mẫu mới nhất, giữ nguyên tiến độ | Đã viết |
 
 ### Tuần
 

@@ -880,6 +880,46 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             });
         });
 
+    [Fact]
+    public async Task Sync_content_updates_lesson_markdown_and_play_key_without_touching_progress()
+    {
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var roadmapId = await CreateFromTemplateAndGetIdAsync(token, "chinese");
+
+        Guid firstItemId;
+        await using (var db = database.CreateContext())
+        {
+            firstItemId = await db.Items.AsNoTracking()
+                .Where(i => i.RoadmapId == roadmapId && i.UserId == user.Id)
+                .Join(db.Weeks, i => i.WeekId, w => w.Id, (i, w) => new { w.Position, ItemPos = i.Position, i.Id })
+                .OrderBy(x => x.Position).ThenBy(x => x.ItemPos)
+                .Select(x => x.Id)
+                .FirstAsync(Ct);
+
+            await db.Items.Where(i => i.Id == firstItemId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.DescriptionMd, "old stub")
+                    .SetProperty(i => i.PlayKey, (string?)null)
+                    .SetProperty(i => i.Status, ItemStatus.Done), Ct);
+        }
+
+        using var client = host.Api.CreateBffClient(clientIp: "10.12.8.9");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var syncRes = await client.PostAsync($"/api/roadmaps/{roadmapId}/sync-content", null, Ct);
+        Assert.Equal(HttpStatusCode.OK, syncRes.StatusCode);
+        var payload = await syncRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(1, payload.GetProperty("updatedItems").GetInt32());
+
+        await using (var db = database.CreateContext())
+        {
+            var refreshed = await db.Items.AsNoTracking().FirstAsync(i => i.Id == firstItemId, Ct);
+            Assert.NotEqual("old stub", refreshed.DescriptionMd);
+            Assert.Equal(PlayPolicy.ToneTrack, refreshed.PlayKey);
+            Assert.Equal(ItemStatus.Done, refreshed.Status);
+        }
+    }
+
     private sealed record TestWeek(string Name, List<TestItem> Items);
 
     private sealed record TestItem(string Title, string? ResourceUrl, string? DescriptionMd = null);
