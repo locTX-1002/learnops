@@ -18,11 +18,12 @@ public static partial class PlayPolicy
     public const string BugHunt = "bug-hunt";
     public const string HttpMicroscope = "http-microscope";
     public const string LoadBalancer = "load-balancer";
+    public const string PromptLab = "prompt-lab";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>Mã mà web có màn chơi tương ứng; khóa mẫu ghi mã khác thì API không khởi động.</summary>
-    public static readonly IReadOnlyList<string> Keys = [ToneTrack, ErdStations, BugHunt, HttpMicroscope, LoadBalancer];
+    public static readonly IReadOnlyList<string> Keys = [ToneTrack, ErdStations, BugHunt, HttpMicroscope, LoadBalancer, PromptLab];
 
     /// <summary>Các mã câu đã chốt của từng màn chơi; màn chưa code giao diện để rỗng tới khi chốt mã câu.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> QuestionKeysByPlay =
@@ -33,6 +34,7 @@ public static partial class PlayPolicy
             [BugHunt] = ["idor-missing-owner", "efcore-n-plus-one", "sql-string-interp", "docker-cache-bust", "react-stale-fetch"],
             [HttpMicroscope] = ["valid-201", "invalid-400", "expired-401", "conflict-409"],
             [LoadBalancer] = ["round-robin-split", "redis-cache-shield", "db-index-boost", "rate-limit-guard"],
+            [PromptLab] = ["indirect-hidden-comment", "delimiter-breakout", "tool-param-injection", "rag-poison-citation", "over-privileged-agent"],
         };
 
     public static IReadOnlyList<PlayResult>? ParseResults(IReadOnlyList<PlayResultRequest?>? results)
