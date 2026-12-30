@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-docs-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # PR nào cũng chạy workflow này để check bắt buộc của ruleset luôn có kết quả.
