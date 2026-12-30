@@ -15,7 +15,7 @@ import { readSessionCookieFromHeader, serializeClearSessionCookie } from "./sess
 import { ensureFreshSession, resolveSessionByCookie, type EnsureFreshSessionResult } from "./session-refresh";
 
 /** Chỉ mở các route AI được khai báo tường minh. */
-export const OPEN_AI_ROUTES = new Set(["chat/stream", "quiz/generate"]);
+export const OPEN_AI_ROUTES = new Set(["chat/stream", "quiz/generate", "roadmap/from-text"]);
 
 /** Trần body cho request AI (kể cả ghi chú dài hoặc đoạn code + ngữ cảnh bài học). */
 const MAX_AI_BODY_BYTES = 256 * 1024;

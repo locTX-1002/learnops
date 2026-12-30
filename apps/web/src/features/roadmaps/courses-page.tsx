@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApiData } from "@/features/api/use-api-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
@@ -55,6 +56,11 @@ export function CoursesPage() {
         <section className="own-roadmap" aria-labelledby="new-roadmap-title">
           <h2 id="new-roadmap-title">{t("roadmaps.newTitle")}</h2>
           <CreateRoadmap submitLabel={t("roadmaps.create")} onCreated={(id) => router.push(`/roadmaps/${id}`)} />
+          <p>
+            <Link className="text-link" href="/roadmaps/import-pdf">
+              {t("pdfImport.cta")}
+            </Link>
+          </p>
         </section>
       )}
     </div>
