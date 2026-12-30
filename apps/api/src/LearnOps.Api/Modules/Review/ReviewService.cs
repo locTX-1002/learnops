@@ -280,13 +280,17 @@ public sealed class ReviewService(
         CancellationToken cancellationToken)
     {
         var dayStartUtc = StudyDay.GetStudyDayWindow(nowUtc, zone, zone.Id).StartUtc;
-        var logsToday = await db.ReviewLogs.AsNoTracking()
+        var counts = await db.ReviewLogs.AsNoTracking()
             .Where(l => l.UserId == userId && l.ReviewedAt >= dayStartUtc)
-            .Select(l => l.StateBefore)
-            .ToListAsync(cancellationToken);
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Count(),
+                NewCount = g.Count(l => l.StateBefore == ReviewCardState.New),
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        var newToday = logsToday.Count(state => state == ReviewCardState.New);
-        return (logsToday.Count, newToday);
+        return counts is null ? (0, 0) : (counts.Total, counts.NewCount);
     }
 
     private static (
