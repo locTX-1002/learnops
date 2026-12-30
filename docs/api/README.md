@@ -191,6 +191,7 @@ Tạo, xem, đổi tên, tạm dừng, xóa lộ trình; lên tàu, xem thử v�
 | 54 | `POST /api/roadmaps/{id}/pause` | `PauseRoadmap` | [Tạm dừng khóa](lo-trinh/tam-dung.md) | Đã viết |
 | 55 | `POST /api/roadmaps/{id}/resume` | `ResumeRoadmap` | [Học tiếp khóa đang tạm dừng](lo-trinh/hoc-tiep.md) | Đã viết |
 | 56 | `POST /api/roadmaps/{id}/restart` | `RestartRoadmap` | [Bắt đầu lại khóa](lo-trinh/bat-dau-lai.md) | Đã viết |
+| 72 | `POST /api/roadmaps/from-draft` | `CreateRoadmapFromDraft` | Lưu bản nháp lộ trình đã duyệt trong một giao dịch | Đã viết |
 
 ### Tuần
 
@@ -276,6 +277,8 @@ Sinh câu hỏi ôn tập từ ghi chú và trò chuyện học tập dạng str
 | 65 | `GET /api/notes/{id}/ai-questions` | `ListNoteAiQuestions` | Lấy các bộ câu hỏi ôn tập AI đã sinh cho ghi chú | Đã viết |
 | 66 | `POST /api/notes/{id}/ai-questions` | `GenerateNoteAiQuestions` | Sinh bộ câu hỏi ôn tập kèm đáp án và căn cứ từ ghi chú | Đã viết |
 | 67 | `POST /api/ai/chat/stream` | `StreamAiChat` | Trò chuyện học tập dạng SSE stream qua dịch vụ AI stateless | Đã viết |
+| 73 | `POST /api/ai/roadmap/from-text` | `GenerateRoadmapFromText` | Tạo bản nháp lộ trình học từ văn bản giáo trình (không tự lưu DB) | Đã viết |
+| 74 | `POST /api/ai/roadmap/from-pdf` | `GenerateRoadmapFromPdf` | Tạo bản nháp lộ trình học từ file PDF ≤ 15 MB (không lưu file gốc, không tự ghi DB) | Đã viết |
 
 ### Ôn thẻ
 

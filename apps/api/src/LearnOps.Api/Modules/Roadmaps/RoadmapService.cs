@@ -76,6 +76,72 @@ public sealed class RoadmapService(
         return new CreateRoadmapResponse(roadmap.Id, roadmap.Title, roadmap.StructureVersion, roadmap.CreatedAt);
     }
 
+    public async Task<CreateRoadmapResponse> CreateFromDraftAsync(
+        Guid userId,
+        CreateRoadmapFromDraftRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var now = time.GetUtcNow();
+        var title = RoadmapPolicy.NormalizeTitle(request.Title);
+        var roadmap = new Roadmap
+        {
+            UserId = userId,
+            Title = title,
+            StructureVersion = 0,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.Roadmaps.Add(roadmap);
+
+        for (var wIdx = 0; wIdx < request.Weeks.Count; wIdx++)
+        {
+            var draftWeek = request.Weeks[wIdx];
+            var week = new Week
+            {
+                RoadmapId = roadmap.Id,
+                UserId = userId,
+                Position = wIdx + 1,
+                Name = draftWeek.Title.Trim(),
+                RowVersion = 0,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            db.Weeks.Add(week);
+
+            for (var iIdx = 0; iIdx < draftWeek.Items.Count; iIdx++)
+            {
+                var draftItem = draftWeek.Items[iIdx];
+                var item = new Item
+                {
+                    WeekId = week.Id,
+                    RoadmapId = roadmap.Id,
+                    UserId = userId,
+                    Position = iIdx + 1,
+                    Title = draftItem.Title.Trim(),
+                    DescriptionMd = string.IsNullOrWhiteSpace(draftItem.DescriptionMd) ? null : draftItem.DescriptionMd.Trim(),
+                    Status = ItemStatus.Todo,
+                    RowVersion = 0,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                };
+                db.Items.Add(item);
+            }
+        }
+
+        activityLog.Record(new ActivityEntry(
+            userId,
+            ActivityEntityType.Roadmap,
+            roadmap.Id,
+            ActivityAction.Created,
+            RoadmapId: roadmap.Id,
+            Before: null,
+            After: new RoadmapTitleSnapshot(title),
+            OccurredAt: now));
+
+        await db.SaveChangesAsync(cancellationToken);
+        return new CreateRoadmapResponse(roadmap.Id, roadmap.Title, roadmap.StructureVersion, roadmap.CreatedAt);
+    }
+
     public async Task<RoadmapDetailResponse?> GetDetailAsync(
         Guid userId, Guid roadmapId, CancellationToken cancellationToken = default)
     {
