@@ -81,6 +81,7 @@ export const DARK: Palette = {
 /** Giá trị đã được làm mượt theo thời gian, cập nhật trong vòng vẽ. */
 export interface Motion {
   time: number;
+  intro: number;
   scroll: number;
   spin: number;
   tangle: number;
@@ -222,13 +223,13 @@ export class RopeScenes {
   private buildTable(): Table {
     const { w, h, narrow, radius } = this;
     const width = w * (narrow ? 1.7 : 1.35);
-    const depth = h * (narrow ? 0.6 : 0.62);
-    const columns = [-0.3, 0, 0.3].map((c) => c * w * (narrow ? 0.92 : 0.98));
+    const depth = h * (narrow ? 0.56 : 0.46);
+    const columns = [-0.27, 0, 0.27].map((c) => c * w * (narrow ? 0.94 : 0.96));
     const table: Table = {
-      pitch: -0.94,
-      turn: narrow ? 0.05 : 0.16,
+      pitch: narrow ? -0.9 : -0.84,
+      turn: narrow ? 0.05 : 0.14,
       x: this.engine.worldX(w * (narrow ? 0.5 : 0.52)),
-      y: this.engine.worldY(h * (narrow ? 0.63 : 0.645)),
+      y: this.engine.worldY(h * (narrow ? 0.62 : 0.555)),
       width,
       columns,
       rows: [1.5, 0.5, -0.5, -1.5].map((k) => (k * depth) / 3.1),
@@ -270,42 +271,58 @@ export class RopeScenes {
     const straighten = clamp((p - 0.06) / 0.22);
     const map = segment(p, 0.38, 0.52);
     const ride = clamp((p - 0.56) / 0.18);
-    const braid = clamp((p - 0.76) / 0.18);
-    const flat = map * (1 - smooth(braid));
+    const rails = clamp((p - 0.76) / 0.16);
+    const flat = map * (1 - smooth(rails));
+    const cars =
+      rails > 0.35
+        ? this.finalRailCars(p, rails, palette)
+        : map < 0.95 || rails > 0.08
+          ? []
+          : this.mapCars(ride, palette);
     return {
       radius,
       interactive: !motion.still,
-      textOpacity: 1 - map * 0.999 + (braid > 0.3 ? clamp((braid - 0.3) * 2) : 0),
+      textOpacity: 1 - map * 0.999 + (rails > 0.2 ? clamp((rails - 0.2) * 1.4) : 0),
       backdrop: {
         pitch: table.pitch * flat,
         turn: table.turn * flat,
         depth:
-          lerp(-knotCenter.size * 1.05, -radius * 1.2, map) * (1 - braid) - radius * 7 * braid,
+          lerp(-knotCenter.size * 1.05, -radius * 1.2, map) * (1 - rails) - radius * 7 * rails,
         x: table.x * flat,
         y: table.y * flat,
       },
-      pose: (pose, s) => this.poseLanding(pose, s, motion, { straighten, map, braid }, palette),
-      stations: map < 0.7 || braid > 0.12 ? [] : this.mapStations(ride, palette),
-      cars: map < 0.95 || braid > 0.08 ? [] : this.mapCars(ride, palette),
+      pose: (pose, s) => this.poseLanding(pose, s, motion, { straighten, map, rails }, palette),
+      stations: map < 0.7 || rails > 0.12 ? [] : this.mapStations(ride, palette),
+      cars,
     };
+  }
+
+  private finalTrackY(s: number) {
+    const { h, narrow } = this;
+    const base = h * (narrow ? 0.69 : 0.65);
+    const gap = h * (narrow ? 0.055 : 0.062);
+    return this.engine.worldY(base + s * gap);
   }
 
   private poseLanding(
     pose: Pose,
     s: number,
     motion: Motion,
-    phase: { straighten: number; map: number; braid: number },
+    phase: { straighten: number; map: number; rails: number },
     palette: Palette,
   ) {
-    const { narrow, radius, w, h } = this;
+    const { radius, w } = this;
     const center = { x: this.engine.worldX(this.knotCenter.x), y: this.engine.worldY(this.knotCenter.y) };
-    const { straighten, map, braid } = phase;
+    const { straighten, map, rails } = phase;
     const yaw = Math.sin(motion.time * 0.16) * 0.22 + (motion.still ? 0 : straighten * 0.5);
     const nod = Math.sin(motion.time * 0.11 + 1) * 0.1;
+    const introEase = motion.still ? 1 : 1 - (1 - clamp(motion.intro)) ** 3;
+    const scatter = 1 - introEase;
     const knot = this.knot[s]!.position;
     const line = this.lines[s]!.position;
     const track = this.table.lines[s]!.position;
-    const thickness = radius * lerp(1, 0.62, map * (1 - smooth(braid))) * lerp(1, 1.22, smooth(braid));
+    const railY = this.finalTrackY(s);
+    const thickness = radius * lerp(1, 0.62, map * (1 - smooth(rails))) * lerp(1, 0.76, smooth(rails));
     for (let i = 0; i < POINTS; i++) {
       const j = i * 3;
       const u = i / (POINTS - 1);
@@ -319,6 +336,15 @@ export class RopeScenes {
       let y = center.y + lerp(y0, y0 * Math.cos(nod) - z1 * Math.sin(nod), hold);
       let z = lerp(z0, z1 * Math.cos(nod) + y0 * Math.sin(nod), hold);
 
+      // Opening untangle (0s-1.1s): ropes briskly settle from slightly tensioned scatter into the knot.
+      if (scatter > 0.001) {
+        const spread = (s - 1.5) * radius * 5.2 * scatter;
+        const wave = Math.sin(u * Math.PI * 3 + s * 1.4) * radius * 3.4 * scatter;
+        x += (s % 2 ? -1 : 1) * radius * 3.8 * scatter * (1 - hold * 0.4);
+        y += spread + wave;
+        z += Math.cos(u * Math.PI * 2 + s) * radius * 3.2 * scatter;
+      }
+
       const pull = smooth(clamp(straighten * 1.6 - (s % 2 ? 1 - u : u) * 0.6));
       x = lerp(x, lerp(line[j]!, track[j]!, map), pull);
       y = lerp(y, lerp(line[j + 1]!, track[j + 1]!, map), pull);
@@ -326,19 +352,54 @@ export class RopeScenes {
         lerp(z, lerp(line[j + 2]!, track[j + 2]!, map), pull) +
         Math.sin(Math.PI * pull) * radius * 4 * (s - 1.5) * (1 - map);
 
-      if (braid > 0) {
-        const q = smooth(clamp(braid * 1.5 - u * 0.5));
-        const angle = u * Math.PI * 2 * (narrow ? 3 : 5) + (s * Math.PI) / 2 - motion.time * 0.35;
-        const reach = radius * 1.75 * (1 + 0.5 * (1 - q));
-        const axisY = this.engine.worldY(h * (narrow ? 0.74 : 0.72)) + Math.sin(u * 3.4 - 0.5) * h * 0.07;
-        x = lerp(x, this.engine.worldX(-160 + (w + 320) * u), q);
-        y = lerp(y, axisY + Math.cos(angle) * reach, q);
-        z = lerp(z, Math.sin(angle) * reach, q);
+      if (rails > 0) {
+        const q = smooth(clamp(rails * 1.45 - (s % 2 ? 1 - u : u) * 0.45));
+        const sleeperZ = (s % 2 ? -1 : 1) * radius * 0.25;
+        x = lerp(x, this.engine.worldX(-140 + (w + 280) * u), q);
+        y = lerp(y, railY, q);
+        z = lerp(z, sleeperZ, q);
       }
       pose.set(i, x, y, z);
       pose.radius[i] = thickness;
     }
     pose.paint(palette.ropes[s]!);
+  }
+
+  /** Parallel railway tracks mini-train crossing smoothly left-to-right at the final landing stop. */
+  private finalRailCars(scroll: number, rails: number, palette: Palette): Car[] {
+    const { radius, narrow, w } = this;
+    const size = radius * (narrow ? 0.9 : 1.08);
+    const along = new Vector3(1, 0, 0);
+    const up = new Vector3(0, 1, 0);
+    const railPairs = [
+      { rope: 0, start: 0.14, speed: 0.56, cars: narrow ? 2 : 3 },
+      { rope: 2, start: 0.72, speed: -0.44, cars: 2 },
+    ];
+    const gold = new Color("#f5b700");
+    const charcoal = new Color("#1b1d1c");
+    const travel = clamp((scroll - 0.8) / 0.2);
+
+    return railPairs.flatMap(({ rope, start, speed, cars }) => {
+      const headRatio = start + speed * travel;
+      const trackY = this.finalTrackY(rope);
+      const dir = speed >= 0 ? 1 : -1;
+      const carGap = size * 3.1;
+      return Array.from({ length: cars }, (_, idx) => {
+        const x = this.engine.worldX(w * headRatio) - dir * idx * carGap;
+        const u = clamp((x + 140) / (w + 280));
+        const at = u * (POINTS - 1);
+        const position = new Vector3(x, trackY + radius * 1.18, radius * 0.9);
+        return {
+          on: { rope, at },
+          position,
+          along: along.clone().multiplyScalar(dir),
+          up: up.clone(),
+          size: size * smooth(clamp((rails - 0.35) / 0.4)),
+          body: idx === 0 ? gold : charcoal,
+          glass: idx === 0 ? charcoal : palette.window,
+        };
+      });
+    });
   }
 
   private mapStations(ride: number, palette: Palette): Station[] {

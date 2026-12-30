@@ -4,6 +4,9 @@ import type { PointerEvent } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
+import { DecodeHeadline } from "./decode-headline";
+import { PreviewTabs } from "./preview-tabs";
+import { RoadmapTrack } from "./roadmap-track";
 
 const RAIL_STOPS = [0, 0.33, 0.64, 1] as const;
 const MAX_MAGNETIC_PULL_PX = 4;
@@ -81,13 +84,13 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
   const { t } = usePreferences();
   useRopeScene("landing");
   return (
-    <div data-page>
+    <div data-page className="landing-page">
       <title>{t("landing.title")}</title>
       <meta name="description" content={t("landing.description")} />
       <div className="story" data-rope-story>
         <div className="stage">
           <section className="scene hero" data-rope-text>
-            <h1>{t("landing.heroTitle")}</h1>
+            <DecodeHeadline text={t("landing.heroTitle")} />
             <p>{t("landing.heroBody")}</p>
             <EntryLinks signedIn={signedIn} />
           </section>
@@ -112,9 +115,23 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
                 <span key={i}>{stop}</span>
               ))}
           </div>
-          <nav className="station-rail" data-rope-rail aria-label={t("landing.railLabel")}>
+          <nav
+            className="station-rail"
+            data-rope-rail
+            data-in-story="true"
+            aria-label={t("landing.railLabel")}
+          >
             <span className="station-rail-track" aria-hidden="true">
-              <span className="station-rail-fill" />
+              <svg className="station-rail-svg" viewBox="0 0 100 4" preserveAspectRatio="none">
+                <path d="M 0 2 L 100 2" className="station-rail-svg-bg" />
+                <path
+                  d="M 0 2 L 100 2"
+                  pathLength="1"
+                  className="station-rail-svg-fill"
+                  data-rail-progress
+                />
+              </svg>
+              <span className="station-rail-train" data-rail-train />
             </span>
             {t("landing.railStops")
               .split("|")
@@ -134,6 +151,11 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
               ))}
           </nav>
         </div>
+      </div>
+
+      <div className="landing-after-story">
+        <PreviewTabs />
+        <RoadmapTrack signedIn={signedIn} />
       </div>
     </div>
   );

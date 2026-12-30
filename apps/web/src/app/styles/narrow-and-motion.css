@@ -167,12 +167,12 @@
   .public:not(:has(.ropes)) main {
     padding-top: 4rem;
   }
-  .public:has(.ropes) main:not(:has(.story)) ~ .motion-toggle {
+  .public:has(.ropes) .motion-toggle {
     position: relative;
     right: auto;
     bottom: auto;
     display: block;
-    margin: 0 auto;
+    margin: 1rem auto 0;
   }
 }
 

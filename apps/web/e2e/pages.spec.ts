@@ -109,14 +109,15 @@ test("cuộn trang giới thiệu lần lượt hiện bốn cảnh", async ({ p
   }
 });
 
-test("không có WebGL: trang vẫn đọc đủ bốn khối chữ, nút dừng chuyển động ẩn đi", async ({ page }) => {
+test("không có WebGL: trang vẫn đọc đủ bốn khối chữ và các phần giới thiệu, nút dừng chuyển động ẩn đi", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-ropes", "off", { timeout: 20_000 });
   for (const heading of await page.getByRole("heading").all()) await expect(heading).toBeVisible();
-  await expect(page.getByRole("heading")).toHaveCount(4);
+  // 4 cảnh dây + 2 tiêu đề phần Preview/Tracks + 6 tiêu đề toa lộ trình = 12 semantic headings.
+  await expect(page.getByRole("heading")).toHaveCount(12);
   // Không còn gì chuyển động nên không để lại nút vô dụng.
   await expect(page.getByRole("button", { name: "Dừng chuyển động" })).toBeHidden();
 });
