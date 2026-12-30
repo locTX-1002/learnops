@@ -52,24 +52,22 @@ public sealed class TodayReviewReader(
             firstDueTitle ??= title;
         }
 
-        var logsToday = await db.ReviewLogs.AsNoTracking()
+        var todayJoined = db.ReviewLogs.AsNoTracking()
             .Where(l => l.UserId == userId && l.ReviewedAt >= startUtc && l.ReviewedAt < endUtc)
             .Join(
                 db.ReviewCards.AsNoTracking().Where(c => c.UserId == userId),
                 log => log.ReviewCardId,
                 card => card.Id,
-                (_, card) => new { card.SourceType, card.SourceId })
-            .ToListAsync(cancellationToken);
+                (_, card) => new { card.SourceType, card.SourceId });
 
-        var reviewedErrorLogIds = new HashSet<Guid>();
-        foreach (var entry in logsToday)
-        {
-            if (entry.SourceType == ReviewSourceType.ErrorLog)
-            {
-                reviewedErrorLogIds.Add(entry.SourceId);
-            }
-        }
+        var reviewedToday = await todayJoined.CountAsync(cancellationToken);
+        var reviewedErrorLogIds = (await todayJoined
+                .Where(entry => entry.SourceType == ReviewSourceType.ErrorLog)
+                .Select(entry => entry.SourceId)
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
 
-        return new TodayReviewSnapshot(dueCount, logsToday.Count, firstDueTitle, reviewedErrorLogIds);
+        return new TodayReviewSnapshot(dueCount, reviewedToday, firstDueTitle, reviewedErrorLogIds);
     }
 }
