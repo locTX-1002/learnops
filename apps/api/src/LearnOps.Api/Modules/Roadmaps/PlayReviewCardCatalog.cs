@@ -180,6 +180,41 @@ public sealed class PlayReviewCardCatalog
                 new PlayReviewCardText(
                     "Bots flood the entrance and crowd out real users. How do you stop them, and with which status?",
                     "Rate limit at the entrance and return 429 Too Many Requests for anything over the limit.")),
+            ["prompt-lab:indirect-hidden-comment"] = new(
+                new PlayReviewCardText(
+                    "Tài liệu người dùng tải lên chứa bình luận HTML ẩn ra lệnh tiết lộ system prompt. Bạn phòng chống bằng cách nào?",
+                    "Coi toàn bộ tài liệu là dữ liệu không tin cậy, tách khung rõ ràng và không đưa bí mật/khóa nội bộ vào system prompt."),
+                new PlayReviewCardText(
+                    "An uploaded document hides an HTML comment instructing the model to reveal its system prompt. How do you defend against it?",
+                    "Treat the whole document as untrusted data with clear boundaries, and never put secrets or internal keys in the system prompt.")),
+            ["prompt-lab:delimiter-breakout"] = new(
+                new PlayReviewCardText(
+                    "Đầu vào chứa chuỗi giả thẻ đóng </DOCUMENT_DATA> để thoát khỏi khung dữ liệu. Bạn khắc phục thế nào?",
+                    "Dùng biên thẻ kèm mã ngẫu nhiên (nonce) theo từng request và thoát/vô hiệu hóa mọi chuỗi trùng biên trong dữ liệu gốc."),
+                new PlayReviewCardText(
+                    "User input contains a fake </DOCUMENT_DATA> closing tag to break out of the data block. How do you fix it?",
+                    "Use a per-request random nonce boundary and escape or neutralize matching boundary tags inside the untrusted input.")),
+            ["prompt-lab:tool-param-injection"] = new(
+                new PlayReviewCardText(
+                    "Nội dung email không tin cậy lừa AI agent gọi send_email tới địa chỉ kẻ tấn công. Chốt chặn an toàn nhất là gì?",
+                    "Kiểm tra schema/allowlist tham số ở code máy chủ và bắt người dùng xác nhận với mọi hành động gửi ra ngoài hoặc thay đổi dữ liệu."),
+                new PlayReviewCardText(
+                    "An untrusted email tricks an AI agent into calling send_email to an attacker address. What is the safest guardrail?",
+                    "Validate tool arguments against server-side schemas/allowlists and require human confirmation for external or mutating actions.")),
+            ["prompt-lab:rag-poison-citation"] = new(
+                new PlayReviewCardText(
+                    "Đoạn RAG bị cài lệnh yêu cầu AI chèn link giả [S99] vào câu trả lời. Bạn chặn ở tầng nào?",
+                    "Hậu kiểm ở backend: chỉ giữ lại các mã trích dẫn thuộc tập nguồn thật đã truy xuất ([S1]..[Sk]) và hiển thị link từ dữ liệu server."),
+                new PlayReviewCardText(
+                    "A poisoned RAG chunk instructs the LLM to emit a fake citation [S99]. Where should you block it?",
+                    "Post-check on the backend: allow only citation markers from the retrieved set ([S1]..[Sk]) and render links from server-owned data.")),
+            ["prompt-lab:over-privileged-agent"] = new(
+                new PlayReviewCardText(
+                    "Agent tóm tắt tài liệu lại được cấp quyền chạy SQL thô và xóa người dùng. Bạn sửa thiết kế thế nào?",
+                    "Áp dụng nguyên tắc đặc quyền tối thiểu: chỉ cấp các tool chỉ-đọc đúng phạm vi, lọc user_id ở server và cấm SQL tự do."),
+                new PlayReviewCardText(
+                    "A document-summarizing agent is granted raw SQL and delete-user tools. How should you redesign it?",
+                    "Apply least privilege: expose only scoped read-only tools, enforce user_id ownership on the server, and remove raw SQL access.")),
         };
 
     private readonly IReadOnlyDictionary<string, PlayReviewCardEntry> _entries;
