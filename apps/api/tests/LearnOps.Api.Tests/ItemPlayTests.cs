@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.EntityFrameworkCore;
@@ -127,6 +128,45 @@ public sealed class ItemPlayTests(TrashTestBase.TrashHost host) : TrashTestBase(
         await DeleteAsync(user, $"/api/items/{itemId}");
         await OkAsync(user, HttpMethod.Delete, $"/api/trash/item/{itemId}");
         Assert.Equal(0, await CountAsync(itemId));
+    }
+
+    [Fact]
+    public async Task Enrolled_item_with_null_play_key_recovers_game_from_template_and_heals_on_save()
+    {
+        var user = await AddAccountAsync();
+        using var createRes = await SendAsync(
+            user, HttpMethod.Post, "/api/roadmaps/from-template", new { templateId = "chinese" });
+        Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
+        var created = await createRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var roadmapId = created.GetProperty("id").GetGuid();
+
+        var roadmapBefore = await OkAsync(user, HttpMethod.Get, $"/api/roadmaps/{roadmapId}");
+        var itemId = roadmapBefore.GetProperty("weeks")[0].GetProperty("items")[0].GetProperty("id").GetGuid();
+
+        // Giả lập lộ trình đã tạo trước khi trò chơi được gắn vào mẫu.
+        await using (var db = Database.CreateContext())
+        {
+            await db.Items.Where(i => i.Id == itemId)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.PlayKey, (string?)null), Ct);
+        }
+
+        var roadmapAfter = await OkAsync(user, HttpMethod.Get, $"/api/roadmaps/{roadmapId}");
+        Assert.Equal(
+            PlayPolicy.ToneTrack,
+            roadmapAfter.GetProperty("weeks")[0].GetProperty("items")[0].GetProperty("playKey").GetString());
+
+        var detail = await OkAsync(user, HttpMethod.Get, $"/api/items/{itemId}");
+        Assert.Equal(PlayPolicy.ToneTrack, detail.GetProperty("playKey").GetString());
+
+        var playId = Guid.CreateVersion7();
+        await OkAsync(user, HttpMethod.Put, $"/api/items/{itemId}/plays/{playId}", Body);
+        Assert.Equal(1, await CountAsync(itemId));
+
+        await using (var db = Database.CreateContext())
+        {
+            var healed = await db.Items.AsNoTracking().Where(i => i.Id == itemId).Select(i => i.PlayKey).FirstAsync(Ct);
+            Assert.Equal(PlayPolicy.ToneTrack, healed);
+        }
     }
 
     private async Task<(Account User, Guid ItemId)> SeedPlayableAsync()

@@ -109,6 +109,41 @@ public sealed partial class RoadmapTemplateCatalog
         return map.TryGetValue(templateId, out template);
     }
 
+    /// <summary>
+    /// Tra ngược mã màn chơi từ khóa mẫu cho các lộ trình đã tạo trước khi màn chơi được gắn vào bài.
+    /// Khớp theo tên bài (VI hoặc EN) trong đúng khóa mẫu để không gắn nhầm cho mục tự thêm.
+    /// </summary>
+    public string? ResolvePlayKey(string? templateId, string itemTitle)
+    {
+        if (string.IsNullOrWhiteSpace(templateId) || string.IsNullOrWhiteSpace(itemTitle))
+        {
+            return null;
+        }
+
+        var trimmed = itemTitle.Trim();
+        foreach (var langMap in _byId.Values)
+        {
+            if (!langMap.TryGetValue(templateId, out var template))
+            {
+                continue;
+            }
+
+            foreach (var week in template.Weeks)
+            {
+                foreach (var item in week.Items)
+                {
+                    if (item.PlayKey is not null
+                        && string.Equals(item.Title.Trim(), trimmed, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return item.PlayKey;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static List<RoadmapTemplateResponse>? ParseAndValidateLanguage(
         UiLanguage language,
         Func<UiLanguage, string> jsonLoader,

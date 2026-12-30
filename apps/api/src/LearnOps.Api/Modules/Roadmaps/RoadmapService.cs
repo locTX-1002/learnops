@@ -14,7 +14,8 @@ public sealed class RoadmapService(
     IErrorLogItemCounter errorLogCounter,
     INoteItemUnlinker noteUnlinker,
     IErrorLogItemUnlinker errorLogUnlinker,
-    TimeProvider time)
+    TimeProvider time,
+    RoadmapTemplateCatalog templateCatalog)
 {
     public async Task<RoadmapListResponse> ListAsync(Guid userId, CancellationToken cancellationToken = default)
     {
@@ -216,7 +217,7 @@ public sealed class RoadmapService(
                     item.RowVersion,
                     noteCounts.GetValueOrDefault(item.Id),
                     errorLogCounts.GetValueOrDefault(item.Id),
-                    item.PlayKey));
+                    item.PlayKey ?? templateCatalog.ResolvePlayKey(roadmap.TemplateId, item.Title)));
             }
 
             totalDone += weekDone;
