@@ -221,8 +221,18 @@ export const en: Record<MessageKey, string> = {
   "nav.account": "Account",
   "nav.dashboard": "Overview",
   "nav.roadmaps": "Courses",
+  "nav.review": "Review",
+  "nav.reviewDue": "{count} due",
   "nav.notes": "Notes",
   "nav.error-logs": "Errors",
+
+  "shortcuts.title": "Keyboard shortcuts",
+  "shortcuts.close": "Close keyboard shortcuts",
+  "shortcuts.search": "Open quick search",
+  "shortcuts.help": "Show this shortcuts dialog",
+  "shortcuts.dialogClose": "Close active dialog",
+  "shortcuts.reviewFlip": "Reveal answer in review",
+  "shortcuts.reviewGrade": "Rate card recall (1-4)",
 
   "roadmaps.pageTitle": "Courses, LearnOps",
   "roadmaps.heading": "Courses",

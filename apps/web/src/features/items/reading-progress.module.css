@@ -1,0 +1,16 @@
+.rail {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 4;
+  height: 3px;
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+
+.fill {
+  height: 100%;
+  width: 100%;
+  background: var(--action);
+  transform-origin: left center;
+  will-change: transform;
+}

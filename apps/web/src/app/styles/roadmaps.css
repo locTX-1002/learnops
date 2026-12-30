@@ -278,16 +278,34 @@ a.track-stop:hover {
 
 .app-header nav {
   display: flex;
-  gap: 1.4rem;
+  gap: clamp(0.85rem, 1.5vw, 1.4rem);
   margin-right: auto;
-  margin-left: 2rem;
+  margin-left: clamp(1rem, 2vw, 2rem);
   font-weight: 600;
 }
 .app-header nav a {
+  position: relative;
   display: flex;
   align-items: center;
+  gap: 0.35rem;
   min-height: 2.75rem;
   text-decoration: none;
+  white-space: nowrap;
+}
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.2rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .nav-icon {
   display: none;

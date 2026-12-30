@@ -299,7 +299,7 @@ test("Tổng quan có thẻ cần ôn: không giữ trang lại, không nhảy b
   const yBefore = (await roadmapHeading.boundingBox())!.y;
 
   releaseDue();
-  const dueLink = page.getByRole("link", { name: "4 thẻ cần ôn" });
+  const dueLink = page.locator("main").getByRole("link", { name: "4 thẻ cần ôn" });
   await expect(dueLink).toBeVisible();
   await expect(dueLink).toHaveAttribute("href", "/review");
 

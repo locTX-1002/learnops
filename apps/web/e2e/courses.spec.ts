@@ -81,7 +81,7 @@ const departures = (page: Page) => page.locator(".departures > ul > li");
 const mine = (page: Page, title: string) => page.locator(".my-courses li").filter({ has: page.getByRole("heading", { name: title }) });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`TC-225 ${colorScheme}: một chạm từ Ghi chú tới Khóa học, đủ bốn trạng thái, thanh chính vẫn bốn mục`, async ({ page }) => {
+  test(`TC-225 ${colorScheme}: một chạm từ Ghi chú tới Khóa học, đủ bốn trạng thái, thanh chính năm mục`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await fakeCourses(page, [
       course("a", "fullstack-dotnet", "Fullstack .NET", 40),
@@ -90,7 +90,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     ]);
     await page.goto("/notes");
     const nav = page.getByRole("navigation", { name: "Trang chính" });
-    await expect(nav.getByRole("link")).toHaveText(["Tổng quan", "Khóa học", "Ghi chú", "Nhật ký lỗi"]);
+    await expect(nav.getByRole("link")).toHaveText(["Tổng quan", "Khóa học", "Ôn tập", "Ghi chú", "Nhật ký lỗi"]);
     await nav.getByRole("link", { name: "Khóa học" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Khóa học");
     await expect(mine(page, "Fullstack .NET")).toContainText("Đang học 40%");

@@ -219,8 +219,18 @@ export const vi = {
   "nav.account": "Tài khoản",
   "nav.dashboard": "Tổng quan",
   "nav.roadmaps": "Khóa học",
+  "nav.review": "Ôn tập",
+  "nav.reviewDue": "{count} thẻ cần ôn",
   "nav.notes": "Ghi chú",
   "nav.error-logs": "Nhật ký lỗi",
+
+  "shortcuts.title": "Phím tắt",
+  "shortcuts.close": "Đóng bảng phím tắt",
+  "shortcuts.search": "Mở tìm kiếm nhanh",
+  "shortcuts.help": "Hiện bảng phím tắt này",
+  "shortcuts.dialogClose": "Đóng hộp thoại đang mở",
+  "shortcuts.reviewFlip": "Lật đáp án khi ôn tập",
+  "shortcuts.reviewGrade": "Chấm mức nhớ thẻ (1-4)",
 
   "roadmaps.pageTitle": "Khóa học, LearnOps",
   "roadmaps.heading": "Khóa học",
