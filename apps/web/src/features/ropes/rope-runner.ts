@@ -113,7 +113,29 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
       element.style.opacity = String(visible);
       element.style.transform = `translateY(${(1 - visible) * (i === 0 ? -40 : 22)}px)`;
       element.style.visibility = visible < 0.01 ? "hidden" : "visible";
+      const heading = element.querySelector<HTMLElement>("h1, h2");
+      if (motion.still || i === 0) {
+        element.style.clipPath = "";
+        if (heading) heading.style.letterSpacing = "";
+      } else {
+        const insetBottom = Math.max(0, (1 - visible) * 18);
+        element.style.clipPath = insetBottom > 0.2 ? `inset(0 0 ${insetBottom.toFixed(1)}% 0)` : "none";
+        if (heading && i === 1) {
+          heading.style.letterSpacing = `${((1 - visible) * 0.045).toFixed(4)}em`;
+        }
+      }
     });
+
+    const rail = story.querySelector<HTMLElement>("[data-rope-rail]");
+    if (rail) {
+      const p = clamp(motion.scroll);
+      rail.style.setProperty("--rail-p", p.toFixed(4));
+      const activeIdx = p < 0.16 ? 0 : p < 0.44 ? 1 : p < 0.84 ? 2 : 3;
+      rail.querySelectorAll<HTMLButtonElement>("[data-stop]").forEach((btn, i) => {
+        if (i === activeIdx) btn.setAttribute("aria-current", "step");
+        else btn.removeAttribute("aria-current");
+      });
+    }
   }
 
   function placeLabels(stations: { x: number; y: number; z: number }[]) {
