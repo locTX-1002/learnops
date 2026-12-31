@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { LOCALE_COOKIE, resolveLocale, translate, type Translate } from "@/i18n";
+import { LOCALE_COOKIE, resolveLocale } from "@/i18n";
 import { MOTION_COOKIE, parseTheme, THEME_COOKIE, type Preferences } from "./preferences";
 
 export async function readPreferences(): Promise<Preferences> {
@@ -11,9 +11,4 @@ export async function readPreferences(): Promise<Preferences> {
     theme: parseTheme(jar.get(THEME_COOKIE)?.value),
     motionOff: jar.get(MOTION_COOKIE)?.value === "off",
   };
-}
-
-export async function getTranslate(): Promise<Translate> {
-  const { locale } = await readPreferences();
-  return (key, params) => translate(locale, key, params);
 }
