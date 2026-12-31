@@ -232,6 +232,41 @@ test("TC-26b còn chữ chưa lưu mà tải lại thì trình duyệt hỏi; đ
   expect(dialogs).toHaveLength(1);
 });
 
+test("BR-43 nháp quá 7 ngày không được mở lại và không tự lưu lên máy chủ", async ({ page }) => {
+  const server = await fakeNotes(page, [{ title: "Docker", contentMd: "cũ" }]);
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.goto("/notes/n1");
+  await expect(content(page)).toHaveValue("cũ");
+  server.down = problem(503, "api_unavailable");
+  await content(page).fill("nháp bỏ quên");
+  await saveStatus(page, "Chưa lưu được, sẽ thử lại");
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const open = indexedDB.open("learnops", 1);
+        open.onsuccess = () => {
+          const transaction = open.result.transaction("drafts", "readwrite");
+          const store = transaction.objectStore("drafts");
+          const all = store.getAll();
+          all.onsuccess = () =>
+            (all.result as { savedAt: number }[]).forEach((draft) =>
+              store.put({ ...draft, savedAt: Date.now() - 8 * 24 * 60 * 60 * 1000 }),
+            );
+          transaction.oncomplete = () => {
+            open.result.close();
+            done();
+          };
+        };
+      }),
+  );
+  server.down = null;
+  server.puts.length = 0;
+  await page.reload();
+  await expect(content(page)).toHaveValue("cũ");
+  await page.waitForTimeout(500);
+  expect(server.notes[0]!.contentMd).toBe("cũ");
+});
+
 test("TC-84 máy chủ không trả lời: báo sẽ thử lại, tải lại trang chữ vẫn còn, có lại thì tự lưu và xóa nháp", async ({ page }) => {
   const server = await fakeNotes(page, [{ title: "Docker", contentMd: "cũ" }]);
   page.on("dialog", (dialog) => void dialog.accept());
