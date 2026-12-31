@@ -270,7 +270,7 @@ async function setupDashboardReviewMocks(
   });
 }
 
-test("Tổng quan có thẻ cần ôn: không giữ trang lại, không nhảy bố cục khi API trả chậm, bấm mở /review", async ({ page }) => {
+test("Tổng quan có thẻ cần ôn: không giữ trang lại, không nhảy bố cục khi API trả chậm, menu Luyện tập hiện số thẻ rồi dẫn tới /review", async ({ page }) => {
   let releaseDue = () => {};
   const dueReady = new Promise<void>((resolve) => {
     releaseDue = resolve;
@@ -299,16 +299,17 @@ test("Tổng quan có thẻ cần ôn: không giữ trang lại, không nhảy b
   const yBefore = (await roadmapHeading.boundingBox())!.y;
 
   releaseDue();
-  const dueLink = page.locator("main").getByRole("link", { name: "4 thẻ cần ôn" });
-  await expect(dueLink).toBeVisible();
-  await expect(dueLink).toHaveAttribute("href", "/review");
+  const practiceLink = page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: /Luyện tập/ });
+  await expect(practiceLink).toContainText("4");
 
   const yAfter = (await roadmapHeading.boundingBox())!.y;
   expect(Math.abs(yAfter - yBefore)).toBeLessThanOrEqual(1);
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
 
-  await dueLink.click();
+  await practiceLink.click();
+  await expect(page.getByRole("heading", { name: "4 thẻ đang chờ bạn ôn" })).toBeVisible();
+  await page.getByRole("link", { name: "Ôn 5 câu" }).click();
   await expect(page).toHaveURL(/\/review$/);
   await expect(page.getByRole("heading", { name: CARD_1.title })).toBeVisible();
 });

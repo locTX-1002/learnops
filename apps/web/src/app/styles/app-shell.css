@@ -1,6 +1,8 @@
 /* Trong ứng dụng: nền yên, màu chỉ nằm trên dây của từng lộ trình. */
 .app-header {
+  box-sizing: border-box;
   display: flex;
+  width: 100%;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -40,41 +42,8 @@
   margin-bottom: 1.4rem;
   animation: page-settle 0.28s var(--ease) both;
 }
-.dashboard-bento {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-.bento-main,
-.bento-side {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.15rem;
-  min-width: 0;
-}
-.dashboard-journey-band {
-  margin-top: 1.5rem;
-}
-.dashboard-bottom {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  margin-top: 1.5rem;
-  align-items: start;
-}
 .courses > section:first-of-type + section {
   margin-top: 1.6rem;
-}
-@media (min-width: 1080px) {
-  .dashboard-bento {
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.22fr);
-    gap: 1.5rem;
-  }
-  .dashboard-bottom {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 1.5rem;
-  }
 }
 @keyframes page-settle {
   from {
@@ -101,20 +70,6 @@
 .dashboard-head p {
   margin-top: 0.6rem;
   color: var(--ink-soft);
-}
-/* Giữ sẵn một dòng cho lối vào ôn thẻ để Tổng quan không nhảy bố cục khi API trả về muộn. */
-.dashboard-review-slot {
-  display: flex;
-  align-items: center;
-  min-height: 1.75rem;
-  margin-top: 0.45rem;
-  font-variant-numeric: tabular-nums;
-}
-.dashboard-review-link {
-  color: var(--accent);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .roadmap-loading {
   min-height: 11rem;

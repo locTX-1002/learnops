@@ -22,7 +22,7 @@ const DASHBOARD = {
   },
 };
 
-test("main nav shows Review tab with live due badge, 5-tab mobile bar fits cleanly, and ? opens shortcuts dialog", async ({ page }) => {
+test("main nav shows the due badge on Practice, 4-tab mobile bar fits cleanly, and ? opens shortcuts dialog", async ({ page }) => {
   await fakeSession(page);
   await page.route("**/bff/api/me", (r) => r.fulfill({ json: ME }));
   await page.route("**/bff/api/dashboard", (r) => r.fulfill({ json: DASHBOARD }));
@@ -44,9 +44,9 @@ test("main nav shows Review tab with live due badge, 5-tab mobile bar fits clean
 
   await page.goto("/profile");
   const nav = page.locator("header.app-header nav");
-  const reviewLink = nav.getByRole("link", { name: /Ôn tập/ });
-  await expect(reviewLink).toHaveAttribute("href", "/review");
-  await expect(reviewLink.locator(".nav-badge")).toHaveText("7");
+  const practiceLink = nav.getByRole("link", { name: /Luyện tập/ });
+  await expect(practiceLink).toHaveAttribute("href", "/practice");
+  await expect(practiceLink.locator(".nav-badge")).toHaveText("7");
 
   const links = await nav.locator("a").evaluateAll((els) =>
     els.map((el) => {
@@ -54,7 +54,7 @@ test("main nav shows Review tab with live due badge, 5-tab mobile bar fits clean
       return { text: el.textContent?.trim() ?? "", x: r.x, y: r.y, w: r.width, h: r.height };
     }),
   );
-  expect(links).toHaveLength(5);
+  expect(links).toHaveLength(4);
   for (let i = 0; i < links.length; i++) {
     for (let j = i + 1; j < links.length; j++) {
       const a = links[i]!;

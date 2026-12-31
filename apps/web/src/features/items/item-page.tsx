@@ -20,6 +20,7 @@ import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { MAX_TITLE_LENGTH } from "@/features/roadmaps/roadmap-data";
 import { FocusTimer } from "@/features/study/focus-timer";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
+import { LessonLoading } from "@/features/journey/lesson-loading";
 import { DescriptionEditor } from "./description-editor";
 import type { ItemDetail } from "./item-detail";
 import { ItemSyncBanner } from "./item-sync-banner";
@@ -91,9 +92,11 @@ export function ItemPage({ id }: { id: string }) {
         <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
       </>
     ) : (
-      <div className="roadmap-loading" role="status">
-        <span className="visually-hidden">{t("item.loading")}</span>
-      </div>
+      <LessonLoading>
+        <span role="status" className="visually-hidden">
+          {t("item.loading")}
+        </span>
+      </LessonLoading>
     );
   }
 

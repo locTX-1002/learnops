@@ -7,6 +7,7 @@ import { DraftsProvider } from "@/features/drafts/drafts-provider";
 import { PendingDeletionGate } from "@/features/settings/pending-deletion-gate";
 import { AppFooter } from "@/features/shell/app-footer";
 import { AppHeader } from "@/features/shell/app-header";
+import { Tunnel } from "@/features/shell/tunnel";
 import { UndoProvider } from "@/features/undo/undo-provider";
 import { wakeApi } from "@/server/api-wakeup";
 import { SESSION_COOKIE_NAME } from "@/server/session-cookie";
@@ -28,6 +29,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <PendingDeletionGate>{children}</PendingDeletionGate>
           </main>
           <AppFooter />
+          <Tunnel />
         </div>
       </UndoProvider>
     </DraftsProvider>

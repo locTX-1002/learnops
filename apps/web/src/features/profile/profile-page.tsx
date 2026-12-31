@@ -8,6 +8,7 @@ import type { Problem, SignedInUser } from "@/features/auth/auth-client";
 import type { DashboardData } from "@/features/dashboard/dashboard-data";
 import { TrainDepot3D } from "@/features/depot/train-depot";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { emitUserDisplayName } from "@/features/shell/user-avatar-event";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
 import { DisplayNameForm } from "@/features/settings/display-name-form";
@@ -30,7 +31,10 @@ export function ProfilePage() {
       callApi<SignedInUser>("GET", "me", localeRef.current),
       callApi<DashboardData>("GET", "dashboard", localeRef.current),
     ]);
-    if (user.ok) setMe(user.data);
+    if (user.ok) {
+      setMe(user.data);
+      emitUserDisplayName(user.data.displayName);
+    }
     if (dashboard.ok) setStudy(dashboard.data);
     setProblem(!user.ok ? user.problem : !dashboard.ok ? dashboard.problem : null);
   }, []);

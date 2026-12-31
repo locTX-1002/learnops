@@ -19,8 +19,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await fakeSession(page);
     await page.goto(ROUTE);
 
-    await expect(page).toHaveTitle("Điều độ ga tàu HTTP, LearnOps");
-    await expect(page.getByRole("heading", { name: "Điều độ ga tàu HTTP" })).toBeVisible();
+    await expect(page).toHaveTitle("Điều độ ga tàu, LearnOps");
+    await expect(page.getByRole("heading", { name: "Điều độ ga tàu" })).toBeVisible();
     await expect(page.getByTestId("lb-fallback-board")).toBeVisible();
 
     // Start shift & verify keyboard shortcuts 1-4 toggle aria-pressed on the control strip
@@ -53,13 +53,13 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expectNoSidewaysScroll(page);
 
     // Pause via Space (outside button focus)
-    await page.getByRole("heading", { name: "Điều độ ga tàu HTTP" }).click();
+    await page.getByRole("heading", { name: "Điều độ ga tàu" }).click();
     await page.keyboard.press("Space");
     await expect(page.getByRole("button", { name: "Tiếp tục" })).toBeVisible();
   });
 }
 
-test("tìm nhanh Ctrl+K mở được màn Điều độ ga tàu HTTP", async ({ page }) => {
+test("tìm nhanh Ctrl+K mở được màn Điều độ ga tàu", async ({ page }) => {
   await fakeSession(page);
   await page.route("**/bff/api/**", (route) =>
     route.fulfill({ json: { items: [], nextCursor: null } }),
@@ -70,7 +70,7 @@ test("tìm nhanh Ctrl+K mở được màn Điều độ ga tàu HTTP", async ({
   await page.keyboard.press("Control+k");
   const combobox = page.getByRole("combobox", { name: "Tìm lộ trình, ghi chú" });
   await combobox.fill("load balancer");
-  const hit = page.getByRole("option", { name: /Điều độ ga tàu HTTP/ });
+  const hit = page.getByRole("option", { name: /Điều độ ga tàu/ });
   await expect(hit).toBeVisible();
   await hit.click();
   await expect(page).toHaveURL(/\/practice\/load-balancer$/);
@@ -297,7 +297,7 @@ test.describe("cảnh 3D", () => {
       await page.getByRole("button", { name: "Bắt đầu ca trực" }).click();
       await expect.poll(liveContexts).toBe(1);
 
-      await page.getByRole("navigation").getByRole("link", { name: "Ghi chú" }).click();
+      await page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Sổ tay" }).click();
       await expect(page).toHaveURL(/\/notes$/);
       await expect.poll(liveContexts).toBe(0);
       await expect.poll(activeRafs).toBe(0);

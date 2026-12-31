@@ -38,6 +38,7 @@ export function JourneyMap({
   items,
   onToggle,
   onUnavailable,
+  alwaysNight = false,
   children,
 }: {
   weeks: DashboardWeek[];
@@ -51,6 +52,8 @@ export function JourneyMap({
   items?: readonly DashboardItem[];
   onToggle?: (item: DashboardItem) => Promise<void>;
   onUnavailable: () => void;
+  /** Vẽ cảnh đêm dù trang đang ở nền sáng. */
+  alwaysNight?: boolean;
   children?: ReactNode;
 }) {
   const { t } = usePreferences();
@@ -143,7 +146,7 @@ export function JourneyMap({
       <div className="journey-stage">
         {/* Danh sách tuần bên cạnh đã nói đủ và có link, nên trình đọc màn hình bỏ qua hình và nhãn. */}
         {/* Cảnh dựng lại thì cần khung mới: khung cũ đã trả ngữ cảnh đồ họa. */}
-        <canvas key={`${weeks.length} ${color} ${templateId} ${finalLabel}`} ref={canvasRef} className="journey-canvas" aria-hidden="true" />
+        <canvas key={`${weeks.length} ${color} ${templateId} ${finalLabel}`} ref={canvasRef} data-night={alwaysNight || undefined} className="journey-canvas" aria-hidden="true" />
         <div ref={labelsRef} className="journey-labels" aria-hidden="true">
           {weeks.map((week) => (
             <span key={week.id} data-state={week.id === currentWeekId ? "current" : week.state}>

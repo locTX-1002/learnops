@@ -1,3 +1,4 @@
+import { practiceName } from "@/features/practice/practice-texts";
 import type { Locale } from "@/i18n";
 import { searchText } from "./search-texts";
 
@@ -10,6 +11,8 @@ export interface SearchHit {
   group: SearchGroup;
   title: string;
   subtitle?: string;
+  /** Tên gọi khác mà người học có thể gõ, không hiện ra màn hình. */
+  keywords?: string;
   href: string;
   command?: SearchCommand;
 }
@@ -33,20 +36,19 @@ export function buildQuickActions(locale: Locale): SearchHit[] {
     { id: "act-notes", group: "actions", title: searchText(locale, "actNotes"), href: "/notes" },
     { id: "act-errors", group: "actions", title: searchText(locale, "actErrorLogs"), href: "/error-logs" },
     { id: "act-new-error", group: "actions", title: searchText(locale, "actNewError"), href: "/error-logs/new" },
-    { id: "act-import-pdf", group: "actions", title: searchText(locale, "actImportPdf"), href: "/roadmaps/import-pdf" },
-    { id: "act-load-balancer", group: "actions", title: searchText(locale, "actLoadBalancer"), href: "/practice/load-balancer" },
-    { id: "act-bug-hunt", group: "actions", title: searchText(locale, "actBugHunt"), href: "/practice/bug-hunt" },
-    { id: "act-speaking", group: "actions", title: searchText(locale, "actSpeaking"), href: "/practice/speaking" },
-    { id: "act-writing", group: "actions", title: searchText(locale, "actWriting"), href: "/practice/writing" },
-    { id: "act-typing", group: "actions", title: searchText(locale, "actTyping"), href: "/practice/typing" },
-    { id: "act-games", group: "actions", title: searchText(locale, "actGames"), href: "/practice/games" },
+    { id: "act-load-balancer", group: "actions", title: practiceName(locale, "load-balancer"), keywords: "load balancer HTTP", href: "/practice/load-balancer" },
+    { id: "act-bug-hunt", group: "actions", title: practiceName(locale, "bug-hunt"), href: "/practice/bug-hunt" },
+    { id: "act-speaking", group: "actions", title: practiceName(locale, "speaking"), keywords: "shadowing nhại âm", href: "/practice/speaking" },
+    { id: "act-writing", group: "actions", title: practiceName(locale, "writing"), keywords: "bảng tập viết chữ Hán Hanzi Kana", href: "/practice/writing" },
+    { id: "act-typing", group: "actions", title: practiceName(locale, "typing"), keywords: "pinyin romaji nghe chép", href: "/practice/typing" },
+    { id: "act-games", group: "actions", title: searchText(locale, "actGames"), href: "/practice" },
     { id: "act-trash", group: "actions", title: searchText(locale, "actTrash"), href: "/trash" },
     { id: "act-profile", group: "actions", title: searchText(locale, "actProfile"), href: "/profile" },
     { id: "act-settings", group: "actions", title: searchText(locale, "actSettings"), href: "/settings" },
     {
       id: "act-http-microscope",
       group: "actions",
-      title: searchText(locale, "actHttpMicroscope"),
+      title: practiceName(locale, "http-microscope"),
       href: "/practice/http-microscope",
     },
   ];
@@ -78,7 +80,7 @@ export function filterHits(hits: readonly SearchHit[], rawQuery: string): Search
   if (!query) return [...hits];
   const terms = query.split(/\s+/).filter(Boolean);
   return hits.filter((hit) => {
-    const haystack = normalizeSearchText(`${hit.title} ${hit.subtitle ?? ""}`);
+    const haystack = normalizeSearchText(`${hit.title} ${hit.subtitle ?? ""} ${hit.keywords ?? ""}`);
     return terms.every((term) => haystack.includes(term));
   });
 }
