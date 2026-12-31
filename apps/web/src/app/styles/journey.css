@@ -46,10 +46,13 @@
   border-image: conic-gradient(#0d1318 0 0) fill 0 / 0 / 0 100vmax;
   color: var(--ink);
 }
-.dashboard .journey {
+.journey:has([data-night]) {
   color-scheme: dark;
   background: #0d1b2a;
   color: var(--ink);
+}
+.dashboard .journey-stage {
+  height: max(32rem, 100dvh);
 }
 .dashboard section:has(> .journey) {
   margin-top: -2.5rem;
@@ -223,6 +226,11 @@
     position: relative;
     height: 44vh;
     min-height: 17rem;
+  }
+  /* Màn hẹp thì câu gợi ý nằm dưới đáy cảnh, không che ga đầu tiên. */
+  .journey-hint {
+    top: auto;
+    bottom: 1.6rem;
   }
   .journey-sheet {
     grid-area: 2 / 1;

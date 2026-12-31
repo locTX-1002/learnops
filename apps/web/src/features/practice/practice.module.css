@@ -135,7 +135,8 @@
 .sample {
   display: grid;
   place-items: center;
-  height: 3.6rem;
+  min-height: 3.6rem;
+  padding: 0.3rem;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--hue) 16%, var(--surface));
   font-size: 1.15rem;
@@ -156,7 +157,7 @@
 .sample[data-subject="code"] {
   --hue: #2563b8;
   font-family: "JetBrains Mono", monospace;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 .list a:hover .sample,
 .list a:focus-visible .sample {
@@ -193,8 +194,22 @@
 }
 
 /* Trang một trò */
+.gameHead {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+.gameHead > a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.gameHead h1 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
 .gameHead p,
 .gameNote {
+  max-width: 65ch;
   color: var(--ink-soft);
 }
 

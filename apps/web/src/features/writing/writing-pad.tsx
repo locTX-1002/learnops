@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { hasVoice, speakWord, stopSpeaking, watchVoices } from "@/features/play/word-voice";
+import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   WRITING_DECKS,
@@ -346,15 +346,7 @@ export function WritingPad() {
 
   return (
     <article className={styles.page}>
-      <title>{writingText(locale, "pageTitle")}</title>
-      <Link className={styles.back} href="/practice">
-        {writingText(locale, "backDashboard")}
-      </Link>
-
-      <header className={styles.header}>
-        <h1 className={styles.heading}>{writingText(locale, "heading")}</h1>
-        <p className={styles.subtitle}>{writingText(locale, "subtitle")}</p>
-      </header>
+      <PracticeHeader id="writing" />
 
       <div className={styles.topControls}>
         <div className={styles.pillGroup} role="group" aria-label={writingText(locale, "deckGroupLabel")}>

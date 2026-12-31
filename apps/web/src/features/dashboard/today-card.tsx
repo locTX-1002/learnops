@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
@@ -15,7 +14,6 @@ import {
   type TodayCar,
   type TodayData,
 } from "./today-data";
-import stationImage from "./station-dawn.webp";
 import styles from "./today-card.module.css";
 
 type LoadState =
@@ -38,6 +36,8 @@ export function TodayCard({
   const [savingGoal, setSavingGoal] = useState(false);
   const [goalError, setGoalError] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
+  /** Đã bấm một việc: tàu lao tới trong lúc trang mới đang mở, không giữ người học chờ thêm. */
+  const [isLeaving, setLeaving] = useState(false);
   const localeRef = useRef(locale);
 
   useEffect(() => {
@@ -122,9 +122,9 @@ export function TodayCard({
   const lead = cars.find((car) => !car.doneToday);
 
   return (
-    <section className={styles.station} aria-labelledby="today-card-title">
+    <section className={styles.station} data-leaving={isLeaving || undefined} aria-labelledby="today-card-title">
       <div className={styles.view} aria-hidden="true">
-        <Image src={stationImage} alt="" fill priority placeholder="blur" sizes="100vw" className={styles.photo} />
+        <div className={styles.photo} />
       </div>
       <div className={styles.content}>
         {children}
@@ -196,6 +196,7 @@ export function TodayCard({
                   <li key={car.kind}>
                     <Link
                       href={car.href}
+                      onNavigate={() => setLeaving(true)}
                       className={styles.row}
                       data-done={car.doneToday ? "true" : "false"}
                       data-lead={car === lead || undefined}

@@ -6,6 +6,7 @@ import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { emitReviewDueCount } from "@/features/shell/review-due-event";
+import { emitUserDisplayName } from "@/features/shell/user-avatar-event";
 import { ActivityHeatmap } from "@/features/activity/activity-heatmap";
 import { DepotPreviewBadge } from "@/features/depot/depot-preview-badge";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
@@ -33,7 +34,10 @@ export function Dashboard() {
       callApi<{ displayName: string }>("GET", "me", localeRef.current),
       callApi<DashboardData>("GET", "dashboard", localeRef.current),
     ]);
-    if (me.ok) setName(me.data.displayName);
+    if (me.ok) {
+      setName(me.data.displayName);
+      emitUserDisplayName(me.data.displayName);
+    }
     if (dashboard.ok) {
       setData(dashboard.data);
       setProblem(null);

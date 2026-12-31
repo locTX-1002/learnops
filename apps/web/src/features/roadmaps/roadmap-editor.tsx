@@ -240,6 +240,7 @@ export function RoadmapEditor({ id }: { id: string }) {
       {roadmap.weeks.length > 0 &&
         (drawn ? (
           <JourneyMap
+            alwaysNight
             {...rope}
             color={ropeColor(ids, id)}
             templateId={templateId}

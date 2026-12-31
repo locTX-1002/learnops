@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { hasVoice, speakUtterance, stopSpeaking, watchVoices } from "@/features/play/word-voice";
+import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   formatRecordSeconds,
@@ -508,23 +508,9 @@ export function SpeakingPractice() {
 
   return (
     <div className={styles.page}>
-      <Link href="/practice" className={styles.back}>
-        {tx("back")}
-      </Link>
-
-      <header className={styles.header}>
-        <div className={styles.headingRow}>
-          <h1 className={styles.heading}>{tx("title")}</h1>
-          <span className={styles.privacyBadge} data-privacy="local">
-            <svg className={styles.privacyIcon} viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="5" y="11" width="14" height="9" rx="2" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-            </svg>
-            {tx("privacyBadge")}
-          </span>
-        </div>
-        <p className={styles.subtitle}>{tx("subtitle")}</p>
-      </header>
+      <PracticeHeader id="speaking">
+        <p>{tx("privacyBadge")}</p>
+      </PracticeHeader>
 
       <div className={styles.toolbar}>
         <div className={styles.langGroup} role="group" aria-label={tx("langGroupLabel")}>

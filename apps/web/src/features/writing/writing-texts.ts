@@ -2,10 +2,6 @@ import type { Locale } from "@/i18n";
 
 export const WRITING_TEXTS = {
   vi: {
-    pageTitle: "Bảng tập viết chữ Hán & Kana | LearnOps",
-    backDashboard: "Về Luyện tập",
-    heading: "Bảng tập viết chữ Hán & Kana",
-    subtitle: "Luyện tay trên ô điền tự (田) bằng chuột hoặc cảm ứng, hoàn toàn ngoại tuyến.",
     deckGroupLabel: "Chọn bộ chữ",
     modeGroupLabel: "Chế độ luyện viết",
     modeTrace: "Mẫu mờ",
@@ -43,10 +39,6 @@ export const WRITING_TEXTS = {
     progressSep: "/",
   },
   en: {
-    pageTitle: "Hanzi & Kana Stroke Pad | LearnOps",
-    backDashboard: "Back to Practice",
-    heading: "Hanzi & Kana Stroke Pad",
-    subtitle: "Practice on a Tian Zi Ge (田) grid with mouse, stylus, or touch, 100% offline.",
     deckGroupLabel: "Choose character deck",
     modeGroupLabel: "Practice mode",
     modeTrace: "Trace",

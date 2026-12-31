@@ -261,7 +261,7 @@ export const GIT_CONFLICT_ITEMS: readonly GitConflictItem[] = [
       { id: "theirs", label: { vi: "Chỉ giữ CSRF (mất RateLimiter)", en: "Keep only CSRF" }, preview: "app.UseCsrfProtection();", correct: false },
       { id: "both", label: { vi: "Giữ cả hai theo đúng thứ tự middleware", en: "Keep BOTH in middleware order" }, preview: "app.UseRateLimiter();\napp.UseCsrfProtection();", correct: true },
     ],
-    explanation: { vi: "Không bao giờ bấm blindly accept ours/theirs khi hai tính năng bảo mật đều cần thiết.", en: "Never drop an unrelated security middleware during conflict resolution." },
+    explanation: { vi: "Đừng chọn bừa một bên khi cả hai thay đổi đều cần cho bảo mật.", en: "Never drop an unrelated security middleware during conflict resolution." },
   },
   {
     key: "env-secret-strip",
@@ -314,7 +314,7 @@ export const SQL_OPTIMIZER_ITEMS: readonly SqlOptimizerItem[] = [
     options: [
       { id: "distinct", label: "SELECT DISTINCT * FROM orders ...", latencyMs: 920, plan: "HashAggregate -> Seq Scan", correct: false },
       { id: "index", label: "CREATE INDEX ix_orders_user_id ON orders (user_id);", latencyMs: 9, plan: "Index Scan using ix_orders_user_id (cost=0.43..12.1)", correct: true },
-      { id: "nolock", label: "Tắt foreign key constraint", latencyMs: 830, plan: "Seq Scan on orders", correct: false },
+      { id: "nolock", label: "Tắt ràng buộc khóa ngoại", latencyMs: 830, plan: "Seq Scan on orders", correct: false },
     ],
     explanation: { vi: "Index trên cột khóa ngoại biến Seq Scan O(N) thành Index Scan O(log N).", en: "Indexing the foreign key switches Postgres from Seq Scan to Index Scan." },
   },

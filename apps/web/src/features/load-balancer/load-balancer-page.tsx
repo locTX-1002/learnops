@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   applyControlProp,
@@ -309,15 +309,9 @@ export function LoadBalancerPage({
 
   return (
     <div className={styles.page}>
-      {!inLesson && <title>{`${tx("pageTitle")}, LearnOps`}</title>}
+      {!inLesson && <PracticeHeader id="load-balancer" />}
 
       <header className={styles.header}>
-        {!inLesson && (
-          <div className={styles.headerCopy}>
-            <h1>{tx("heading")}</h1>
-            <p>{tx("subtitle")}</p>
-          </div>
-        )}
         <div className={styles.actions}>
           {!(inLesson && isOver(sim.phase)) && (
             <button
@@ -332,11 +326,6 @@ export function LoadBalancerPage({
             <button type="button" className={styles.secondaryBtn} onClick={handleReplay}>
               {tx("replay")}
             </button>
-          )}
-          {!inLesson && (
-            <Link href="/practice" className={styles.secondaryBtn}>
-              {tx("backToDashboard")}
-            </Link>
           )}
         </div>
       </header>

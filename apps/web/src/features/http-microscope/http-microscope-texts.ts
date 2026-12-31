@@ -2,9 +2,6 @@ import type { Locale } from "@/i18n";
 
 export const HTTP_MICROSCOPE_TEXTS = {
   vi: {
-    pageTitle: "Kính hiển vi HTTP và Auth",
-    heading: "Kính hiển vi HTTP và Auth",
-    subtitle: "Bạn theo dõi gói tin đi qua 4 trạm, chạm vào từng trạm để soi dữ liệu hoặc đoán nơi chặn lỗi.",
     modeLabel: "Chế độ",
     modeExplore: "Khám phá",
     modePredict: "Dự đoán lỗi",
@@ -85,9 +82,6 @@ export const HTTP_MICROSCOPE_TEXTS = {
     note409Db: "DB phát hiện bản ghi đã lên version 3, từ chối ghi đè và báo 409 Conflict.",
   },
   en: {
-    pageTitle: "HTTP and Auth Microscope",
-    heading: "HTTP and Auth Microscope",
-    subtitle: "Watch a request pass through 4 stations, then select any station to inspect it or predict where it stops.",
     modeLabel: "Mode",
     modeExplore: "Explore",
     modePredict: "Predict failure",

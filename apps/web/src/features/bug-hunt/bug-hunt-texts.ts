@@ -2,10 +2,6 @@ import type { Locale } from "@/i18n";
 
 export const BUG_HUNT_TEXTS = {
   vi: {
-    pageTitle: "Tìm dòng lỗi trong 2 phút, LearnOps",
-    backDashboard: "Về Luyện tập",
-    heading: "Tìm dòng lỗi trong 2 phút",
-    subtitle: "Chạm đúng dòng gây lỗi trong đoạn code ngắn, sau đó chọn cách sửa hợp lý nhất.",
     caseLabel: "Câu",
     timerOff: "Bật đồng hồ",
     timerOn: "Tắt đồng hồ",
@@ -26,10 +22,6 @@ export const BUG_HUNT_TEXTS = {
     logError: "Ghi vào Nhật ký lỗi",
   },
   en: {
-    pageTitle: "2-minute bug hunt, LearnOps",
-    backDashboard: "Back to Practice",
-    heading: "2-minute bug hunt",
-    subtitle: "Tap the buggy line in each short snippet, then pick the cleanest fix.",
     caseLabel: "Case",
     timerOff: "Enable timer",
     timerOn: "Disable timer",

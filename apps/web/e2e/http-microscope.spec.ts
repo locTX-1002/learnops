@@ -15,7 +15,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await fakeSession(page);
     await page.goto("/practice/http-microscope");
 
-    await expect(page.getByRole("heading", { name: "Kính hiển vi HTTP và Auth" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kính hiển vi HTTP" })).toBeVisible();
     await expect(page.getByTestId("hm-fallback")).toBeVisible();
 
     // Check 4 scenarios flow in fallback mode
@@ -79,11 +79,11 @@ test("chế độ dự đoán lỗi: sai tăng điểm sai, đúng cả 4 hiện
   await expect(page.getByText('"playKey"')).toHaveCount(0);
 });
 
-test("Ctrl+K mở được Kính hiển vi HTTP và Auth", async ({ page }) => {
+test("Ctrl+K mở được Kính hiển vi HTTP", async ({ page }) => {
   await fakeSession(page);
   await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.goto("/practice/http-microscope");
-  await expect(page.getByRole("heading", { name: "Kính hiển vi HTTP và Auth" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kính hiển vi HTTP" })).toBeVisible();
   // Chờ trang hydrate xong (hm-fallback chỉ hiện sau useEffect) để listener Ctrl+K đã gắn.
   await expect(page.getByTestId("hm-fallback")).toBeVisible();
   await page.keyboard.press("Control+k");

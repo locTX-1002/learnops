@@ -47,7 +47,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(ticket.getByRole("definition")).toHaveText(["2", "7"]);
     await expect(page.getByRole("link", { name: "Tiếng Trung" })).toHaveAttribute("href", "/roadmaps/r2");
     await expect(page.getByRole("progressbar", { name: "Fullstack .NET" }).first()).toHaveAttribute("value", "3");
-    await expect(page.getByRole("heading", { name: "Nhà ga thành tích 3D" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Đoàn tàu bạn đã chạy" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Nhịp học 90 ngày qua" })).toBeVisible();
     await expect(page.locator("[data-date='2026-12-31']")).toBeVisible();
     await expectNoAxeViolations(page);

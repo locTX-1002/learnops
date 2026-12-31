@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   BUG_HUNT_CASES,
@@ -126,20 +127,9 @@ export function BugHuntGame({
 
   return (
     <Page className={styles.page}>
-      {!inLesson && <title>{bugHuntText(locale, "pageTitle")}</title>}
-      {!inLesson && (
-        <Link className={styles.back} href="/practice">
-          {bugHuntText(locale, "backDashboard")}
-        </Link>
-      )}
+      {!inLesson && <PracticeHeader id="bug-hunt" />}
 
       <header className={styles.header}>
-        {!inLesson && (
-          <div>
-            <h1 className={styles.heading}>{bugHuntText(locale, "heading")}</h1>
-            <p className={styles.subtitle}>{bugHuntText(locale, "subtitle")}</p>
-          </div>
-        )}
         {state.step !== "done" && (
           <div className={styles.hud}>
             <span className={styles.progress}>

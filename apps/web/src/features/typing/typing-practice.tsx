@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { hasVoice, speakUtterance, stopSpeaking, watchVoices } from "@/features/play/word-voice";
+import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   buildPinyinCandidates,
@@ -167,17 +167,7 @@ export function TypingPractice() {
 
   return (
     <div className={styles.page}>
-      <Link href="/practice" className={styles.back}>
-        {tx("back")}
-      </Link>
-
-      <header className={styles.header}>
-        <div className={styles.headingRow}>
-          <h1 className={styles.heading}>{tx("title")}</h1>
-          <span className={styles.badge}>{tx("privacyBadge")}</span>
-        </div>
-        <p className={styles.subtitle}>{tx("subtitle")}</p>
-      </header>
+      <PracticeHeader id="typing" />
 
       <div className={styles.toolbar}>
         <div className={styles.tabGroup} role="tablist" aria-label={tx("tabLabel")}>
@@ -315,7 +305,7 @@ export function TypingPractice() {
                 className={styles.secondaryBtn}
                 onClick={() => play(kanaDrill.kana, "ja-JP", 0.75)}
               >
-                {tx("listenBtn")} (ja-JP)
+                {tx("listenBtn")}
               </button>
             </div>
           </div>
