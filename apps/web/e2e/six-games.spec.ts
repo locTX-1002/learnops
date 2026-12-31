@@ -48,9 +48,11 @@ test("chơi một trò kỹ thuật và một trò ngôn ngữ ngoài bài học
 
   await page.goto("/practice/games/sql-optimizer");
   await expect(page.getByRole("heading", { level: 1, name: "Sửa truy vấn chậm" })).toBeVisible();
-  await expect(page.getByText("840ms")).toBeVisible();
-  await page.getByRole("button", { name: /CREATE INDEX ix_orders_user_id/ }).click();
-  await expect(page.getByText("9ms")).toBeVisible();
+  const game = page.getByRole("region", { name: "Sửa truy vấn chậm" });
+  await expect(game.getByRole("status")).toContainText("PostgreSQL đã mở cả 250.000 dòng để tìm 18 đơn.", { timeout: 15_000 });
+  await page.getByRole("button", { name: "user_id" }).click();
+  await page.getByRole("button", { name: "Cho tàu chạy" }).click();
+  await expect(game.getByRole("status")).toContainText("Tàu đi thẳng tới 18 đơn của khách 42.", { timeout: 15_000 });
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
 

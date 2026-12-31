@@ -27,7 +27,9 @@ export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost:
   let request = 0;
 
   const isStill = () => reduced.matches || root.dataset.motion === "off";
-  const isNight = () => root.dataset.theme === "dark" || (root.dataset.theme !== "light" && systemDark.matches);
+  // Cảnh ghi data-night thì luôn là ban đêm, dù trang đang ở nền sáng.
+  const isNight = () =>
+    canvas.dataset.night !== undefined || root.dataset.theme === "dark" || (root.dataset.theme !== "light" && systemDark.matches);
   const redraw = () => {
     if (!request) request = requestAnimationFrame(draw);
   };

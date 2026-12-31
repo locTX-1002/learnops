@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { SceneHead } from "@/features/shell/scene-head";
 import { emitReviewDueCount } from "@/features/shell/review-due-event";
 import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import {
@@ -327,10 +328,10 @@ export function ReviewPage() {
   return (
     <div className={styles.page}>
       <title>{`${reviewText(locale, "pageTitle")}, LearnOps`}</title>
-      <header className={styles.header}>
+      <SceneHead scene="review">
         <h1>{reviewText(locale, "pageTitle")}</h1>
-        <p className={styles.intro}>{reviewText(locale, "pageIntro")}</p>
-      </header>
+        <p>{reviewText(locale, "pageIntro")}</p>
+      </SceneHead>
 
       <div className={styles.filters} role="group" aria-label={reviewText(locale, "filterLabel")}>
         <button

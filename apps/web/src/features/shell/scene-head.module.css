@@ -1,0 +1,104 @@
+/* Cảnh tràn hết bề ngang, chữ nằm bên trái trên phần ảnh đã tối dần. */
+.head {
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 0.7rem;
+  min-height: 21rem;
+  margin-top: calc(-1 * clamp(1rem, 4vh, 3rem));
+  padding-block: 3rem 4.5rem;
+  color: var(--ink);
+}
+.head::before,
+.head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  translate: -50% 0;
+}
+.head::before {
+  background: #0d1318 var(--scene) 50% 50% / cover;
+  animation: scene-in 0.9s var(--ease) backwards;
+}
+.head::after {
+  background:
+    linear-gradient(#0d1318 0, #0d131800 22%),
+    linear-gradient(90deg, #0d1318f2 0, #0d1318c7 36%, #0d131800 68%);
+}
+@keyframes scene-in {
+  from {
+    opacity: 0;
+  }
+}
+.head[data-scene="notebook"] {
+  --scene: url("./scenes/notebook.webp");
+}
+.head[data-scene="review"] {
+  --scene: url("./scenes/review.webp");
+}
+.head[data-scene="practice"] {
+  --scene: url("./scenes/practice.webp");
+}
+.head[data-scene="account"] {
+  --scene: url("./scenes/account.webp");
+}
+.head[data-scene="lost"] {
+  --scene: url("./scenes/lost.webp");
+  align-content: center;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 6rem var(--gutter);
+}
+.head h1 {
+  max-width: 18ch;
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  line-height: 1;
+  text-wrap: balance;
+}
+.head > p {
+  max-width: 46ch;
+  color: #d9d8d0;
+  text-wrap: pretty;
+}
+/* Tấm việc đầu tiên nằm gối lên mép ảnh. Hàng nút lọc thì không, vì nút không có nền chung. */
+.head + :not([role="group"]) {
+  position: relative;
+  margin-top: -2.75rem;
+}
+.head:has(+ [role="group"]) {
+  margin-bottom: 0.5rem;
+  padding-bottom: 2.25rem;
+}
+.head > :global(.quiet) {
+  padding-inline: 0;
+}
+.head[data-low] {
+  min-height: 0;
+  padding-block: 1.75rem;
+}
+.head[data-low] h1 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
+.head[data-low] > a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.head[data-low] + :not([role="group"]) {
+  margin-top: 0;
+}
+@media (max-width: 47.99rem) {
+  .head:not([data-low], [data-scene="lost"]) {
+    min-height: 16rem;
+    padding-block: 5rem 3.75rem;
+  }
+  .head::after {
+    background: linear-gradient(#0d1318 0, #0d131840 30%, #0d1318e6 82%);
+  }
+}

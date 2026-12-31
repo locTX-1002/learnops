@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import type { Problem, SignedInUser } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { SceneHead } from "@/features/shell/scene-head";
 import { saveToAccount } from "@/features/preferences/save-to-account";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { AiSettingsCard } from "@/features/ai/ai-settings-card";
@@ -44,7 +45,9 @@ export function SettingsPage() {
   return (
     <div className="settings">
       <title>{t("settings.pageTitle")}</title>
-      <h1>{t("settings.heading")}</h1>
+      <SceneHead scene="account">
+        <h1>{t("settings.heading")}</h1>
+      </SceneHead>
       <section aria-labelledby="settings-display">
         <h2 id="settings-display">{t("settings.display")}</h2>
         <div className="tags" role="group" aria-label={t("settings.language")}>

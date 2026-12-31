@@ -82,8 +82,28 @@
 .station > .section-head p {
   color: var(--ink-soft);
 }
+/* Đầu trang Khóa học và sân ga là một dải đêm liền nhau. */
+.courses:has(.journey.yard) > .dashboard-head,
+.station:has(.journey.yard) > .section-head {
+  position: relative;
+  color-scheme: dark;
+  margin: 0;
+  background: #0d1318;
+  border-image: conic-gradient(#0d1318 0 0) fill 0 / 0 / 0 100vmax;
+  color: var(--ink);
+}
+.courses:has(.journey.yard) > .dashboard-head {
+  margin-top: calc(-1 * clamp(1rem, 4vh, 3rem));
+  padding-block: clamp(1rem, 4vh, 3rem) 1.2rem;
+}
+.station:has(.journey.yard) {
+  margin-top: 0;
+}
+.station:has(.journey.yard) > .section-head {
+  padding-bottom: 1.2rem;
+}
 .yard {
-  background: light-dark(#cdb892, #14232b);
+  background: #14232b;
 }
 /* Cảnh cao bằng tờ vé, để không hở nền dưới cảnh. */
 .journey.yard .journey-stage {
