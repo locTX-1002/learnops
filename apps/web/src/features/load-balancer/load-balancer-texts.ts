@@ -3,9 +3,6 @@ import type { PropId, SwitchMode, WaveId } from "./load-balancer-data";
 
 export const LOAD_BALANCER_TEXTS = {
   vi: {
-    pageTitle: "Điều độ ga tàu HTTP",
-    heading: "Điều độ ga tàu HTTP",
-    subtitle: "Bạn chạm thiết bị 3D hoặc bấm phím 1 đến 4 để giữ ga chạy mượt.",
     sceneLabel: "Sân điều độ Load Balancer 3D tương tác",
     fallbackNotice: "Đang hiển thị bảng điều độ 2D tương tác do thiết bị không bật WebGL.",
     fallbackLabel: "Bảng điều độ 2D",
@@ -13,7 +10,6 @@ export const LOAD_BALANCER_TEXTS = {
     pause: "Tạm dừng",
     resume: "Tiếp tục",
     replay: "Chơi lại",
-    backToDashboard: "Về Tổng quan",
     waveBadge: "Đợt {current}/{total}",
     timerLabel: "{left}s",
     healthLabel: "Độ ổn định",
@@ -75,9 +71,6 @@ export const LOAD_BALANCER_TEXTS = {
     resultWhyRateLimit: "Vì luồng bot tràn vào cổng chiếm hết đường của yêu cầu thật. Bạn cần hạ Cổng chặn lũ để chặn bot bằng mã 429 ngay từ đầu tuyến.",
   },
   en: {
-    pageTitle: "HTTP Railway Dispatch",
-    heading: "HTTP Railway Dispatch",
-    subtitle: "Click the 3D yard props or press keys 1 to 4 to keep traffic smooth.",
     sceneLabel: "Interactive 3D Load Balancer dispatch yard",
     fallbackNotice: "Showing the interactive 2D dispatch board because WebGL is unavailable on this device.",
     fallbackLabel: "2D dispatch board",
@@ -85,7 +78,6 @@ export const LOAD_BALANCER_TEXTS = {
     pause: "Pause",
     resume: "Resume",
     replay: "Play again",
-    backToDashboard: "Back to Dashboard",
     waveBadge: "Wave {current}/{total}",
     timerLabel: "{left}s",
     healthLabel: "Stability",

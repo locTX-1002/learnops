@@ -131,7 +131,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     ]);
     await page.goto("/notes");
     await expect(page.getByRole("link", { name: "Ghi chú trống" })).toBeVisible();
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Ghi chú" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Sổ tay" })).toHaveAttribute("aria-current", "page");
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
     await page.getByRole("button", { name: "Lọc theo bài học" }).click();
@@ -383,7 +383,7 @@ test("TC-126 tìm, lọc, xem thêm rồi mở một ghi chú: Quay lại, link 
   await target.click();
   await page.getByRole("link", { name: "Về danh sách ghi chú" }).click();
   await samePlace();
-  await page.getByRole("navigation").getByRole("link", { name: "Ghi chú" }).click();
+  await page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Sổ tay" }).click();
   await expect(page.getByLabel("Tìm trong ghi chú")).toHaveValue("");
   expect(server.lists.filter((search) => search.includes("cursor=20")).length).toBeGreaterThanOrEqual(4);
 });

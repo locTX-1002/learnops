@@ -8,6 +8,7 @@ import { callApi } from "@/features/api/api-client";
 import { useEditable } from "@/features/api/use-editable";
 import { NEW_PATH } from "@/features/error-logs/error-log-data";
 import { LockedNotice } from "@/features/homeworks/week-homework";
+import { LessonLoading } from "@/features/journey/lesson-loading";
 import { LessonScene } from "@/features/journey/lesson-scene";
 import { toResourceUrl } from "@/features/markdown/links";
 import { useCreateNote } from "@/features/notes/use-create-note";
@@ -91,9 +92,11 @@ export function ItemPage({ id }: { id: string }) {
         <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
       </>
     ) : (
-      <div className="roadmap-loading" role="status">
-        <span className="visually-hidden">{t("item.loading")}</span>
-      </div>
+      <LessonLoading>
+        <span role="status" className="visually-hidden">
+          {t("item.loading")}
+        </span>
+      </LessonLoading>
     );
   }
 

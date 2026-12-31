@@ -262,7 +262,7 @@ test("chống spam xóa nhật ký lỗi và nộp/xóa bài tập", async ({ pa
   expect(hwDeletes).toBe(1);
 });
 
-test("trang 404 có lối về Tổng quan và settings gửi đúng Accept-Language", async ({ page }) => {
+test("trang 404 có lối về Hôm nay và settings gửi đúng Accept-Language", async ({ page }) => {
   await fakeSession(page);
   const acceptLangs: string[] = [];
   await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
@@ -275,7 +275,7 @@ test("trang 404 có lối về Tổng quan và settings gửi đúng Accept-Lang
   );
 
   await page.goto("/khong-ton-tai-qa");
-  await expect(page.getByRole("link", { name: "Tổng quan" })).toHaveAttribute("href", "/dashboard");
+  await expect(page.getByRole("link", { name: "Hôm nay" })).toHaveAttribute("href", "/dashboard");
 
   await page.goto("/settings");
   await page.getByRole("button", { name: "English" }).click();

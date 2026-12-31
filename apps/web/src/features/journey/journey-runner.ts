@@ -93,7 +93,8 @@ export function startJourney(options: JourneyOptions) {
   let sizes: ReturnType<typeof measureLabels> = [];
 
   const isStill = () => reduced.matches || root.dataset.motion === "off";
-  const isNight = () => root.dataset.theme === "dark" || (root.dataset.theme !== "light" && systemDark.matches);
+  /** Bản đồ khóa học luôn là ban đêm để đèn tàu soi rõ lộ trình. */
+  const isNight = () => canvas.dataset.night !== undefined || root.dataset.theme === "dark" || (root.dataset.theme !== "light" && systemDark.matches);
   const isHolding = (kind: Picked["kind"]) => Boolean(hold?.moved && hold.picked?.kind === kind);
 
   function redraw() {

@@ -61,7 +61,7 @@ export function SqlOptimizerLesson({
     <div className={styles.shell}>
       <div className={styles.hud}>
         <span className={styles.stepBadge}>{index + 1} / {SQL_OPTIMIZER_ITEMS.length}</span>
-        <span>{locale === "vi" ? `Mục tiêu <= ${item.targetMs}ms` : `Target <= ${item.targetMs}ms`}</span>
+        <span>{locale === "vi" ? `Cần chạy dưới ${item.targetMs} ms` : `Must run under ${item.targetMs} ms`}</span>
       </div>
 
       <div className={styles.card}>
@@ -96,8 +96,8 @@ export function SqlOptimizerLesson({
         {picked && (
           <p className={styles.notice} role="status" data-tone={solved ? "good" : "warn"}>
             {solved
-              ? `${locale === "vi" ? "Tối ưu thành công! " : "Optimized! "}${item.explanation[locale]}`
-              : locale === "vi" ? "Độ trễ vẫn cao, thử phương án tối ưu khác." : "Latency is still high, try another optimization."}
+              ? `${locale === "vi" ? "Đúng rồi. " : "Correct. "}${item.explanation[locale]}`
+              : locale === "vi" ? "Vẫn chậm. Bạn thử cách khác nhé." : "Still slow. Try another change."}
           </p>
         )}
 

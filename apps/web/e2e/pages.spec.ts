@@ -105,8 +105,8 @@ test("cuộn trang giới thiệu lần lượt hiện bốn cảnh phim", async
   await page.goto("/");
   await expect(page.locator("canvas.film-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
   for (const [progress, title] of [
-    [0.36, "Chia nhỏ mục tiêu theo tuần, hoặc để AI tạo từ file PDF."],
-    [0.67, "6 khóa học, 15 mini-game và xưởng luyện gõ, viết, nói."],
+    [0.36, "Mỗi tuần một chặng, mở ra là biết học gì."],
+    [0.67, "Học xong là bắt tay vào làm ngay."],
     [1, "Học tới đâu, ôn chắc tới đó."],
   ] as const) {
     await page.evaluate((p) => {

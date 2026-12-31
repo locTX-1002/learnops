@@ -5,7 +5,7 @@ test("typing suite runs Pinyin, Kana, and English Dictation diff flows cleanly",
   await mockBff(page, "me", [{ status: 200, body: { displayName: "An", email: "an@learnops.test", uiLanguage: "vi" } }]);
   await page.goto("/practice/typing");
 
-  await expect(page.getByRole("heading", { level: 1, name: "Luyện gõ đa ngôn ngữ" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Luyện gõ" })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await expectNoAxeViolations(page);
 

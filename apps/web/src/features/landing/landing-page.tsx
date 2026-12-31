@@ -130,7 +130,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
             </div>
           </section>
 
-          {/* Shot 2: Structured Roadmaps + AI PDF Import */}
+          {/* Shot 2: Structured Roadmaps */}
           <section className="film-shot film-shot-caption" data-film-shot="1">
             <div className="film-caption-card">
               <span className="film-eyebrow">{t("landing.filmShot2Eyebrow")}</span>

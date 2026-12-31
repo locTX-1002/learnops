@@ -85,16 +85,6 @@
 .records-empty:empty {
   display: none;
 }
-.records-tip {
-  margin: 0;
-  padding: 0.7rem 0.95rem;
-  border-radius: var(--radius);
-  border: 1px solid rgba(217, 155, 0, 0.34);
-  background: color-mix(in srgb, var(--action) 12%, var(--surface));
-  color: var(--ink);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
 .records li > a {
   font-size: 1.15rem;
   font-weight: 700;
@@ -418,4 +408,25 @@
   .print-note pre {
     white-space: pre-wrap;
   }
+}
+.notebook-tabs {
+  display: flex;
+  gap: 1.6rem;
+  margin-bottom: 1.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.notebook-tabs a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+.notebook-tabs a:hover {
+  color: var(--ink);
+}
+.notebook-tabs a[aria-current] {
+  box-shadow: 0 2px 0 var(--accent);
+  color: var(--ink);
 }

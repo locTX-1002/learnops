@@ -100,7 +100,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     ]);
     await page.goto("/error-logs");
     await expect(page.getByRole("link", { name: "FK lỗi khi migrate" })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Nhật ký lỗi" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Sổ tay" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: "Sổ tay" }).getByRole("link", { name: "Ghi chú" })).toHaveAttribute("href", "/notes");
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
     await page.getByRole("link", { name: "FK lỗi khi migrate" }).click();

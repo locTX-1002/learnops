@@ -1,0 +1,51 @@
+/* Trong hầm: tường tối, đèn hầm lướt qua hai bên. */
+.tunnel {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 58%, #2a2118 0, #11151a 46%, #0a0d11 100%);
+  pointer-events: none;
+}
+.tunnel[data-phase="cover"] {
+  animation: cover 0.2s ease-in both;
+}
+.tunnel[data-phase="open"] {
+  animation: open 0.52s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.tunnel i {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  height: 0.7rem;
+  background: repeating-linear-gradient(90deg, #ffd98a 0 9rem, transparent 9rem 34rem);
+  box-shadow: 0 0 3rem #ffc93d66;
+  filter: blur(3px);
+  animation: lamps 0.5s linear infinite;
+}
+.tunnel i:first-child {
+  top: 24%;
+}
+.tunnel i:last-child {
+  bottom: 20%;
+  opacity: 0.35;
+}
+@keyframes lamps {
+  to {
+    transform: translateX(-34rem);
+  }
+}
+@keyframes cover {
+  from {
+    clip-path: circle(0 at 60% 62%);
+  }
+  to {
+    clip-path: circle(130% at 60% 62%);
+  }
+}
+@keyframes open {
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
