@@ -284,85 +284,8 @@ export const GIT_CONFLICT_KEYS = GIT_CONFLICT_ITEMS.map((i) => i.key);
 /*  5. SQL Query Optimizer                                                    */
 /* -------------------------------------------------------------------------- */
 
-export interface SqlFixOption {
-  id: string;
-  label: string;
-  latencyMs: number;
-  plan: string;
-  correct: boolean;
-}
-
-export interface SqlOptimizerItem {
-  key: string;
-  query: string;
-  baselineMs: number;
-  targetMs: number;
-  explainBefore: string;
-  prompt: BiText;
-  options: readonly SqlFixOption[];
-  explanation: BiText;
-}
-
-export const SQL_OPTIMIZER_ITEMS: readonly SqlOptimizerItem[] = [
-  {
-    key: "add-fk-index",
-    query: "SELECT * FROM orders WHERE user_id = @uid;",
-    baselineMs: 840,
-    targetMs: 12,
-    explainBefore: "Seq Scan on orders (rows=250000, cost=5120.4)",
-    prompt: { vi: "Lọc đơn hàng theo khóa ngoại user_id đang quét toàn bộ bảng.", en: "Filtering orders by user_id triggers a full sequential scan." },
-    options: [
-      { id: "distinct", label: "SELECT DISTINCT * FROM orders ...", latencyMs: 920, plan: "HashAggregate -> Seq Scan", correct: false },
-      { id: "index", label: "CREATE INDEX ix_orders_user_id ON orders (user_id);", latencyMs: 9, plan: "Index Scan using ix_orders_user_id (cost=0.43..12.1)", correct: true },
-      { id: "nolock", label: "Tắt ràng buộc khóa ngoại", latencyMs: 830, plan: "Seq Scan on orders", correct: false },
-    ],
-    explanation: { vi: "Index trên cột khóa ngoại biến Seq Scan O(N) thành Index Scan O(log N).", en: "Indexing the foreign key switches Postgres from Seq Scan to Index Scan." },
-  },
-  {
-    key: "fix-n-plus-one-include",
-    query: "foreach (var r in roadmaps) { r.Items = db.Items.Where(i => i.RoadmapId == r.Id).ToList(); }",
-    baselineMs: 620,
-    targetMs: 25,
-    explainBefore: "1 + 100 round-trips (N+1 query storm)",
-    prompt: { vi: "Mỗi dòng trong vòng lặp lại bắn thêm 1 query xuống PostgreSQL.", en: "The loop fires 100 extra queries inside a loop (N+1)." },
-    options: [
-      { id: "sleep", label: "Thêm Task.Delay(5) giữa các vòng", latencyMs: 1120, plan: "1 + 100 round-trips (slower)", correct: false },
-      { id: "select", label: "db.Roadmaps.Select(r => new { r.Title, Items = r.Items.ToList() })", latencyMs: 18, plan: "1 SQL projection query (Hash Join)", correct: true },
-      { id: "tolist-first", label: "Gọi db.Items.ToList() trước rồi lọc trong vòng lặp", latencyMs: 490, plan: "Full table load into RAM", correct: false },
-    ],
-    explanation: { vi: "Dùng Select(...) projection hoặc Include(...) để tải đủ dữ liệu trong 1 round-trip.", en: "A single projection or Include query removes all N+1 round-trips." },
-  },
-  {
-    key: "use-as-no-tracking",
-    query: "db.ReviewCards.Where(c => c.DueAt <= now).ToListAsync(); // GET read-only",
-    baselineMs: 280,
-    targetMs: 45,
-    explainBefore: "ChangeTracker allocates 5,000 entity snapshots",
-    prompt: { vi: "Endpoint GET chỉ đọc dữ liệu nhưng tốn RAM/CPU theo dõi trạng thái.", en: "A read-only GET endpoint wastes memory tracking entity snapshots." },
-    options: [
-      { id: "as-no-tracking", label: "Chain .AsNoTracking() on the query", latencyMs: 38, plan: "Zero ChangeTracker allocation", correct: true },
-      { id: "save-changes", label: "Gọi SaveChangesAsync() sau mỗi SELECT", latencyMs: 340, plan: "Unnecessary transaction overhead", correct: false },
-      { id: "parallel", label: "Chạy Task.WhenAll cùng một DbContext", latencyMs: 500, plan: "InvalidOperationException: concurrent DbContext!", correct: false },
-    ],
-    explanation: { vi: ".AsNoTracking() bỏ chi phí snapshot cho truy vấn chỉ đọc và không bao giờ chạy song song chung 1 DbContext.", en: "Use .AsNoTracking() for read-only endpoints and never run concurrent queries on one DbContext." },
-  },
-  {
-    key: "sargable-date-range",
-    query: "SELECT id FROM review_logs WHERE DATE(reviewed_at) = '2026-12-31';",
-    baselineMs: 510,
-    targetMs: 15,
-    explainBefore: "Seq Scan (Filter: date(reviewed_at) = ...)",
-    prompt: { vi: "Bọc cột trong hàm DATE(...) khiến PostgreSQL bỏ qua index!", en: "Wrapping reviewed_at in DATE(...) prevents index usage." },
-    options: [
-      { id: "range", label: "WHERE reviewed_at >= '2026-12-31' AND reviewed_at < '2027-01-01'", latencyMs: 11, plan: "Index Only Scan on ix_review_logs_reviewed_at", correct: true },
-      { id: "tochar", label: "WHERE TO_CHAR(reviewed_at, 'YYYY-MM-DD') = '2026-12-31'", latencyMs: 590, plan: "Seq Scan (still non-SARGable)", correct: false },
-      { id: "like", label: "WHERE reviewed_at::text LIKE '2026-12-31%'", latencyMs: 610, plan: "Seq Scan (cast kills index)", correct: false },
-    ],
-    explanation: { vi: "Biểu thức khoảng [start, nextDay) giữ tính SARGable để dùng thẳng index thời gian.", en: "Half-open ranges preserve SARGability so Postgres uses the timestamp index." },
-  },
-];
-
-export const SQL_OPTIMIZER_KEYS = SQL_OPTIMIZER_ITEMS.map((i) => i.key);
+/** Luật và lời của trò này nằm ở slow-query-rules.ts và slow-query-texts.ts. Khóa phải khớp PlayPolicy của API. */
+export const SQL_OPTIMIZER_KEYS = ["add-fk-index", "fix-n-plus-one-include", "use-as-no-tracking", "sargable-date-range"] as const;
 
 /* -------------------------------------------------------------------------- */
 /*  6. CI Pipeline Domino                                                     */

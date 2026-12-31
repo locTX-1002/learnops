@@ -392,7 +392,7 @@ export const vi = {
   "play.gitConflict": "Màn chơi: Gỡ xung đột Git",
   "play.gitConflictInvite": "Chọn cách gộp conflict an toàn qua 4 tình huống cấu hình, migration và bảo mật.",
   "play.sqlOptimizer": "Màn chơi: Tối ưu truy vấn SQL",
-  "play.sqlOptimizerInvite": "Hạ độ trễ PostgreSQL và EF Core bằng INDEX, projection, AsNoTracking và khoảng SARGable.",
+  "play.sqlOptimizerInvite": "Kéo cách sửa vào câu truy vấn rồi cho tàu chạy, để thấy PostgreSQL bớt được bao nhiêu việc.",
   "play.ciDomino": "Màn chơi: Chuỗi CI Domino",
   "play.ciDominoInvite": "Sắp xếp đúng thứ tự pipeline lint, test, build, scan và deploy để chặn lỗi sớm.",
   "play.rightAway": "Đúng ngay lần đầu",
