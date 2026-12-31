@@ -34,9 +34,6 @@ import { puffTexture } from "@/features/journey/puff-texture";
 import { createContactShadowTexture } from "@/features/journey/stage-env";
 import type { FilmTextureBundle } from "./film-textures";
 
-export const STRAND_COUNT = 4;
-export const STRAND_SEGMENTS = 144;
-export const STRAND_RING = 10;
 export const RAIL_START_Z = 42;
 export const RAIL_END_Z = -185;
 export const RAIL_HALF_GAUGE = 0.92;
@@ -44,13 +41,6 @@ export const TRACK_Y = 0;
 
 const STRAND_COLORS = ["#e0a500", "#c43854", "#3468cc", "#179682"] as const;
 const RAIL_X_TARGETS = [-2.25, -RAIL_HALF_GAUGE, RAIL_HALF_GAUGE, 2.25] as const;
-
-const RING_COS = Float32Array.from({ length: STRAND_RING + 1 }, (_, j) =>
-  Math.cos((j / STRAND_RING) * Math.PI * 2),
-);
-const RING_SIN = Float32Array.from({ length: STRAND_RING + 1 }, (_, j) =>
-  Math.sin((j / STRAND_RING) * Math.PI * 2),
-);
 
 function clamp01(v: number) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -199,243 +189,6 @@ export function createVolumetricCone(
   return { mesh, uniforms };
 }
 
-/** 4 interlocking error strands that morph smoothly into endless parallel railway tracks. */
-export interface KnotStrand {
-  mesh: Mesh;
-  geometry: BufferGeometry;
-  material: MeshStandardMaterial;
-  knotPos: Float32Array;
-  railPos: Float32Array;
-  center: Float32Array;
-}
-
-export interface StrandRig {
-  group: Group;
-  strands: KnotStrand[];
-  coreLight: PointLight;
-  update: (morph: number, time: number, still: boolean, glowBoost: number) => void;
-}
-
-export function createKnotStrands(): StrandRig {
-  const group = new Group();
-  const count = STRAND_SEGMENTS + 1;
-  const vertices = count * (STRAND_RING + 1);
-  const index: number[] = [];
-  for (let i = 0; i < STRAND_SEGMENTS; i++) {
-    for (let j = 0; j < STRAND_RING; j++) {
-      const a = i * (STRAND_RING + 1) + j;
-      const b = a + STRAND_RING + 1;
-      index.push(a, a + 1, b, b, a + 1, b + 1);
-    }
-  }
-
-  const strands: KnotStrand[] = STRAND_COLORS.map((hex, s) => {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new BufferAttribute(new Float32Array(vertices * 3), 3));
-    geometry.setAttribute("normal", new BufferAttribute(new Float32Array(vertices * 3), 3));
-    geometry.setIndex(index);
-
-    const knotPos = new Float32Array(count * 3);
-    const railPos = new Float32Array(count * 3);
-    const phase = s * 1.57 + 0.35;
-    const freqA = s % 2 === 0 ? 2 : 3;
-    const freqB = s % 2 === 0 ? 3 : 2;
-    const railX = RAIL_X_TARGETS[s]!;
-    const railY = s === 1 || s === 2 ? TRACK_Y + 0.09 : TRACK_Y - 0.02;
-
-    for (let i = 0; i < count; i++) {
-      const u = i / STRAND_SEGMENTS;
-      const g = u * Math.PI * 2;
-      const taper = Math.sin(u * Math.PI);
-      const r = 1.56 + s * 0.24 + 0.42 * Math.cos(freqB * g + phase);
-      const kx = r * Math.cos(freqA * g + phase * 0.72) * (0.86 + 0.14 * taper);
-      const ky = 1.48 + r * Math.sin(freqA * g + phase * 0.72) * 0.68 + Math.sin(freqB * g + s) * 0.34;
-      const kz = Math.sin(freqB * g + phase * 1.35) * 0.42 + (s - 1.5) * 1.15;
-      knotPos[i * 3] = kx;
-      knotPos[i * 3 + 1] = ky;
-      knotPos[i * 3 + 2] = kz;
-
-      // Parallel rails run smoothly from behind camera into the horizon.
-      railPos[i * 3] = railX;
-      railPos[i * 3 + 1] = railY;
-      railPos[i * 3 + 2] = lerp(RAIL_START_Z, RAIL_END_Z, u);
-    }
-
-    const color = new Color(hex);
-    const material = new MeshStandardMaterial({
-      color,
-      emissive: color,
-      emissiveIntensity: s === 0 ? 0.28 : 0.18,
-      roughness: 0.24,
-      metalness: 0.72,
-    });
-    const mesh = new Mesh(geometry, material);
-    mesh.frustumCulled = false;
-    group.add(mesh);
-    return {
-      mesh,
-      geometry,
-      material,
-      knotPos,
-      railPos,
-      center: new Float32Array(count * 3),
-    };
-  });
-
-  const coreLight = new PointLight("#f5b800", 14, 18, 1.8);
-  coreLight.position.set(0, 1.55, 0.8);
-  group.add(coreLight);
-
-  function update(morph: number, time: number, still: boolean, glowBoost: number) {
-    const tMorph = clamp01(morph);
-    const knotLife = 1 - smoothstep(clamp01(tMorph * 1.25));
-    const breathe = still ? 0 : Math.sin(time * 1.35) * 0.04;
-    const rotY = still ? 0 : time * 0.14 * knotLife;
-    const cosR = Math.cos(rotY);
-    const sinR = Math.sin(rotY);
-    coreLight.intensity = lerp(16, 0, smoothstep(tMorph * 1.35)) * (1 + (still ? 0 : Math.sin(time * 2.2) * 0.12));
-
-    strands.forEach((strand, s) => {
-      const baseRadius = lerp(0.11, s === 1 || s === 2 ? 0.052 : 0.036, smoothstep(tMorph));
-      const em = (s === 0 ? 0.3 : 0.19) * glowBoost + (s === 1 || s === 2 ? smoothstep(tMorph) * 0.24 : 0);
-      strand.material.emissiveIntensity = em;
-
-      const c = strand.center;
-      const knot = strand.knotPos;
-      const rail = strand.railPos;
-      for (let i = 0; i < count; i++) {
-        const u = i / STRAND_SEGMENTS;
-        const j = i * 3;
-        const waveDelay = s * 0.065 + (s % 2 === 0 ? u : 1 - u) * 0.28;
-        const local = smoothstep((tMorph * 1.36 - waveDelay) / 0.72);
-        const arc = Math.sin(local * Math.PI);
-
-        // Rotate knot gently around Y before morphing out.
-        const rx = knot[j]!;
-        const ry = knot[j + 1]! - 1.45;
-        const rz = knot[j + 2]!;
-        const jitter = still
-          ? 0
-          : (Math.sin(time * 7.5 + u * 26 + s * 2.3) * 0.028 + Math.cos(time * 4.2 + u * 11 + s) * 0.018) *
-            knotLife;
-        const kx = rx * cosR + rz * sinR + jitter;
-        const ky = 1.45 + ry * (1 + breathe) + jitter * 0.8;
-        const kz = -rx * sinR + rz * cosR;
-
-        // Dramatic outward spiral bloom during mid-pullback untangle.
-        const burst = arc * (1.25 + s * 0.32);
-        const bx = (s % 2 === 0 ? -1 : 1) * burst * Math.cos(u * Math.PI * 2 + s);
-        const by = arc * (1.1 + Math.sin(u * Math.PI * 2 + s) * 0.55);
-
-        c[j] = lerp(kx, rail[j]!, local) + bx;
-        c[j + 1] = lerp(ky, rail[j + 1]!, local) + by;
-        c[j + 2] = lerp(kz, rail[j + 2]!, local);
-      }
-
-      const posAttr = strand.geometry.getAttribute("position") as BufferAttribute;
-      const nrmAttr = strand.geometry.getAttribute("normal") as BufferAttribute;
-      const pos = posAttr.array as Float32Array;
-      const nrm = nrmAttr.array as Float32Array;
-      // Parallel Transport (Bishop) frame: zero sudden flips, zero pinched kinks on any 3D curve.
-      let tPrevX = 0;
-      let tPrevY = 0;
-      let tPrevZ = -1;
-      let nx = 1;
-      let ny = 0;
-      let nz = 0;
-      let out = 0;
-
-      for (let i = 0; i < count; i++) {
-        const a = Math.max(0, i - 1) * 3;
-        const b = Math.min(STRAND_SEGMENTS, i + 1) * 3;
-        const k = i * 3;
-        let tx = c[b]! - c[a]!;
-        let ty = c[b + 1]! - c[a + 1]!;
-        let tz = c[b + 2]! - c[a + 2]!;
-        const tLen = Math.hypot(tx, ty, tz) || 1;
-        tx /= tLen;
-        ty /= tLen;
-        tz /= tLen;
-
-        if (i === 0) {
-          // Initialize normal perpendicular to starting tangent.
-          const rx = Math.abs(ty) < 0.85 ? 0 : 1;
-          const ry = Math.abs(ty) < 0.85 ? 1 : 0;
-          const rz = 0;
-          const d = tx * rx + ty * ry + tz * rz;
-          nx = rx - d * tx;
-          ny = ry - d * ty;
-          nz = rz - d * tz;
-          const nLen = Math.hypot(nx, ny, nz) || 1;
-          nx /= nLen;
-          ny /= nLen;
-          nz /= nLen;
-        } else {
-          // Rotate previous normal by minimal rotation from tPrev -> t.
-          const cx = tPrevY * tz - tPrevZ * ty;
-          const cy = tPrevZ * tx - tPrevX * tz;
-          const cz = tPrevX * ty - tPrevY * tx;
-          const sinA = Math.hypot(cx, cy, cz);
-          const cosA = tPrevX * tx + tPrevY * ty + tPrevZ * tz;
-          if (sinA > 1e-5) {
-            const ax = cx / sinA;
-            const ay = cy / sinA;
-            const az = cz / sinA;
-            const dotAN = ax * nx + ay * ny + az * nz;
-            const kx = ay * nz - az * ny;
-            const ky = az * nx - ax * nz;
-            const kz = ax * ny - ay * nx;
-            const oneMinus = 1 - cosA;
-            const rnx = nx * cosA + kx * sinA + ax * dotAN * oneMinus;
-            const rny = ny * cosA + ky * sinA + ay * dotAN * oneMinus;
-            const rnz = nz * cosA + kz * sinA + az * dotAN * oneMinus;
-            // Re-orthogonalize against current tangent to prevent drift.
-            const dTN = rnx * tx + rny * ty + rnz * tz;
-            nx = rnx - dTN * tx;
-            ny = rny - dTN * ty;
-            nz = rnz - dTN * tz;
-            const nLen = Math.hypot(nx, ny, nz) || 1;
-            nx /= nLen;
-            ny /= nLen;
-            nz /= nLen;
-          }
-        }
-        tPrevX = tx;
-        tPrevY = ty;
-        tPrevZ = tz;
-
-        const bx = ty * nz - tz * ny;
-        const by = tz * nx - tx * nz;
-        const bz = tx * ny - ty * nx;
-
-        const u = i / STRAND_SEGMENTS;
-        const taperEnd = tMorph > 0.4 ? 1 : 0.8 + 0.2 * Math.sin(u * Math.PI);
-        const radius = baseRadius * taperEnd;
-
-        for (let j = 0; j <= STRAND_RING; j++) {
-          const cs = RING_COS[j]!;
-          const sn = RING_SIN[j]!;
-          const dx = bx * cs + nx * sn;
-          const dy = by * cs + ny * sn;
-          const dz = bz * cs + nz * sn;
-          pos[out] = c[k]! + dx * radius;
-          pos[out + 1] = c[k + 1]! + dy * radius;
-          pos[out + 2] = c[k + 2]! + dz * radius;
-          nrm[out] = dx;
-          nrm[out + 1] = dy;
-          nrm[out + 2] = dz;
-          out += 3;
-        }
-      }
-      posAttr.needsUpdate = true;
-      nrmAttr.needsUpdate = true;
-    });
-  }
-
-  update(0, 0, true, 1);
-  return { group, strands, coreLight, update };
-}
-
 /** Six floating 3D Knowledge Cards that drift across Shot 1 and align into viaduct signposts in Shot 2. */
 export interface KnowledgeCardActor {
   group: Group;
@@ -461,8 +214,8 @@ export function createKnowledgeCards(textures: FilmTextureBundle): KnowledgeCard
     [12.4, 10.8, -9, -0.28],
     [-14.6, 6.2, -16, 0.22],
     [14.4, 6.6, -18, -0.22],
-    [-11.2, 2.8, -26, 0.16],
-    [11.4, 3.0, -28, -0.16],
+    [-15.2, 1.6, -26, 0.16],
+    [16.2, 1.6, -28, -0.16],
   ];
   const alignedPositions: readonly [number, number, number, number][] = [
     [-8.2, 3.6, -12, 0.34],

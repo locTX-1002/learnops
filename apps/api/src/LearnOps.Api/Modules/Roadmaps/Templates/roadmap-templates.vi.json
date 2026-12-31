@@ -505,9 +505,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Dựng CI đủ ba việc: chạy test trên mỗi pull request, dùng cache, đẩy image lên registry. Nộp link một lượt chạy xanh và ghi số phút trước, sau khi có cache.",
-            "hintStartMd": "Cho test chạy được trước, thêm cache sau, đẩy image cuối cùng.",
-            "hintPitfallMd": "Gắn mọi image cùng một nhãn latest, nên không biết bản nào đang chạy.",
+            "briefMd": "`library-api` đã có Dockerfile từ tuần 2, nhưng test chỉ chạy trên máy từng người. Tuần trước một bạn merge code làm hỏng chức năng mượn sách mà không ai biết. Hãy để GitHub Actions kiểm giúp cả đội.\n\nWorkflow của bạn cần làm được các việc sau:\n\n- Mở pull request thì build và test tự chạy. Có test đỏ thì nút merge bị khóa.\n- Lần chạy thứ hai lấy thư viện từ cache. Đổi file khóa thư viện, ví dụ `package-lock.json`, thì cache được tạo lại.\n- Merge vào `main` thì image được đẩy lên registry, gắn nhãn là mã commit.\n\nĐể thử, mở một pull request có một test cố ý sai và chụp lại màn hình nút merge đang bị khóa. Sau đó sửa cho xanh rồi merge.\n\nNộp link repo có file workflow và `README.md`. README có link một lượt chạy đỏ, link một lượt chạy xanh, bảng số phút trước và sau khi có cache, cùng lệnh `docker pull` lấy đúng image của commit vừa merge.",
+            "hintStartMd": "Cho test chạy được trước, thêm cache sau, đẩy image cuối cùng. Phần khóa nút merge nằm trong cài đặt của repo, không nằm trong file workflow. Với tài khoản GitHub miễn phí, bạn cần để repo công khai thì mới dùng được phần này.",
+            "hintPitfallMd": "Gắn mọi image cùng một nhãn `latest` thì không biết bản nào đang chạy. Hãy luôn có thêm nhãn là mã commit.",
             "criteria": [
               {
                 "title": "Test đỏ thì nút merge bị khóa",
@@ -544,9 +544,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Làm đường phát hành tự động lên môi trường thử, rồi diễn tập: phát hành một bản cố ý lỗi và quay lại bản trước. Nộp tài liệu vận hành có lệnh quay lại và số phút thật.",
-            "hintStartMd": "Cho trang hiện mã commit đang chạy, để biết chắc bản nào đang lên.",
-            "hintPitfallMd": "Xóa cột cũ ngay trong lần phát hành đổi tên. Bản cũ đang chạy sẽ lỗi.",
+            "briefMd": "Image của `library-api` đã nằm trên registry, nhưng mỗi lần phát hành vẫn có người phải vào máy chủ gõ lệnh. Hãy để việc này tự chạy, và tập trước tình huống bản mới bị lỗi.\n\nTrước hết, thêm `GET /version` trả về mã commit đang chạy. Sau đó làm các việc sau:\n\n- Merge vào `main` thì môi trường thử tự cập nhật. Gọi `/version` thấy đúng mã commit vừa merge.\n- Đổi tên một cột trong DB mà app không ngừng chạy: thêm cột mới, chép dữ liệu, cho code dùng cột mới. Chưa xóa cột cũ trong lần phát hành này.\n- Phát hành một bản cố ý lỗi, ví dụ `/health` trả mã `500`, rồi quay lại bản trước. Bấm giờ từ lúc thấy lỗi tới lúc `/health` trả lại `200`.\n\nMôi trường thử có thể là một máy chủ nhỏ hoặc một dịch vụ hosting có gói miễn phí.\n\nNộp link repo có file workflow, file migration và `RUNBOOK.md`. Tài liệu này ghi lệnh quay lại bản trước, cách biết đã quay lại xong và số phút bạn đo được.",
+            "hintStartMd": "Làm `/version` trước tiên. Không có nó thì bạn không biết chắc bản nào đang chạy.",
+            "hintPitfallMd": "Xóa cột cũ ngay trong lần phát hành đổi tên thì bản cũ đang chạy sẽ lỗi, và cũng không quay lại được nữa. Hãy để việc xóa cho lần phát hành sau.",
             "criteria": [
               {
                 "title": "Merge xong, vài phút sau môi trường thử chạy đúng commit đó",
@@ -583,9 +583,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Đưa một app nhỏ có DB lên cloud. Nộp link app và một trang ghi: sơ đồ mạng, tài khoản nào làm được gì, ngân sách mỗi tháng.",
-            "hintStartMd": "Đặt cảnh báo ngân sách trước khi tạo máy chủ đầu tiên.",
-            "hintPitfallMd": "Mở cổng DB ra internet để tiện kết nối. Bot dò ra rất nhanh.",
+            "briefMd": "Thư viện muốn cho sinh viên dùng thử `library-api`, nên app cần một địa chỉ thật trên internet. Hãy đưa API và DB lên một nhà cung cấp cloud bạn chọn. Chỉ người cần mới vào được, và bạn biết trước mỗi tháng tốn bao nhiêu.\n\nBản triển khai cần đạt các điều sau:\n\n- Mở `https://<tên miền của bạn>/health` thấy mã `200` và trình duyệt không cảnh báo chứng chỉ.\n- Từ máy của bạn, kết nối thẳng tới cổng DB phải thất bại. Chỉ API nối được tới DB.\n- Tài khoản dùng để deploy chỉ làm được việc deploy. Thử dùng nó đọc danh sách người dùng của tài khoản cloud thì bị từ chối.\n- Có cảnh báo gửi về email khi chi phí chạm 50% và 90% ngân sách tháng.\n\nNộp link app và một trang ghi chép gồm sơ đồ mạng, bảng ghi tài khoản nào làm được gì, ngân sách mỗi tháng, cùng đầu ra thật của lần nối DB thất bại và lần bị từ chối quyền. Che mã tài khoản, khóa và địa chỉ email trước khi nộp.\n\nChấm xong thì xóa những gì không dùng nữa để không bị tính tiền.",
+            "hintStartMd": "Đặt cảnh báo ngân sách trước khi tạo máy chủ đầu tiên. Cảnh báo chỉ gửi thư chứ không tự tắt dịch vụ, nên bạn vẫn cần xem chi phí thường xuyên.",
+            "hintPitfallMd": "Mở cổng DB ra internet để tiện kết nối là lỗi hay gặp, vì bot dò ra rất nhanh. Cần xem dữ liệu thì đi qua máy chủ của API hoặc đường hầm SSH.",
             "criteria": [
               {
                 "title": "Mở được bằng tên miền có HTTPS, DB không gọi được từ bên ngoài",

@@ -19,14 +19,14 @@ for (const path of PAGES) {
   }
 }
 
-test("TC-51 lần đầu theo ngôn ngữ trình duyệt, tiếng khác tiếng Việt thì hiện tiếng Anh", async ({ browser }) => {
+test("TC-51 lần đầu theo ngôn ngữ trình duyệt, tiếng khác tiếng Việt thì hiện tiếng Anh", async ({ browser, baseURL }) => {
   for (const [locale, title] of [
     ["vi-VN", "Đăng nhập"],
     ["fr-FR", "Sign in"],
   ]) {
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
-    await page.goto("http://localhost:3210/login");
+    await page.goto(`${baseURL}/login`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title!);
     await context.close();
   }

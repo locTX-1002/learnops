@@ -64,10 +64,6 @@ export const STATIONS: readonly StationMeta[] = [
   { id: "db", order: 3, labelText: "stationDb", roleText: "stationDbRole", shortCode: "PG", trackT: 0.92 },
 ];
 
-export function stationIndex(id: StationId): number {
-  return STATION_IDS.indexOf(id);
-}
-
 export function getStation(id: StationId): StationMeta {
   return STATIONS.find((station) => station.id === id) ?? STATIONS[0]!;
 }

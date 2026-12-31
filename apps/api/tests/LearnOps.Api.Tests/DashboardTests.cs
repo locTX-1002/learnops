@@ -507,6 +507,31 @@ public sealed class DashboardTests : IClassFixture<DashboardTests.DashboardHost>
     }
 
     [Fact]
+    public async Task Ngay_chi_on_the_van_tinh_vao_chuoi_ngay_hoc()
+    {
+        var user = await database.AddUserAsync(Ct);
+        await using var db = database.CreateContext();
+        ActivityLog Log(DateTimeOffset at, ActivityEntityType entity, ActivityAction action) => new()
+        {
+            UserId = user.Id,
+            EntityType = entity,
+            EntityId = Guid.CreateVersion7(),
+            Action = action,
+            OccurredAt = at,
+        };
+        db.ActivityLogs.AddRange(
+            Log(BaseTime.AddDays(-2), ActivityEntityType.Item, ActivityAction.StatusChanged),
+            Log(BaseTime.AddDays(-1), ActivityEntityType.ReviewCard, ActivityAction.ReviewCompleted),
+            Log(BaseTime.AddMinutes(-1), ActivityEntityType.ReviewCard, ActivityAction.ReviewCompleted));
+        await db.SaveChangesAsync(Ct);
+
+        var summary = await new StudyActivityReader(db).GetSummaryAsync(user.Id, BaseTime, Ct);
+
+        Assert.Equal(3, summary.CurrentStreakDays);
+        Assert.Equal(3, summary.ActionsLast7Days);
+    }
+
+    [Fact]
     public async Task Thieu_Bearer_tra_401_unauthenticated()
     {
         using (var client = host.Api.CreateBffClient(clientIp: "10.12.1.1"))

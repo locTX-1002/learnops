@@ -25,7 +25,7 @@ export function FinishForm({
   email: string;
   onRestart: () => void;
 }) {
-  const { t, locale } = usePreferences();
+  const { t, locale, adoptAccount } = usePreferences();
   const router = useRouter();
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
@@ -66,6 +66,7 @@ export function FinishForm({
     );
     if (result.ok) {
       clearPending();
+      adoptAccount(result.data.user);
       router.replace(HOME_AFTER_LOGIN);
       return;
     }
