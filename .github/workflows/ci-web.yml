@@ -37,7 +37,7 @@ jobs:
           # Checkout của PR là commit merge thử: cha thứ nhất là base, nên HEAD^1..HEAD là đúng phần PR đổi.
           if git diff --name-only HEAD^1 HEAD | grep -qE '^(apps/web/|db/|\.github/workflows/ci-web\.yml$)'; then echo "run=true"; else echo "run=false"; fi >> "$GITHUB_OUTPUT"
 
-  build-test:
+  web-build-test:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
@@ -87,7 +87,8 @@ jobs:
       - name: Audit signatures
         run: npm audit signatures
 
-  # NFR-08, NFR-09: axe và bố cục trên 3 trình duyệt, mỗi trình duyệt 2 cỡ màn hình. Route BFF được giả nên không cần API hay DB.
+  # NFR-08, NFR-09: axe và bố cục trên 3 trình duyệt, mỗi trình duyệt 2 cỡ màn hình. Mỗi cặp một job:
+  # gộp hai cỡ thì WebKit chạy quá 20 phút, bị cắt giữa chừng và PR đỏ dù không ca nào hỏng. Route BFF được giả nên không cần API hay DB.
   browser-test:
     needs: changes
     if: needs.changes.outputs.run == 'true'
@@ -97,6 +98,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        width: ['360', '1280']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,19 +119,19 @@ jobs:
         run: npm run build
 
       - name: Browser tests
-        run: npx playwright test --project=${{ matrix.browser }}-360 --project=${{ matrix.browser }}-1280
+        run: npx playwright test --project=${{ matrix.browser }}-${{ matrix.width }}
 
       - name: Upload traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-${{ matrix.browser }}
+          name: playwright-${{ matrix.browser }}-${{ matrix.width }}
           path: apps/web/test-results
           retention-days: 7
 
   # Ruleset chỉ cần bắt buộc một check này. Job ma trận bị bỏ qua thì không có tên từng trình duyệt để bắt buộc.
-  web-ok:
-    needs: [changes, build-test, browser-test]
+  web-tests-passed:
+    needs: [changes, web-build-test, browser-test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

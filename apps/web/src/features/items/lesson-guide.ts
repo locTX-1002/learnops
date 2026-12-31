@@ -1,3 +1,5 @@
+import { linesOutsideCode } from "./lesson-phrases";
+
 /** Bài soạn sẵn ghi điều kiện hoàn thành trong một đoạn riêng, mở đầu bằng "Xong khi" hoặc "Done when". */
 const GOAL = /^\*\*(?:Xong khi|Done when):\*\*[ \t]*/;
 
@@ -140,5 +142,47 @@ export function splitOpening(markdown: string): { opening: string; rest: string 
   return {
     opening: paragraphs[0]!,
     rest: paragraphs.slice(1).join("\n\n"),
+  };
+}
+
+export interface CheckQuestion {
+  question: string;
+  answer: string;
+}
+
+const CHECK_HEADING = /^#{1,3} +(?:Thử nhanh|Quick check)\s*$/i;
+
+/** Đọc danh sách đánh số từ dòng `from`, dừng ở đoạn không thuộc danh sách. */
+function readNumbered(lines: { line: string; isCode: boolean }[], from: number) {
+  const items: string[] = [];
+  let at = from;
+  for (; at < lines.length; at++) {
+    const { line, isCode } = lines[at]!;
+    const start = isCode ? null : /^\d+\. +(.*)$/.exec(line);
+    if (start) items.push(start[1]!);
+    else if (line.trim() === "" || (items.length > 0 && /^\s/.test(line))) {
+      // Dòng thụt vào là phần tiếp của câu trên; bỏ phần thụt để markdown không hiểu thành khối code.
+      if (items.length > 0) items[items.length - 1] += `\n${line.replace(/^ {1,4}/, "")}`;
+    } else break;
+  }
+  return { items: items.map((item) => item.trim()), end: at };
+}
+
+/**
+ * Tách phần "Thử nhanh" để người học tự trả lời từng câu. Thiếu đáp án cho câu nào
+ * thì giữ nguyên bài giảng, không hiện câu hỏi mà không có gì để đối chiếu.
+ */
+export function splitCheck(markdown: string): { lecture: string; questions: CheckQuestion[] } {
+  const whole = { lecture: markdown, questions: [] };
+  const lines = linesOutsideCode(markdown);
+  const heading = lines.findIndex(({ line, isCode }) => !isCode && CHECK_HEADING.test(line));
+  if (heading === -1) return whole;
+  const asked = readNumbered(lines, heading + 1);
+  if (!ANSWERS.test(lines[asked.end]?.line.trim() ?? "")) return whole;
+  const answered = readNumbered(lines, asked.end + 1);
+  if (asked.items.length === 0 || asked.items.length !== answered.items.length) return whole;
+  return {
+    lecture: [...lines.slice(0, heading), ...lines.slice(answered.end)].map(({ line }) => line).join("\n").trim(),
+    questions: asked.items.map((question, index) => ({ question, answer: answered.items[index]! })),
   };
 }

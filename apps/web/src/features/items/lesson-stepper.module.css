@@ -1,0 +1,69 @@
+.line {
+  margin-top: 0.9rem;
+}
+.line ol {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line li {
+  position: relative;
+}
+/* Đường ray nối ga này sang ga sau; đoạn đã đi qua thì tô vàng. */
+.line li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.15rem;
+  left: 0.6rem;
+  width: 100%;
+  height: 3px;
+  background: var(--line);
+}
+.line li[data-done]:not(:last-child)::after {
+  background: var(--action);
+}
+.line a {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 0.5rem 0.3rem 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.line a:is(:hover, [aria-current]) {
+  color: var(--ink);
+}
+.line a:hover {
+  text-decoration: underline;
+}
+.stop {
+  position: relative;
+  z-index: 1;
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.line [aria-current] .stop {
+  border-color: var(--action);
+}
+.line [data-done] .stop {
+  border-color: var(--action);
+  background: var(--action);
+}
+.line [data-done] .stop::after {
+  content: "";
+  position: absolute;
+  inset: 0.1rem 0.28rem 0.22rem;
+  border: solid var(--on-action);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}

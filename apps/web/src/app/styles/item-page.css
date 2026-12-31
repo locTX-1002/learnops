@@ -81,7 +81,7 @@
   background: var(--surface-raised);
 }
 .status-pill {
-  min-height: 2.35rem;
+  min-height: 2.75rem;
   padding: 0 0.78rem;
   border: 0;
   border-radius: 999px;
