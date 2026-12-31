@@ -6,7 +6,7 @@
 }
 
 .back {
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   text-decoration: none;
   font-size: 0.92rem;
   justify-self: start;
@@ -29,7 +29,7 @@
 .modeTab {
   border: 0;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   font: inherit;
   font-weight: 600;
   padding: 0.45rem 1rem;
@@ -38,8 +38,8 @@
 }
 
 .modeTab[aria-pressed="true"] {
-  background: var(--signal);
-  color: #141210;
+  background: var(--action);
+  color: var(--on-action);
 }
 
 .card {
@@ -56,8 +56,8 @@
   gap: 0.5rem;
   padding: 1.5rem;
   border-radius: 12px;
-  border: 1.5px dashed var(--line-strong, var(--line));
-  background: var(--bg);
+  border: 1.5px dashed var(--line);
+  background: var(--ground);
 }
 
 .row {
@@ -81,7 +81,7 @@
   width: 100%;
   font: inherit;
   color: var(--ink);
-  background: var(--bg);
+  background: var(--ground);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.6rem 0.75rem;
@@ -89,7 +89,7 @@
 
 .privacy {
   font-size: 0.88rem;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   margin: 0;
 }
 
@@ -97,15 +97,15 @@
   margin: 0;
   padding: 0.75rem 1rem;
   border-radius: 10px;
-  border: 1px solid var(--danger, #d9534f);
-  color: var(--danger, #d9534f);
-  background: color-mix(in srgb, var(--danger, #d9534f) 10%, transparent);
+  border: 1px solid var(--bad);
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 
 .warnings {
   margin: 0;
   padding-left: 1.2rem;
-  color: var(--signal);
+  color: var(--level-2);
   font-size: 0.9rem;
 }
 
@@ -115,7 +115,7 @@
   padding: 1rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--ground);
 }
 
 .weekHead {
@@ -148,7 +148,7 @@
   padding: 0.2rem 0.5rem;
   border-radius: 999px;
   border: 1px solid var(--line);
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   white-space: nowrap;
 }
 
@@ -161,7 +161,7 @@
 
 .ghostBtn {
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.45rem 0.75rem;
@@ -171,7 +171,7 @@
 
 .ghostBtn:hover {
   color: var(--ink);
-  border-color: var(--ink-muted);
+  border-color: var(--ink-soft);
 }
 
 @media (max-width: 640px) {
