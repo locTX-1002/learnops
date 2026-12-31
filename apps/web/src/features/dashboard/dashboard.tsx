@@ -20,7 +20,6 @@ export function Dashboard() {
   const { t, locale } = usePreferences();
   const [name, setName] = useState<string | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
-  const [reviewDueCount, setReviewDueCount] = useState(0);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [todayRefreshKey, setTodayRefreshKey] = useState(0);
@@ -60,14 +59,9 @@ export function Dashboard() {
         const body: unknown = await response.json().catch(() => null);
         if (controller.signal.aborted || typeof body !== "object" || body === null || !("dueCount" in body)) return;
         const { dueCount } = body as { dueCount?: unknown };
-        if (typeof dueCount === "number" && Number.isFinite(dueCount) && dueCount > 0) {
-          setReviewDueCount(dueCount);
-          emitReviewDueCount(dueCount);
-        } else if (dueCount === 0) {
-          emitReviewDueCount(0);
-        }
+        if (typeof dueCount === "number" && Number.isFinite(dueCount) && dueCount >= 0) emitReviewDueCount(dueCount);
       } catch {
-        // Lối vào ôn thẻ là phụ: lỗi mạng hay bị hủy khi rời trang đều bỏ qua im lặng.
+        // Số thẻ trên menu là phụ: lỗi mạng hay bị hủy khi rời trang đều bỏ qua im lặng.
       }
     })();
     return () => controller.abort();
@@ -106,22 +100,12 @@ export function Dashboard() {
   return (
     <div className="dashboard">
       <title>{t("dashboard.pageTitle")}</title>
-      <div className="dashboard-head">
+      <TodayCard refreshKey={todayRefreshKey} hasRoadmaps={data === null || data.roadmaps.length > 0}>
         <h1>{name === null ? t("dashboard.heading") : t("dashboard.title", { name })}</h1>
         {data && data.errorLogsLast7Days > 0 && (
-          <p>
-            <Link href="/error-logs">{t("dashboard.errors7", { count: data.errorLogsLast7Days })}</Link>
-          </p>
+          <Link href="/error-logs">{t("dashboard.errors7", { count: data.errorLogsLast7Days })}</Link>
         )}
-        <div className="dashboard-review-slot">
-          {reviewDueCount > 0 && (
-            <Link className="dashboard-review-link" href="/review">
-              {t("dashboard.reviewDue", { count: reviewDueCount })}
-            </Link>
-          )}
-        </div>
-      </div>
-      <TodayCard refreshKey={todayRefreshKey} hasRoadmaps={data === null || data.roadmaps.length > 0} />
+      </TodayCard>
       {problem && (
         <div role="alert" className="form-message">
           <p>

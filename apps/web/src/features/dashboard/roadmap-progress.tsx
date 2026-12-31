@@ -65,12 +65,12 @@ export function RoadmapProgress({
   const continueLink = (
     <>
       {next && (
-        <Link className="button journey-continue" href={`/items/${next.id}`}>
+        <Link className="button secondary journey-continue" href={`/items/${next.id}`}>
           {t("journey.continue")}: {next.title}
         </Link>
       )}
       {homeworkNext && (
-        <Link className="button journey-continue" href={`/homeworks/${homeworkNext.id}`}>
+        <Link className="button secondary journey-continue" href={`/homeworks/${homeworkNext.id}`}>
           {t("homework.doNow")}
         </Link>
       )}
