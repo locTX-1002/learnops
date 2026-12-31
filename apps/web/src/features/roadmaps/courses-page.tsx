@@ -12,7 +12,7 @@ import type { RoadmapSummary, RoadmapTemplate } from "./roadmap-data";
 import { Station } from "./station";
 import { useCourseActions } from "./use-course-actions";
 
-/** Mọi khóa ở một nơi: khóa của bạn, sân ga, bảng giờ, tự tạo (FR-18). */
+/** Mọi khóa ở một nơi: sân ga, khóa của bạn, bảng giờ, tự tạo (FR-18). */
 export function CoursesPage() {
   const { t } = usePreferences();
   const router = useRouter();
@@ -23,6 +23,8 @@ export function CoursesPage() {
   const roadmaps = mine.data?.items;
   const templates = all.data?.items;
   const loadProblem = mine.problem ?? all.problem;
+
+  const mineList = roadmaps && roadmaps.length > 0 && <MyCourses roadmaps={roadmaps} actions={actions} />;
 
   return (
     <div className="courses">
@@ -50,8 +52,12 @@ export function CoursesPage() {
           <span className="visually-hidden">{t("roadmap.loading")}</span>
         </div>
       )}
-      {roadmaps && roadmaps.length > 0 && <MyCourses roadmaps={roadmaps} actions={actions} />}
-      {roadmaps && templates && <Station templates={templates} roadmaps={roadmaps} actions={actions} />}
+      {roadmaps && templates && (
+        <Station templates={templates} roadmaps={roadmaps} actions={actions}>
+          {mineList}
+        </Station>
+      )}
+      {!templates && mineList}
       {roadmaps && (
         <section className="own-roadmap" aria-labelledby="new-roadmap-title">
           <h2 id="new-roadmap-title">{t("roadmaps.newTitle")}</h2>

@@ -1,3 +1,4 @@
+import type { RouteWeek } from "@/features/journey/route-layout";
 import type { RoadmapSummary, RoadmapTemplate } from "./roadmap-data";
 
 export type CourseCategory = "programming" | "languages";
@@ -47,6 +48,15 @@ export function matchesFilter(template: RoadmapTemplate, filter: CourseFilter): 
     (!filter.level || template.level === filter.level) &&
     (!filter.length || lengthOf(template.weekCount) === filter.length)
   );
+}
+
+/** Các tuần của khóa mẫu kèm chỗ người học đang đứng. Chưa có lộ trình thì mọi tuần đều chưa học. */
+export function weekStates(template: RoadmapTemplate, roadmap: RoadmapSummary | undefined): RouteWeek[] {
+  const current = roadmap?.nextStep?.weekPosition ?? 0;
+  return template.weeks.map(({ name }, index) => {
+    if (roadmap?.status === "done" || index + 1 < current) return { name, state: "done" };
+    return { name, state: index + 1 === current ? "current" : "todo" };
+  });
 }
 
 /** Số thứ tự bài đầu tuần, đếm từ 1 xuyên suốt cả khóa như API xem thử. */
