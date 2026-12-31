@@ -18,9 +18,50 @@
   max-width: 78rem;
   margin: 0 auto;
   padding: clamp(1rem, 4vh, 3rem) var(--gutter) 3rem;
+  animation: app-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes app-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    animation: none;
+  }
+}
+[data-motion="off"] .app {
+  animation: none;
 }
 .dashboard-head {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.4rem;
+  animation: page-settle 0.28s var(--ease) both;
+}
+.courses > section:first-of-type + section {
+  margin-top: 1.6rem;
+}
+@keyframes page-settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-head {
+    animation: none;
+  }
+}
+[data-motion="off"] .dashboard-head {
+  animation: none;
 }
 .dashboard-head h1 {
   font-size: clamp(2rem, 4vw, 3.2rem);

@@ -31,6 +31,7 @@ import { landmarkFor } from "./journey-parts";
 import { buildTrain, CARGO_CAR, type TrainColors } from "./journey-train";
 import { puffTexture } from "./puff-texture";
 import { RouteLight } from "./route-light";
+import { microGrainBump } from "./stage-env";
 import { buildScaffold, buildStation, DECK } from "./station-kit";
 import { addTrackBed } from "./track-bed";
 
@@ -103,7 +104,7 @@ export class JourneyScene {
   private readonly route: RouteLight;
   private readonly sun = new DirectionalLight();
   private readonly ambient = new HemisphereLight("#ffffff", "#8a9a6a");
-  readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+  readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.56, metalness: 0.08, bumpMap: microGrainBump(), bumpScale: 0.025 });
   readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87", emissiveIntensity: 0 });
 
   constructor(

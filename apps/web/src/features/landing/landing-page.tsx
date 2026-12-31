@@ -130,7 +130,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
             </div>
           </section>
 
-          {/* Shot 2: Structured Roadmaps + AI PDF Import */}
+          {/* Shot 2: Structured Roadmaps */}
           <section className="film-shot film-shot-caption" data-film-shot="1">
             <div className="film-caption-card">
               <span className="film-eyebrow">{t("landing.filmShot2Eyebrow")}</span>
@@ -188,10 +188,10 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
           </button>
 
           <nav className="film-rail" data-film-rail aria-label={t("landing.filmRailLabel")}>
-            <span className="film-timecode" data-film-timecode aria-hidden="true">
+            <span className="film-timecode visually-hidden" data-film-timecode aria-hidden="true">
               01 / 04
             </span>
-            <span className="film-rail-track" aria-hidden="true">
+            <span className="film-rail-track visually-hidden" aria-hidden="true">
               <span className="film-rail-fill" data-film-progress />
             </span>
             <div className="film-ticks">

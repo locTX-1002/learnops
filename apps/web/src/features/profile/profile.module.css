@@ -1,72 +1,93 @@
 .profile {
-  max-width: 54rem;
+  max-width: 60rem;
 }
 .profile > section {
-  margin-top: 1.8rem;
+  margin-top: 1.9rem;
 }
 .profile > section > h2 {
-  margin-bottom: 0.7rem;
-  font-size: 1.3rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.32rem;
+  letter-spacing: -0.02em;
 }
-/* Vé tàu: thân vé bên trái, cuống vé bên phải, ngăn nhau bằng đường xé. */
+/* Vé hành khách: chuẩn obsidian-slate + vàng tín hiệu đồng bộ với Landing Page */
 .ticket {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  border: 1px solid rgba(245, 184, 0, 0.34);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 60% 80% at 100% 0%, rgba(245, 184, 0, 0.16) 0%, rgba(20, 23, 27, 0) 68%),
+    linear-gradient(135deg, #171b20 0%, #101317 100%);
+  color: #f6f3ec;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--shadow-md);
+  overflow: hidden;
+}
+.ticket::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #f5b800 0%, #ffd970 50%, rgba(245, 184, 0, 0.25) 100%);
 }
 .holder {
   display: flex;
   align-items: center;
-  gap: 1.2rem;
+  gap: 1.25rem;
   min-width: 0;
-  padding: 1.4rem;
+  padding: 1.55rem 1.6rem;
 }
 .holder > div {
   min-width: 0;
 }
 .holder h2 {
-  font-size: clamp(1.5rem, 4vw, 2.1rem);
-  line-height: 1.15;
+  font-size: clamp(1.55rem, 4vw, 2.2rem);
+  line-height: 1.12;
+  color: #ffffff;
   overflow-wrap: anywhere;
 }
 .holder p {
-  margin: 0.25rem 0 0;
-  color: var(--ink-soft);
+  margin: 0.28rem 0 0;
+  color: #d2cbc0;
   overflow-wrap: anywhere;
 }
 .initial {
   display: grid;
   flex: none;
   place-items: center;
-  width: 4.5rem;
-  height: 4.5rem;
+  width: 4.65rem;
+  height: 4.65rem;
   border-radius: 50%;
-  background: var(--action, var(--accent));
-  color: var(--on-action, var(--on-accent));
-  font: 700 2.2rem/1 "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  background: linear-gradient(145deg, #ffd44d 0%, #e0a500 100%);
+  color: #14171a;
+  box-shadow: 0 8px 22px rgba(245, 184, 0, 0.28);
+  font: 800 2.25rem/1 "Barlow Condensed", "Be Vietnam Pro", sans-serif;
 }
 .stub {
   display: flex;
   align-items: center;
-  gap: 1.8rem;
+  gap: 1.9rem;
   margin: 0;
-  border-left: 2px dashed var(--line);
-  padding: 1.2rem 1.6rem;
+  border-left: 2px dashed rgba(245, 184, 0, 0.34);
+  padding: 1.35rem 1.85rem;
+  background: rgba(255, 255, 255, 0.025);
 }
 .stub dt {
-  color: var(--ink-soft);
-  font-size: 0.9rem;
+  color: #cfc8bc;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .stub dd {
-  margin: 0;
-  font: 700 2.4rem/1.1 "Barlow Condensed", sans-serif;
+  margin: 0.1rem 0 0;
+  color: #ffd359;
+  font: 800 2.55rem/1.05 "Barlow Condensed", sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .courses {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.7rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -75,11 +96,18 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.2rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  gap: 0.3rem 1rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: 14px;
   background: var(--surface);
-  padding: 0.5rem 1rem 0.9rem;
+  padding: 0.65rem 1.1rem 1rem;
+  box-shadow: var(--specular-top), var(--shadow-sm);
+  transition: transform 0.18s var(--ease), border-color 0.18s ease, box-shadow 0.2s ease;
+}
+.courses li:hover {
+  transform: translateY(-2px);
+  border-color: var(--action);
+  box-shadow: var(--specular-top), var(--shadow-md);
 }
 .courses a {
   align-content: center;

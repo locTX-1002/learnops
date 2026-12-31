@@ -105,9 +105,9 @@ test("cuộn trang giới thiệu lần lượt hiện bốn cảnh phim", async
   await page.goto("/");
   await expect(page.locator("canvas.film-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
   for (const [progress, title] of [
-    [0.36, "Rẽ mây là thấy đường ray."],
-    [0.67, "Đoàn tàu rẽ sương lao tới."],
-    [1, "Bắt đầu hành trình."],
+    [0.36, "Mỗi tuần một chặng, mở ra là biết học gì."],
+    [0.67, "Học xong là bắt tay vào làm ngay."],
+    [1, "Học tới đâu, ôn chắc tới đó."],
   ] as const) {
     await page.evaluate((p) => {
       const story = document.querySelector<HTMLElement>("[data-film-story]")!;

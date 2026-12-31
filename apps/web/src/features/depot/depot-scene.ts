@@ -11,6 +11,7 @@ import {
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
@@ -26,6 +27,8 @@ import {
 import { MeshBuilder } from "@/features/journey/journey-mesh";
 import { puffTexture } from "@/features/journey/puff-texture";
 import { startStage, type StageScene } from "@/features/journey/stage";
+import { createContactShadowTexture } from "@/features/journey/stage-env";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { DEPOT_TRACK_GAP, DEPOT_TRACK_LENGTH, type DepotSlot } from "./depot-layout";
 import { createDepotTextures, disposeDepotTextures, type DepotTextureBundle } from "./depot-textures";
 
@@ -86,9 +89,17 @@ class DepotScene implements StageScene {
   private readonly lampHalos: SpriteMaterial[] = [];
   private readonly textures: DepotTextureBundle;
   private readonly puffTex = puffTexture();
+  private readonly contactAoTex = createContactShadowTexture();
   private readonly sun = new DirectionalLight();
   private readonly ambient = new HemisphereLight("#ffffff", "#6f6a60");
-  private readonly sharedPainted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.16 });
+  private readonly sharedPainted = new MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.44,
+    metalness: 0.18,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.18,
+    envMapIntensity: 1.15,
+  });
   private readonly windowOff = new MeshStandardMaterial({ color: DAY.windowOff, roughness: 0.22, metalness: 0.45 });
   private readonly windowOn = new MeshStandardMaterial({
     color: "#fff2cc",
@@ -316,17 +327,24 @@ class DepotScene implements StageScene {
   dispose() {
     disposeDepotTextures(this.textures);
     this.puffTex.dispose();
+    this.contactAoTex.dispose();
   }
 
   private buildPlinthGantryAndCatenary() {
-    const plinth = new MeshBuilder();
-    plinth.block([this.baseWidth, 0.75, DEPOT_TRACK_LENGTH + 2.2], "#ffffff", [0, -0.45, 0]);
-    const plinthMesh = plinth.build(this.plinthMat);
+    const plinthMesh = new Mesh(
+      new RoundedBoxGeometry(this.baseWidth, 0.75, DEPOT_TRACK_LENGTH + 2.2, 3, 0.14),
+      this.plinthMat,
+    );
+    plinthMesh.position.set(0, -0.45, 0);
     plinthMesh.castShadow = false;
     plinthMesh.receiveShadow = true;
 
     const trim = new MeshBuilder();
-    trim.box([this.baseWidth + 0.35, 0.22, DEPOT_TRACK_LENGTH + 2.55], "#2c3436", [0, -0.78, 0]);
+    const trimBase = new Mesh(
+      new RoundedBoxGeometry(this.baseWidth + 0.35, 0.22, DEPOT_TRACK_LENGTH + 2.55, 2, 0.06),
+      this.trimMat,
+    );
+    trimBase.position.set(0, -0.78, 0);
     // Rear architectural depot columns and crossbeam.
     const gantryZ = -DEPOT_TRACK_LENGTH / 2 + 1.05;
     for (const side of [-1, 1]) {
@@ -345,10 +363,10 @@ class DepotScene implements StageScene {
     const brassMesh = brass.build(this.brassMat);
 
     // Overhead steel catenary crossbeam & horizontal wires.
-    const catBar = new Mesh(new BoxGeometry(this.baseWidth - 1.5, 0.14, 0.14), this.steelMat);
+    const catBar = new Mesh(new RoundedBoxGeometry(this.baseWidth - 1.5, 0.14, 0.14, 2, 0.04), this.steelMat);
     catBar.position.set(0, 4.32, 2.6);
     catBar.castShadow = true;
-    this.turntable.add(plinthMesh, trimMesh, brassMesh, catBar);
+    this.turntable.add(plinthMesh, trimBase, trimMesh, brassMesh, catBar);
   }
 
   private buildYardLamps() {
@@ -488,6 +506,31 @@ class DepotScene implements StageScene {
     train.box([1.6, 0.12, 3.18], line, [0, 0.74, -2.15]);
     train.block([1.36, 0.2, 2.9], roof, [0, 1.89, -2.15]);
     group.add(train.build(this.sharedPainted));
+
+    // Soft elliptical contact AO shadow grounding the locomotive on its track bed.
+    const bayAo = new Mesh(
+      new PlaneGeometry(2.3, 8.8),
+      new MeshBasicMaterial({ map: this.contactAoTex, transparent: true, opacity: 0.58, depthWrite: false }),
+    );
+    bayAo.rotation.x = -Math.PI / 2;
+    bayAo.position.set(0, -0.02, 0.35);
+    group.add(bayAo);
+
+    // Folded roof pantograph on active/completed locomotives for authentic rail silhouette.
+    if (slot.ratio > 0 || slot.isComplete) {
+      const pBase = new Mesh(new RoundedBoxGeometry(0.68, 0.06, 0.85, 2, 0.02), this.steelMat);
+      pBase.position.set(0, 2.08, 0.95);
+      const pShoe = new Mesh(new RoundedBoxGeometry(0.88, 0.04, 0.1, 2, 0.015), this.steelMat);
+      pShoe.position.set(0, 2.42, 0.95);
+      const armGeo = new BoxGeometry(0.04, 0.42, 0.04);
+      const armA = new Mesh(armGeo, this.steelMat);
+      armA.position.set(0, 2.25, 1.12);
+      armA.rotation.x = 0.65;
+      const armB = new Mesh(armGeo, this.steelMat);
+      armB.position.set(0, 2.25, 0.78);
+      armB.rotation.x = -0.65;
+      group.add(pBase, pShoe, armA, armB);
+    }
 
     // Illuminated windows proportional to real course completion (0..4 per side).
     const litBuilder = new MeshBuilder();

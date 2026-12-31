@@ -1,4 +1,5 @@
-import { ACESFilmicToneMapping, Material, Mesh, MeshStandardMaterial, PCFSoftShadowMap, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer, type Camera, type Scene } from "three";
+import { AgXToneMapping, Material, Mesh, MeshStandardMaterial, PCFSoftShadowMap, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer, type Camera, type Scene } from "three";
+import { applyStudioEnvironment, isSoftwareRenderer } from "./stage-env";
 
 export interface StageScene {
   scene: Scene;
@@ -16,11 +17,13 @@ export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost:
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+  const soft = isSoftwareRenderer(renderer);
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = AgXToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.shadowMap.enabled = !soft;
   renderer.shadowMap.type = PCFSoftShadowMap;
+  const disposeEnv = applyStudioEnvironment(renderer, world.scene, 0.72);
   let request = 0;
 
   const isStill = () => reduced.matches || root.dataset.motion === "off";
@@ -38,13 +41,15 @@ export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost:
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (width === 0 || height === 0) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(soft ? 1 : Math.min(devicePixelRatio, 2));
     renderer.setSize(width, height, false);
     world.resize(width, height);
     redraw();
   }
   const appearance = () => {
-    world.setNight(isNight());
+    const night = isNight();
+    if ("environmentIntensity" in world.scene) world.scene.environmentIntensity = night ? 0.36 : 0.72;
+    world.setNight(night);
     redraw();
   };
 
@@ -66,6 +71,7 @@ export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost:
       abort.abort();
       watching.disconnect();
       resizing.disconnect();
+      disposeEnv();
       disposeScene(world.scene);
       renderer.dispose();
       // dispose() không trả ngữ cảnh đồ họa: đi qua vài trang là tốn hàng trăm MB.
