@@ -806,4 +806,12 @@ export const en: Record<MessageKey, string> = {
   "depot.statusActive": "In service",
   "depot.openCourse": "Open roadmap",
   "depot.previewTitle": "Open 3D Train Depot",
+  "landing.filmSubtitle": "Learn by untangling.",
+  "landing.filmScrollCue": "Scroll to watch",
+  "landing.filmShot2Title": "Every bug becomes a track.",
+  "landing.filmShot3Title": "Each week, another station.",
+  "landing.filmShot4Title": "Begin the journey.",
+  "landing.filmStartCta": "Get started",
+  "landing.filmRailLabel": "Four film scenes",
+  "landing.filmShotLabels": "Knot|Tracks|Train|Dawn",
 };

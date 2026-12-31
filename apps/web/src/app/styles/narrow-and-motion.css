@@ -158,13 +158,13 @@
   .site-tools a {
     padding-inline: 0.35rem;
   }
-  .public main:not(:has(.story)) {
+  .public main:not(:has(.story, .film-story)) {
     align-content: start;
     min-height: calc(100dvh - 4rem);
     padding: 31vh 1.25rem 3rem;
   }
   /* Trang không có dây thì chỉ chừa chỗ cho thanh trên cùng. */
-  .public:not(:has(.ropes)) main {
+  .public:not(:has(.ropes, .film-page)) main {
     padding-top: 4rem;
   }
   .public:has(.ropes) main:not(:has(.story)) ~ .motion-toggle {
@@ -175,6 +175,13 @@
     margin: 0 auto;
   }
   html:not([data-ropes="off"]) .public:has(.ropes) main:has(.story) ~ .motion-toggle {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    display: block;
+    margin: 1rem auto 0;
+  }
+  html:not([data-ropes="off"]) .public:has(.film-page) .motion-toggle {
     position: relative;
     right: auto;
     bottom: auto;

@@ -1,80 +1,40 @@
 "use client";
 
-import type { PointerEvent } from "react";
+import { useEffect, useRef } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { useRopeScene } from "@/features/ropes/rope-canvas";
+import { canAffordRopes, whenIdle } from "@/features/ropes/rope-budget";
 import { SceneLink } from "@/features/shell/scene-link";
-import { DecodeHeadline } from "./decode-headline";
-import { PreviewTabs } from "./preview-tabs";
-import { RoadmapTrack } from "./roadmap-track";
 
-const RAIL_STOPS = [0, 0.33, 0.64, 1] as const;
-const MAX_MAGNETIC_PULL_PX = 4;
+const SHOT_STOPS = [0, 0.36, 0.67, 1] as const;
 
-function isMotionStill() {
-  return (
-    document.documentElement.dataset.motion === "off" ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-function handleMagneticMove(event: PointerEvent<HTMLAnchorElement>) {
-  if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-  if (isMotionStill() || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    return;
-  }
-  const el = event.currentTarget;
-  const rect = el.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0) return;
-  const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-  const x = Math.max(-MAX_MAGNETIC_PULL_PX, Math.min(MAX_MAGNETIC_PULL_PX, nx * MAX_MAGNETIC_PULL_PX));
-  const y = Math.max(-MAX_MAGNETIC_PULL_PX, Math.min(MAX_MAGNETIC_PULL_PX, ny * MAX_MAGNETIC_PULL_PX));
-  el.style.setProperty("--mag-x", `${x.toFixed(2)}px`);
-  el.style.setProperty("--mag-y", `${y.toFixed(2)}px`);
-}
-
-function handleMagneticLeave(event: PointerEvent<HTMLAnchorElement>) {
-  const el = event.currentTarget;
-  el.style.setProperty("--mag-x", "0px");
-  el.style.setProperty("--mag-y", "0px");
-}
-
-function jumpToStop(ratio: number) {
-  const story = document.querySelector<HTMLElement>("[data-rope-story]");
+function jumpToShot(ratio: number) {
+  const story = document.querySelector<HTMLElement>("[data-film-story]");
   if (!story) return;
-  const still = isMotionStill();
+  const still =
+    document.documentElement.dataset.motion === "off" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const top = Math.max(0, (story.offsetHeight - window.innerHeight) * ratio);
   window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
 }
 
-/** Có phiên thì mời học tiếp. Chưa có thì đăng nhập và tạo tài khoản đứng cạnh nhau. */
-function EntryLinks({ signedIn }: { signedIn: boolean }) {
+function FilmActions({ signedIn }: { signedIn: boolean }) {
   const { t } = usePreferences();
   if (signedIn) {
     return (
-      <SceneLink
-        className="button"
-        href="/dashboard"
-        onPointerMove={handleMagneticMove}
-        onPointerLeave={handleMagneticLeave}
-      >
-        {t("landing.continue")}
-      </SceneLink>
+      <div className="film-actions">
+        <SceneLink className="film-cta" href="/dashboard">
+          {t("landing.continue")}
+        </SceneLink>
+      </div>
     );
   }
   return (
-    <div className="entry-links">
-      <SceneLink
-        className="button"
-        href="/login"
-        onPointerMove={handleMagneticMove}
-        onPointerLeave={handleMagneticLeave}
-      >
-        {t("nav.login")}
+    <div className="film-actions">
+      <SceneLink className="film-cta" href="/signup">
+        {t("landing.filmStartCta")}
       </SceneLink>
-      <SceneLink className="button secondary" href="/signup">
-        {t("nav.signup")}
+      <SceneLink className="film-link" href="/login">
+        {t("nav.login")}
       </SceneLink>
     </div>
   );
@@ -82,80 +42,112 @@ function EntryLinks({ signedIn }: { signedIn: boolean }) {
 
 export function LandingPage({ signedIn }: { signedIn: boolean }) {
   const { t } = usePreferences();
-  useRopeScene("landing");
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const storyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    delete document.documentElement.dataset.ropes;
+
+    whenIdle()
+      .then(() => {
+        if (cancelled) return null;
+        if (!canAffordRopes()) throw new Error("WebGL unavailable or constrained");
+        return import("./film-engine");
+      })
+      .then((mod) => {
+        if (!mod || cancelled || !canvasRef.current || !storyRef.current) return;
+        stop = mod.startLandingFilm(canvasRef.current, storyRef.current);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          document.documentElement.dataset.ropes = "off";
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
+
+  const shotLabels = t("landing.filmShotLabels").split("|");
+
   return (
-    <div data-page className="landing-page">
+    <div data-page className="film-page">
       <title>{t("landing.title")}</title>
       <meta name="description" content={t("landing.description")} />
-      <div className="story" data-rope-story>
-        <div className="stage">
-          <section className="scene hero" data-rope-text>
-            <DecodeHeadline text={t("landing.heroTitle")} />
-            <p>{t("landing.heroBody")}</p>
-            <EntryLinks signedIn={signedIn} />
+
+      <div ref={storyRef} className="film-story" data-film-story>
+        <div className="film-stage">
+          <canvas
+            ref={canvasRef}
+            className="film-canvas"
+            data-scene="landing"
+            aria-hidden="true"
+          />
+
+          <div className="film-scrim" aria-hidden="true" />
+          <div className="film-bar film-bar-top" aria-hidden="true" />
+          <div className="film-bar film-bar-bottom" aria-hidden="true" />
+
+          {/* Shot 1: Macro Dark Studio Opening */}
+          <section className="film-shot film-shot-open" data-film-shot="0">
+            <h1 className="film-wordmark">LearnOps</h1>
+            <p className="film-subtitle">{t("landing.filmSubtitle")}</p>
           </section>
-          <section className="scene" data-rope-text>
-            <h2>{t("landing.readTitle")}</h2>
-            <p>{t("landing.readBody")}</p>
+
+          {/* Shot 2: Slow-Mo Pull-Back & Untangle */}
+          <section className="film-shot film-shot-caption" data-film-shot="1">
+            <h2 className="film-line">{t("landing.filmShot2Title")}</h2>
           </section>
-          <section className="scene" data-rope-text>
-            <h2>{t("landing.weekTitle")}</h2>
-            <p>{t("landing.weekBody")}</p>
-            <p className="visually-hidden">{t("landing.mapAlt")}</p>
+
+          {/* Shot 3: Low-Angle 3D Train Hero Shot */}
+          <section className="film-shot film-shot-caption" data-film-shot="2">
+            <h2 className="film-line">{t("landing.filmShot3Title")}</h2>
           </section>
-          <section className="scene" data-rope-text>
-            <h2>{t("landing.endTitle")}</h2>
-            <p>{t("landing.endBody")}</p>
-            <EntryLinks signedIn={signedIn} />
+
+          {/* Shot 4: Dawn Crane Finale */}
+          <section className="film-shot film-shot-finale" data-film-shot="3">
+            <h2 className="film-finale-title">{t("landing.filmShot4Title")}</h2>
+            <FilmActions signedIn={signedIn} />
           </section>
-          <div className="stop-labels" data-rope-labels aria-hidden="true">
-            {t("landing.stops")
-              .split("|")
-              .map((stop, i) => (
-                <span key={i}>{stop}</span>
-              ))}
-          </div>
-          <nav
-            className="station-rail"
-            data-rope-rail
-            data-in-story="true"
-            aria-label={t("landing.railLabel")}
+
+          <button
+            type="button"
+            className="film-cue"
+            data-film-cue
+            onClick={() => jumpToShot(SHOT_STOPS[1])}
           >
-            <span className="station-rail-track" aria-hidden="true">
-              <svg className="station-rail-svg" viewBox="0 0 100 4" preserveAspectRatio="none">
-                <path d="M 0 2 L 100 2" className="station-rail-svg-bg" />
-                <path
-                  d="M 0 2 L 100 2"
-                  pathLength="1"
-                  className="station-rail-svg-fill"
-                  data-rail-progress
-                />
-              </svg>
-              <span className="station-rail-train" data-rail-train />
+            <span>{t("landing.filmScrollCue")}</span>
+            <span className="film-cue-line" aria-hidden="true" />
+          </button>
+
+          <nav className="film-rail" data-film-rail aria-label={t("landing.filmRailLabel")}>
+            <span className="film-timecode" data-film-timecode aria-hidden="true">
+              01 / 04
             </span>
-            {t("landing.railStops")
-              .split("|")
-              .map((label, i) => (
+            <span className="film-rail-track" aria-hidden="true">
+              <span className="film-rail-fill" data-film-progress />
+            </span>
+            <div className="film-ticks">
+              {shotLabels.map((label, i) => (
                 <button
                   key={label}
                   type="button"
-                  className="station-dot"
-                  data-stop={i}
+                  className="film-tick"
+                  data-film-tick={i}
                   aria-current={i === 0 ? "step" : undefined}
                   aria-label={`0${i + 1} ${label}`}
-                  onClick={() => jumpToStop(RAIL_STOPS[i] ?? 0)}
+                  onClick={() => jumpToShot(SHOT_STOPS[i] ?? 0)}
                 >
-                  <span className="station-dot-node" aria-hidden="true" />
-                  <span className="station-dot-label">{label}</span>
+                  <span className="film-tick-dot" aria-hidden="true" />
                 </button>
               ))}
+            </div>
           </nav>
         </div>
-      </div>
-
-      <div className="landing-after-story">
-        <PreviewTabs />
-        <RoadmapTrack signedIn={signedIn} />
       </div>
     </div>
   );
