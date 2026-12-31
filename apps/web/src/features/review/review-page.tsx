@@ -429,26 +429,37 @@ export function ReviewPage() {
           <h2 id="review-empty-title">
             {hitDailyNewCap
               ? reviewText(locale, "emptyCapTitle")
-              : hasFilters
-                ? reviewText(locale, "emptyFilteredTitle")
-                : reviewText(locale, "emptyTitle")}
+              : activeSourceType === "ai_question" && !activeNoteId
+                ? reviewText(locale, "emptyAiTitle")
+                : hasFilters
+                  ? reviewText(locale, "emptyFilteredTitle")
+                  : reviewText(locale, "emptyTitle")}
           </h2>
           <p className={styles.stateBody}>
             {hitDailyNewCap
               ? reviewText(locale, "emptyCapBody", { count: stats?.newCount ?? 0 })
-              : hasFilters
-                ? reviewText(locale, "emptyFilteredBody")
-                : reviewText(locale, "emptyBody")}
+              : activeSourceType === "ai_question" && !activeNoteId
+                ? reviewText(locale, "emptyAiBody")
+                : hasFilters
+                  ? reviewText(locale, "emptyFilteredBody")
+                  : reviewText(locale, "emptyBody")}
           </p>
           <div className={styles.actions}>
             {hasFilters ? (
-              <button
-                type="button"
-                className={`button ${styles.actionBtn}`}
-                onClick={() => applyFilter(null, null)}
-              >
-                {reviewText(locale, "clearFilters")}
-              </button>
+              <>
+                {activeSourceType === "ai_question" && (
+                  <Link href="/notes" className={`button ${styles.actionBtn}`}>
+                    {reviewText(locale, "emptyAiCta")}
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  className={activeSourceType === "ai_question" ? styles.secondaryBtn : `button ${styles.actionBtn}`}
+                  onClick={() => applyFilter(null, null)}
+                >
+                  {reviewText(locale, "clearFilters")}
+                </button>
+              </>
             ) : (
               <>
                 <Link href="/error-logs" className={`button ${styles.actionBtn}`}>
@@ -463,6 +474,28 @@ export function ReviewPage() {
               {reviewText(locale, "reloadQueue")}
             </button>
           </div>
+          {!hitDailyNewCap && !hasFilters && (
+            <div className={styles.guide}>
+              <h3 className={styles.guideHeading}>{reviewText(locale, "guideHeading")}</h3>
+              <div className={styles.guideGrid}>
+                <Link href="/notes" className={styles.guideCard}>
+                  <span className={`${styles.guideBadge} ${styles.guideBadgeAi}`}>{reviewText(locale, "guideNotesBadge")}</span>
+                  <strong className={styles.guideTitle}>{reviewText(locale, "guideNotesTitle")}</strong>
+                  <span className={styles.guideDesc}>{reviewText(locale, "guideNotesDesc")}</span>
+                </Link>
+                <Link href="/error-logs/new" className={styles.guideCard}>
+                  <span className={styles.guideBadge}>{reviewText(locale, "guideErrorBadge")}</span>
+                  <strong className={styles.guideTitle}>{reviewText(locale, "guideErrorTitle")}</strong>
+                  <span className={styles.guideDesc}>{reviewText(locale, "guideErrorDesc")}</span>
+                </Link>
+                <Link href="/practice/games" className={styles.guideCard}>
+                  <span className={styles.guideBadge}>{reviewText(locale, "guideGamesBadge")}</span>
+                  <strong className={styles.guideTitle}>{reviewText(locale, "guideGamesTitle")}</strong>
+                  <span className={styles.guideDesc}>{reviewText(locale, "guideGamesDesc")}</span>
+                </Link>
+              </div>
+            </div>
+          )}
         </section>
       ) : (
         <article

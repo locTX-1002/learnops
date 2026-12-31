@@ -4,6 +4,7 @@ import {
   Float32BufferAttribute,
   Group,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   SRGBColorSpace,
 } from "three";
@@ -215,12 +216,15 @@ export const CARGO_CAR = 1;
 export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize = 256, hasFlatbed = false): TrainCar[] {
   const skin = (from: number, to: number, isNose: boolean) => {
     const maps = paintMaps(from, to, isNose, colors, textureSize);
-    return new MeshStandardMaterial({
+    return new MeshPhysicalMaterial({
       map: maps.map,
       roughnessMap: maps.roughnessMap,
       metalnessMap: maps.metalnessMap,
       roughness: 1,
       metalness: 1,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: 1.25,
     });
   };
   const noseSkin = skin(0, NOSE, true);

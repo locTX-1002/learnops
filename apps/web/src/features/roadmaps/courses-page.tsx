@@ -6,6 +6,7 @@ import { useApiData } from "@/features/api/use-api-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { useUndo } from "@/features/undo/undo-provider";
 import { CreateRoadmap } from "./create-roadmap";
+import { PracticeStrip } from "@/features/shell/practice-strip";
 import { MyCourses } from "./my-courses";
 import { ProblemMessage } from "./problem-message";
 import type { RoadmapSummary, RoadmapTemplate } from "./roadmap-data";
@@ -51,6 +52,7 @@ export function CoursesPage() {
         </div>
       )}
       {roadmaps && roadmaps.length > 0 && <MyCourses roadmaps={roadmaps} actions={actions} />}
+      <PracticeStrip />
       {roadmaps && templates && <Station templates={templates} roadmaps={roadmaps} actions={actions} />}
       {roadmaps && (
         <section className="own-roadmap" aria-labelledby="new-roadmap-title">

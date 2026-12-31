@@ -1,7 +1,7 @@
 // Scroll-driven 4-shot Dawn-to-Train 3D cinema engine for the LearnOps landing page.
 // Zero React state updates inside rAF; direct DOM updates keep 60fps smooth under strict CSP.
 import {
-  ACESFilmicToneMapping,
+  AgXToneMapping,
   AmbientLight,
   Color,
   DirectionalLight,
@@ -30,6 +30,7 @@ import {
   disposeSceneTree,
 } from "./film-stage";
 import { createFilmTextures, disposeFilmTextures } from "./film-textures";
+import { applyStudioEnvironment } from "@/features/journey/stage-env";
 
 const STILL_STOPS = [0, 0.36, 0.67, 1] as const;
 
@@ -71,8 +72,8 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     powerPreference: "low-power",
   });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMapping = AgXToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
@@ -87,6 +88,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   scene.background = fogColor;
 
   const camera = new PerspectiveCamera(40, 16 / 9, 0.2, 420);
+  const disposeEnv = applyStudioEnvironment(renderer, scene, 0.85);
 
   // Build modular procedural PBR textures & real-time 3D film actors.
   const textures = createFilmTextures(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
@@ -301,7 +303,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     corridor.setVisibility(railAlpha, stationFactor);
     corridor.updatePulses(clockTime, still);
     corridor.updateSignals(trainZ, clockTime, still);
-    station.setGlow(seg(p, 0.68, 0.88));
+    station.setGlow(seg(p, 0.72, 0.92));
     dust.update(dt, still, stationFactor);
 
     // Sky & fog shift seamlessly from rose-gold dawn -> crisp morning -> warm amber station.
@@ -348,11 +350,11 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
       p0.set(-1.6, 7.6, 20.5);
       p1.set(-4.8, 2.75, 12.2);
       p2.set(5.1, 1.4, 5.4);
-      p3.set(14.5, 13.8, 28.5);
+      p3.set(15.6, 12.2, 33.5);
       t0.set(0, 3.6, -58);
       t1.set(0, 0.85, -38);
       t2.set(-0.2, 1.35, Math.min(trainZ + 1.1, 1.2));
-      t3.set(-1.8, 4.4, -16.5);
+      t3.set(-1.6, 8.6, -14.5);
     }
 
     camPos.copy(p0).lerp(p1, toTrackReveal).lerp(p2, toTrainHero).lerp(p3, toStationCrane);
@@ -448,6 +450,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     abort.abort();
     mo.disconnect();
     if (rafId) cancelAnimationFrame(rafId);
+    disposeEnv();
     disposeFilmTextures(textures);
     disposeSceneTree(scene);
     renderer.dispose();

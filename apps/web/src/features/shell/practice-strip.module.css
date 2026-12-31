@@ -1,0 +1,217 @@
+.strip {
+  display: grid;
+  gap: 0.72rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.aiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.aiTile {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(245, 184, 0, 0.34);
+  background: linear-gradient(145deg, #171a1d 0%, #101316 100%);
+  color: #f8f5ee;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--shadow-sm);
+  transition: transform 0.18s var(--ease), border-color 0.18s ease, box-shadow 0.2s ease;
+}
+
+.aiTile:hover {
+  transform: translateY(-2px);
+  border-color: #f5b800;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--shadow-md);
+}
+
+.aiTile:focus-visible {
+  outline: 2px solid #f5b800;
+  outline-offset: 2px;
+}
+
+.aiIconBox {
+  flex: none;
+  width: 2.35rem;
+  height: 2.35rem;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(245, 184, 0, 0.16);
+  border: 1px solid rgba(245, 184, 0, 0.36);
+  color: #f5b800;
+}
+
+.aiIconBox svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aiBadge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(245, 184, 0, 0.18);
+  color: #ffc93d;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.aiTitle {
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #f8f5ee;
+}
+
+.aiDesc {
+  font-size: 0.8rem;
+  color: #c8cec8;
+  line-height: 1.4;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-subtle);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--specular-top), var(--shadow-sm);
+  transition:
+    transform 0.18s var(--ease),
+    border-color 0.18s ease,
+    box-shadow 0.2s ease,
+    background-color 0.18s ease;
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--tile-accent, var(--accent));
+  background: var(--surface-raised);
+  box-shadow: var(--specular-top), var(--shadow-md);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tile[data-accent="gold"] {
+  --tile-accent: #d99b00;
+  --tile-soft: rgba(245, 184, 0, 0.14);
+}
+.tile[data-accent="teal"] {
+  --tile-accent: #0f8a77;
+  --tile-soft: rgba(23, 150, 130, 0.14);
+}
+.tile[data-accent="rose"] {
+  --tile-accent: #c43854;
+  --tile-soft: rgba(196, 56, 84, 0.14);
+}
+.tile[data-accent="blue"] {
+  --tile-accent: #2c62c9;
+  --tile-soft: rgba(52, 104, 204, 0.14);
+}
+
+.iconBox {
+  flex: none;
+  width: 2.35rem;
+  height: 2.35rem;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--tile-soft);
+  color: var(--tile-accent);
+  border: 1px solid var(--tile-soft);
+}
+
+.iconBox svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.copy {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.tileName {
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.tileDesc {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: border-color 0.12s ease;
+  }
+  .tile:hover {
+    transform: none;
+  }
+}
+
+:global([data-motion="off"]) .tile {
+  transition: none;
+}
+
+:global([data-motion="off"]) .tile:hover {
+  transform: none;
+}

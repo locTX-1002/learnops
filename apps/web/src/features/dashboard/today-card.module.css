@@ -2,13 +2,18 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 0.9rem;
-  min-height: 12.5rem;
-  margin-bottom: 1.5rem;
-  padding: 1rem 1.2rem;
-  border: 1.5px solid var(--line);
+  min-height: 12rem;
+  margin-bottom: 0;
+  padding: 1.15rem 1.3rem;
+  border: 1px solid var(--line-subtle);
+  border-top: 4px solid var(--action);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--specular-top), var(--shadow-sm);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:hover {
+  box-shadow: var(--specular-top), var(--shadow-md);
 }
 
 .head {
