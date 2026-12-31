@@ -1,4 +1,5 @@
 import { parseProblem, type Problem } from "@/features/auth/auth-client";
+import { emitUserDisplayName } from "@/features/shell/user-avatar-event";
 import type { Locale } from "@/i18n";
 
 /** body là nguyên phản hồi lỗi, cho màn hình cần đọc thêm (ví dụ bản trên máy chủ khi xung đột). */
@@ -60,15 +61,7 @@ export async function callApi<T>(
   if (response.ok && data !== null) {
     if (path === "me" && typeof data === "object" && data !== null) {
       if ("displayName" in data && typeof (data as { displayName?: unknown }).displayName === "string") {
-        const name = (data as { displayName: string }).displayName.trim();
-        if (name) {
-          try {
-            window.sessionStorage.setItem("learnops:user-display-name", name);
-          } catch {
-            // Ignore private-browsing storage limits.
-          }
-          window.dispatchEvent(new CustomEvent<string>("learnops:user-profile", { detail: name }));
-        }
+        emitUserDisplayName((data as { displayName: string }).displayName);
       }
       if ("status" in data && (data as { status?: unknown }).status === "pending_deletion") {
         const deletionDueAt = (data as { deletionDueAt?: string | null }).deletionDueAt ?? null;

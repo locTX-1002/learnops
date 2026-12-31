@@ -40,7 +40,7 @@ public sealed class AccountDeletionService(
 
         var user = await db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.Id, u.Email, u.UiLanguage, u.Status, u.DeletionDueAt })
+            .Select(u => new { u.Id, u.Email, u.UiLanguage })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (user is null)
@@ -66,7 +66,14 @@ public sealed class AccountDeletionService(
 
         if (updated == 0)
         {
-            return new AccountDeletionResult(AccountDeletionOutcome.Scheduled, user.DeletionDueAt);
+            // Lệnh khác vừa đặt lịch xóa sau lần đọc ở trên, nên phải đọc lại hạn xóa.
+            var scheduledAt = await db.Users.AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.DeletionDueAt)
+                .FirstOrDefaultAsync(cancellationToken);
+            return scheduledAt is null
+                ? new AccountDeletionResult(AccountDeletionOutcome.NotFound)
+                : new AccountDeletionResult(AccountDeletionOutcome.Scheduled, scheduledAt);
         }
 
         await db.Sessions

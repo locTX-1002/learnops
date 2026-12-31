@@ -467,6 +467,8 @@ test("trang Khóa học: mở được từ menu trang, axe sạch; lộ trình 
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
   await page.getByRole("link", { name: "Fullstack .NET" }).click();
+  // Địa chỉ đổi trước khi trang mới tải xong; đi tiếp lúc đó thì Next mở lại trang này và hủy page.goto. Chờ nội dung chỉ trang này có.
+  await expect(page.getByRole("heading", { level: 1, name: "Fullstack .NET" })).toBeVisible();
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
   await page.route("**/bff/api/roadmaps/khong-co", (route) => route.fulfill({ status: 404, json: problem(404, "not_found").body }));
   await page.goto("/roadmaps/khong-co");
@@ -599,7 +601,8 @@ test.describe("cảnh 3D", () => {
     const stations = await page.locator(".journey-labels > span").count();
     await page.getByLabel("Tên tuần mới").fill("Tuần thêm");
     await page.getByRole("button", { name: "Thêm tuần" }).click();
-    await expect(page.locator(".journey-labels > span")).toHaveCount(stations + 1);
+    // Máy CI vẽ 3D bằng CPU: tên tuần mới chỉ hiện sau khi khung hình đang vẽ xong.
+    await expect(page.locator(".journey-labels > span")).toHaveCount(stations + 1, { timeout: 30_000 });
     await expect(page.locator(".journey-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
   });
 

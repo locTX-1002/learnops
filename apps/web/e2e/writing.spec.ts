@@ -72,3 +72,32 @@ test("tìm nhanh Ctrl+K có lối tắt tới Luyện viết chữ", async ({ pa
   await box.fill("tap viet");
   await expect(page.getByRole("option", { name: /Luyện viết chữ/ })).toBeVisible();
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`chữ mẫu và nét mực nổi trên nền ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await fakeSession(page);
+    await page.goto("/practice/writing");
+    const board = page.locator("canvas[role='img']");
+    const box = (await board.boundingBox())!;
+    await page.mouse.move(box.x + 60, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 160, box.y + 120, { steps: 6 });
+    await page.mouse.up();
+    /** Độ sáng của điểm đậm nhất trên chữ mẫu và trên nét mực. */
+    const brightness = () =>
+      board.evaluate((ink) =>
+        [ink.previousElementSibling as HTMLCanvasElement, ink as HTMLCanvasElement].map((canvas) => {
+          const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+          let at = 0;
+          for (let i = 0; i < data.length; i += 4) if (data[i + 3]! > data[at + 3]!) at = i;
+          return data[at + 3] === 0 ? null : data[at]!;
+        }),
+      );
+    for (const value of await brightness()) {
+      expect(value).not.toBeNull();
+      if (colorScheme === "dark") expect(value).toBeGreaterThan(150);
+      else expect(value).toBeLessThan(110);
+    }
+  });
+}

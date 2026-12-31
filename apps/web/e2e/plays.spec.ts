@@ -288,6 +288,24 @@ test("nghe thanh: đọc đúng chữ Hán bằng giọng Phổ thông của má
   expect(await spoken()).toHaveLength(2);
 });
 
+for (const { playKey, name, listen } of [
+  { playKey: "shadowing-beat", name: "Nhịp điệu Shadowing", listen: "Nghe chậm 0.75x" },
+  { playKey: "stroke-race", name: "Đua nét chữ", listen: "Nghe phát âm" },
+]) {
+  test(`${name}: máy không có giọng đọc thì báo rõ thay vì im lặng`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "speechSynthesis", {
+        value: Object.assign(new EventTarget(), { getVoices: () => [], speak: () => undefined, cancel: () => undefined }),
+      });
+    });
+    await openLesson(page, { title: name, playKey });
+    await page.getByRole("button", { name: "Bắt đầu chơi" }).click();
+    await expect(page.getByRole("button", { name: listen })).toBeVisible();
+    await expect(page.getByText("Máy này chưa có giọng đọc cho ngôn ngữ này.")).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+}
+
 async function dragSvgLocator(
   page: Page,
   from: ReturnType<Page["locator"]>,

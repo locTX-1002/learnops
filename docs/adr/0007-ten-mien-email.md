@@ -30,6 +30,12 @@ Ngày: 18/12/2026 · Trạng thái: **Đã chấp nhận** (Lộc chọn phươn
 
 - Trần 3.000 email/tháng: BR-29 chừa 100 email cuối tháng cho đặt lại mật khẩu và cảnh báo bảo mật; hết trần thì dừng gửi tới tháng sau (Lộc chọn 21/12/2026, TC-167).
 
+## Tạm thời khi chưa có tên miền (Lộc chọn 31/12/2026)
+- Gửi bằng phương án 3 (Gmail API) để người ngoài đăng ký được ngay: `EMAIL_PROVIDER=gmail`. Cấp quyền bằng `scripts/trien-khai/cap-quyen-gmail.mjs`, chỉ xin quyền gửi (`gmail.send`), không đọc được hộp thư.
+- Ứng dụng trên Google Cloud phải ở trạng thái **In production**; để Testing thì quyền gửi hết hạn sau 7 ngày.
+- Đánh đổi: người nhận thấy địa chỉ Gmail; đổi mật khẩu Google thì phải cấp quyền lại; Gmail không có khóa chống gửi trùng, nên gửi lại có thể thành hai thư giống hệt nhau (ADR-0008).
+- Có tên miền thì đổi `EMAIL_PROVIDER` về `resend`, không sửa code.
+
 ## Khi nào xem lại
 - PR bị từ chối, hoặc bản ghi `resend._domainkey` không được duyệt: chuyển phương án 2.
 - is-a.dev thu hồi tên miền, hoặc email vào spam nhiều (người dùng báo không nhận được thư): chuyển phương án 2 theo thủ tục đổi tên miền ở trên.

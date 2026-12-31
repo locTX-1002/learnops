@@ -197,8 +197,9 @@ test("tuần sau đóng ở trang lộ trình và trang bài học; nộp bài x
   await expect(page.locator("button.button", { hasText: /^Xong/ })).toHaveCount(0);
   await expectNoAxeViolations(page);
   await page.getByRole("link", { name: "Mở bài tập đó" }).click();
-  await page.waitForURL(/\/homeworks\/h1$/, { waitUntil: "load" });
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Địa chỉ đổi trước khi trang mới tải xong; đi tiếp lúc đó thì Next mở lại trang này và hủy page.goto. Chờ nội dung chỉ trang này có.
+  await expect(page.getByRole("heading", { level: 1, name: "Bài tập về nhà" })).toBeVisible();
+  await expect(page).toHaveURL(/\/homeworks\/h1$/);
 
   server.homework.submittedAt = "2026-12-28T08:00:00Z";
   await page.goto("/roadmaps/r1");

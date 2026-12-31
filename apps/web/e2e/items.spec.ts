@@ -534,3 +534,218 @@ test.describe("cập nhật nội dung khóa mẫu", () => {
     });
   }
 });
+
+test.describe("các bước của bài học", () => {
+  const FILLER = Array.from({ length: 40 }, (_, line) => `Đoạn giảng số ${line + 1}.`).join("\n\n");
+  const QUIZ = "## Thử nhanh\n\n1. Khóa `user_id` là gì?\n2. Câu thứ hai?\n\n**Đáp án:**\n\n1. Khóa ngoại.\n2. Đúng.";
+  const CHINESE = `${FILLER}\n\n- **你好！** (*Nǐ hǎo!*) — Xin chào\n- **谢谢！** (*Xièxie!*) — Cảm ơn\n\n${QUIZ}`;
+  const ENGLISH = `${FILLER}\n\n- **In my view, tests save time.** — Theo tôi, test tiết kiệm thời gian.\n- **I see your point, but it is slow.** — Tôi hiểu ý bạn, nhưng nó chậm.\n\n${QUIZ}`;
+  const step = (page: Page, name: string) => page.getByRole("navigation", { name: /Các bước|Steps of/ }).getByRole("link", { name });
+
+  /** Micro giả: đếm số lần tắt và cho phép giữ hộp hỏi quyền ở trạng thái chờ. */
+  const fakeMic = (page: Page, isPending = false) =>
+    page.addInitScript((waits) => {
+      const state = { opened: 0, stopped: 0, grant: () => {} };
+      Object.assign(window, { mic: state });
+      const stream = { getTracks: () => [{ stop: () => (state.stopped += 1) }] };
+      const getUserMedia = () =>
+        new Promise((resolve) => {
+          state.grant = () => {
+            state.opened += 1;
+            resolve(stream);
+          };
+          if (!waits) state.grant();
+        });
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+      class FakeRecorder {
+        static isTypeSupported = () => true;
+        state = "inactive";
+        mimeType = "audio/webm";
+        ondataavailable: ((event: { data: Blob }) => void) | null = null;
+        onstop: (() => void) | null = null;
+        start() {
+          this.state = "recording";
+        }
+        stop() {
+          this.state = "inactive";
+          this.ondataavailable?.({ data: new Blob(["x"]) });
+          this.onstop?.();
+        }
+      }
+      Object.defineProperty(window, "MediaRecorder", { configurable: true, value: FakeRecorder });
+    }, isPending);
+  const mic = (page: Page) =>
+    page.evaluate(() => {
+      const { opened, stopped } = (window as unknown as { mic: { opened: number; stopped: number } }).mic;
+      return { opened, stopped };
+    });
+
+  test("micro tắt khi đổi cách luyện và khi rời trang", async ({ page }) => {
+    await fakeMic(page);
+    await openItem(page, { descriptionMd: CHINESE });
+    const record = page.getByRole("button", { name: "Ghi âm giọng bạn" });
+    await record.click();
+    await expect(page.getByRole("button", { name: "Dừng ghi âm" })).toBeVisible();
+    expect(await mic(page)).toEqual({ opened: 1, stopped: 0 });
+    await page.getByRole("button", { name: "Viết chữ" }).click();
+    expect(await mic(page)).toEqual({ opened: 1, stopped: 1 });
+
+    await page.getByRole("button", { name: "Nghe và nói" }).click();
+    await record.click();
+    await expect(page.getByRole("button", { name: "Dừng ghi âm" })).toBeVisible();
+    await page.getByRole("link", { name: "Về lộ trình" }).click();
+    await expect(page).toHaveURL(/\/roadmaps\/r1$/);
+    // Địa chỉ đổi trước khi trang cũ được gỡ, nên phải chờ micro tắt.
+    await expect.poll(() => mic(page)).toEqual({ opened: 2, stopped: 2 });
+  });
+
+  test("cho phép micro sau khi đã đổi cách luyện thì micro tắt ngay", async ({ page }) => {
+    await fakeMic(page, true);
+    await openItem(page, { descriptionMd: CHINESE });
+    await page.getByRole("button", { name: "Ghi âm giọng bạn" }).click();
+    await page.getByRole("button", { name: "Viết chữ" }).click();
+    await page.evaluate(() => (window as unknown as { mic: { grant: () => void } }).mic.grant());
+    await expect.poll(() => mic(page)).toEqual({ opened: 1, stopped: 1 });
+  });
+
+  test("gõ pinyin sai thanh thì báo sai thanh; đúng cả thanh mới là chính xác", async ({ page }) => {
+    const server = await openItem(page, { descriptionMd: CHINESE });
+    await page.getByRole("button", { name: "Gõ pinyin" }).click();
+    await expect(page.getByText("Nǐ hǎo!", { exact: true })).toHaveCount(1); // chỉ còn trong bài giảng
+    const input = page.getByLabel("Pinyin của mẫu này");
+    await input.fill("ni2 hao3");
+    expect(server.patches).toEqual([]);
+    await input.press("Enter");
+    await expect(page.getByText("Bạn gõ đúng chữ nhưng chưa đúng thanh.")).toBeVisible();
+    await expect(page.getByText("Chính xác!")).toHaveCount(0);
+    await input.fill("ni3 hao3");
+    await input.press("Enter");
+    await expect(page.getByText("Chính xác!")).toBeVisible();
+    await expect(page.getByText("Bạn đã luyện đạt 1/2 mẫu.")).toBeVisible();
+    await expect.poll(() => server.patches).toEqual([{ status: "in_progress" }]);
+  });
+
+  test("nghe và chép giấu câu cho tới khi chép đúng hoặc xem đáp án", async ({ page }) => {
+    await openItem(page, { descriptionMd: ENGLISH });
+    await page.getByRole("button", { name: "Nghe và chép" }).click();
+    const practice = page.getByRole("region", { name: "Luyện tập" });
+    await expect(practice.getByRole("button", { name: "Nghe mẫu" })).toBeVisible();
+    await expect(practice).not.toContainText("In my view");
+    await expect(practice).not.toContainText("tiết kiệm thời gian");
+    await practice.getByRole("textbox").fill("in my view tests save");
+    await practice.getByRole("button", { name: "Kiểm tra" }).click();
+    await expect(practice).toContainText("số từ");
+    await expect(practice).not.toContainText("Chính xác!");
+    await expect(practice).not.toContainText("In my view");
+    await practice.getByRole("button", { name: "Xem đáp án" }).click();
+    await expect(practice).toContainText("In my view, tests save time.");
+    // Chép lại sau khi xem đáp án thì không tính là luyện đạt.
+    await practice.getByRole("textbox").fill("In my view, tests save time.");
+    await practice.getByRole("button", { name: "Kiểm tra" }).click();
+    await expect(practice).toContainText("Chính xác!");
+    await expect(practice).toContainText("0/2");
+  });
+
+  test("bài giảng chỉ xong khi đã đọc tới cuối, kể cả khi nhảy bằng phím End", async ({ page }) => {
+    await openItem(page, { descriptionMd: CHINESE });
+    await expect(step(page, "Bài giảng")).toHaveAttribute("aria-current", "step");
+    await page.getByRole("button", { name: "Đang làm" }).click();
+    await expect(page.getByRole("button", { name: "Đang làm" })).toHaveAttribute("aria-pressed", "true");
+    await expect(step(page, "Bài giảng")).not.toContainText("đã xong");
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await expect(step(page, "Bài giảng")).toContainText("đã xong");
+    await expect(step(page, "Luyện tập")).toHaveAttribute("aria-current", "step");
+  });
+
+  test("nhảy bước: tắt chuyển động thì cuộn ngay, và focus theo tới bước đó", async ({ page }) => {
+    await page.addInitScript(() => {
+      const calls: unknown[] = [];
+      Object.assign(window, { scrolls: calls });
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (options) {
+        if (this.id.startsWith("step-")) calls.push((options as ScrollIntoViewOptions).behavior);
+        original.call(this, options);
+      };
+    });
+    const scrolls = () => page.evaluate(() => (window as unknown as { scrolls: string[] }).scrolls);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openItem(page, { descriptionMd: CHINESE });
+    await step(page, "Luyện tập").press("Enter");
+    await expect(page.locator("#step-practice")).toBeFocused();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await step(page, "Kiểm tra nhanh").press("Enter");
+    await expect(page.locator("#step-check")).toBeFocused();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => (document.documentElement.dataset.motion = "off"));
+    await step(page, "Luyện tập").press("Enter");
+    expect(await scrolls()).toEqual(["smooth", "auto", "auto"]);
+    await expect(page.getByRole("heading", { name: "Luyện tập" })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("kiểm tra nhanh: tự chấm hết thì xong bước, không tự đánh dấu xong bài", async ({ page }) => {
+    const server = await openItem(page, { descriptionMd: CHINESE });
+    const check = page.getByRole("region", { name: "Kiểm tra nhanh" });
+    await expect(page.getByText("user_id")).toHaveCount(1);
+    await expect(check.getByText("Khóa ngoại.")).toBeHidden();
+    await check.locator("summary").nth(0).click();
+    await expect(check.getByText("Khóa ngoại.")).toBeVisible();
+    await check.getByRole("button", { name: "Mình trả lời đúng" }).click();
+    await check.locator("summary").nth(1).click();
+    await check.getByRole("button", { name: "Mình cần xem lại" }).nth(1).click();
+    await expect(check).toContainText("Bạn trả lời đúng 1/2 câu.");
+    await expect(step(page, "Kiểm tra nhanh")).toContainText("đã xong");
+    await expect(page.getByRole("button", { name: "Đang làm" })).toHaveAttribute("aria-pressed", "true");
+    expect(server.patches).toEqual([{ status: "in_progress" }]);
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`bài có luyện tập ${colorScheme}: axe sạch, nút đủ 44px, không cuộn ngang`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openItem(page, { descriptionMd: CHINESE });
+      for (const mode of ["Nghe và nói", "Viết chữ", "Gõ pinyin"]) {
+        await page.getByRole("button", { name: mode }).click();
+        await expectNoAxeViolations(page);
+        await expectNoSidewaysScroll(page);
+      }
+      await page.getByRole("button", { name: "Viết chữ" }).click();
+      await page.locator("#step-check summary").first().click();
+      await expectNoAxeViolations(page);
+      const small = await page
+        .locator(".lesson-tools button, #step-practice button, #step-check button, #step-check summary, nav a[href^='#step-']")
+        .evaluateAll((all) =>
+          all
+            .filter((element) => element.checkVisibility())
+            .map((element) => ({ text: element.textContent, ...element.getBoundingClientRect().toJSON() }))
+            .filter(({ width, height }) => width < 43.5 || height < 43.5)
+            .map(({ text, width, height }) => `${text} ${width}x${height}`),
+        );
+      expect(small).toEqual([]);
+      // Không có hàng nào cuộn ngang ngầm bên trong trang.
+      const clipped = await page
+        .locator(".lesson-tools, #step-practice *, nav:has(a[href^='#step-']) :not(.visually-hidden)")
+        .evaluateAll((all) =>
+          all
+            .filter((element) => element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).overflowX !== "visible")
+            .map((element) => `${element.tagName}.${element.className}`),
+        );
+      expect(clipped).toEqual([]);
+    });
+  }
+
+  test.describe("bản tiếng Anh", () => {
+    test.use({ locale: "en-US" });
+    test("các bước không còn chữ tiếng Việt", async ({ page }) => {
+      await openItem(page, {
+        descriptionMd:
+          "- **你好！** (*Nǐ hǎo!*) — Hello\n- **谢谢！** (*Xièxie!*) — Thanks\n\n## Quick check\n\n1. One?\n\n**Answers:**\n\n1. Yes.",
+      });
+      await expect(step(page, "Lesson")).toBeVisible();
+      await expect(page.getByPlaceholder("Type your answer if you like")).toBeVisible();
+      for (const name of ["Practice", "Quick check"]) {
+        const region = page.getByRole("region", { name });
+        await expect(region).toBeVisible();
+        expect(await region.innerText()).not.toMatch(/[ăâđêôơưạảấầẩậắằặẹẻếềểệịỉọỏốồổộớờởợụủứừửựỳỹ]/i);
+      }
+    });
+  });
+});

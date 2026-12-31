@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { CommandPalette } from "@/features/search/command-palette";
@@ -41,7 +42,7 @@ export function AppHeader() {
   const pathname = usePathname();
   const folder = pathname.split("/")[1] ?? "";
   const section = SECTION_OF[folder] ?? folder;
-  const [askThenLogout, logoutNotice] = useLogout();
+  const [askThenLogout, logoutNotice] = useLogout(useDrafts());
   const [dueCount, setDueCount] = useState(0);
   const displayName = useSyncExternalStore(subscribeDisplayName, readCachedDisplayName, () => null);
   const fetchedMeRef = useRef(false);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { hasVoice, speakUtterance, stopSpeaking, watchVoices } from "@/features/play/word-voice";
+import { hasVoice, SPEECH_RATE, speakUtterance, stopSpeaking, watchVoices, type SpeechRate } from "@/features/play/word-voice";
 import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
@@ -68,7 +68,7 @@ export function TypingPractice() {
 
   useEffect(() => () => stopSpeaking(), []);
 
-  const play = useCallback((text: string, lang: string, rate: 0.75 | 1 = 1) => {
+  const play = useCallback((text: string, lang: string, rate: SpeechRate = SPEECH_RATE.normal) => {
     setSpeechFailed(false);
     const ok = speakUtterance(text, lang, {
       rate,
@@ -212,7 +212,7 @@ export function TypingPractice() {
             <button
               type="button"
               className={styles.secondaryBtn}
-              onClick={() => play(pinyinDrill.hanzi, "zh-CN", 0.75)}
+              onClick={() => play(pinyinDrill.hanzi, "zh-CN", SPEECH_RATE.slow)}
             >
               {tx("listenBtn")} (zh-CN)
             </button>
@@ -303,7 +303,7 @@ export function TypingPractice() {
               <button
                 type="button"
                 className={styles.secondaryBtn}
-                onClick={() => play(kanaDrill.kana, "ja-JP", 0.75)}
+                onClick={() => play(kanaDrill.kana, "ja-JP", SPEECH_RATE.slow)}
               >
                 {tx("listenBtn")}
               </button>
@@ -395,7 +395,7 @@ export function TypingPractice() {
             <button
               type="button"
               className={styles.secondaryBtn}
-              onClick={() => play(dictDrill.sentence, dictAccent, 0.75)}
+              onClick={() => play(dictDrill.sentence, dictAccent, SPEECH_RATE.slow)}
             >
               {tx("listenSlow")}
             </button>
