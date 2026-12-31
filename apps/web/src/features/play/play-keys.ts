@@ -9,6 +9,12 @@ const PLAY_KEYS = [
   "minimal-pairs",
   "kana-match",
   "tone-sandhi",
+  "stroke-race",
+  "shadowing-beat",
+  "sentence-switchyard",
+  "git-conflict",
+  "sql-optimizer",
+  "ci-domino",
 ] as const;
 export type PlayKey = (typeof PLAY_KEYS)[number];
 

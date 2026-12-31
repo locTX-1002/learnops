@@ -37,6 +37,18 @@ const KanaMatch = dynamic(() => import("./kana-match-game").then((module) => mod
 const KanaMatchResults = dynamic(() => import("./kana-match-game").then((module) => module.KanaMatchResults));
 const ToneSandhi = dynamic(() => import("./tone-sandhi-game").then((module) => module.ToneSandhiLesson), { ssr: false });
 const ToneSandhiResults = dynamic(() => import("./tone-sandhi-game").then((module) => module.ToneSandhiResults));
+const StrokeRace = dynamic(() => import("./stroke-race-game").then((module) => module.StrokeRaceLesson), { ssr: false });
+const StrokeRaceResults = dynamic(() => import("./stroke-race-game").then((module) => module.StrokeRaceResults));
+const ShadowingBeat = dynamic(() => import("./shadowing-beat-game").then((module) => module.ShadowingBeatLesson), { ssr: false });
+const ShadowingBeatResults = dynamic(() => import("./shadowing-beat-game").then((module) => module.ShadowingBeatResults));
+const SentenceSwitchyard = dynamic(() => import("./sentence-switchyard-game").then((module) => module.SentenceSwitchyardLesson), { ssr: false });
+const SentenceSwitchyardResults = dynamic(() => import("./sentence-switchyard-game").then((module) => module.SentenceSwitchyardResults));
+const GitConflict = dynamic(() => import("./git-conflict-game").then((module) => module.GitConflictLesson), { ssr: false });
+const GitConflictResults = dynamic(() => import("./git-conflict-game").then((module) => module.GitConflictResults));
+const SqlOptimizer = dynamic(() => import("./sql-optimizer-game").then((module) => module.SqlOptimizerLesson), { ssr: false });
+const SqlOptimizerResults = dynamic(() => import("./sql-optimizer-game").then((module) => module.SqlOptimizerResults));
+const CiDomino = dynamic(() => import("./ci-domino-game").then((module) => module.CiDominoLesson), { ssr: false });
+const CiDominoResults = dynamic(() => import("./ci-domino-game").then((module) => module.CiDominoResults));
 
 /** opensItself: vào bài là mở sẵn. Trò tính giờ thì phải chờ bấm, để đồng hồ không chạy khi bạn còn đang đọc. */
 const GAMES = {
@@ -49,6 +61,12 @@ const GAMES = {
   "minimal-pairs": { title: "play.minimalPairs", invite: "play.minimalPairsInvite", Game: MinimalPairs, Results: MinimalPairsResults, opensItself: false },
   "kana-match": { title: "play.kanaMatch", invite: "play.kanaMatchInvite", Game: KanaMatch, Results: KanaMatchResults, opensItself: false },
   "tone-sandhi": { title: "play.toneSandhi", invite: "play.toneSandhiInvite", Game: ToneSandhi, Results: ToneSandhiResults, opensItself: false },
+  "stroke-race": { title: "play.strokeRace", invite: "play.strokeRaceInvite", Game: StrokeRace, Results: StrokeRaceResults, opensItself: false },
+  "shadowing-beat": { title: "play.shadowingBeat", invite: "play.shadowingBeatInvite", Game: ShadowingBeat, Results: ShadowingBeatResults, opensItself: false },
+  "sentence-switchyard": { title: "play.sentenceSwitchyard", invite: "play.sentenceSwitchyardInvite", Game: SentenceSwitchyard, Results: SentenceSwitchyardResults, opensItself: false },
+  "git-conflict": { title: "play.gitConflict", invite: "play.gitConflictInvite", Game: GitConflict, Results: GitConflictResults, opensItself: false },
+  "sql-optimizer": { title: "play.sqlOptimizer", invite: "play.sqlOptimizerInvite", Game: SqlOptimizer, Results: SqlOptimizerResults, opensItself: false },
+  "ci-domino": { title: "play.ciDomino", invite: "play.ciDominoInvite", Game: CiDomino, Results: CiDominoResults, opensItself: false },
 } as const satisfies Record<PlayKey, object>;
 
 interface LessonPlayProps {

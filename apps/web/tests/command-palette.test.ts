@@ -21,6 +21,7 @@ describe("command palette destinations and preference commands", () => {
       "/practice/speaking",
       "/practice/writing",
       "/practice/typing",
+      "/practice/games",
       "/practice/http-microscope",
       "/practice/load-balancer",
     ]) {
@@ -36,6 +37,7 @@ describe("command palette destinations and preference commands", () => {
     expect(filterHits(buildQuickActions("en"), "shadowing").map((hit) => hit.href)).toEqual(["/practice/speaking"]);
     expect(filterHits(buildQuickActions("vi"), "luyen go").map((hit) => hit.href)).toEqual(["/practice/typing"]);
     expect(filterHits(buildQuickActions("en"), "pinyin").map((hit) => hit.href)).toEqual(["/practice/typing"]);
+    expect(filterHits(buildQuickActions("en"), "arcade").map((hit) => hit.href)).toEqual(["/practice/games"]);
   });
 
   it("builds theme and language commands matching current preferences", () => {
