@@ -423,11 +423,17 @@ test.describe("hành trình đoàn tàu", () => {
     });
   }
 
-  test("mất WebGL giữa chừng thì chuyển sang hình nhẹ, vẫn tích được mục", async ({ page }) => {
+  test("mất WebGL thì thử lại một lần rồi chuyển sang hình nhẹ, vẫn tích được mục", async ({ page }) => {
     await allowSoftwareWebGl(page);
     await openDashboard(page, [{ status: 200, body: overview }]);
     const canvas = page.locator(".journey-canvas");
     await expect(canvas).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    // Mất lần đầu thì dựng lại cảnh trên khung mới, mất lần nữa mới về đường ray phẳng.
+    await canvas.evaluate((element) => {
+      element.setAttribute("data-old", "");
+      element.dispatchEvent(new Event("webglcontextlost"));
+    });
+    await expect(page.locator(".journey-canvas:not([data-old])")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
     await canvas.evaluate((element) => element.dispatchEvent(new Event("webglcontextlost")));
     await expect(canvas).toHaveCount(0);
     await expect(page.locator(".track-line")).toBeVisible();

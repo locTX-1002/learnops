@@ -41,6 +41,7 @@ export function RoadmapProgress({
 
   // Trang chỉ vẽ phần này sau khi có dữ liệu ở trình duyệt, nên hỏi máy ngay lần đầu mà không lệch với bản máy chủ.
   const [drawn, setDrawn] = useState(() => weeks.length > 0 && canAffordRopes());
+  const [hasRetried, setHasRetried] = useState(false);
   // Cùng thứ tự với API (BR-57): mục đang làm trước, rồi mục chưa làm.
   const next =
     currentWeek?.items.find((item) => item.status === "in_progress") ??
@@ -116,6 +117,7 @@ export function RoadmapProgress({
     return (
       <section className="roadmap" aria-labelledby={`roadmap-${roadmap.id}`}>
         <JourneyMap
+          key={hasRetried ? "retry" : "first"}
           alwaysNight
           weeks={weeks}
           currentWeekId={currentWeek?.id ?? null}
@@ -124,7 +126,8 @@ export function RoadmapProgress({
           items={currentWeek?.items ?? []}
           onToggle={onToggle}
           weekHref={weekHref}
-          onUnavailable={() => setDrawn(false)}
+          // Card đồ họa đôi khi hụt ở lần đầu: thử lại một lần rồi mới về đường ray phẳng.
+          onUnavailable={() => (hasRetried ? setDrawn(false) : setHasRetried(true))}
         >
           <p className="note">
             {currentWeek ? t("journey.at", { position: currentWeek.position }) : t("journey.arrived")}
