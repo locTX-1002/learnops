@@ -394,7 +394,7 @@ export const en: Record<MessageKey, string> = {
   "play.gitConflict": "Play: Git Conflict Rail",
   "play.gitConflictInvite": "Resolve 4 real merge conflicts across config, migrations, middleware, and secrets.",
   "play.sqlOptimizer": "Play: SQL Query Optimizer",
-  "play.sqlOptimizerInvite": "Cut PostgreSQL and EF Core latency with indexes, projections, AsNoTracking, and SARGable ranges.",
+  "play.sqlOptimizerInvite": "Drag a fix into the query, run the train and see how much work PostgreSQL saves.",
   "play.ciDomino": "Play: CI Pipeline Domino",
   "play.ciDominoInvite": "Order lint, test, build, security-scan, and deploy stages to fail fast safely.",
   "play.rightAway": "Right first time",
