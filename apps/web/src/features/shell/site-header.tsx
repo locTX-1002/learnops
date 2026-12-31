@@ -74,7 +74,7 @@ function PublicAccountMenu() {
       </ActionsMenu>
       {failed && (
         <p role="status" className="visually-hidden">
-          {t("dashboard.logoutFailed")}
+          {t("error.api_unavailable")}
         </p>
       )}
     </>
