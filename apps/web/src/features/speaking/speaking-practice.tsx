@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { hasVoice, speakUtterance, stopSpeaking, watchVoices } from "@/features/play/word-voice";
+import { hasVoice, SPEECH_RATE, speakUtterance, stopSpeaking, watchVoices, type SpeechRate } from "@/features/play/word-voice";
 import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
@@ -99,13 +99,13 @@ export function SpeakingPractice() {
     () => true,
   );
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [activeRate, setActiveRate] = useState<0.75 | 1>(1);
+  const [activeRate, setActiveRate] = useState<SpeechRate>(SPEECH_RATE.normal);
   const [repeatLine, setRepeatLine] = useState(false);
   const [repeatWaiting, setRepeatWaiting] = useState(false);
   const [speechFailed, setSpeechFailed] = useState(false);
   const repeatTimerRef = useRef<number | null>(null);
   const repeatLineRef = useRef(false);
-  const activeRateRef = useRef<0.75 | 1>(1);
+  const activeRateRef = useRef<SpeechRate>(SPEECH_RATE.normal);
 
   // Local RAM-only recorder (MediaRecorder + Blob ObjectURL)
   const recorderSupported = useSyncExternalStore(subscribeNoop, getRecorderSupported, () => true);
@@ -255,13 +255,13 @@ export function SpeakingPractice() {
   }, [clearRecordTimer, stopAudio, stopRecognition, stopStreamTracks]);
 
   const playSentence = useCallback(
-    (rate: 0.75 | 1) => {
+    (rate: SpeechRate) => {
       clearRepeatTimer();
       setActiveRate(rate);
       activeRateRef.current = rate;
       setSpeechFailed(false);
 
-      const speakNow = (targetRate: 0.75 | 1) => {
+      const speakNow = (targetRate: SpeechRate) => {
         const started = speakUtterance(current.text, lang, {
           rate: targetRate,
           onEnd: () => {
@@ -467,11 +467,11 @@ export function SpeakingPractice() {
       if (key === "p") {
         event.preventDefault();
         if (isSpeaking || repeatWaiting) stopAudio(true);
-        else playSentence(1);
+        else playSentence(SPEECH_RATE.normal);
       } else if (key === "s") {
         event.preventDefault();
         if (isSpeaking || repeatWaiting) stopAudio(true);
-        else playSentence(0.75);
+        else playSentence(SPEECH_RATE.slow);
       } else if (key === "r" && recorderSupported) {
         event.preventDefault();
         if (isRecording) stopRecording();
@@ -605,14 +605,14 @@ export function SpeakingPractice() {
             {tx("step1Title")}
           </h2>
           <div className={styles.btnRow}>
-            <button type="button" className={styles.secondaryBtn} onClick={() => playSentence(0.75)}>
+            <button type="button" className={styles.secondaryBtn} onClick={() => playSentence(SPEECH_RATE.slow)}>
               <svg className={styles.btnIcon} viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 9v6h4l5 4V5L9 9H5z" />
                 <path d="M17.5 9.5a4 4 0 0 1 0 5" />
               </svg>
               {tx("playSlow")}
             </button>
-            <button type="button" className={styles.primaryBtn} onClick={() => playSentence(1)}>
+            <button type="button" className={styles.primaryBtn} onClick={() => playSentence(SPEECH_RATE.normal)}>
               <svg className={styles.btnIcon} viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 9v6h4l5 4V5L9 9H5z" />
                 <path d="M17.5 8a6 6 0 0 1 0 8" />
@@ -636,7 +636,7 @@ export function SpeakingPractice() {
           <div role="status">
             {isSpeaking && (
               <p className={styles.notice} data-tone="good">
-                {tx("speakingStatus").replace("{rate}", activeRate === 0.75 ? "0.75x" : "1.0x")}
+                {tx("speakingStatus").replace("{rate}", activeRate === SPEECH_RATE.slow ? "0.75x" : "1.0x")}
               </p>
             )}
             {!isSpeaking && repeatWaiting && (

@@ -35,6 +35,25 @@ const normalize = (lang: string) =>
     .replace(/^(cmn|zh)-hans-cn$/, "zh-cn")
     .replace(/^cmn-cn$/, "zh-cn");
 
+/** Tốc độ đọc dùng chung cho mọi màn: đọc thường và đọc chậm. */
+export const SPEECH_RATE = { normal: 1, slow: 0.75 } as const;
+export type SpeechRate = (typeof SPEECH_RATE)[keyof typeof SPEECH_RATE];
+
+// Giọng đã chọn cho mỗi ngôn ngữ, giữ suốt phiên để bạn không nghe lúc giọng này lúc giọng kia.
+const chosenVoice = new Map<string, string>();
+
+function sessionVoice(voices: readonly SpeechSynthesisVoice[], lang: string) {
+  const kept = chosenVoice.get(lang);
+  const voice =
+    voices.find((item) => item.voiceURI === kept && kept !== undefined && normalize(item.lang) === normalize(lang)) ??
+    pickVoice(voices, lang);
+  if (voice) chosenVoice.set(lang, voice.voiceURI);
+  return voice;
+}
+
+// Những lỗi mà đổi giọng cũng không giúp được: trình duyệt chặn tiếng, hoặc câu bị dừng chủ động.
+const NO_RETRY = new Set(["not-allowed", "canceled", "interrupted"]);
+
 const synth = () => (typeof speechSynthesis === "undefined" ? null : speechSynthesis);
 
 export const hasVoice = (lang: string) => pickVoice(synth()?.getVoices() ?? [], lang) !== null;
@@ -50,39 +69,58 @@ export function watchVoices(onChange: () => void) {
 let current: SpeechSynthesisUtterance | null = null;
 
 export interface SpeakOptions {
-  rate?: number;
+  rate?: SpeechRate;
   onEnd?: () => void;
   onFail: () => void;
 }
 
-/** Đọc một từ hoặc câu ngắn. Trả false khi máy không có giọng phù hợp; đọc hỏng giữa chừng thì gọi onFail. */
+/**
+ * Đọc một từ hoặc câu ngắn. Trả false khi máy không có giọng phù hợp.
+ * Giọng trực tuyến bị lỗi thì thử lại một lần bằng giọng cài sẵn trên máy; vẫn hỏng thì gọi onFail.
+ */
 export function speakUtterance(text: string, lang: string, options: SpeakOptions) {
   const voices = synth();
-  const voice = pickVoice(voices?.getVoices() ?? [], lang);
+  const voice = sessionVoice(voices?.getVoices() ?? [], lang);
   if (!voices || !voice) return false;
   stopSpeaking();
+  speakWith(voices, voice, text, lang, options, true);
+  return true;
+}
+
+function speakWith(
+  voices: SpeechSynthesis,
+  voice: SpeechSynthesisVoice,
+  text: string,
+  lang: string,
+  options: SpeakOptions,
+  mayRetry: boolean,
+) {
   const utterance = new SpeechSynthesisUtterance(text);
-  Object.assign(utterance, { voice, lang: voice.lang, rate: options.rate ?? 0.75 });
+  Object.assign(utterance, { voice, lang: voice.lang, rate: options.rate ?? SPEECH_RATE.slow });
   utterance.onend = () => {
     if (current === utterance) {
       current = null;
       options.onEnd?.();
     }
   };
-  utterance.onerror = () => {
-    if (current === utterance) {
-      current = null;
-      options.onFail();
-    }
+  utterance.onerror = (event) => {
+    if (current !== utterance) return;
+    current = null;
+    const backup =
+      mayRetry && !NO_RETRY.has(event?.error)
+        ? pickVoice(voices.getVoices().filter((item) => item.localService && item.voiceURI !== voice.voiceURI), lang)
+        : null;
+    if (!backup) return options.onFail();
+    chosenVoice.set(lang, backup.voiceURI);
+    speakWith(voices, backup, text, lang, options, false);
   };
   current = utterance;
   voices.speak(utterance);
-  return true;
 }
 
 /** Đọc một từ. Trả false khi máy không có giọng phù hợp; đọc hỏng giữa chừng thì gọi onFail. */
 export function speakWord(text: string, lang: string, onFail: () => void) {
-  return speakUtterance(text, lang, { rate: 0.75, onFail });
+  return speakUtterance(text, lang, { rate: SPEECH_RATE.slow, onFail });
 }
 
 export function stopSpeaking() {
