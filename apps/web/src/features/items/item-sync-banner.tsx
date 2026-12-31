@@ -61,7 +61,7 @@ async function fetchTemplates(locale: "vi" | "en", signal: AbortSignal): Promise
   const cached = templateCache.get(locale);
   if (cached && Date.now() - cached.at < TEMPLATE_CACHE_TTL_MS) return cached.items;
   const result = await callApi<{ items: RoadmapTemplate[] }>("GET", "roadmap-templates", locale, undefined, { signal });
-  if (!result.ok) return null;
+  if (!result.ok || !Array.isArray(result.data?.items)) return null;
   templateCache.set(locale, { at: Date.now(), items: result.data.items });
   return result.data.items;
 }
@@ -91,7 +91,7 @@ export function ItemSyncBanner({ roadmapId, itemTitle, descriptionMd, resourceUr
       const roadmaps = await callApi<{ items: RoadmapSummary[] }>("GET", "roadmaps", locale, undefined, {
         signal: controller.signal,
       });
-      if (controller.signal.aborted || !roadmaps.ok) return;
+      if (controller.signal.aborted || !roadmaps.ok || !Array.isArray(roadmaps.data?.items)) return;
 
       const templateId = roadmaps.data.items.find((mark) => mark.id === roadmapId)?.templateId ?? null;
       if (!templateId) return;
@@ -112,7 +112,7 @@ export function ItemSyncBanner({ roadmapId, itemTitle, descriptionMd, resourceUr
         undefined,
         { signal: controller.signal },
       );
-      if (controller.signal.aborted || !lesson.ok) return;
+      if (controller.signal.aborted || !lesson.ok || !lesson.data) return;
 
       if (isLessonOutOfSync({ descriptionMd, resourceUrl }, lesson.data) && readSyncState(roadmapId) === null) {
         setPhase((current) => (current === "hidden" ? "available" : current));
