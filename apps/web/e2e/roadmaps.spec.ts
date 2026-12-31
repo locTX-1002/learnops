@@ -668,7 +668,7 @@ test.describe("cảnh 3D", () => {
     const live = () => page.evaluate(() => (window as unknown as { liveContexts: () => number }).liveContexts());
     expect(await live()).toBe(1);
     await page.route("**/bff/api/notes*", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
-    await page.getByRole("navigation").getByRole("link", { name: "Ghi chú" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Sổ tay" }).click();
     await expect(page).toHaveURL(/\/notes$/);
     await expect.poll(live).toBe(0);
   });

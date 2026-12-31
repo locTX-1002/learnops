@@ -87,8 +87,8 @@
   display: flex;
   align-items: center;
   width: fit-content;
-  min-height: 1.75rem;
-  margin-top: -0.9rem;
+  min-height: 2.75rem;
+  margin-block: -1.4rem -0.5rem;
   color: var(--ink-soft);
 }
 
@@ -268,7 +268,7 @@
     font-size: 2.9rem;
   }
   .content > a {
-    margin-top: -0.6rem;
+    margin-block: -1.1rem -0.5rem;
   }
   .row {
     grid-template-columns: minmax(0, 1fr) auto;

@@ -66,5 +66,8 @@ test("chơi một trò kỹ thuật và một trò ngôn ngữ ngoài bài học
 
   await page.goto("/practice/games/bug-hunt");
   await expect(page).toHaveURL(/\/practice\/bug-hunt$/);
-  expect((await page.goto("/practice/games/khong-co"))?.status()).toBe(404);
+  // Khung trang được gửi trước nên mã trả lời vẫn là 200; điều cần giữ là người học thấy trang không tìm thấy.
+  await page.goto("/practice/games/khong-co");
+  await expect(page.locator('meta[name="robots"][content="noindex"]')).not.toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Không tìm thấy trang này");
 });

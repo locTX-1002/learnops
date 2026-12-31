@@ -91,6 +91,7 @@ test("đường ray: tàu đỗ ở tuần đang học và nằm trong khung; vu
   await page.setViewportSize({ width: 360, height: 740 });
   await openDashboard(page, [{ status: 200, body: { ...overview, roadmaps: [roadmap] } }]);
   const track = page.locator(".track-line");
+  await track.scrollIntoViewIfNeeded();
   const stop = (position: number) => track.locator(".track-stop").nth(position - 1);
   const middle = async (locator: Locator) => {
     const box = (await locator.boundingBox())!;

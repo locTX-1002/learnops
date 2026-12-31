@@ -84,13 +84,13 @@ function PracticeList() {
             const sample = sampleOf(entry, subject);
             return (
               <li key={entry.id}>
-                <Link href={entry.href} aria-labelledby={`practice-${entry.id}`} aria-describedby={`practice-${entry.id}-hint`}>
+                <Link href={entry.href}>
                   <span className={styles.sample} data-subject={sample.subject} lang={SUBJECT_LANG[sample.subject]} aria-hidden="true">
                     {sample.text}
                   </span>
                   <span className={styles.copy}>
-                    <strong id={`practice-${entry.id}`}>{practiceName(locale, entry.id)}</strong>
-                    <span id={`practice-${entry.id}-hint`}>{practiceHint(locale, entry.id)}</span>
+                    <strong>{practiceName(locale, entry.id)}</strong>
+                    <span>{practiceHint(locale, entry.id)}</span>
                   </span>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M9 5l7 7-7 7" />

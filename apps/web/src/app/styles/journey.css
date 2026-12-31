@@ -226,16 +226,25 @@
     position: relative;
     height: 44vh;
     min-height: 17rem;
+    overflow: visible;
   }
-  /* Màn hẹp thì câu gợi ý nằm dưới đáy cảnh, không che ga đầu tiên. */
+  .journey-labels {
+    overflow: clip;
+  }
+  .dashboard .journey-stage {
+    height: 44vh;
+  }
+  /* Màn hẹp thì câu gợi ý nằm ngay dưới cảnh, không che tên ga nào. */
   .journey-hint {
-    top: auto;
-    bottom: 1.6rem;
+    top: calc(100% + 0.6rem);
   }
   .journey-sheet {
     grid-area: 2 / 1;
     width: auto;
     margin: -1rem 1rem 0;
+  }
+  .journey-stage:has(.journey-hint) ~ .journey-sheet {
+    margin-top: 5rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
