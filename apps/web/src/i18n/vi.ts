@@ -860,6 +860,16 @@ export const vi = {
   "weekCards.doneBody": "Bạn đã ôn xong toàn bộ {total} thẻ trong lượt này.",
   "weekCards.statMastered": "Đã nhớ",
   "weekCards.statRetries": "Lần ôn lại",
+  "practiceStrip.heading": "Phòng thực hành & Mini-game",
+  "practiceStrip.sub": "Mở nhanh chỉ với 1 chạm",
+  "practiceStrip.gamesTitle": "Sảnh trò chơi",
+  "practiceStrip.gamesDesc": "6 mini-game mới cho ngoại ngữ và kỹ thuật.",
+  "practiceStrip.writingTitle": "Bảng tập viết",
+  "practiceStrip.writingDesc": "Luyện nét chữ Hán, Hiragana và Katakana.",
+  "practiceStrip.speakingTitle": "Luyện nói Shadowing",
+  "practiceStrip.speakingDesc": "Nghe chậm và tự ghi âm trong RAM trình duyệt.",
+  "practiceStrip.typingTitle": "Luyện gõ đa ngôn ngữ",
+  "practiceStrip.typingDesc": "Gõ Pinyin, Kana và nghe chép chính tả tiếng Anh.",
 } as const;
 
 export type MessageKey = keyof typeof vi;

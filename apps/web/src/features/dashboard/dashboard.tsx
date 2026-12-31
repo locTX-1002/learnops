@@ -8,6 +8,7 @@ import { usePreferences } from "@/features/preferences/preferences-provider";
 import { emitReviewDueCount } from "@/features/shell/review-due-event";
 import { ActivityHeatmap } from "@/features/activity/activity-heatmap";
 import { DepotPreviewBadge } from "@/features/depot/depot-preview-badge";
+import { PracticeStrip } from "@/features/shell/practice-strip";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
 import { useRoadmapMarks } from "@/features/roadmaps/use-roadmap-marks";
 import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem } from "./dashboard-data";
@@ -122,6 +123,7 @@ export function Dashboard() {
         </div>
       </div>
       <TodayCard refreshKey={todayRefreshKey} hasRoadmaps={data === null || data.roadmaps.length > 0} />
+      <PracticeStrip />
       {problem && (
         <div role="alert" className="form-message">
           <p>

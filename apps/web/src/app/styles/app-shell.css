@@ -19,6 +19,25 @@
 }
 .dashboard-head {
   margin-bottom: 1.25rem;
+  animation: page-settle 0.28s var(--ease) both;
+}
+@keyframes page-settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-head {
+    animation: none;
+  }
+}
+[data-motion="off"] .dashboard-head {
+  animation: none;
 }
 .dashboard-head h1 {
   font-size: clamp(2rem, 4vw, 3.2rem);

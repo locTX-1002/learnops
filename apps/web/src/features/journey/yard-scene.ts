@@ -25,6 +25,7 @@ import { buildTrain, type TrainColors } from "./journey-train";
 import { stackLabels } from "./label-fit";
 import type { StageScene } from "./stage";
 import { puffTexture } from "./puff-texture";
+import { microGrainBump } from "./micro-grain";
 
 const TRACK_GAP = 7.6;
 const TRACK_LENGTH = 110;
@@ -87,7 +88,7 @@ export class YardScene implements StageScene {
   private readonly trains: YardTrain[];
   private readonly sun = new DirectionalLight();
   private readonly ambient = new HemisphereLight("#ffffff", "#a08c6c");
-  private readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  private readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.08, bumpMap: microGrainBump(), bumpScale: 0.028 });
   private readonly city = new MeshBasicMaterial({ fog: false });
   private readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87" });
   private readonly beamMap = beamTexture();
