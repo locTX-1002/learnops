@@ -45,20 +45,36 @@ function makeCloudTexture(warmTop: string, midTone: string, coolBase: string, se
   const ctx = c.getContext("2d")!;
   ctx.clearRect(0, 0, size, size);
 
-  // Build organic cloud silhouette from 16 soft overlapping puffs.
+  // Build organic cloud silhouette from 16 soft overlapping puffs with bright silver-lining crest.
   for (let i = 0; i < 16; i++) {
     const cx = 64 + rng() * 128;
     const cy = 96 + (rng() - 0.5) * 58;
     const r = 34 + rng() * 44;
-    const grad = ctx.createRadialGradient(cx, cy - r * 0.28, r * 0.08, cx, cy, r);
+    const grad = ctx.createRadialGradient(cx, cy - r * 0.34, r * 0.06, cx, cy, r);
     const isUpper = cy < 108;
     const col = isUpper ? warmTop : cy > 116 ? coolBase : midTone;
-    grad.addColorStop(0.0, `${col}${isUpper ? "d8" : "a8"}`);
-    grad.addColorStop(0.52, `${midTone}52`);
+    grad.addColorStop(0.0, `${isUpper ? "#fffaf0" : col}${isUpper ? "eb" : "b8"}`);
+    grad.addColorStop(0.32, `${col}${isUpper ? "c8" : "82"}`);
+    grad.addColorStop(0.68, `${midTone}44`);
     grad.addColorStop(1.0, `${coolBase}00`);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle sunlit golden-silver rim highlight along the top cloud ridge.
+  for (let i = 0; i < 6; i++) {
+    const rx = 74 + rng() * 108;
+    const ry = 76 + rng() * 24;
+    const rr = 22 + rng() * 24;
+    const rim = ctx.createRadialGradient(rx, ry - rr * 0.3, 2, rx, ry, rr);
+    rim.addColorStop(0.0, "rgba(255, 252, 236, 0.55)");
+    rim.addColorStop(0.5, "rgba(255, 232, 184, 0.18)");
+    rim.addColorStop(1.0, "rgba(255, 224, 172, 0)");
+    ctx.fillStyle = rim;
+    ctx.beginPath();
+    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -368,6 +384,163 @@ export function createSunriseRig(): SunriseRig {
   return { group, update };
 }
 
+export interface MountainRanges {
+  group: Group;
+  update: (morningFactor: number, stationFactor: number) => void;
+}
+
+/** Three layered parallax mountain ridges framing the sunrise horizon with atmospheric perspective. */
+export function createMountainRanges(): MountainRanges {
+  const group = new Group();
+  const configs = [
+    { z: -112, baseY: -6.5, width: 220, height: 15, seed: 511, colDawn: "#3e2d48", colMorn: "#3f3854", colStn: "#3b2c32", op: 0.92 },
+    { z: -136, baseY: -5.5, width: 260, height: 22, seed: 643, colDawn: "#563854", colMorn: "#594862", colStn: "#523a39", op: 0.84 },
+    { z: -162, baseY: -4.2, width: 310, height: 29, seed: 809, colDawn: "#7e4d5e", colMorn: "#86626a", colStn: "#765344", op: 0.72 },
+  ] as const;
+
+  const layers = configs.map((cfg) => {
+    const rng = mulberry32(cfg.seed);
+    const segs = 48;
+    const positions = new Float32Array((segs + 1) * 2 * 3);
+    const indices: number[] = [];
+
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const x = (u - 0.5) * cfg.width;
+      // Keep a gentle valley pass right near x = 0 so the viaduct & rising sun shine clearly!
+      const valley = 0.28 + 0.72 * Math.min(1, Math.abs(u - 0.5) * 3.2);
+      const ridge =
+        (0.45 + 0.35 * Math.sin(u * Math.PI * 5 + cfg.seed) + 0.22 * Math.cos(u * Math.PI * 13 + rng() * 0.9) + rng() * 0.14) *
+        cfg.height *
+        valley;
+      const topY = cfg.baseY + Math.max(1.2, ridge);
+
+      const vTop = i * 2;
+      const vBot = vTop + 1;
+      positions[vTop * 3] = x;
+      positions[vTop * 3 + 1] = topY;
+      positions[vTop * 3 + 2] = cfg.z;
+      positions[vBot * 3] = x;
+      positions[vBot * 3 + 1] = cfg.baseY - 12;
+      positions[vBot * 3 + 2] = cfg.z;
+
+      if (i < segs) {
+        const a = vTop;
+        const b = vBot;
+        const c = vTop + 2;
+        const d = vBot + 2;
+        indices.push(a, b, c, c, b, d);
+      }
+    }
+
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+
+    const mat = new MeshBasicMaterial({
+      color: cfg.colDawn,
+      transparent: true,
+      opacity: cfg.op,
+      depthWrite: false,
+      side: DoubleSide,
+    });
+    const mesh = new Mesh(geo, mat);
+    mesh.renderOrder = -5;
+    group.add(mesh);
+
+    return {
+      mat,
+      dawn: new Color(cfg.colDawn),
+      morn: new Color(cfg.colMorn),
+      stn: new Color(cfg.colStn),
+    };
+  });
+
+  function update(morningFactor: number, stationFactor: number) {
+    const m = clamp01(morningFactor);
+    const s = clamp01(stationFactor);
+    for (const layer of layers) {
+      layer.mat.color.copy(layer.dawn).lerp(layer.morn, m).lerp(layer.stn, s);
+    }
+  }
+
+  return { group, update };
+}
+
+interface MistStreak {
+  sprite: Sprite;
+  mat: SpriteMaterial;
+  x: number;
+  y: number;
+  z: number;
+  speed: number;
+  baseSX: number;
+  baseSY: number;
+}
+
+export interface MistRush {
+  group: Group;
+  update: (dt: number, still: boolean, intensity: number) => void;
+}
+
+/** Fast wispy mist streaks sweeping past the lens during the Shot 2 to Shot 3 dive. */
+export function createMistRush(): MistRush {
+  const rng = mulberry32(7331);
+  const group = new Group();
+  const streakTex = makeCloudTexture("#fff0dc", "#e8ccb8", "#7b7491", 907);
+  const streaks: MistStreak[] = [];
+
+  for (let i = 0; i < 14; i++) {
+    const mat = new SpriteMaterial({
+      map: streakTex,
+      color: "#ffe8cc",
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const sprite = new Sprite(mat);
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (3.2 + rng() * 9.5);
+    const y = 0.6 + rng() * 5.2;
+    const z = -12 + rng() * 32;
+    const baseSX = 4.6 + rng() * 5.2;
+    const baseSY = 1.15 + rng() * 1.4;
+    sprite.position.set(x, y, z);
+    sprite.scale.set(baseSX, baseSY, 1);
+    sprite.renderOrder = 3;
+    group.add(sprite);
+    streaks.push({
+      sprite,
+      mat,
+      x,
+      y,
+      z,
+      speed: 24 + rng() * 18,
+      baseSX,
+      baseSY,
+    });
+  }
+
+  function update(dt: number, still: boolean, intensity: number) {
+    const amp = still ? 0 : clamp01(intensity);
+    group.visible = amp > 0.02;
+    if (!group.visible) return;
+    for (const s of streaks) {
+      s.z += s.speed * dt;
+      if (s.z > 24) {
+        s.z = -18;
+      }
+      s.sprite.position.set(s.x, s.y, s.z);
+      s.sprite.scale.set(s.baseSX * (1 + amp * 0.4), s.baseSY, 1);
+      const fade = Math.sin(clamp01((s.z + 18) / 42) * Math.PI);
+      s.mat.opacity = 0.24 * amp * fade;
+    }
+  }
+
+  return { group, update };
+}
+
 interface BirdActor {
   root: Group;
   leftWing: Mesh;
@@ -406,6 +579,23 @@ export function createMorningBirds(): MorningBirds {
   );
   wingGeo.computeVertexNormals();
 
+  const bodyGeo = new BufferGeometry();
+  bodyGeo.setAttribute(
+    "position",
+    new BufferAttribute(
+      new Float32Array([
+        0, 0.03, -0.34,
+        -0.08, 0, 0.05,
+        0.08, 0, 0.05,
+        0, 0, 0.36,
+        0.08, 0, 0.05,
+        -0.08, 0, 0.05,
+      ]),
+      3,
+    ),
+  );
+  bodyGeo.computeVertexNormals();
+
   const birdMat = new MeshBasicMaterial({
     color: "#221821",
     side: DoubleSide,
@@ -418,7 +608,8 @@ export function createMorningBirds(): MorningBirds {
     const leftWing = new Mesh(wingGeo, birdMat);
     leftWing.scale.x = -1;
     const rightWing = new Mesh(wingGeo, birdMat);
-    root.add(leftWing, rightWing);
+    const body = new Mesh(bodyGeo, birdMat);
+    root.add(body, leftWing, rightWing);
     const sc = 0.65 + rng() * 0.55;
     root.scale.setScalar(sc);
     const baseX = -22 + rng() * 44;
@@ -456,6 +647,7 @@ export function createMorningBirds(): MorningBirds {
       const z = b.baseZ + Math.cos(t * 0.35 + b.phase) * 1.8;
       b.root.position.set(x, y, z);
       b.root.rotation.y = Math.sin(t * 0.35 + b.phase) * 0.14;
+      b.root.rotation.z = Math.cos(t * 0.8 + b.phase) * 0.16;
     }
   }
 
