@@ -367,3 +367,170 @@ test.describe("toa tàu", () => {
     await expect(box).toHaveValue("đang gõ dở");
   });
 });
+
+test.describe("cập nhật nội dung khóa mẫu", () => {
+  const TEMPLATE_ID = "backend-dotnet";
+  const LESSON_TITLE = "Quan hệ một-nhiều";
+  const OLD_BODY = "Nội dung cũ";
+  const NEW_BODY = "Nội dung bài giảng mới nhất đã được cập nhật.";
+
+  async function mockTemplateRoutes(
+    page: Page,
+    options: {
+      templateId: string | null;
+      latestDescriptionMd: string;
+      syncReply?: () => Reply;
+    },
+  ) {
+    let syncCalls = 0;
+    await page.route("**/bff/api/roadmaps", (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id: "r1",
+              templateId: options.templateId,
+              status: "studying",
+              nextStep: null,
+              title: "Backend .NET",
+              percent: 0,
+              doneCount: 0,
+              totalCount: 1,
+            },
+          ],
+        },
+      }),
+    );
+    await page.route("**/bff/api/roadmap-templates", (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id: TEMPLATE_ID,
+              title: "Backend .NET",
+              description: "Mô tả khóa học",
+              category: "backend",
+              level: "beginner",
+              weekCount: 1,
+              itemCount: 1,
+              weeks: [{ name: "Tuần 1", items: [{ title: LESSON_TITLE, resourceUrl: null }] }],
+            },
+          ],
+        },
+      }),
+    );
+    await page.route(`**/bff/api/roadmap-templates/${TEMPLATE_ID}/items/1`, (route) =>
+      route.fulfill({
+        json: {
+          templateId: TEMPLATE_ID,
+          templateTitle: "Backend .NET",
+          number: 1,
+          itemCount: 1,
+          weekPosition: 1,
+          weekName: "Tuần 1",
+          title: LESSON_TITLE,
+          descriptionMd: options.latestDescriptionMd,
+          resourceUrl: null,
+        },
+      }),
+    );
+    await page.route("**/bff/api/roadmaps/r1/sync-content", (route) => {
+      syncCalls += 1;
+      const reply = options.syncReply?.() ?? { status: 200, body: { updatedItems: 1 } };
+      return route.fulfill({ status: reply.status, json: reply.body });
+    });
+    return () => syncCalls;
+  }
+
+  test("ẩn banner với bài đã mới nhất hoặc lộ trình tự tạo", async ({ page }) => {
+    const lessonChecked = page.waitForResponse(`**/bff/api/roadmap-templates/${TEMPLATE_ID}/items/1`);
+    await openItem(page, { descriptionMd: NEW_BODY }, async () => {
+      await mockTemplateRoutes(page, { templateId: TEMPLATE_ID, latestDescriptionMd: NEW_BODY });
+    });
+    await lessonChecked;
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const roadmapsChecked = page.waitForResponse("**/bff/api/roadmaps");
+    await openItem(page, { descriptionMd: OLD_BODY }, async () => {
+      await mockTemplateRoutes(page, { templateId: null, latestDescriptionMd: NEW_BODY });
+    });
+    await roadmapsChecked;
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+  });
+
+  test("bấm 1 lần cập nhật thành công, làm mới bài giảng và báo lỗi nếu API hỏng", async ({ page }) => {
+    let failOnce = true;
+    const serverRef: { current?: Awaited<ReturnType<typeof openItem>> } = {};
+    const getSyncCalls = await mockTemplateRoutes(page, {
+      templateId: TEMPLATE_ID,
+      latestDescriptionMd: NEW_BODY,
+      syncReply: () => {
+        if (failOnce) {
+          failOnce = false;
+          return problem(503, "api_unavailable");
+        }
+        if (serverRef.current) serverRef.current.item.descriptionMd = NEW_BODY;
+        return { status: 200, body: { updatedItems: 1 } };
+      },
+    });
+    serverRef.current = await openItem(page, { descriptionMd: OLD_BODY });
+
+    const banner = page.getByRole("complementary", { name: "Cập nhật nội dung mới" });
+    const syncBtn = banner.getByRole("button", { name: "Cập nhật nội dung mới" });
+    await expect(syncBtn).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+
+    await syncBtn.click();
+    await expect(banner.getByRole("status")).toContainText("Chưa thể cập nhật nội dung");
+    await expect(syncBtn).toBeVisible();
+
+    await syncBtn.click();
+    await expect(banner.getByRole("status")).toContainText("Đã cập nhật 1 bài học");
+    await expect(page.getByText(NEW_BODY)).toBeVisible();
+    await expect(syncBtn).toHaveCount(0);
+    expect(getSyncCalls()).toBe(2);
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+  });
+
+  test("updatedItems = 0 báo đã mới nhất và ẩn trong phiên hiện tại", async ({ page }) => {
+    await mockTemplateRoutes(page, {
+      templateId: TEMPLATE_ID,
+      latestDescriptionMd: NEW_BODY,
+      syncReply: () => ({ status: 200, body: { updatedItems: 0 } }),
+    });
+    await openItem(page, { descriptionMd: OLD_BODY });
+
+    const banner = page.getByRole("complementary", { name: "Cập nhật nội dung mới" });
+    await banner.getByRole("button", { name: "Cập nhật nội dung mới" }).click();
+    await expect(banner.getByRole("status")).toContainText("đã là bản mới nhất");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+  });
+
+  test("đóng banner thì ẩn trong phiên hiện tại", async ({ page }) => {
+    await mockTemplateRoutes(page, { templateId: TEMPLATE_ID, latestDescriptionMd: NEW_BODY });
+    await openItem(page, { descriptionMd: OLD_BODY });
+
+    const banner = page.getByRole("complementary", { name: "Cập nhật nội dung mới" });
+    await banner.getByRole("button", { name: "Ẩn thông báo cập nhật" }).click();
+    await expect(banner).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`banner cập nhật ${colorScheme}: axe sạch và không cuộn ngang`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openItem(page, { descriptionMd: OLD_BODY }, async () => {
+        await mockTemplateRoutes(page, { templateId: TEMPLATE_ID, latestDescriptionMd: NEW_BODY });
+      });
+      await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoSidewaysScroll(page);
+    });
+  }
+});

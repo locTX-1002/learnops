@@ -22,6 +22,7 @@ import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { LessonScene } from "@/features/journey/lesson-scene";
 import { DescriptionEditor } from "./description-editor";
 import type { ItemDetail } from "./item-detail";
+import { ItemSyncBanner } from "./item-sync-banner";
 import { LessonResource, LessonText } from "./lesson-text";
 import { LessonToc } from "./lesson-toc";
 import { ReadingProgress } from "./reading-progress";
@@ -160,6 +161,13 @@ export function ItemPage({ id }: { id: string }) {
           <FocusTimer />
         </div>
         {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}
+        <ItemSyncBanner
+          roadmapId={item.roadmapId}
+          itemTitle={item.title}
+          descriptionMd={item.descriptionMd}
+          resourceUrl={item.resourceUrl}
+          onSynced={reload}
+        />
         <LessonPlay key={id} itemId={id} playKey={item.playKey} lastResults={item.lastPlay?.results ?? null} isDone={isDone}>
           {locked ? (
             <Link className="button" href={`/homeworks/${item.blockingHomeworkId}`}>

@@ -335,6 +335,8 @@ export const en: Record<MessageKey, string> = {
   "roadmap.syncDone": "Updated {count} lessons from the latest course template (progress preserved).",
   "roadmap.syncUpToDate": "All lessons are already up to date.",
   "roadmap.syncFailed": "Could not sync course content right now. Please try again.",
+  "item.syncBannerText": "This lesson has newer content from the course template. Your progress is preserved.",
+  "item.syncDismiss": "Dismiss update banner",
   "roadmap.up": "Move up",
   "roadmap.down": "Move down",
   "roadmap.delete": "Delete",
