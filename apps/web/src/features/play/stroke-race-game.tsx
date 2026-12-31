@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { computeInkOverlap, rasterizeToBinaryMask } from "@/features/writing/writing-score";
-import { speakUtterance, stopSpeaking } from "./word-voice";
+import { NoVoiceNotice, useWordSpeech } from "./language-game-parts";
 import { ResultList } from "./result-list";
 import { buildOrderedResults, STROKE_RACE_ITEMS, STROKE_RACE_KEYS } from "./six-games-data";
 import styles from "./six-games.module.css";
@@ -44,7 +44,7 @@ export function StrokeRaceLesson({
 
   const item = STROKE_RACE_ITEMS[index]!;
 
-  useEffect(() => () => stopSpeaking(), []);
+  const { canSpeak, speak, resetFailure } = useWordSpeech(item.lang);
 
   useEffect(() => {
     const pad = padRef.current;
@@ -190,6 +190,7 @@ export function StrokeRaceLesson({
     setIndex(index + 1);
     setSolved(false);
     setFeedback(null);
+    resetFailure();
   };
 
   if (results) {
@@ -256,7 +257,7 @@ export function StrokeRaceLesson({
               <button
                 type="button"
                 className={styles.secondaryBtn}
-                onClick={() => speakUtterance(item.char, item.lang, { rate: 0.75, onFail: () => {} })}
+                onClick={() => speak(item.char)}
               >
                 {locale === "vi" ? "Nghe phát âm" : "Play audio"}
               </button>
@@ -264,6 +265,7 @@ export function StrokeRaceLesson({
                 {locale === "vi" ? "Xóa nét" : "Clear"}
               </button>
             </div>
+            <NoVoiceNotice canSpeak={canSpeak} className={styles.notice} />
             <div className={styles.actions}>
               <button type="button" className={styles.primaryBtn} onClick={checkStrokes}>
                 {locale === "vi" ? "Kiểm tra nét" : "Check strokes"}
