@@ -596,6 +596,10 @@
   border: 1px solid var(--line-subtle);
   box-shadow: var(--shadow-xs);
 }
+/* Nhảy tới một bước thì chừa khoảng thở phía trên tiêu đề. */
+.item-main > [id^="step-"] {
+  scroll-margin-top: 1.25rem;
+}
 .lesson-next {
   display: flex;
   flex-wrap: wrap;
