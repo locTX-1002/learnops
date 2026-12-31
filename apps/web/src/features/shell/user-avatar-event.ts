@@ -1,5 +1,6 @@
 export const USER_PROFILE_EVENT = "learnops:user-profile";
-const STORAGE_KEY = "learnops:user-display-name";
+// Kept strictly in memory (never written to web storage) so display names are not persisted in clear text.
+let cachedDisplayName: string | null = null;
 
 /** Lấy ký tự đầu tiên để vẽ avatar chữ tròn giống trang Hồ sơ. */
 export function pickAvatarInitial(name: string | null | undefined, locale: string): string | null {
@@ -11,33 +12,19 @@ export function pickAvatarInitial(name: string | null | undefined, locale: strin
 }
 
 export function readCachedDisplayName(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const value = window.sessionStorage.getItem(STORAGE_KEY);
-    return value && value.trim() ? value.trim() : null;
-  } catch {
-    return null;
-  }
+  return cachedDisplayName;
 }
 
 export function clearCachedDisplayName(): void {
+  cachedDisplayName = null;
   if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Silent fallback when storage is unavailable (private browsing / sandbox).
-  }
   window.dispatchEvent(new CustomEvent<null>(USER_PROFILE_EVENT, { detail: null }));
 }
 
 export function emitUserDisplayName(displayName: string): void {
-  if (typeof window === "undefined") return;
   const trimmed = displayName.trim();
   if (!trimmed) return;
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, trimmed);
-  } catch {
-    // Ignore storage quota / privacy errors; event still updates mounted header.
-  }
+  cachedDisplayName = trimmed;
+  if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent<string>(USER_PROFILE_EVENT, { detail: trimmed }));
 }
