@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { canAffordRopes, whenIdle } from "@/features/ropes/rope-budget";
 import { SceneLink } from "@/features/shell/scene-link";
@@ -15,6 +15,16 @@ function jumpToShot(ratio: number) {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const top = Math.max(0, (story.offsetHeight - window.innerHeight) * ratio);
   window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
+}
+
+/** Con trỏ là chùm đèn pha: báo vị trí của nó cho từng thẻ để thẻ được rọi, và viền thẻ kế bên, sáng lên theo. */
+function aimHeadlight(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== "mouse") return;
+  for (const card of event.currentTarget.querySelectorAll<HTMLElement>("[data-lit]")) {
+    const box = card.getBoundingClientRect();
+    card.style.setProperty("--beam-x", `${event.clientX - box.left}px`);
+    card.style.setProperty("--beam-y", `${event.clientY - box.top}px`);
+  }
 }
 
 function FilmActions({ signedIn }: { signedIn: boolean }) {
@@ -214,10 +224,9 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
       </div>
 
       {/* Concise System Overview Showcase below the 4-shot 3D film */}
-      <section className="film-showcase" aria-labelledby="showcase-heading">
+      <section className="film-showcase" aria-labelledby="showcase-heading" onPointerMove={aimHeadlight}>
         <div className="sc-inner">
           <header className="sc-head">
-            <span className="film-eyebrow">{t("landing.scEyebrow")}</span>
             <h2 id="showcase-heading" className="sc-heading">
               {t("landing.scHeading")}
             </h2>
@@ -226,7 +235,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
 
           <div className="sc-loop" aria-label={t("landing.scLoopLabel")}>
             {loopSteps.map((step) => (
-              <article key={step.num} className="sc-step">
+              <article key={step.num} className="sc-step" data-lit>
                 <span className="sc-step-num">{step.num}</span>
                 <h3 className="sc-step-title">{step.title}</h3>
                 <p className="sc-step-desc">{step.desc}</p>
@@ -238,7 +247,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
             <h3 className="sc-subhead">{t("landing.scTracksHeading")}</h3>
             <div className="sc-tracks">
               {tracks.map((track) => (
-                <article key={track.name} className="sc-track" data-track={track.color}>
+                <article key={track.name} className="sc-track" data-track={track.color} data-lit>
                   <div className="sc-track-top">
                     <strong className="sc-track-name">{track.name}</strong>
                     <span className="sc-track-meta">{track.meta}</span>
@@ -253,7 +262,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
             <h3 className="sc-subhead">{t("landing.scPillarsHeading")}</h3>
             <div className="sc-pillars">
               {pillars.map((pillar) => (
-                <article key={pillar.title} className="sc-pillar">
+                <article key={pillar.title} className="sc-pillar" data-lit>
                   <h4 className="sc-pillar-title">{pillar.title}</h4>
                   <p className="sc-pillar-desc">{pillar.desc}</p>
                 </article>

@@ -57,6 +57,46 @@
 .dashboard section:has(> .journey) {
   margin-top: -2.5rem;
 }
+/* Đáy sân ga tan thành màn đêm phủ lên đầu bản đồ, nên cuộn từ cảnh này sang cảnh kia không có đường cắt. */
+.dashboard .journey-stage::before,
+.dashboard .journey-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.dashboard .journey-stage::before {
+  inset: 0 0 auto;
+  height: min(15rem, 32%);
+  background: linear-gradient(#0d1b2a, #0d1b2ad9 22%, #0d1b2a73 55%, #0d1b2a00);
+}
+/* Tên ga và câu gợi ý luôn đọc rõ, chỉ hình mới chìm trong tối. */
+.dashboard :is(.journey-labels, .journey-hint) {
+  z-index: 2;
+}
+/* Bản đồ hiện dần ra khỏi bóng tối theo tay cuộn, như tàu đang rời ga. */
+.dashboard .journey-stage::after {
+  inset: 0;
+  background: #0d1b2a;
+  opacity: 0;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="off"]) .dashboard .journey-stage::after {
+      animation: leave-station linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+  }
+}
+@keyframes leave-station {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
 /* Danh sách tuần dài hơn màn hình thì cảnh đứng yên, tờ giấy cuộn qua. */
 .journey-stage {
   position: sticky;
