@@ -5,8 +5,8 @@
   --hm-2: #f5c94d;
   --hm-3: #d99500;
   --hm-4: #8c5d00;
-  --hm-cell: 15px;
-  --hm-gap: 3px;
+  --hm-cell: 24px;
+  --hm-gap: 4px;
   margin-top: 1.5rem;
   border: 1px solid var(--line);
   border-top: 4px solid var(--action);
@@ -341,7 +341,7 @@ button.cell:focus-visible {
 
 @media (min-width: 44rem) {
   .card {
-    --hm-cell: 18px;
+    --hm-cell: 24px;
     --hm-gap: 4px;
   }
 
