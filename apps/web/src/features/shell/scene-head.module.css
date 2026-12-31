@@ -102,3 +102,9 @@
     background: linear-gradient(#0d1318 0, #0d131840 30%, #0d1318e6 82%);
   }
 }
+/* Trang ôn thẻ: trên điện thoại phải thấy cả câu hỏi lẫn ô trả lời mà không cần cuộn. */
+@media (max-width: 599px) {
+  .head[data-scene="review"] {
+    min-height: 13rem;
+  }
+}

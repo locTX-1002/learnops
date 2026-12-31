@@ -359,6 +359,35 @@ test("Tổng quan khi API ôn thẻ lỗi 503: vẫn hiện bình thường, kh�
   await expectNoSidewaysScroll(page);
 });
 
+test("gõ câu trả lời: Enter lật thẻ, so được với đáp án, không gửi lên máy chủ, sang thẻ mới thì ô trống", async ({ page }) => {
+  const state = await setupReviewMocks(page);
+  await page.goto("/review");
+  const box = page.getByRole("textbox", { name: "Câu trả lời của bạn" });
+
+  // Phím cách và phím số là chữ khi đang gõ, không phải phím tắt.
+  await box.pressSequentially("thiếu include 1");
+  await expect(box).toHaveValue("thiếu include 1");
+  await expect(page.getByRole("heading", { name: "Bạn nhớ câu này tới đâu?" })).toHaveCount(0);
+
+  // Đang ghép chữ (bộ gõ Việt, Trung, Nhật) thì Enter là chọn chữ, không lật thẻ.
+  await box.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(box).toBeVisible();
+
+  await box.press("Enter");
+  await expect(page.getByText("thiếu include 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bạn nhớ câu này tới đâu?" })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await page.keyboard.press("3");
+  await expect(page.getByRole("heading", { name: CARD_2.title })).toBeVisible();
+  await expect(box).toHaveValue("");
+  expect(JSON.stringify(state.grades)).not.toContain("thiếu include");
+
+  // Không gõ gì vẫn xem được đáp án, và không hiện khung trả lời trống.
+  await page.getByRole("button", { name: "Hiện đáp án" }).click();
+  await expect(page.getByText("Câu trả lời của bạn", { exact: true })).toHaveCount(0);
+});
+
 test("màn hình 360px: thấy ngay thẻ đầu tiên không cần cuộn, số liệu và dải nhắc nằm dưới thẻ, không đè chữ", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await setupReviewMocks(page);

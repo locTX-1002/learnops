@@ -587,7 +587,61 @@
   background: rgba(24, 27, 34, 0.86);
   border: 1px solid rgba(244, 241, 234, 0.12);
   display: grid;
+  align-content: start;
   gap: 0.5rem;
+}
+.sc-step:nth-child(1) { --beam: #f5b800; }
+.sc-step:nth-child(2) { --beam: #4ca8ff; }
+.sc-step:nth-child(3) { --beam: #34e89e; }
+.sc-step:nth-child(4) { --beam: #ff6b8b; }
+
+/* Đèn pha theo con trỏ. ::before là quầng sáng trong thẻ, ::after là viền hắt sáng. */
+[data-lit] {
+  position: relative;
+  isolation: isolate;
+  transition: background-color 0.3s;
+}
+[data-lit]::before,
+[data-lit]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+[data-lit]::before {
+  background: radial-gradient(18rem circle at var(--beam-x, 50%) var(--beam-y, 50%), color-mix(in srgb, var(--beam, #f5b800) 34%, transparent), transparent 70%);
+}
+[data-lit]::after {
+  padding: 1.5px;
+  background: radial-gradient(22rem circle at var(--beam-x, 50%) var(--beam-y, 50%), var(--beam, #f5b800), transparent 72%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@media (hover: hover) {
+  .film-showcase:hover [data-lit]::after,
+  [data-lit]:hover::before {
+    opacity: 1;
+  }
+  /* Lóe lên khi đèn vừa quét tới, rồi dịu lại. */
+  [data-lit]:hover::before {
+    animation: beam-flash 0.55s ease-out;
+  }
+}
+@keyframes beam-flash {
+  35% {
+    filter: brightness(1.9);
+  }
+}
+[data-motion="off"] [data-lit]::before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lit]:hover::before {
+    animation: none;
+  }
 }
 
 .sc-step-num {
@@ -639,9 +693,11 @@
   border: 1px solid rgba(244, 241, 234, 0.12);
   border-left: 4px solid var(--track-accent, #f5b800);
   display: grid;
+  align-content: start;
   gap: 0.45rem;
 }
 
+.sc-track { --beam: var(--track-accent, #f5b800); }
 .sc-track[data-track="0"] { --track-accent: #f5b800; }
 .sc-track[data-track="1"] { --track-accent: #4ca8ff; }
 .sc-track[data-track="2"] { --track-accent: #ff6b8b; }
@@ -681,6 +737,7 @@
   background: rgba(18, 21, 27, 0.85);
   border: 1px solid rgba(245, 184, 0, 0.2);
   display: grid;
+  align-content: start;
   gap: 0.45rem;
 }
 

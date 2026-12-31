@@ -95,6 +95,7 @@ export function ReviewPage() {
   const [initialCardCount, setInitialCardCount] = useState(0);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [draft, setDraft] = useState({ card: "", text: "" });
   const [submittingKey, setSubmittingKey] = useState<string | null>(null);
   const [turnComplete, setTurnComplete] = useState(false);
   const [gradedInTurn, setGradedInTurn] = useState(0);
@@ -176,6 +177,9 @@ export function ReviewPage() {
   }, [activeSourceType, activeNoteId, reloadNonce, filterKey]);
 
   const current = queue[index] ?? null;
+  // Câu trả lời chỉ để người học tự so, không gửi đi. Gắn với đúng lượt thẻ nên sang thẻ khác là ô trống.
+  const draftKey = `${filterKey}|${index}`;
+  const typed = draft.card === draftKey ? draft.text : "";
 
   useEffect(() => {
     if (shouldFocusAnswerRef.current && revealed) {
@@ -491,7 +495,7 @@ export function ReviewPage() {
             <h2 id="review-card-title" ref={cardTitleRef} tabIndex={-1} className={styles.cardTitle}>
               {current.card.title}
             </h2>
-            {current.card.contextTitle && (
+            {current.card.contextTitle && current.card.contextTitle !== current.card.title && (
               <p className={styles.context}>
                 {reviewText(locale, "contextPrefix")}: {current.card.contextTitle}
               </p>
@@ -507,13 +511,41 @@ export function ReviewPage() {
 
           {!revealed ? (
             <div className={styles.flipArea}>
+              <label htmlFor="review-your-answer" className={styles.sectionLabel}>
+                {reviewText(locale, "yourAnswer")}
+              </label>
+              <textarea
+                id="review-your-answer"
+                className={styles.answerInput}
+                rows={1}
+                maxLength={500}
+                autoComplete="off"
+                aria-describedby="review-your-answer-hint"
+                value={typed}
+                onChange={(event) => setDraft({ card: draftKey, text: event.target.value })}
+                onKeyDown={(event) => {
+                  // Enter khi bộ gõ tiếng Việt, Trung, Nhật đang ghép chữ là để chọn chữ, không phải nộp.
+                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  revealCard();
+                }}
+              />
               <button type="button" className={`button ${styles.actionBtn}`} onClick={revealCard}>
                 {reviewText(locale, "revealAnswer")}
               </button>
-              <span className={styles.hint}>{reviewText(locale, "revealHint")}</span>
+              <span id="review-your-answer-hint" className={styles.hint}>
+                {reviewText(locale, "yourAnswerHint")}
+              </span>
+              <span className={`${styles.hint} ${styles.keyHint}`}>{reviewText(locale, "revealHint")}</span>
             </div>
           ) : (
             <div ref={answerRef} tabIndex={-1} className={styles.answerSection}>
+              {typed.trim() && (
+                <>
+                  <span className={styles.sectionLabel}>{reviewText(locale, "yourAnswer")}</span>
+                  <p className={styles.yourAnswer}>{typed.trim()}</p>
+                </>
+              )}
               <span className={styles.sectionLabel}>{reviewText(locale, "answerLabel")}</span>
               <div className={styles.markdownBox}>
                 <Markdown source={current.card.answer} />
@@ -534,7 +566,11 @@ export function ReviewPage() {
                 </div>
               ) : (
                 <>
-                  <div className={styles.rateGrid} role="group" aria-label={reviewText(locale, "gradeHint")}>
+                  <div className={styles.gradeIntro}>
+                    <h3 id="review-grade-title">{reviewText(locale, "gradeTitle")}</h3>
+                    <p className={styles.hint}>{reviewText(locale, "gradeBody")}</p>
+                  </div>
+                  <div className={styles.rateGrid} role="group" aria-labelledby="review-grade-title">
                     {RATING_CONFIG.map(({ rating, label, previewKey, className }) => (
                       <button
                         key={rating}
@@ -555,7 +591,7 @@ export function ReviewPage() {
                       </button>
                     ))}
                   </div>
-                  <span className={styles.hint}>{reviewText(locale, "gradeHint")}</span>
+                  <span className={`${styles.hint} ${styles.keyHint}`}>{reviewText(locale, "gradeHint")}</span>
                 </>
               )}
             </div>
