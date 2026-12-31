@@ -460,14 +460,14 @@ export function SpeakingPractice() {
             {tx("step1Title")}
           </h2>
           <div className={styles.btnRow}>
-            <button type="button" className={styles.secondaryBtn} onClick={() => playSentence(SPEECH_RATE.slow)}>
+            <button type="button" className={styles.secondaryBtn} disabled={!canSpeak} onClick={() => playSentence(SPEECH_RATE.slow)}>
               <svg className={styles.btnIcon} viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 9v6h4l5 4V5L9 9H5z" />
                 <path d="M17.5 9.5a4 4 0 0 1 0 5" />
               </svg>
               {tx("playSlow")}
             </button>
-            <button type="button" className={styles.primaryBtn} onClick={() => playSentence(SPEECH_RATE.normal)}>
+            <button type="button" className={styles.primaryBtn} disabled={!canSpeak} onClick={() => playSentence(SPEECH_RATE.normal)}>
               <svg className={styles.btnIcon} viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 9v6h4l5 4V5L9 9H5z" />
                 <path d="M17.5 8a6 6 0 0 1 0 8" />
@@ -488,7 +488,7 @@ export function SpeakingPractice() {
               {repeatLine ? tx("repeatOn") : tx("repeatOff")}
             </button>
           </div>
-          <div role="status">
+          <div role="status" className={styles.voiceStatus}>
             {isSpeaking && (
               <p className={styles.notice} data-tone="good">
                 {tx("speakingStatus").replace("{rate}", activeRate === SPEECH_RATE.slow ? "0.75x" : "1.0x")}

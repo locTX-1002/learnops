@@ -16,6 +16,19 @@
   justify-content: space-between;
   gap: 0.2rem 2rem;
 }
+.roadmap-continue {
+  align-self: start;
+  justify-self: start;
+  max-width: 100%;
+  margin-block: 0.8rem 1rem;
+  white-space: normal;
+}
+.own-roadmap summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+}
 .roadmap-title p {
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;

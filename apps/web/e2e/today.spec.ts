@@ -217,7 +217,7 @@ test("TC-248 API /api/today lỗi 503: phần còn lại của Tổng quan vẫn
   await openToday(page, [{ status: 503, body: { code: "api_unavailable", status: 503 } }, { status: 200, body: FULL_TODAY }]);
   const card = page.locator("section", { has: page.getByRole("heading", { name: "Hôm nay" }) });
 
-  await expect(card.getByText("Chưa tải được mục Hôm nay. Phần còn lại của trang vẫn dùng bình thường.")).toBeVisible();
+  await expect(card.getByText("Chưa tải được việc của hôm nay. Bạn bấm Thử lại nhé.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Fullstack .NET" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Truy vấn N+1" })).toBeVisible();
   await expect(page.locator(".in-app").getByRole("alert")).toHaveCount(0);
@@ -291,4 +291,11 @@ test("TC-248 khung thẻ Hôm nay hiện ngay và không đẩy nội dung nhả
   await expect(page.getByRole("link", { name: /Ôn thẻ.*4 thẻ đến hạn/ })).toBeVisible();
   const yAfter = (await roadmapHeading.boundingBox())!.y;
   expect(Math.abs(yAfter - yBefore)).toBeLessThanOrEqual(2);
+});
+
+test("nghỉ vài ngày, thẻ dồn lại nhiều: nói rõ mỗi lượt chỉ 5 thẻ", async ({ page }) => {
+  await openToday(page, [
+    { status: 200, body: { ...FULL_TODAY, tasks: { ...FULL_TODAY.tasks, review: { ...FULL_TODAY.tasks.review, dueCount: 43 } } } },
+  ]);
+  await expect(page.getByRole("link", { name: /43 thẻ đến hạn.*Mỗi lượt chỉ 5 thẻ/ })).toHaveAttribute("href", "/review");
 });

@@ -356,6 +356,11 @@
   line-height: 1.45;
 }
 
+/* Chừa sẵn chỗ cho câu báo dài nhất, để nút ghi âm không trôi khi giọng đọc nạp xong. */
+.voiceStatus {
+  min-height: 7rem;
+}
+
 .notice[data-tone="warn"] {
   border-color: var(--bad);
   color: var(--bad);

@@ -81,6 +81,8 @@ export function BugHuntGame({
   const { locale } = usePreferences();
   const [state, setState] = useState<BugHuntState>(() => initialBugHuntState(true));
   const [round, setRound] = useState(0);
+  // Đồng hồ chờ lần chọn đầu tiên, để người chơi kịp đọc đề.
+  const [hasPicked, setHasPicked] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(BUG_HUNT_DURATION_SEC);
   const completedSentRef = useRef(false);
   const firstFixRef = useRef<HTMLButtonElement | null>(null);
@@ -92,12 +94,12 @@ export function BugHuntGame({
   }, [state.step]);
 
   useEffect(() => {
-    if (!state.timed || state.step === "done" || secondsLeft <= 0) return;
+    if (!hasPicked || !state.timed || state.step === "done" || secondsLeft <= 0) return;
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [state.timed, state.step, secondsLeft]);
+  }, [hasPicked, state.timed, state.step, secondsLeft]);
 
   useEffect(() => {
     if (state.step === "done" && !completedSentRef.current) {
@@ -109,6 +111,7 @@ export function BugHuntGame({
   function restart() {
     completedSentRef.current = false;
     setRound((prev) => prev + 1);
+    setHasPicked(false);
     setSecondsLeft(BUG_HUNT_DURATION_SEC);
     setState(initialBugHuntState(state.timed));
   }
@@ -189,6 +192,7 @@ export function BugHuntGame({
 
             <p className={styles.stepHint}>
               {state.step === "pick_line" ? bugHuntText(locale, "pickLineHint") : bugHuntText(locale, "pickFixHint")}
+              {state.timed && state.step === "pick_line" && state.caseIndex === 0 && ` ${bugHuntText(locale, "timerWaits")}`}
             </p>
 
             <div
@@ -207,7 +211,10 @@ export function BugHuntGame({
                     className={styles.codeLine}
                     data-state={isFound ? "found" : isWrong ? "wrong" : undefined}
                     disabled={state.step !== "pick_line"}
-                    onClick={() => setState((prev) => pickBugLine(prev, currentCase, entry.line))}
+                    onClick={() => {
+                      setHasPicked(true);
+                      setState((prev) => pickBugLine(prev, currentCase, entry.line));
+                    }}
                   >
                     <span className={styles.lineNo}>
                       <span className="visually-hidden">{bugHuntText(locale, "linePrefix")} </span>

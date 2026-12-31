@@ -59,7 +59,7 @@ export const LESSON_TEXTS = {
     review: "Mình cần xem lại",
     checkResult: "Bạn trả lời đúng {count}/{total} câu.",
     checkAllRight: "Bạn có thể đánh dấu xong bài ở cuối trang.",
-    checkReview: "Bạn xem lại phần còn vướng trong bài giảng nhé.",
+    checkReview: "Bạn xem lại phần còn vướng nhé. Học xong bài, các câu này sẽ quay lại ở mục Ôn tập thẻ.",
   },
   en: {
     steps: "Steps of this lesson",
@@ -118,7 +118,7 @@ export const LESSON_TEXTS = {
     review: "I need to review this",
     checkResult: "You got {count}/{total} right.",
     checkAllRight: "You can mark the lesson as done at the end of the page.",
-    checkReview: "Go back to the lesson for the parts you missed.",
+    checkReview: "Go back over the parts you missed. Once the lesson is done, these questions come back in card review.",
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 

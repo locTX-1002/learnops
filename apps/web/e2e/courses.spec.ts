@@ -282,7 +282,7 @@ test("mọi khóa đang tạm dừng: Tổng quan mời học lại, không mờ
   await fakeCourses(page, [course("a", "devops", "DevOps", 30, "paused")]);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Mọi khóa đang tạm dừng" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tạo lộ trình đầu tiên" })).toHaveCount(0);
+  await expect(page.getByText("Tự tạo lộ trình", { exact: true })).toHaveCount(0);
   await expectNoAxeViolations(page);
 });
 

@@ -138,6 +138,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
                 </span>
               ))}
             </div>
+            <FilmActions signedIn={signedIn} />
           </section>
 
           {/* Shot 2: Structured Roadmaps */}

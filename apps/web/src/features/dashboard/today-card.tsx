@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { REVIEW_TURN_LIMIT } from "@/features/review/review-data";
 import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import {
   applyDailyGoal,
@@ -191,7 +192,12 @@ export function TodayCard({
                     : car.kind === "continue" && car.weekPosition !== undefined
                       ? t("today.carHomeworkTitle", { position: car.weekPosition })
                       : car.title ?? "";
-                const subtitle = car.kind === "old_error" ? t("today.carOldErrorSub") : car.subtitle;
+                const subtitle =
+                  car.kind === "old_error"
+                    ? t("today.carOldErrorSub")
+                    : car.kind === "review" && (car.count ?? 0) > REVIEW_TURN_LIMIT
+                      ? t("today.carReviewTurn", { count: REVIEW_TURN_LIMIT })
+                      : car.subtitle;
                 return (
                   <li key={car.kind}>
                     <Link
