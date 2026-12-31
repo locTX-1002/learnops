@@ -1,6 +1,5 @@
 .item-page {
-  max-width: 58rem;
-  margin-inline: auto;
+  max-width: 48rem;
 }
 .item-main {
   min-width: 0;
@@ -10,13 +9,13 @@
 }
 @media (min-width: 1200px) {
   .lesson .journey-sheet:has([data-lesson-toc]):not(:has([data-playing])) {
-    width: min(72rem, calc(100vw - 3rem));
+    width: min(64rem, calc(100vw - 3rem));
   }
   .item-page:has([data-lesson-toc]):not(:has([data-playing])) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 13.5rem;
+    grid-template-columns: minmax(0, 48rem) 13.5rem;
     gap: 0 2.25rem;
-    max-width: 68rem;
+    max-width: 63.75rem;
   }
   .item-page:has([data-lesson-toc]):not(:has([data-playing])) > .item-main {
     grid-column: 1;
@@ -82,7 +81,7 @@
   background: var(--surface-raised);
 }
 .status-pill {
-  min-height: 2.35rem;
+  min-height: 2.75rem;
   padding: 0 0.78rem;
   border: 0;
   border-radius: 999px;
@@ -266,12 +265,12 @@
   justify-content: space-between;
   gap: 0.65rem 0.9rem;
   margin-top: 0.9rem;
-  border: 1px solid rgba(245, 184, 0, 0.45);
-  border-left: 4px solid var(--action);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--action) 12%, var(--surface));
-  padding: 0.78rem 0.9rem 0.78rem 1rem;
-  box-shadow: var(--specular-top), var(--shadow-sm);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--action);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  padding: 0.6rem 0.75rem 0.6rem 0.85rem;
+  box-shadow: var(--shadow-xs);
 }
 .sync-banner[data-state="done"] {
   border-left-color: var(--good);

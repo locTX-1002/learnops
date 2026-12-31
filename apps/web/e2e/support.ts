@@ -131,12 +131,13 @@ export async function expectNoSidewaysScroll(page: Page) {
  * Nên Playwright tự tải trang kèm cookie phiên rồi trả lại, trình duyệt nào cũng như nhau.
  */
 export async function fakeSession(page: Page) {
+  const language = await page.evaluate(() => navigator.language);
   await page.route("**/bff/session", (route) => route.fulfill({ json: { userId: "u1" } }));
   await page.route(
     (url) => !/^\/(bff|_next)\//.test(url.pathname),
     async (route) => {
       // WebKit chỉ thêm accept-language ở tầng mạng, nên ở đây phải tự khai như cấu hình locale.
-      const headers = { "accept-language": "vi-VN", ...route.request().headers(), cookie: "__Host-sid=phien-gia" };
+      const headers = { "accept-language": language, ...route.request().headers(), cookie: "__Host-sid=phien-gia" };
       try {
         await route.fulfill({ response: await route.fetch({ headers }) });
       } catch (error) {

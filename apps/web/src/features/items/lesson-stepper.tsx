@@ -1,129 +1,52 @@
 "use client";
 
+import { usePreferences } from "@/features/preferences/preferences-provider";
+import { lessonText } from "./lesson-texts";
 import styles from "./lesson-stepper.module.css";
+import { prefersInstantScroll } from "./lesson-toc";
 
-export interface LessonStepState {
-  id: "lecture" | "practice" | "check" | "finish";
-  label: string;
-  href: string;
-  done: boolean;
-  active: boolean;
+export type LessonStep = "lecture" | "practice" | "check" | "finish";
+
+export const stepId = (step: LessonStep) => `step-${step}`;
+
+/** Đưa bước vào đầu màn hình và đặt focus vào đó, để bàn phím và trình đọc màn hình đi tiếp từ đúng chỗ. */
+function goToStep(step: LessonStep) {
+  const target = document.getElementById(stepId(step));
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ behavior: prefersInstantScroll() ? "auto" : "smooth", block: "start" });
 }
 
+/** Các bước của bài, vẽ như một tuyến có ga dừng. Bấm vào ga là tới bước đó. */
 export function LessonStepper({
-  locale,
-  status,
-  hasPractice,
-  hasQuickCheck,
-  lectureSeen,
-  practiceDone,
-  checkDone,
-  onStart,
+  steps,
   onJump,
 }: {
-  locale: "vi" | "en";
-  status: "todo" | "in_progress" | "done";
-  hasPractice: boolean;
-  hasQuickCheck: boolean;
-  lectureSeen: boolean;
-  practiceDone: boolean;
-  checkDone: boolean;
-  onStart: () => void;
-  onJump: (stepId: LessonStepState["id"]) => void;
+  steps: readonly { step: LessonStep; isDone: boolean }[];
+  onJump: (step: LessonStep) => void;
 }) {
-  const isDone = status === "done";
-  const steps: LessonStepState[] = [
-    {
-      id: "lecture",
-      label: locale === "vi" ? "Bài giảng" : "Lecture",
-      href: "#step-lecture",
-      done: isDone || lectureSeen,
-      active: !isDone && status === "todo",
-    },
-    ...(hasPractice
-      ? [
-          {
-            id: "practice" as const,
-            label: locale === "vi" ? "Thực hành" : "Practice",
-            href: "#step-practice",
-            done: isDone || practiceDone,
-            active: !isDone && status === "in_progress" && !practiceDone,
-          },
-        ]
-      : []),
-    ...(hasQuickCheck
-      ? [
-          {
-            id: "check" as const,
-            label: locale === "vi" ? "Kiểm tra" : "Quick check",
-            href: "#step-check",
-            done: isDone || checkDone,
-            active: !isDone && status === "in_progress" && (!hasPractice || practiceDone) && !checkDone,
-          },
-        ]
-      : []),
-    {
-      id: "finish",
-      label: locale === "vi" ? "Hoàn thành" : "Complete",
-      href: "#step-finish",
-      done: isDone,
-      active: !isDone && status === "in_progress" && (hasQuickCheck ? checkDone : !hasPractice || practiceDone),
-    },
-  ];
-
-  const completedCount = steps.filter((s) => s.done).length;
-
+  const { locale } = usePreferences();
+  const current = steps.find(({ isDone }) => !isDone)?.step;
   return (
-    <section
-      className={styles.wrap}
-      aria-label={locale === "vi" ? "Tiến trình học bài này" : "Lesson progress steps"}
-    >
-      <div className={styles.top}>
-        <div className={styles.meta}>
-          <span className={styles.eyebrow}>
-            {locale === "vi" ? "LỘ TRÌNH BÀI HỌC" : "GUIDED LESSON"}
-          </span>
-          <span className={styles.count}>
-            {locale === "vi"
-              ? `${completedCount}/${steps.length} chặng xong`
-              : `${completedCount}/${steps.length} steps done`}
-          </span>
-        </div>
-        {status === "todo" && (
-          <button type="button" className={`button ${styles.startBtn}`} onClick={onStart}>
-            {locale === "vi" ? "Bắt đầu bài học" : "Start lesson"}
-          </button>
-        )}
-        {status === "in_progress" && (
-          <span className={styles.statusChip} data-tone="active">
-            {locale === "vi" ? "Đang học" : "In progress"}
-          </span>
-        )}
-        {status === "done" && (
-          <span className={styles.statusChip} data-tone="done">
-            {locale === "vi" ? "Đã hoàn thành" : "Completed"}
-          </span>
-        )}
-      </div>
-
-      <ol className={styles.track}>
-        {steps.map((step, idx) => (
-          <li key={step.id} className={styles.item}>
-            <button
-              type="button"
-              className={styles.stepBtn}
-              data-done={step.done || undefined}
-              data-active={step.active || undefined}
-              onClick={() => onJump(step.id)}
+    <nav className={styles.line} aria-label={lessonText(locale, "steps")}>
+      <ol>
+        {steps.map(({ step, isDone }) => (
+          <li key={step} data-done={isDone || undefined}>
+            <a
+              href={`#${stepId(step)}`}
+              aria-current={step === current ? "step" : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                onJump(step);
+                goToStep(step);
+              }}
             >
-              <span className={styles.num} aria-hidden="true">
-                {step.done ? "✓" : idx + 1}
-              </span>
-              <span className={styles.label}>{step.label}</span>
-            </button>
+              <span className={styles.stop} aria-hidden="true" />
+              {lessonText(locale, step)}
+              {isDone && <span className="visually-hidden">, {lessonText(locale, "stepDone")}</span>}
+            </a>
           </li>
         ))}
       </ol>
-    </section>
+    </nav>
   );
 }

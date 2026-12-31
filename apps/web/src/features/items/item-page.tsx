@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CopilotDrawer } from "@/features/ai/copilot-drawer";
 import { callApi } from "@/features/api/api-client";
 import { useEditable } from "@/features/api/use-editable";
 import { NEW_PATH } from "@/features/error-logs/error-log-data";
 import { LockedNotice } from "@/features/homeworks/week-homework";
+import { LessonLoading } from "@/features/journey/lesson-loading";
 import { LessonScene } from "@/features/journey/lesson-scene";
 import { toResourceUrl } from "@/features/markdown/links";
 import { useCreateNote } from "@/features/notes/use-create-note";
@@ -20,15 +21,16 @@ import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { MAX_TITLE_LENGTH } from "@/features/roadmaps/roadmap-data";
 import { FocusTimer } from "@/features/study/focus-timer";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
-import { LessonLoading } from "@/features/journey/lesson-loading";
 import { DescriptionEditor } from "./description-editor";
 import type { ItemDetail } from "./item-detail";
 import { ItemSyncBanner } from "./item-sync-banner";
-import { LessonPracticeStudio, LessonQuickCheck, LessonVocabDeck } from "./lesson-practice-hub";
-import { LessonStepper, type LessonStepState } from "./lesson-stepper";
+import { LessonCheck } from "./lesson-check";
+import { splitCheck } from "./lesson-guide";
+import { lessonPhrases } from "./lesson-phrases";
+import { LessonPractice } from "./lesson-practice";
+import { LessonStepper, stepId, type LessonStep } from "./lesson-stepper";
 import { LessonResource, LessonText } from "./lesson-text";
 import { LessonToc } from "./lesson-toc";
-import { detectLessonDomain, extractLessonChars, parseQuickCheck, parseVocabTables } from "./lesson-vocab";
 import { ReadingProgress } from "./reading-progress";
 import { useLessonPlace, type LessonPlace } from "./use-lesson-place";
 
@@ -48,6 +50,27 @@ function finishLabel(isDone: boolean, locked: boolean, { next, homeworkId }: Les
   return isDone || locked ? "item.next" : "item.finishNext";
 }
 
+/** Mốc cuối bài giảng: cuộn tới đây thì coi như đã đọc hết. */
+function LectureEnd({ onReach }: { onReach: () => void }) {
+  const markRef = useRef<HTMLSpanElement>(null);
+  const onReachRef = useRef(onReach);
+  useEffect(() => {
+    onReachRef.current = onReach;
+  });
+  useEffect(() => {
+    // Nới khung lên phía trên, để nhảy thẳng xuống cuối trang (phím End) cũng tính là đã đi qua mốc.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) onReachRef.current();
+      },
+      { rootMargin: "100000px 0px 0px 0px" },
+    );
+    observer.observe(markRef.current!);
+    return () => observer.disconnect();
+  }, []);
+  return <span ref={markRef} aria-hidden="true" />;
+}
+
 export function ItemPage({ id }: { id: string }) {
   const { t, locale } = usePreferences();
   const router = useRouter();
@@ -56,34 +79,15 @@ export function ItemPage({ id }: { id: string }) {
   const { data: item, problem, reload, change } = useEditable<ItemDetail>(`items/${id}`);
   const place = useLessonPlace(id, item?.roadmapId, item?.place);
   const [editing, setEditing] = useState<"title" | "link" | "description" | null>(null);
-  const [lectureSeen, setLectureSeen] = useState(false);
-  const [practiceDone, setPracticeDone] = useState(false);
-  const [checkDone, setCheckDone] = useState(false);
-  const [selectedChar, setSelectedChar] = useState<string | null>(null);
-  const [requestedTab, setRequestedTab] = useState<"write" | "type" | "speak" | null>(null);
-  const autoStartedRef = useRef(false);
+  /** Bước đã làm trong lần mở này. API không lưu từng bước, nên mở lại trang thì tính lại từ đầu. */
+  const [finished, setFinished] = useState<ReadonlySet<LessonStep>>(new Set());
+  const hasStartedRef = useRef(false);
 
-  const md = item?.descriptionMd ?? "";
-  const title = item?.title ?? "";
-  const domain = useMemo(() => detectLessonDomain(title, md), [title, md]);
-  const vocabRows = useMemo(() => parseVocabTables(md, domain), [md, domain]);
-  const lessonChars = useMemo(() => extractLessonChars(md, domain), [md, domain]);
-  const quickChecks = useMemo(() => parseQuickCheck(md), [md]);
-  const hasPracticeStudio = domain === "chinese" || domain === "japanese" || domain === "english";
-
-  const update = useCallback(
-    async (fields: object) =>
-      (await change((latest) => callApi<object>("PATCH", `items/${id}`, locale, { ...fields, version: latest.version }))) !==
-      null,
-    [change, id, locale],
-  );
-
-  const ensureStarted = useCallback(() => {
-    setLectureSeen(true);
-    if (!item || item.status !== "todo" || autoStartedRef.current) return;
-    autoStartedRef.current = true;
-    void update({ status: "in_progress" });
-  }, [item, update]);
+  const descriptionMd = item?.descriptionMd ?? "";
+  const { lecture, questions, phrases } = useMemo(() => {
+    const parts = splitCheck(descriptionMd);
+    return { ...parts, phrases: lessonPhrases(parts.lecture) };
+  }, [descriptionMd]);
 
   if (!item) {
     return problem ? (
@@ -102,6 +106,9 @@ export function ItemPage({ id }: { id: string }) {
 
   const roadmapHref = `/roadmaps/${item.roadmapId}`;
   const stopEditing = () => setEditing(null);
+  const update = async (fields: object) =>
+    (await change((latest) => callApi<object>("PATCH", `items/${id}`, locale, { ...fields, version: latest.version }))) !==
+    null;
   const updateAndClose = async (fields: object) => {
     const saved = await update(fields);
     if (saved) stopEditing();
@@ -125,17 +132,24 @@ export function ItemPage({ id }: { id: string }) {
     router.push(place?.next ? `/items/${place.next.id}` : roadmapHref);
   }
 
-  function jumpToStep(stepId: LessonStepState["id"]) {
-    const targetId =
-      stepId === "lecture"
-        ? "step-lecture"
-        : stepId === "practice"
-          ? "step-practice"
-          : stepId === "check"
-            ? "step-check"
-            : "step-finish";
-    const el = document.getElementById(targetId) ?? document.getElementById("description-title");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const isReading = editing !== "description";
+  const canPractise = isReading && phrases.length > 0;
+  const canCheck = isReading && questions.length > 0;
+  const steps = [
+    "lecture" as const,
+    ...(canPractise ? ["practice" as const] : []),
+    ...(canCheck ? ["check" as const] : []),
+    ...(place && (place.next || !locked) ? ["finish" as const] : []),
+  ].map((step) => ({ step, isDone: isDone || finished.has(step) }));
+  /** Làm bước sau nghĩa là đã qua bài giảng. */
+  const finishStep = (step: LessonStep) => setFinished((done) => new Set([...done, "lecture", step]));
+
+  /** Lần luyện đầu tiên thì bài tự chuyển sang "Đang làm". Tuần chưa mở thì chỉ là xem trước. */
+  async function start() {
+    finishStep("lecture");
+    if (item!.status !== "todo" || locked || hasStartedRef.current) return;
+    hasStartedRef.current = true;
+    hasStartedRef.current = await update({ status: "in_progress" });
   }
 
   return (
@@ -212,21 +226,8 @@ export function ItemPage({ id }: { id: string }) {
             resourceUrl={item.resourceUrl}
             onSynced={reload}
           />
-          {editing !== "description" && (
-            <LessonStepper
-              locale={locale}
-              status={item.status}
-              hasPractice={hasPracticeStudio}
-              hasQuickCheck={quickChecks.length > 0}
-              lectureSeen={lectureSeen}
-              practiceDone={practiceDone}
-              checkDone={checkDone}
-              onStart={() => {
-                ensureStarted();
-                jumpToStep("lecture");
-              }}
-              onJump={jumpToStep}
-            />
+          {(canPractise || canCheck) && (
+            <LessonStepper steps={steps} onJump={(step) => step !== "lecture" && finishStep("lecture")} />
           )}
           <LessonPlay key={id} itemId={id} playKey={item.playKey} lastResults={item.lastPlay?.results ?? null} isDone={isDone}>
             {locked ? (
@@ -239,7 +240,7 @@ export function ItemPage({ id }: { id: string }) {
               </button>
             )}
           </LessonPlay>
-          <section id="step-lecture" aria-labelledby="description-title" data-lesson-body="">
+          <section id={stepId("lecture")} tabIndex={-1} aria-labelledby="description-title" data-lesson-body="">
             <h2 id="description-title" className={editing === "description" ? undefined : "visually-hidden"}>
               {t("item.description")}
             </h2>
@@ -250,55 +251,20 @@ export function ItemPage({ id }: { id: string }) {
                 onClose={stopEditing}
               />
             ) : item.descriptionMd ? (
-              <LessonText descriptionMd={item.descriptionMd} />
+              <>
+                <LessonText descriptionMd={lecture} />
+                <LectureEnd key={lecture} onReach={() => finishStep("lecture")} />
+              </>
             ) : (
               <button type="button" className="text-link" onClick={() => setEditing("description")}>
                 {t("item.addDescription")}
               </button>
             )}
           </section>
-          {editing !== "description" && vocabRows.length > 0 && (
-            <LessonVocabDeck
-              locale={locale}
-              rows={vocabRows}
-              onInteract={ensureStarted}
-              onPracticeChar={
-                domain === "chinese" || domain === "japanese"
-                  ? (ch) => {
-                      setSelectedChar(ch);
-                      setRequestedTab("write");
-                      jumpToStep("practice");
-                    }
-                  : undefined
-              }
-            />
+          {canPractise && (
+            <LessonPractice phrases={phrases} onStart={() => void start()} onComplete={() => finishStep("practice")} />
           )}
-          {editing !== "description" && hasPracticeStudio && (
-            <LessonPracticeStudio
-              locale={locale}
-              domain={domain}
-              chars={lessonChars}
-              vocabRows={vocabRows}
-              selectedChar={selectedChar}
-              onSelectChar={setSelectedChar}
-              requestedTab={requestedTab}
-              onSelectTab={setRequestedTab}
-              onInteract={ensureStarted}
-              onComplete={() => setPracticeDone(true)}
-            />
-          )}
-          {editing !== "description" && quickChecks.length > 0 && (
-            <LessonQuickCheck
-              locale={locale}
-              items={quickChecks}
-              isDone={isDone}
-              onInteract={ensureStarted}
-              onAllMastered={() => {
-                setCheckDone(true);
-                if (!locked && !isDone) void update({ status: "done" });
-              }}
-            />
-          )}
+          {canCheck && <LessonCheck questions={questions} onStart={() => void start()} onComplete={() => finishStep("check")} />}
           <section aria-labelledby="link-title">
             <h2 id="link-title">{t("item.link")}</h2>
             {editing === "link" ? (
@@ -320,15 +286,13 @@ export function ItemPage({ id }: { id: string }) {
               </button>
             )}
           </section>
-          <section id="step-finish" aria-labelledby="mine-title">
+          <section aria-labelledby="mine-title">
             <h2 id="mine-title">{t("item.mine")}</h2>
             <div className="lesson-actions">
               <button type="button" aria-disabled={creating} onClick={() => create(id)}>
                 {t("notes.add")}
               </button>
-              <Link href={`${NEW_PATH}?itemId=${id}`}>
-                {t("errorLogs.add")}
-              </Link>
+              <Link href={`${NEW_PATH}?itemId=${id}`}>{t("errorLogs.add")}</Link>
               <CopilotDrawer mode="explain" contextText={`${item.title}\n\n${item.descriptionMd ?? ""}`} />
             </div>
             {createProblem && <ProblemMessage problem={createProblem} />}
@@ -372,12 +336,12 @@ export function ItemPage({ id }: { id: string }) {
             )}
           </section>
           {place && (place.next || !locked) && (
-            <p className="lesson-next">
+            <div id={stepId("finish")} tabIndex={-1} className="lesson-next">
               <button type="button" className="button" onClick={() => void finish()}>
                 {t(finishLabel(isDone, locked, place))}
               </button>
               {place.next && !(place.homeworkId && !locked) && <span>{place.next.title}</span>}
-            </p>
+            </div>
           )}
         </div>
         {item.descriptionMd && editing !== "description" && (

@@ -1,0 +1,171 @@
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.step > p {
+  max-width: 65ch;
+}
+
+/* Một tấm bảng cho mẫu đang luyện. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  padding: clamp(0.9rem, 3vw, 1.5rem);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.phrase,
+.drill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.6rem;
+}
+.text {
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.reading {
+  font-size: 1.1rem;
+}
+.note {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.note strong {
+  color: var(--ink);
+  font-size: 1.1rem;
+}
+.row,
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quiet,
+.plain,
+.modes button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  border-radius: var(--radius);
+  padding: 0.4rem 0.9rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+.quiet {
+  border: 0;
+  background: none;
+  padding-inline: 0.4rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plain,
+.modes button {
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+}
+.plain:hover:not(:disabled),
+.modes button:hover {
+  border-color: var(--accent);
+}
+.plain:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.modes button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.write {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 700px) {
+  .write {
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 34rem;
+  font-weight: 600;
+}
+.field input {
+  width: 100%;
+  min-height: 2.9rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.5rem 0.8rem;
+  font-weight: 500;
+}
+.field input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+.drill audio {
+  width: 100%;
+  max-width: 26rem;
+}
+
+.result[data-tone] {
+  border-left: 4px solid var(--action);
+  padding-left: 0.8rem;
+}
+.result[data-tone="right"] {
+  border-color: var(--good);
+}
+
+.questions {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  counter-reset: question;
+  list-style: none;
+}
+.questions > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  border-top: 1px solid var(--line-subtle);
+  padding: 1rem 0 0.6rem 2.2rem;
+  position: relative;
+  counter-increment: question;
+}
+.questions > li::before {
+  content: counter(question);
+  position: absolute;
+  top: 0.8rem;
+  left: 0;
+  font: 700 1.5rem/1.4 "Barlow Condensed", sans-serif;
+}
+.answer > summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.answer > .modes {
+  margin-top: 0.8rem;
+}
