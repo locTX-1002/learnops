@@ -19,14 +19,14 @@ for (const path of PAGES) {
   }
 }
 
-test("TC-51 lần đầu theo ngôn ngữ trình duyệt, tiếng khác tiếng Việt thì hiện tiếng Anh", async ({ browser }) => {
+test("TC-51 lần đầu theo ngôn ngữ trình duyệt, tiếng khác tiếng Việt thì hiện tiếng Anh", async ({ browser, baseURL }) => {
   for (const [locale, title] of [
     ["vi-VN", "Đăng nhập"],
     ["fr-FR", "Sign in"],
   ]) {
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
-    await page.goto("http://localhost:3210/login");
+    await page.goto(`${baseURL}/login`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title!);
     await context.close();
   }
@@ -74,7 +74,7 @@ test("phim 3D vẽ được trên trang giới thiệu và chuyển sang cảnh 
     const story = document.querySelector<HTMLElement>("[data-film-story]")!;
     scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
   });
-  await page.getByRole("link", { name: "Bắt đầu" }).click();
+  await page.locator('[data-film-shot="3"]').getByRole("link", { name: "Bắt đầu" }).click();
   await expect(page).toHaveURL(/\/signup$/);
   await expect(page.locator("canvas.ropes")).toHaveAttribute("data-scene", "coil", { timeout: 15_000 });
 });
@@ -86,8 +86,8 @@ test("trang giới thiệu: chưa đăng nhập có Bắt đầu và Đăng nh�
     const story = document.querySelector<HTMLElement>("[data-film-story]")!;
     scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
   });
-  await expect(main.getByRole("link", { name: "Bắt đầu" })).toHaveAttribute("href", "/signup");
-  await expect(main.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute("href", "/login");
+  await expect(main.getByRole("link", { name: "Bắt đầu" }).last()).toHaveAttribute("href", "/signup");
+  await expect(main.getByRole("link", { name: "Đăng nhập" }).last()).toHaveAttribute("href", "/login");
 
   await fakeSession(page);
   await page.goto("/");
@@ -95,7 +95,7 @@ test("trang giới thiệu: chưa đăng nhập có Bắt đầu và Đăng nh�
     const story = document.querySelector<HTMLElement>("[data-film-story]")!;
     scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
   });
-  await expect(main.getByRole("link", { name: "Học tiếp" })).toHaveAttribute("href", "/dashboard");
+  await expect(main.getByRole("link", { name: "Học tiếp" }).last()).toHaveAttribute("href", "/dashboard");
   await expect(page.getByRole("link", { name: "Đăng nhập" })).toHaveCount(0);
 });
 

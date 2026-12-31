@@ -289,6 +289,15 @@ interface CardSpec {
   sub: string;
 }
 
+const KNOWLEDGE_CARD_SPECS_VI: readonly CardSpec[] = [
+  { code: "TỪNG TUẦN", label: "Lộ trình", accent: "#f5b800", sub: "6 khóa có sẵn" },
+  { code: "SQL · ERD", label: "Fullstack .NET", accent: "#ffaa3b", sub: "29 bài · API và DB" },
+  { code: "CI/CD · K8S", label: "DevOps", accent: "#4ca8ff", sub: "28 bài · Hạ tầng" },
+  { code: "PROMPT LAB", label: "AI Engineer", accent: "#ff6b8b", sub: "25 bài · An toàn" },
+  { code: "你好 · nǐ hǎo", label: "Tiếng Trung", accent: "#34e89e", sub: "17 bài · Thanh điệu" },
+  { code: "あ/ア · KANA", label: "Tiếng Nhật, Anh", accent: "#4fe0c5", sub: "Luyện nói · Tập viết" },
+];
+
 const KNOWLEDGE_CARD_SPECS: readonly CardSpec[] = [
   { code: "WEEK BY WEEK", label: "Roadmaps", accent: "#f5b800", sub: "6 ready-made courses" },
   { code: "SQL · ERD", label: "Fullstack .NET", accent: "#ffaa3b", sub: "29 lessons · API + DB" },
@@ -343,6 +352,10 @@ function createKnowledgeCardTexture(spec: CardSpec, anisotropy: number): CanvasT
 
   return finishTexture(c, anisotropy, { srgb: true });
 }
+
+const GATE_SIGNS_VI = ["TUẦN 1 · NỀN TẢNG", "TUẦN 4 · 15 TRÒ CHƠI", "TUẦN 8 · ÔN THẺ", "TUẦN 10 · VỀ ĐÍCH"] as const;
+
+const isVietnamese = () => document.documentElement.lang === "vi";
 
 const GATE_SIGNS = [
   "W1 · FOUNDATION",
@@ -535,8 +548,8 @@ export function createFilmTextures(maxAnisotropy: number): FilmTextureBundle {
     ballast: createBallastPbr(aniso),
     oakSleeper: createOakSleeperPbr(aniso),
     brushedSteel: createBrushedSteelPbr(aniso),
-    knowledgeCards: KNOWLEDGE_CARD_SPECS.map((spec) => createKnowledgeCardTexture(spec, aniso)),
-    gateSigns: GATE_SIGNS.map((sign) => createGateSignTexture(sign, aniso)),
+    knowledgeCards: (isVietnamese() ? KNOWLEDGE_CARD_SPECS_VI : KNOWLEDGE_CARD_SPECS).map((spec) => createKnowledgeCardTexture(spec, aniso)),
+    gateSigns: (isVietnamese() ? GATE_SIGNS_VI : GATE_SIGNS).map((sign) => createGateSignTexture(sign, aniso)),
     carBadges: CAR_BADGES.map((badge) => createCarBadgeTexture(badge.text, badge.accent, aniso)),
     ledBoard: createStationLedBoardTexture(aniso),
     heatmapWall: createHeatmapWallTexture(aniso),

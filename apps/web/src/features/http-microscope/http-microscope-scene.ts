@@ -147,6 +147,8 @@ interface StationVisual {
   shakeStart: number;
 }
 
+const labelHeight = (id: StationId) => (id === "api" ? 4.18 : 3.32);
+
 interface BurstParticle {
   mesh: Mesh;
   mat: MeshBasicMaterial;
@@ -155,6 +157,12 @@ interface BurstParticle {
   age: number;
 }
 
+const LABEL_FONT = "800 36px 'Be Vietnam Pro', system-ui, sans-serif";
+const LABEL_SIZE = { width: 3.4, height: 0.85 };
+/** Chữ trên nhãn cao từng này khi nhãn chưa phóng, tính theo đơn vị của cảnh. */
+const LABEL_TEXT_HEIGHT = (36 / 96) * LABEL_SIZE.height;
+const SMALLEST_LABEL_PX = 12;
+
 function drawLabelCanvas(text: string, palette: ThemePalette, selected: boolean): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = 384;
@@ -162,8 +170,10 @@ function drawLabelCanvas(text: string, palette: ThemePalette, selected: boolean)
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const padX = 14;
+  ctx.font = LABEL_FONT;
   const padY = 12;
+  // Viên nhãn vừa khít chữ, để màn hẹp phóng to lên mà không chạm nhãn bên cạnh.
+  const padX = Math.max(14, (canvas.width - ctx.measureText(text).width - 64) / 2);
   const w = canvas.width - padX * 2;
   const h = canvas.height - padY * 2;
   const r = h / 2;
@@ -187,7 +197,7 @@ function drawLabelCanvas(text: string, palette: ThemePalette, selected: boolean)
   ctx.stroke();
 
   ctx.fillStyle = palette.labelInk;
-  ctx.font = "800 36px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.font = LABEL_FONT;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1, w - 34);
@@ -701,8 +711,8 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
       toneMapped: false,
     });
     const labelSprite = new Sprite(labelMat);
-    labelSprite.position.set(0, id === "api" ? 4.18 : 3.32, 0);
-    labelSprite.scale.set(3.4, 0.85, 1);
+    labelSprite.position.set(0, labelHeight(id), 0);
+    labelSprite.scale.set(LABEL_SIZE.width, LABEL_SIZE.height, 1);
     labelSprite.renderOrder = 10;
     group.add(labelSprite);
 
@@ -1125,6 +1135,15 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     baseDistance = Math.max(19.6, 12.6 / Math.max(0.28, hFovHalfTan));
     baseHeight = aspect < 1.05 ? 11.2 : 7.4;
     camera.updateProjectionMatrix();
+    // Màn hẹp thì nhãn thu theo cảnh tới mức không đọc nổi: phóng chữ lên đủ 12px, xếp so le cho khỏi đè nhau.
+    const pxPerUnit = height / (2 * Math.tan(vFovRad / 2) * Math.hypot(baseDistance, baseHeight));
+    const grow = Math.max(1, SMALLEST_LABEL_PX / (LABEL_TEXT_HEIGHT * pxPerUnit));
+    [...stationVisuals.values()].forEach(({ id, labelSprite }, index) => {
+      labelSprite.scale.set(LABEL_SIZE.width * grow, LABEL_SIZE.height * grow, 1);
+      const isTight = grow > 1.5;
+      const raised = isTight && index % 2 === 1 ? LABEL_SIZE.height * grow : 0;
+      labelSprite.position.y = (isTight ? labelHeight("api") : labelHeight(id)) + (LABEL_SIZE.height * (grow - 1)) / 2 + raised;
+    });
     updateCamera();
     requestFrame();
   }
