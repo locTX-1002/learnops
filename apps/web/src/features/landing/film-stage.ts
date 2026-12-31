@@ -436,6 +436,7 @@ export function createKnotStrands(): StrandRig {
 export interface RailwayCorridor {
   group: Group;
   setVisibility: (alpha: number, dawnFactor: number) => void;
+  updatePulses: (time: number, still: boolean) => void;
 }
 
 export function createRailwayCorridor(): RailwayCorridor {
@@ -443,7 +444,7 @@ export function createRailwayCorridor(): RailwayCorridor {
   const length = RAIL_START_Z - RAIL_END_Z;
   const centerZ = (RAIL_START_Z + RAIL_END_Z) / 2;
 
-  // Vast matte dark ground plane with radial alpha falloff so its outer edge vanishes into background.
+  // Vast matte dark mist catcher beneath the cloud sea with soft radial alpha falloff (zero horizon seam).
   const groundFadeCanvas = document.createElement("canvas");
   groundFadeCanvas.width = 256;
   groundFadeCanvas.height = 256;
@@ -461,7 +462,7 @@ export function createRailwayCorridor(): RailwayCorridor {
   }
   const groundAlphaMap = new CanvasTexture(groundFadeCanvas);
   const groundMat = new MeshStandardMaterial({
-    color: "#111317",
+    color: "#2a2024",
     roughness: 1.0,
     metalness: 0.0,
     alphaMap: groundAlphaMap,
@@ -471,26 +472,85 @@ export function createRailwayCorridor(): RailwayCorridor {
   });
   const ground = new Mesh(new PlaneGeometry(360, 360), groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.34, -22);
+  ground.position.set(0, -4.6, -28);
   group.add(ground);
 
-  // Raised dark gravel ballast bed.
+  // Elevated 3D viaduct bridge deck apron soaring above the cloud canyon.
   const ballastMat = new MeshStandardMaterial({
-    color: "#1d1f22",
-    roughness: 0.92,
-    metalness: 0.06,
+    color: "#25262d",
+    roughness: 0.88,
+    metalness: 0.14,
     transparent: true,
     opacity: 0,
   });
-  const ballast = new Mesh(new BoxGeometry(5.6, 0.22, length), ballastMat);
-  ballast.position.set(0, -0.22, centerZ);
+  const ballast = new Mesh(new BoxGeometry(5.8, 0.34, length), ballastMat);
+  ballast.position.set(0, -0.28, centerZ);
   group.add(ballast);
+
+  // Rhythmic receding viaduct support piers plunging down into the rolling clouds.
+  const pierSpacing = 14;
+  const pierCount = Math.floor(length / pierSpacing);
+  const pierMat = new MeshStandardMaterial({
+    color: "#2d2a32",
+    roughness: 0.78,
+    metalness: 0.18,
+    transparent: true,
+    opacity: 0,
+  });
+  const piers = new InstancedMesh(new BoxGeometry(2.8, 9.2, 1.15), pierMat, pierCount);
+  const pierDummy = new Object3D();
+  for (let i = 0; i < pierCount; i++) {
+    pierDummy.position.set(0, -4.95, RAIL_START_Z - 4 - i * pierSpacing);
+    pierDummy.updateMatrix();
+    piers.setMatrixAt(i, pierDummy.matrix);
+  }
+  piers.instanceMatrix.needsUpdate = true;
+  group.add(piers);
+
+  // 4 signature luminous chromatic guide rails running straight into the sunrise.
+  const chromaticMats = STRAND_COLORS.map(
+    (hex) =>
+      new MeshBasicMaterial({
+        color: hex,
+        transparent: true,
+        opacity: 0,
+      }),
+  );
+  STRAND_COLORS.forEach((_, idx) => {
+    const x = RAIL_X_TARGETS[idx]!;
+    const isInner = idx === 1 || idx === 2;
+    const guide = new Mesh(new BoxGeometry(isInner ? 0.08 : 0.065, 0.07, length), chromaticMats[idx]);
+    guide.position.set(x, isInner ? 0.05 : -0.04, centerZ);
+    group.add(guide);
+  });
+
+  // Animated traveling golden/chromatic light-pulse beads racing down the 4 rails toward the dawn.
+  const pulseGeo = new BoxGeometry(0.14, 0.11, 4.2);
+  const pulseMats = STRAND_COLORS.map(
+    (hex) =>
+      new MeshBasicMaterial({
+        color: new Color(hex).lerp(new Color("#ffffff"), 0.45),
+        transparent: true,
+        opacity: 0,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+  );
+  const pulses: { mesh: Mesh; lane: number; offset: number; speed: number }[] = [];
+  for (let lane = 0; lane < 4; lane++) {
+    for (let k = 0; k < 3; k++) {
+      const m = new Mesh(pulseGeo, pulseMats[lane]);
+      m.position.set(RAIL_X_TARGETS[lane]!, lane === 1 || lane === 2 ? 0.08 : 0.01, -k * 65);
+      group.add(m);
+      pulses.push({ mesh: m, lane, offset: k / 3 + lane * 0.11, speed: 0.16 + lane * 0.015 });
+    }
+  }
 
   // Twin brushed steel rail heads directly underneath the train wheels.
   const railMat = new MeshStandardMaterial({
-    color: "#b4bec6",
-    roughness: 0.24,
-    metalness: 0.88,
+    color: "#cad4dc",
+    roughness: 0.22,
+    metalness: 0.9,
     transparent: true,
     opacity: 0,
   });
@@ -562,19 +622,36 @@ export function createRailwayCorridor(): RailwayCorridor {
 
   function setVisibility(alpha: number, dawnFactor: number) {
     const a = clamp01(alpha);
-    groundMat.opacity = a;
+    groundMat.opacity = a * 0.52;
     ballastMat.opacity = a;
+    pierMat.opacity = a;
     railMat.opacity = a;
     sleeperMat.opacity = a;
     mastMat.opacity = a;
     goldLampMat.opacity = a;
     tealLampMat.opacity = a;
-    groundMat.color.set("#111317").lerp(new Color("#241d14"), dawnFactor * 0.65);
+    chromaticMats.forEach((m) => {
+      m.opacity = a * lerp(0.95, 0.72, dawnFactor);
+    });
+    pulseMats.forEach((m) => {
+      m.opacity = a * lerp(0.85, 0.55, dawnFactor);
+    });
+    groundMat.color.set("#36262a").lerp(new Color("#5e4228"), dawnFactor * 0.7);
     group.visible = a > 0.01;
   }
 
+  function updatePulses(time: number, still: boolean) {
+    if (!group.visible) return;
+    const t = still ? 0.2 : time;
+    for (let i = 0; i < pulses.length; i++) {
+      const p = pulses[i]!;
+      const u = (p.offset + t * p.speed) % 1;
+      p.mesh.position.z = lerp(RAIL_START_Z, RAIL_END_Z, u);
+    }
+  }
+
   setVisibility(0, 0);
-  return { group, setVisibility };
+  return { group, setVisibility, updatePulses };
 }
 
 /** Hero 3D locomotive & carriages adapted from LearnOps `journey-train.ts`. */

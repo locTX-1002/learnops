@@ -804,14 +804,14 @@ export const vi = {
   "depot.statusActive": "Đang chạy",
   "depot.openCourse": "Mở lộ trình",
   "depot.previewTitle": "Xem nhà ga thành tích 3D",
-  "landing.filmSubtitle": "Học bằng cách gỡ rối.",
+  "landing.filmSubtitle": "Mỗi bài học là một chuyến tàu.",
   "landing.filmScrollCue": "Cuộn để xem",
-  "landing.filmShot2Title": "Mỗi lỗi sai là một đoạn ray.",
-  "landing.filmShot3Title": "Từng tuần là một nhà ga.",
+  "landing.filmShot2Title": "Rẽ mây là thấy đường ray.",
+  "landing.filmShot3Title": "Đoàn tàu rẽ sương lao tới.",
   "landing.filmShot4Title": "Bắt đầu hành trình.",
   "landing.filmStartCta": "Bắt đầu",
   "landing.filmRailLabel": "Bốn cảnh phim LearnOps",
-  "landing.filmShotLabels": "Gỡ rối|Đoạn ray|Đoàn tàu|Bình minh",
+  "landing.filmShotLabels": "Bình minh|Đường ray|Đoàn tàu|Nhà ga",
 } as const;
 
 export type MessageKey = keyof typeof vi;

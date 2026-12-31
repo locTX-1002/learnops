@@ -2,10 +2,10 @@
 /* Full-bleed dark-to-dawn obsidian stage with subtle 21:9 letterbox bars */
 
 .public:has(.film-page) {
-  background: #0d0f11;
-  color: #f4f1ea;
-  --ink: #f4f1ea;
-  --ink-soft: #c4bdb0;
+  background: #231e2c;
+  color: #f8f5ee;
+  --ink: #f8f5ee;
+  --ink-soft: #d9cfc4;
   --accent: #f5b800;
   --action: #f5b800;
   --on-action: #121314;
@@ -110,8 +110,8 @@ html:not([data-ropes="off"]) .public:has(.film-page) .motion-toggle {
   width: 100%;
   overflow: clip;
   background:
-    radial-gradient(ellipse 65% 50% at 50% 48%, rgba(245, 184, 0, 0.14) 0%, rgba(13, 15, 17, 0) 70%),
-    linear-gradient(180deg, #0a0c0e 0%, #0d0f11 55%, #1d170f 100%);
+    radial-gradient(ellipse 68% 48% at 50% 62%, rgba(255, 192, 118, 0.36) 0%, rgba(79, 56, 72, 0) 72%),
+    linear-gradient(180deg, #1c2444 0%, #5e3f5e 48%, #d9805e 86%, #4f3848 100%);
 }
 
 .film-canvas {
@@ -123,15 +123,15 @@ html:not([data-ropes="off"]) .public:has(.film-page) .motion-toggle {
   pointer-events: none;
 }
 
-/* Subtle cinema vignette + text legibility scrim */
+/* Subtle cinema vignette + text legibility scrim tuned for bright dawn clouds */
 .film-scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 2;
   background:
-    radial-gradient(ellipse 75% 75% at 50% 50%, rgba(0, 0, 0, 0) 42%, rgba(7, 8, 10, 0.62) 100%),
-    linear-gradient(180deg, rgba(13, 15, 17, 0.44) 0%, rgba(0, 0, 0, 0) 24%, rgba(0, 0, 0, 0) 72%, rgba(13, 15, 17, 0.7) 100%);
+    radial-gradient(ellipse 78% 72% at 50% 50%, rgba(0, 0, 0, 0) 38%, rgba(14, 12, 22, 0.56) 100%),
+    linear-gradient(180deg, rgba(16, 18, 32, 0.54) 0%, rgba(0, 0, 0, 0) 26%, rgba(0, 0, 0, 0) 66%, rgba(14, 12, 20, 0.72) 100%);
 }
 
 /* Subtle 21:9 letterbox hairlines when film motion is active */
@@ -176,8 +176,8 @@ html:not([data-ropes="off"]) .public:has(.film-page) .motion-toggle {
   justify-content: center;
   align-items: center;
   text-align: center;
-  padding-bottom: clamp(6rem, 16vh, 9rem);
-  background: radial-gradient(ellipse 46% 30% at 50% 47%, rgba(9, 11, 13, 0.72) 0%, rgba(9, 11, 13, 0) 100%);
+  padding-bottom: clamp(7rem, 20vh, 11.5rem);
+  background: radial-gradient(ellipse 52% 32% at 50% 42%, rgba(18, 16, 32, 0.48) 0%, rgba(18, 16, 32, 0) 100%);
 }
 
 .film-wordmark {

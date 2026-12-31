@@ -1,4 +1,4 @@
-// Scroll-driven 4-shot cinema engine for the LearnOps landing page.
+// Scroll-driven 4-shot Dawn-to-Train 3D cinema engine for the LearnOps landing page.
 // Zero React state updates inside rAF; direct DOM updates keep 60fps smooth under strict CSP.
 import {
   ACESFilmicToneMapping,
@@ -13,13 +13,16 @@ import {
   WebGLRenderer,
 } from "three";
 import {
+  createCloudSea,
+  createMorningBirds,
+  createSunriseRig,
+} from "./film-atmosphere";
+import {
   createCinemaTrain,
   createDawnStation,
   createDustMotes,
-  createKnotStrands,
   createRailwayCorridor,
   createSkyBackdrop,
-  createVolumetricCone,
   disposeSceneTree,
 } from "./film-stage";
 
@@ -64,71 +67,67 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.15;
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
 
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(pixelRatio);
 
   const scene = new Scene();
-  const fogColor = new Color("#0d0f11");
-  const fog = new FogExp2(fogColor.getHex(), 0.022);
+  const fogColor = new Color("#50343e");
+  const fog = new FogExp2(fogColor.getHex(), 0.0095);
   scene.fog = fog;
   scene.background = fogColor;
 
-  const camera = new PerspectiveCamera(38, 16 / 9, 0.2, 420);
+  const camera = new PerspectiveCamera(40, 16 / 9, 0.2, 420);
 
-  // Build modular 3D film actors.
+  // Build modular real-time 3D film actors.
   const sky = createSkyBackdrop();
-  const strands = createKnotStrands();
+  const sunrise = createSunriseRig();
+  const clouds = createCloudSea();
+  const birds = createMorningBirds();
   const corridor = createRailwayCorridor();
   const train = createCinemaTrain();
   const station = createDawnStation();
   const dust = createDustMotes();
 
-  // Shot 1 dramatic overhead studio spotlight volumetric cone aimed at the knot.
-  const studioBeam = createVolumetricCone(5.6, 15.5, "#ffe494", 1.95);
-  studioBeam.mesh.position.set(3.1, 9.8, 1.2);
-  studioBeam.mesh.rotation.z = -0.26;
-  studioBeam.mesh.rotation.x = 0.08;
-  studioBeam.uniforms.uOpacity.value = 0.24;
-
-  // Cinematic 3-point lighting rig.
-  const ambient = new AmbientLight("#2b3242", 0.55);
-  const keyLight = new DirectionalLight("#ffe2a0", 2.0);
-  keyLight.position.set(8, 12, 9);
-  const rimLight = new DirectionalLight("#4c7fff", 1.25);
-  rimLight.position.set(-10, 5, -14);
-  const dawnLight = new DirectionalLight("#f5b800", 0);
-  dawnLight.position.set(0, 6.5, -50);
+  // Cinematic 3-point sunrise lighting rig.
+  const ambient = new AmbientLight("#a98896", 0.85);
+  const keyLight = new DirectionalLight("#ffd296", 2.15);
+  keyLight.position.set(10, 16, -24);
+  const rimLight = new DirectionalLight("#8ca4e8", 1.1);
+  rimLight.position.set(-14, 9, 14);
+  const dawnLight = new DirectionalLight("#ffaa55", 1.9);
+  dawnLight.position.set(0, 8, -80);
 
   scene.add(
     sky.mesh,
+    sunrise.group,
+    clouds.group,
+    birds.group,
     ambient,
     keyLight,
     rimLight,
     dawnLight,
-    strands.group,
-    studioBeam.mesh,
     corridor.group,
     train.group,
     station.group,
     dust.points,
   );
 
-  // Reusable color & vector scratch objects (zero GC inside rAF loop).
-  const colZenithDark = new Color("#07090c");
-  const colZenithSlate = new Color("#101722");
-  const colZenithDawn = new Color("#171822");
-  const colMidDark = new Color("#0d0f11");
-  const colMidSlate = new Color("#1a202b");
-  const colMidDawn = new Color("#2c2215");
-  const colHorizonDark = new Color("#18191c");
-  const colHorizonSlate = new Color("#33291e");
-  const colHorizonDawn = new Color("#9b6a22");
-  const colFogDark = new Color("#0d0f11");
-  const colFogSlate = new Color("#191e27");
-  const colFogDawn = new Color("#4c3518");
+  // Vivid pre-dawn indigo-rose -> crisp sunlit morning -> rich golden sunrise station palette.
+  const colZenithPreDawn = new Color("#141e44");
+  const colZenithMorning = new Color("#1d3a68");
+  const colZenithStation = new Color("#162647");
+  const colMidPreDawn = new Color("#704266");
+  const colMidMorning = new Color("#8a5862");
+  const colMidStation = new Color("#784c3a");
+  const colHorizonPreDawn = new Color("#f08a58");
+  const colHorizonMorning = new Color("#f2ac58");
+  const colHorizonStation = new Color("#de943e");
+  const colFogPreDawn = new Color("#4c334c");
+  const colFogMorning = new Color("#65474a");
+  const colFogStation = new Color("#563d28");
 
   const camPos = new Vector3();
   const camTarget = new Vector3();
@@ -223,101 +222,110 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     const p = scrollProgress;
     const isPortrait = camera.aspect < 0.85;
 
-    // Key phases across the 4-shot film timeline.
-    const toPullback = seg(p, 0.18, 0.46);
-    const toLowHero = seg(p, 0.47, 0.63);
-    const toDawnCrane = seg(p, 0.78, 0.96);
-    const morph = seg(p, 0.16, 0.47);
-    const railAlpha = seg(p, 0.24, 0.44);
-    const dawnFactor = seg(p, 0.74, 0.98);
-    const trainActive = p > 0.42;
+    // Key phases across the continuous dawn-to-train film arc.
+    const toTrackReveal = seg(p, 0.18, 0.44);
+    const toTrainHero = seg(p, 0.45, 0.65);
+    const toStationCrane = seg(p, 0.76, 0.96);
+    const partClouds = seg(p, 0.18, 0.52);
+    const railAlpha = lerp(0.28, 1.0, seg(p, 0.12, 0.34));
+    const morningFactor = seg(p, 0.25, 0.65);
+    const stationFactor = seg(p, 0.72, 0.98);
+    const trainActive = p > 0.22;
 
-    // Continuous train motion (no teleports): rushes close to low-angle lens at Shot 3, glides into Dawn Station.
+    // Continuous 3D train emergence: glows in distance at Shot 2, breaks out of clouds at Shot 3, parks at Shot 4.
     const trainZ =
-      p < 0.72
-        ? lerp(-46, -7.2, smoothstep(clamp01((p - 0.44) / 0.28)))
-        : lerp(-7.2, 6.2, smoothstep(clamp01((p - 0.72) / 0.28)));
-    train.group.position.set(0, 0, trainZ);
+      p < 0.42
+        ? lerp(-98, -56, smoothstep(clamp01((p - 0.22) / 0.2)))
+        : p < 0.72
+          ? lerp(-56, -6.5, smoothstep(clamp01((p - 0.42) / 0.3)))
+          : lerp(-6.5, 5.8, smoothstep(clamp01((p - 0.72) / 0.28)));
+    const rock = still ? 0 : Math.sin(clockTime * 9.5) * 0.012 * (1 - stationFactor);
+    train.group.position.set(0, rock, trainZ);
+    train.group.rotation.z = still ? 0 : Math.sin(clockTime * 4.2) * 0.006 * (1 - stationFactor);
     train.setVisibleAlpha(trainActive);
-    train.headlightBeam.uniforms.uOpacity.value = lerp(0.42, 0.14, dawnFactor) * seg(p, 0.45, 0.56);
-    train.headLight.intensity = lerp(38, 16, dawnFactor) * seg(p, 0.45, 0.56);
+    train.headlightBeam.uniforms.uOpacity.value =
+      lerp(0.32, 0.56, toTrainHero) * lerp(1, 0.35, stationFactor) * seg(p, 0.24, 0.48);
+    train.headLight.intensity = lerp(22, 46, toTrainHero) * lerp(1, 0.4, stationFactor) * seg(p, 0.24, 0.48);
     train.updateSteam(dt, trainActive, still);
 
-    // Update knot -> endless rail morph.
-    strands.update(morph, clockTime, still, lerp(1.0, 0.65, dawnFactor));
-    corridor.setVisibility(railAlpha, dawnFactor);
+    // Update living 3D atmosphere & viaduct actors.
+    sunrise.update(clockTime, still, p, lerp(1.0, 0.62, stationFactor * 0.5));
+    clouds.update(clockTime, still, partClouds, morningFactor);
+    birds.update(clockTime, still, lerp(0.95, 0.35, toTrainHero) + stationFactor * 0.65);
+    corridor.setVisibility(railAlpha, stationFactor);
+    corridor.updatePulses(clockTime, still);
     station.setGlow(seg(p, 0.68, 0.88));
-    studioBeam.uniforms.uOpacity.value = 0.25 * (1 - seg(p, 0.16, 0.34));
-    dust.update(dt, still, dawnFactor);
+    dust.update(dt, still, stationFactor);
 
-    // Atmosphere & sky color grade: deep obsidian -> twilight slate -> warm golden dawn.
+    // Sky & fog shift seamlessly from rose-gold dawn -> crisp morning -> warm amber station.
     sky.uniforms.uZenith.value
-      .copy(colZenithDark)
-      .lerp(colZenithSlate, toPullback)
-      .lerp(colZenithDawn, dawnFactor);
+      .copy(colZenithPreDawn)
+      .lerp(colZenithMorning, morningFactor)
+      .lerp(colZenithStation, stationFactor);
     sky.uniforms.uMid.value
-      .copy(colMidDark)
-      .lerp(colMidSlate, toPullback)
-      .lerp(colMidDawn, dawnFactor);
+      .copy(colMidPreDawn)
+      .lerp(colMidMorning, morningFactor)
+      .lerp(colMidStation, stationFactor);
     sky.uniforms.uHorizon.value
-      .copy(colHorizonDark)
-      .lerp(colHorizonSlate, toPullback)
-      .lerp(colHorizonDawn, dawnFactor);
-    sky.uniforms.uSunStrength.value = 0.28 * toPullback + 0.92 * dawnFactor;
+      .copy(colHorizonPreDawn)
+      .lerp(colHorizonMorning, morningFactor)
+      .lerp(colHorizonStation, stationFactor);
+    sky.uniforms.uSunColor.value.set("#ffd285");
+    sky.uniforms.uSunStrength.value = lerp(0.92, 0.72, stationFactor * 0.45);
+    sky.uniforms.uSunDir.value.set(lerp(-0.02, 0.03, p), lerp(0.06, 0.14, p), -1.0).normalize();
 
-    fogColor.copy(colFogDark).lerp(colFogSlate, toPullback).lerp(colFogDawn, dawnFactor);
+    fogColor.copy(colFogPreDawn).lerp(colFogMorning, morningFactor).lerp(colFogStation, stationFactor);
     fog.color.copy(fogColor);
     sky.uniforms.uFogMatch.value.copy(fogColor);
-    fog.density = lerp(0.02, 0.011, toPullback) * lerp(1, 1.55, dawnFactor);
+    fog.density = lerp(0.0092, 0.0115, stationFactor);
     scene.background = fogColor;
 
-    // Lights shift with the film's time-of-day arc.
-    ambient.intensity = lerp(0.75, 0.95, dawnFactor);
-    keyLight.intensity = lerp(2.2, 1.65, dawnFactor);
-    dawnLight.intensity = dawnFactor * 2.6;
-    rimLight.color.set("#5c8dff").lerp(new Color("#f5b800"), dawnFactor * 0.65);
-    rimLight.intensity = lerp(1.4, 1.9, dawnFactor);
+    // Scene lighting arc.
+    ambient.intensity = lerp(0.88, 1.0, morningFactor);
+    keyLight.intensity = lerp(2.15, 2.35, morningFactor);
+    dawnLight.intensity = lerp(2.1, 2.6, stationFactor);
+    rimLight.color.set("#8da8f0").lerp(new Color("#f5c266"), stationFactor * 0.6);
+    rimLight.intensity = lerp(1.15, 1.65, stationFactor);
 
-    // 4-shot continuous camera choreography (adapted cleanly for portrait mobile).
+    // 4-shot continuous 3D camera choreography (tailored cleanly for portrait mobile).
     if (isPortrait) {
-      p0.set(0.15, 1.65, 10.6);
-      p1.set(-3.8, 5.2, 18.8);
-      p2.set(3.4, 1.75, 8.2);
-      p3.set(10.5, 15.2, 39.0);
-      t0.set(0, 1.35, 0);
-      t1.set(0, 0.85, -24);
-      t2.set(-0.2, 1.25, Math.min(trainZ + 0.8, 0.5));
-      t3.set(-1.6, 2.2, -17);
+      p0.set(-0.6, 8.2, 22.0);
+      p1.set(-3.4, 3.3, 14.5);
+      p2.set(3.4, 1.65, 8.2);
+      p3.set(10.8, 14.5, 38.0);
+      t0.set(0, 3.8, -58);
+      t1.set(0, 0.85, -36);
+      t2.set(-0.15, 1.25, Math.min(trainZ + 0.8, 0.8));
+      t3.set(-1.6, 2.2, -16);
     } else {
-      p0.set(0.35, 1.75, 7.6);
-      p1.set(-5.2, 4.4, 15.5);
-      p2.set(5.4, 1.5, 5.6);
-      p3.set(14.5, 13.0, 27.5);
-      t0.set(0, 1.4, 0);
-      t1.set(0, 0.9, -24);
-      t2.set(-0.2, 1.35, Math.min(trainZ + 1.2, 1.5));
-      t3.set(-1.8, 2.4, -17);
+      p0.set(-1.6, 7.6, 20.5);
+      p1.set(-4.8, 2.75, 12.2);
+      p2.set(5.1, 1.4, 5.4);
+      p3.set(14.5, 12.2, 26.5);
+      t0.set(0, 3.6, -58);
+      t1.set(0, 0.85, -38);
+      t2.set(-0.2, 1.35, Math.min(trainZ + 1.1, 1.2));
+      t3.set(-1.8, 2.35, -16.5);
     }
 
-    camPos.copy(p0).lerp(p1, toPullback).lerp(p2, toLowHero).lerp(p3, toDawnCrane);
-    camTarget.copy(t0).lerp(t1, toPullback).lerp(t2, toLowHero).lerp(t3, toDawnCrane);
+    camPos.copy(p0).lerp(p1, toTrackReveal).lerp(p2, toTrainHero).lerp(p3, toStationCrane);
+    camTarget.copy(t0).lerp(t1, toTrackReveal).lerp(t2, toTrainHero).lerp(t3, toStationCrane);
 
-    // Subtle pointer sway for physical camera depth (disabled when still).
+    // Living camera float + subtle mouse parallax sway (paused when reduced-motion is active).
     if (!still) {
-      const sway = isPortrait ? 0 : 0.42;
-      camPos.x += pointer.x * sway;
-      camPos.y += pointer.y * sway * 0.45;
-      camPos.y += Math.sin(clockTime * 0.55) * 0.06;
+      const sway = isPortrait ? 0 : 0.45;
+      camPos.x += pointer.x * sway + Math.sin(clockTime * 0.34) * 0.14;
+      camPos.y += pointer.y * sway * 0.4 + Math.sin(clockTime * 0.52) * 0.09;
     }
 
     camera.position.copy(camPos);
     sky.mesh.position.copy(camPos);
     camera.lookAt(camTarget);
     const fov =
-      (isPortrait ? 44 : 38) +
-      toPullback * 4 +
-      toLowHero * (isPortrait ? 6 : 7) -
-      toDawnCrane * 4;
+      (isPortrait ? 45 : 40) +
+      toTrackReveal * 4 +
+      toTrainHero * (isPortrait ? 5 : 6) -
+      toStationCrane * 5;
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -331,57 +339,62 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
 
   function tick(now: number) {
     rafId = 0;
-    const elapsed = lastNow ? now - lastNow : 16.7;
-    const dt = Math.min(0.05, Math.max(0.001, elapsed / 1000));
+    const dt = Math.min(0.05, lastNow ? (now - lastNow) / 1000 : 1 / 60);
     lastNow = now;
     renderFrame(dt);
-    // Keep animating gently while motion is enabled and tab is visible.
-    if (!still && !document.hidden) {
-      rafId = requestAnimationFrame(tick);
-    }
+    if (!still && !document.hidden) schedule();
   }
 
   function schedule() {
-    if (document.hidden || rafId) return;
-    lastNow = 0;
+    if (rafId || document.hidden) return;
     rafId = requestAnimationFrame(tick);
   }
 
-  const updateMotionPref = () => {
+  function onScroll() {
+    schedule();
+  }
+
+  function onPointerMove(e: PointerEvent) {
+    if (still || e.pointerType !== "mouse") return;
+    pointer.tx = (e.clientX / Math.max(1, width)) * 2 - 1;
+    pointer.ty = -((e.clientY / Math.max(1, height)) * 2 - 1);
+    schedule();
+  }
+
+  function onVisibility() {
+    if (document.hidden && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      lastNow = 0;
+    } else if (!document.hidden) {
+      schedule();
+    }
+  }
+
+  const mo = new MutationObserver(() => {
+    still = reduced.matches || root.dataset.motion === "off";
+    schedule();
+  });
+  mo.observe(root, { attributes: true, attributeFilter: ["data-motion"] });
+
+  const onReduced = () => {
     still = reduced.matches || root.dataset.motion === "off";
     schedule();
   };
 
-  const mo = new MutationObserver(updateMotionPref);
-  mo.observe(root, { attributeFilter: ["data-motion"] });
-  reduced.addEventListener("change", updateMotionPref, { signal: abort.signal });
-  window.addEventListener("resize", resize, { passive: true, signal: abort.signal });
-  document.addEventListener("scroll", schedule, { passive: true, signal: abort.signal });
-  document.addEventListener("visibilitychange", schedule, { signal: abort.signal });
-  window.addEventListener(
-    "pointermove",
-    (e) => {
-      if (still || e.pointerType === "touch") return;
-      pointer.tx = (e.clientX / Math.max(1, width)) * 2 - 1;
-      pointer.ty = 1 - (e.clientY / Math.max(1, height)) * 2;
-    },
-    { passive: true, signal: abort.signal },
-  );
+  window.addEventListener("resize", resize, { signal: abort.signal, passive: true });
+  window.addEventListener("scroll", onScroll, { signal: abort.signal, passive: true });
+  window.addEventListener("pointermove", onPointerMove, { signal: abort.signal, passive: true });
+  document.addEventListener("visibilitychange", onVisibility, { signal: abort.signal });
+  reduced.addEventListener("change", onReduced, { signal: abort.signal });
 
   resize();
-  renderFrame(0.016);
-  if (!still) schedule();
 
   return () => {
-    cancelAnimationFrame(rafId);
     abort.abort();
     mo.disconnect();
+    if (rafId) cancelAnimationFrame(rafId);
     disposeSceneTree(scene);
     renderer.dispose();
-    try {
-      renderer.forceContextLoss();
-    } catch {
-      // Ignore if context was already dropped by browser.
-    }
   };
 }
