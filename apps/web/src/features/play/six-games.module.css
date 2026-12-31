@@ -28,7 +28,7 @@
   justify-content: space-between;
   gap: 0.5rem 1rem;
   padding: 0.55rem 0.85rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--paper);
   font-size: 0.88rem;
@@ -67,7 +67,7 @@
   width: 100%;
   height: auto;
   display: block;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--paper);
 }
@@ -88,7 +88,7 @@
 .padCanvas {
   width: min(100%, 260px);
   aspect-ratio: 1;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   border: 2px solid var(--line);
   background: #ffffff;
   touch-action: none;
@@ -117,7 +117,7 @@
 .wordBeatBtn[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--on-action);
+  color: var(--on-accent);
   transform: translateY(-2px);
 }
 
@@ -128,7 +128,7 @@
   gap: 0.5rem;
   min-height: 3.4rem;
   padding: 0.65rem 0.85rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   border: 2px dashed var(--accent);
   background: var(--paper);
 }
@@ -168,7 +168,7 @@
 .codeBox {
   margin: 0;
   padding: 0.85rem 1rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   background: var(--sg-code-bg);
   color: var(--sg-code-ink);
   font-family: "JetBrains Mono", ui-monospace, monospace;
@@ -186,7 +186,7 @@
 
 .diffPane {
   padding: 0.75rem 0.85rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.82rem;
   line-height: 1.5;
@@ -215,7 +215,7 @@
   display: grid;
   gap: 0.25rem;
   padding: 0.72rem 0.9rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--paper);
   color: var(--ink);
@@ -314,7 +314,7 @@
 .secondaryBtn {
   min-height: 2.5rem;
   padding: 0.45rem 0.95rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   font-weight: 700;
   font-size: 0.9rem;
   cursor: pointer;
@@ -335,7 +335,7 @@
 .notice {
   margin: 0;
   padding: 0.65rem 0.85rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--paper);
   font-size: 0.9rem;

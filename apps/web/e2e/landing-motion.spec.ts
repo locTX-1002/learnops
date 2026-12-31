@@ -17,6 +17,9 @@ test("film rail shows 4 shots, updates timecode on jump, and stays axe clean", a
   await expect(rail.locator('[data-film-tick="1"]')).toHaveAttribute("aria-current", "step");
 
   await expectNoSidewaysScroll(page);
+  // CI vẽ 3D bằng CPU: phim còn chạy thì axe phải chờ tới gần 60 giây. Dừng phim nhưng không bấm nút, vì nút ở cuối trang làm trang cuộn khỏi cảnh này.
+  await page.evaluate(() => (document.documentElement.dataset.motion = "off"));
+  await expect(page.getByRole("heading", { name: "Chia nhỏ mục tiêu theo tuần, hoặc để AI tạo từ file PDF." })).toBeVisible();
   await expectNoAxeViolations(page);
 });
 

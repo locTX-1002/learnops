@@ -118,6 +118,8 @@ export interface SwitchyardItem {
   meaning: BiText;
   tokens: readonly SwitchyardToken[];
   expectedOrder: readonly string[];
+  /** Thứ tự khác cũng đúng ngữ pháp và cùng nghĩa. */
+  otherOrders?: readonly (readonly string[])[];
   explanation: BiText;
 }
 
@@ -147,6 +149,7 @@ export const SWITCHYARD_ITEMS: readonly SwitchyardItem[] = [
       { id: "coffee", text: "コーヒー", role: "Noun" },
     ],
     expectedOrder: ["cafe", "de", "coffee", "wo", "nomimasu"],
+    otherOrders: [["coffee", "wo", "cafe", "de", "nomimasu"]],
     explanation: { vi: "カフェ で (nơi hành động) + コーヒー を (tân ngữ) + のみます (động từ cuối).", en: "カフェ で + コーヒー を + のみます (verb always at the end)." },
   },
   {
@@ -173,6 +176,7 @@ export const SWITCHYARD_ITEMS: readonly SwitchyardItem[] = [
       { id: "wo", text: "我", role: "Subject" },
     ],
     expectedOrder: ["wo", "jintian", "xuexi", "zhongwen"],
+    otherOrders: [["jintian", "wo", "xuexi", "zhongwen"]],
     explanation: { vi: "我 今天 学习 中文 (Trong tiếng Trung, thời gian đứng trước động từ).", en: "我 今天 学习 中文 (Time precedes the verb in Chinese)." },
   },
   {
@@ -193,9 +197,8 @@ export const SWITCHYARD_ITEMS: readonly SwitchyardItem[] = [
 export const SWITCHYARD_KEYS = SWITCHYARD_ITEMS.map((i) => i.key);
 
 export function isSwitchyardOrderCorrect(chosenIds: readonly string[], item: SwitchyardItem): boolean {
-  return (
-    chosenIds.length === item.expectedOrder.length &&
-    chosenIds.every((id, idx) => id === item.expectedOrder[idx])
+  return [item.expectedOrder, ...(item.otherOrders ?? [])].some(
+    (order) => chosenIds.length === order.length && chosenIds.every((id, idx) => id === order[idx]),
   );
 }
 
