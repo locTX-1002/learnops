@@ -172,7 +172,9 @@ export function startJourney(options: JourneyOptions) {
   function placeLabels() {
     const taken: Box[] = [];
     const spots = layout.stations.map(({ x, z }, i): LabelSpot | null => {
-      const { left, top } = camera.onScreen(new Vector3(x, 0, z + LABEL_AHEAD));
+      const { left: anchor, top } = camera.onScreen(new Vector3(x, 0, z + LABEL_AHEAD));
+      const edge = sizes[i]!.full.width / 2 + 12;
+      const left = camera.size.free < NARROW ? Math.max(edge, Math.min(camera.size.free - edge, anchor)) : anchor;
       labels[i]!.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translateX(-50%)`;
       if (i !== visiting) return labels[i]!.hidden ? null : { center: left, top, ...sizes[i]! };
       const half = card.offsetWidth / 2 + 12;

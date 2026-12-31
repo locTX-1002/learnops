@@ -3,19 +3,6 @@
 import Link from "next/link";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { CreateRoadmap } from "@/features/roadmaps/create-roadmap";
-import type { DashboardWeek } from "./dashboard-data";
-import { TrackLine } from "./track-line";
-
-/** Chưa học gì: tàu còn đứng ở ga đầu. */
-const UNTOUCHED: DashboardWeek[] = [1, 2, 3].map((position) => ({
-  id: `trong-${position}`,
-  position,
-  name: null,
-  state: "todo",
-  percent: 0,
-  doneCount: 0,
-  totalCount: 1,
-}));
 
 /** Có khóa nhưng khóa nào cũng đang tạm dừng: mời học lại, không mời tạo lộ trình đầu tiên. */
 export function AllPaused() {
@@ -39,11 +26,16 @@ export function FirstRoadmap({ onCreated }: { onCreated: () => Promise<void> }) 
     <section className="roadmap">
       <h2>{t("dashboard.emptyTitle")}</h2>
       <p>{t("dashboard.emptyBody")}</p>
-      <TrackLine weeks={UNTOUCHED} currentWeekId="trong-1" color={1} />
-      <CreateRoadmap submitLabel={t("dashboard.createFirst")} onCreated={onCreated} />
       <p>
-        <Link href="/roadmaps">{t("roadmaps.chooseTemplate")}</Link>
+        <Link className="button" href="/roadmaps">
+          {t("roadmaps.chooseTemplate")}
+        </Link>
       </p>
+      {/* Khóa có sẵn là lối chính; tự soạn thì gập lại để không tranh chỗ. */}
+      <details className="own-roadmap">
+        <summary>{t("dashboard.createFirst")}</summary>
+        <CreateRoadmap submitLabel={t("roadmaps.create")} onCreated={onCreated} />
+      </details>
     </section>
   );
 }

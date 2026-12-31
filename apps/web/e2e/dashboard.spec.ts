@@ -177,7 +177,8 @@ test("TC-116 chưa có lộ trình: lời dẫn, kiểm tên, tạo xong thì hi
     sent.push(route.request().postDataJSON());
     await route.fulfill({ status: 201, json: { id: "r1" } });
   });
-  const create = page.getByRole("button", { name: "Tạo lộ trình đầu tiên" });
+  await page.getByText("Tự tạo lộ trình", { exact: true }).click();
+  const create = page.getByRole("button", { name: "Tạo lộ trình" });
   await create.click();
   await expect(page.getByText("Nhập tên từ 1 đến 200 ký tự.")).toBeVisible();
   expect(sent).toEqual([]);

@@ -461,8 +461,8 @@ export function createKnowledgeCards(textures: FilmTextureBundle): KnowledgeCard
     [12.4, 10.8, -9, -0.28],
     [-14.6, 6.2, -16, 0.22],
     [14.4, 6.6, -18, -0.22],
-    [-11.2, 2.8, -26, 0.16],
-    [11.4, 3.0, -28, -0.16],
+    [-15.2, 1.6, -26, 0.16],
+    [16.2, 1.6, -28, -0.16],
   ];
   const alignedPositions: readonly [number, number, number, number][] = [
     [-8.2, 3.6, -12, 0.34],
