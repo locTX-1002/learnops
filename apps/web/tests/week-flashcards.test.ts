@@ -32,6 +32,25 @@ describe("detectCardVoice", () => {
   });
 });
 
+describe("chọn đúng đoạn chữ và đúng ngôn ngữ để đọc", () => {
+  it("câu hỏi tiếng Việt lẫn chữ Trung hoặc Nhật: chỉ đọc đoạn chữ nước ngoài", () => {
+    expect(detectCardVoice("Từ **越南** có nghĩa là gì?")).toEqual({ text: "越南", lang: "zh-CN" });
+    expect(detectCardVoice("Đổi câu *今天很冷，我不去。* sang câu hỏi với 吗 thế nào?")).toEqual({ text: "今天很冷，我不去。", lang: "zh-CN" });
+    expect(detectCardVoice("Why does *ドアを あけたら、ねこが いました* use たら?")).toEqual({ text: "ドアを あけたら、ねこが いました", lang: "ja-JP" });
+  });
+
+  it("câu hỏi dài hơn 90 ký tự vẫn đọc được từ nằm trong đó", () => {
+    expect(detectCardVoice(`${"Bạn hãy giải thích thật kỹ ".repeat(5)}**你好** nghĩa là gì?`)?.text).toBe("你好");
+  });
+
+  it("Kanji đứng một mình trong khóa tiếng Nhật dùng giọng Nhật; khóa tiếng Trung vẫn dùng giọng Trung", () => {
+    const kanji = { id: "k", title: "Kanji", descriptionMd: "| Chữ Hán | Nghĩa |\n| --- | --- |\n| 学生 | Học sinh |" };
+    const kana = { id: "n", title: "Kana", descriptionMd: "| Ký tự | Cách đọc |\n| --- | --- |\n| あ | a |" };
+    expect(extractWeekFlashcards([kanji, kana])[0]?.voice).toEqual({ text: "学生", lang: "ja-JP" });
+    expect(extractWeekFlashcards([kanji])[0]?.voice).toEqual({ text: "学生", lang: "zh-CN" });
+  });
+});
+
 describe("extractTableCards", () => {
   it("extracts Chinese Hanzi/Pinyin/Meaning vocab tables", () => {
     const md = [

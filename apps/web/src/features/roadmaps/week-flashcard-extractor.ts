@@ -8,6 +8,9 @@ export interface FlashcardVoice {
   lang: "zh-CN" | "ja-JP" | "en-US";
 }
 
+/** Chữ Hán đứng một mình không cho biết là tiếng Trung hay Kanji tiếng Nhật, nên phải lấy theo khóa. */
+type HanVoiceLang = "zh-CN" | "ja-JP";
+
 export interface WeekFlashcard {
   id: string;
   itemId: string;
@@ -40,8 +43,10 @@ export const MAX_CHECK_CARDS_PER_LESSON = 3;
 export const MAX_DECK_CARDS = 28;
 
 const KANA_RE = /[\u3040-\u30ff]/;
-const HAN_RE = /[\u4e00-\u9fff]/;
 const CJK_RE = /[\u3040-\u30ff\u4e00-\u9fff]/;
+const LATIN_RE = /\p{Script=Latin}/u;
+/** Đoạn chữ Trung hoặc Nhật liền nhau, kể cả dấu câu nằm giữa. */
+const CJK_RUN_RE = /[\u3040-\u30ff\u4e00-\u9fff](?:[\s\u3000-\u30ff\u4e00-\u9fff！，：；？]*[\u3001-\u30ff\u4e00-\u9fff！？])?/g;
 const VIETNAMESE_RE = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
 const CODE_LIKE_RE = /[{};=><`$\\]|\b(?:SELECT|FROM|WHERE|docker|dotnet|kubectl|git|curl)\b/i;
 
@@ -225,15 +230,29 @@ function cleanSpeechSegment(raw: string): string {
   return cleaned;
 }
 
+/** Câu hỏi lẫn tiếng Việt hoặc tiếng Anh: chỉ lấy đoạn chữ Trung/Nhật dài nhất để đọc. */
+function cjkSpeechText(text: string): string {
+  if (!LATIN_RE.test(text)) return cleanSpeechSegment(text);
+  const runs = cleanMarkdownInline(text).replace(/\([^)]*\)|（[^）]*）/g, " ").match(CJK_RUN_RE) ?? [];
+  return runs.reduce((best, run) => (run.length > best.length ? run : best), "");
+}
+
 /**
  * Detect SpeechSynthesis voice only from trustworthy signals:
- * Kana -> ja-JP, Han -> zh-CN, or explicit English phrase table columns -> en-US.
+ * Kana -> ja-JP, Han -> the course language, or explicit English phrase table columns -> en-US.
  */
-export function detectCardVoice(text: string, allowEnglish = false): FlashcardVoice | null {
+export function detectCardVoice(
+  text: string,
+  allowEnglish = false,
+  hanLang: HanVoiceLang = "zh-CN",
+): FlashcardVoice | null {
+  if (containsCjk(text)) {
+    const spoken = cjkSpeechText(text);
+    if (!containsCjk(spoken) || spoken.length > 90) return null;
+    return { text: spoken, lang: KANA_RE.test(spoken) ? "ja-JP" : hanLang };
+  }
   const candidate = cleanSpeechSegment(text);
   if (!candidate || candidate.length > 90) return null;
-  if (KANA_RE.test(candidate)) return { text: candidate, lang: "ja-JP" };
-  if (HAN_RE.test(candidate)) return { text: candidate, lang: "zh-CN" };
   if (
     allowEnglish &&
     /[A-Za-z]{2,}/.test(candidate) &&
@@ -309,6 +328,7 @@ export function extractTableCards(
   itemTitle: string,
   markdown: string,
   maxCards = MAX_TABLE_CARDS_PER_LESSON,
+  hanLang: HanVoiceLang = "zh-CN",
 ): WeekFlashcard[] {
   const lines = normalizeText(markdown).split("\n");
   const cards: WeekFlashcard[] = [];
@@ -349,8 +369,8 @@ export function extractTableCards(
       if (front && back && front !== back) {
         const typedAnswer = extractTypedAnswer(back);
         const voice =
-          detectCardVoice(front, frontAllowEn) ??
-          detectCardVoice(back, backAllowEn) ??
+          detectCardVoice(front, frontAllowEn, hanLang) ??
+          detectCardVoice(back, backAllowEn, hanLang) ??
           null;
         cards.push({
           id: `${itemId}:tbl:${i}:${rowIdx}`,
@@ -378,6 +398,7 @@ export function extractQuickCheckCards(
   itemTitle: string,
   markdown: string,
   maxCards = MAX_CHECK_CARDS_PER_LESSON,
+  hanLang: HanVoiceLang = "zh-CN",
 ): WeekFlashcard[] {
   const lines = normalizeText(markdown).split("\n");
   let fenceLen = 0;
@@ -520,7 +541,7 @@ export function extractQuickCheckCards(
       front: q.text,
       back: ans,
       typedAnswer,
-      voice: containsCjk(q.text) ? detectCardVoice(q.text) : containsCjk(ans) ? detectCardVoice(ans) : null,
+      voice: containsCjk(q.text) ? detectCardVoice(q.text, false, hanLang) : containsCjk(ans) ? detectCardVoice(ans, false, hanLang) : null,
       exactMatch: containsCjk(typedAnswer),
     });
   }
@@ -549,6 +570,7 @@ export function extractFallbackCard(
   itemId: string,
   itemTitle: string,
   markdown: string | null,
+  hanLang: HanVoiceLang = "zh-CN",
 ): WeekFlashcard | null {
   if (!markdown || !markdown.trim()) return null;
   const { goal, before } = splitGoal(normalizeText(markdown));
@@ -562,7 +584,7 @@ export function extractFallbackCard(
       front: itemTitle,
       back: cleanedGoal,
       typedAnswer: extractTypedAnswer(cleanedGoal),
-      voice: containsCjk(itemTitle) ? detectCardVoice(itemTitle) : null,
+      voice: containsCjk(itemTitle) ? detectCardVoice(itemTitle, false, hanLang) : null,
       exactMatch: containsCjk(cleanedGoal),
     };
   }
@@ -576,7 +598,7 @@ export function extractFallbackCard(
     front: itemTitle,
     back: summary,
     typedAnswer: extractTypedAnswer(summary),
-    voice: containsCjk(itemTitle) ? detectCardVoice(itemTitle) : null,
+    voice: containsCjk(itemTitle) ? detectCardVoice(itemTitle, false, hanLang) : null,
     exactMatch: containsCjk(summary),
   };
 }
@@ -587,6 +609,8 @@ export function extractWeekFlashcards(
 ): WeekFlashcard[] {
   const seen = new Set<string>();
   const deck: WeekFlashcard[] = [];
+  // Tuần nào của khóa tiếng Nhật cũng có kana, còn khóa tiếng Trung thì không.
+  const hanLang = lessons.some((lesson) => KANA_RE.test(lesson.descriptionMd ?? "")) ? "ja-JP" : "zh-CN";
 
   for (const lesson of lessons) {
     if (deck.length >= maxDeckCards) break;
@@ -594,12 +618,12 @@ export function extractWeekFlashcards(
     const md = lesson.descriptionMd;
     if (!title || !md || !md.trim()) continue;
 
-    const tableCards = extractTableCards(lesson.id, title, md);
-    const checkCards = extractQuickCheckCards(lesson.id, title, md);
+    const tableCards = extractTableCards(lesson.id, title, md, MAX_TABLE_CARDS_PER_LESSON, hanLang);
+    const checkCards = extractQuickCheckCards(lesson.id, title, md, MAX_CHECK_CARDS_PER_LESSON, hanLang);
     const candidates =
       tableCards.length > 0 || checkCards.length > 0
         ? [...tableCards, ...checkCards]
-        : [extractFallbackCard(lesson.id, title, md)].filter((card): card is WeekFlashcard => card !== null);
+        : [extractFallbackCard(lesson.id, title, md, hanLang)].filter((card): card is WeekFlashcard => card !== null);
 
     for (const card of candidates) {
       if (deck.length >= maxDeckCards) break;
