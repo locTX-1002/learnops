@@ -384,6 +384,20 @@ public sealed class EmailDispatcherTests(DatabaseFixture database) : IAsyncLifet
     }
 
     [Fact]
+    public async Task Email_dang_gui_da_cham_3000_thi_khong_gui_them_ke_ca_dat_lai_mat_khau()
+    {
+        await AddSentAsync(EmailKind.NewDevice, 2_999, Start.AddDays(-5));
+        var sending = await EnqueueAsync(EmailKind.ResetPassword);
+        await SetClaimedAsync(sending, attempts: 1, Start.AddMinutes(5));
+        var reset = await EnqueueAsync(EmailKind.ResetPassword);
+
+        await Dispatcher.DispatchDueAsync(Ct);
+
+        Assert.Empty(_sender.Sent);
+        Assert.Equal((EmailStatus.Queued, 0), await StateAsync(reset));
+    }
+
+    [Fact]
     public async Task Cham_tran_ngay_log_dung_tran_ngay_va_khong_ghi_tran_thang()
     {
         await AddSentTodayAsync(EmailKind.NewDevice, 100);

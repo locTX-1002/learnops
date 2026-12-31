@@ -50,7 +50,15 @@ public sealed class AiChatRelay
     {
         if (name == "usage")
         {
-            _usage = JsonSerializer.Deserialize<AiTokenUsage>(data);
+            try
+            {
+                _usage = JsonSerializer.Deserialize<AiTokenUsage>(data);
+            }
+            catch (JsonException)
+            {
+                // Số bị hỏng thì trừ theo ước lượng, không cắt ngang câu trả lời đang hiện.
+            }
+
             return false;
         }
 

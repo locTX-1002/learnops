@@ -63,10 +63,12 @@ public sealed class NoteTrashSource(
     public async Task<TrashResult> PurgeAsync(
         Guid userId, ActivityEntityType type, Guid id, DateTimeOffset? deletedBefore = null, CancellationToken cancellationToken = default)
     {
-        var exists = await db.Notes.IgnoreQueryFilters()
-            .AnyAsync(n => n.Id == id && n.UserId == userId && n.DeletedAt != null
-                && (deletedBefore == null || n.DeletedAt < deletedBefore), cancellationToken);
-        if (!exists)
+        // Khóa ghi chú trước khi xóa thẻ ôn, để ghi chú vừa được khôi phục không bị mất thẻ.
+        var deletedAt = await db.Database
+            .SqlQuery<DateTimeOffset>(
+                $"SELECT deleted_at AS \"Value\" FROM notes WHERE id = {id} AND user_id = {userId} AND deleted_at IS NOT NULL FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        if (deletedAt.Count == 0 || deletedAt[0] >= deletedBefore)
         {
             return TrashResult.Gone;
         }
