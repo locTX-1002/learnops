@@ -1,0 +1,740 @@
+import type { Locale } from "@/i18n";
+
+export type WritingDeckId = "hanzi" | "hiragana" | "katakana";
+export type WritingLang = "zh-CN" | "ja-JP";
+
+export interface WritingChar {
+  id: string;
+  char: string;
+  deck: WritingDeckId;
+  lang: WritingLang;
+  reading: string;
+  meaning: Record<Locale, string>;
+  strokes: number;
+  tip: Record<Locale, string>;
+}
+
+export interface WritingDeckMeta {
+  id: WritingDeckId;
+  lang: WritingLang;
+  label: Record<Locale, string>;
+  shortLabel: Record<Locale, string>;
+  readingLabel: Record<Locale, string>;
+  chars: readonly WritingChar[];
+}
+
+export const HANZI_CHARS: readonly WritingChar[] = [
+  {
+    id: "zh-yi",
+    char: "一",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "yī",
+    meaning: { vi: "một", en: "one" },
+    strokes: 1,
+    tip: {
+      vi: "Một nét ngang từ trái sang phải, hơi chếch nhẹ lên ở cuối.",
+      en: "One horizontal stroke from left to right with a slight upward tilt.",
+    },
+  },
+  {
+    id: "zh-er",
+    char: "二",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "èr",
+    meaning: { vi: "hai", en: "two" },
+    strokes: 2,
+    tip: {
+      vi: "Viết nét ngang ngắn trên trước, nét ngang dài dưới sau.",
+      en: "Short top horizontal stroke first, then longer bottom horizontal stroke.",
+    },
+  },
+  {
+    id: "zh-san",
+    char: "三",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "sān",
+    meaning: { vi: "ba", en: "three" },
+    strokes: 3,
+    tip: {
+      vi: "Ba nét ngang từ trên xuống: vừa, ngắn, rồi dài nhất ở đáy.",
+      en: "Three horizontal strokes top to bottom: medium, shortest, then longest.",
+    },
+  },
+  {
+    id: "zh-ren",
+    char: "人",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "rén",
+    meaning: { vi: "người", en: "person" },
+    strokes: 2,
+    tip: {
+      vi: "Phẩy trái (丿) từ đỉnh xuống trước, mác phải (捺) bám từ giữa thân.",
+      en: "Left falling stroke first from the top, then right falling stroke bracing from mid-stem.",
+    },
+  },
+  {
+    id: "zh-da",
+    char: "大",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "dà",
+    meaning: { vi: "lớn, to", en: "big, large" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang trước, phẩy trái xuyên giữa, rồi mác phải cuối cùng.",
+      en: "Horizontal stroke first, left sweep through the center, then right sweep.",
+    },
+  },
+  {
+    id: "zh-kou",
+    char: "口",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "kǒu",
+    meaning: { vi: "miệng", en: "mouth" },
+    strokes: 3,
+    tip: {
+      vi: "Sổ trái, ngang gập phải liền một nét, rồi đóng đáy sau cùng.",
+      en: "Left vertical, top-right corner in one stroke, then close the bottom last.",
+    },
+  },
+  {
+    id: "zh-nu",
+    char: "女",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "nǚ",
+    meaning: { vi: "phụ nữ", en: "woman" },
+    strokes: 3,
+    tip: {
+      vi: "Phẩy chấm gập (𡿨) trước, phẩy phải thứ hai, ngang dài khóa giữa sau cùng.",
+      en: "Bent left-down stroke first, curving right stroke second, long crossbar last.",
+    },
+  },
+  {
+    id: "zh-zi",
+    char: "子",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "zǐ",
+    meaning: { vi: "con, đứa trẻ", en: "child" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang phẩy trên cùng, sổ cong có móc ở giữa, ngang xuyên giữa sau cùng.",
+      en: "Top horizontal-sweep, central vertical hook, then horizontal crossbar last.",
+    },
+  },
+  {
+    id: "zh-ri",
+    char: "日",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "rì",
+    meaning: { vi: "mặt trời, ngày", en: "sun, day" },
+    strokes: 4,
+    tip: {
+      vi: "Vẽ khung (sổ trái, ngang gập), kẻ nét ngang trong, rồi đóng đáy cuối cùng.",
+      en: "Draw outer frame (left, top-right), fill inner horizontal, then close bottom.",
+    },
+  },
+  {
+    id: "zh-yue",
+    char: "月",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "yuè",
+    meaning: { vi: "mặt trăng, tháng", en: "moon, month" },
+    strokes: 4,
+    tip: {
+      vi: "Phẩy đứng bên trái, ngang gập móc bên phải, rồi hai nét ngang bên trong.",
+      en: "Left curving vertical, right horizontal-down hook, then two short inner bars.",
+    },
+  },
+  {
+    id: "zh-shui",
+    char: "水",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "shuǐ",
+    meaning: { vi: "nước", en: "water" },
+    strokes: 4,
+    tip: {
+      vi: "Trục giữa (sổ móc) trước, cánh trái (ngang phẩy), rồi phẩy nhỏ và mác phải.",
+      en: "Center vertical hook first, left wing second, then short right flick and right sweep.",
+    },
+  },
+  {
+    id: "zh-huo",
+    char: "火",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "huǒ",
+    meaning: { vi: "lửa", en: "fire" },
+    strokes: 4,
+    tip: {
+      vi: "Hai chấm hai bên trước (trái rồi phải), sau đó viết chữ 人 ở giữa.",
+      en: "Two side strokes first (left dot, right flick), then the center 人 shape.",
+    },
+  },
+  {
+    id: "zh-mu",
+    char: "木",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "mù",
+    meaning: { vi: "cây, gỗ", en: "tree, wood" },
+    strokes: 4,
+    tip: {
+      vi: "Ngang trước, sổ thẳng xuyên giữa, phẩy trái rồi mác phải cân hai bên.",
+      en: "Horizontal bar, center vertical, then left sweep and right sweep symmetrically.",
+    },
+  },
+  {
+    id: "zh-shan",
+    char: "山",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "shān",
+    meaning: { vi: "núi", en: "mountain" },
+    strokes: 3,
+    tip: {
+      vi: "Đỉnh sổ giữa trước, nét gập đáy bên trái liền, cuối cùng là sổ phải.",
+      en: "Center vertical peak first, left vertical bending across the bottom, then right peak.",
+    },
+  },
+  {
+    id: "zh-xin",
+    char: "心",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "xīn",
+    meaning: { vi: "tim, tâm", en: "heart, mind" },
+    strokes: 4,
+    tip: {
+      vi: "Chấm trái trước, nét nằm cong có móc (卧钩), chấm giữa rồi chấm phải ngoài cùng.",
+      en: "Left dot, reclining curved hook, center dot inside, and outer right dot last.",
+    },
+  },
+  {
+    id: "zh-zhong",
+    char: "中",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "zhōng",
+    meaning: { vi: "ở giữa, trung", en: "middle, center" },
+    strokes: 4,
+    tip: {
+      vi: "Viết đủ hộp 口 trước (3 nét), nét sổ xuyên giữa kéo xuống sau cùng.",
+      en: "Complete the 口 box first (3 strokes), then draw the center vertical stroke last.",
+    },
+  },
+  {
+    id: "zh-hao",
+    char: "好",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "hǎo",
+    meaning: { vi: "tốt, khỏe", en: "good, well" },
+    strokes: 6,
+    tip: {
+      vi: "Trái trước phải sau: hoàn thành bộ 女 (3 nét) rồi mới viết bộ 子 (3 nét).",
+      en: "Left to right: finish the 女 radical (3 strokes), then write 子 (3 strokes).",
+    },
+  },
+  {
+    id: "zh-ni",
+    char: "你",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "nǐ",
+    meaning: { vi: "bạn", en: "you" },
+    strokes: 7,
+    tip: {
+      vi: "Bộ nhân đứng 亻 (2 nét) bên trái, sau đó viết 尔 bên phải từ trên xuống.",
+      en: "Left radical 亻 (2 strokes), then 尔 on the right from top to bottom.",
+    },
+  },
+  {
+    id: "zh-ma-mom",
+    char: "妈",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "mā",
+    meaning: { vi: "mẹ", en: "mom" },
+    strokes: 6,
+    tip: {
+      vi: "Viết bộ 女 (3 nét) gọn bên trái, rồi viết chữ 马 (3 nét) bên phải.",
+      en: "Write 女 (3 strokes) compactly on the left, then 马 (3 strokes) on the right.",
+    },
+  },
+  {
+    id: "zh-ma-horse",
+    char: "马",
+    deck: "hanzi",
+    lang: "zh-CN",
+    reading: "mǎ",
+    meaning: { vi: "con ngựa", en: "horse" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang gập trên, nét sổ-ngang-sổ móc liền một mạch, ngang xuyên thân cuối cùng.",
+      en: "Top corner stroke, vertical-horizontal-hook in one stroke, then horizontal bar last.",
+    },
+  },
+];
+
+export const HIRAGANA_CHARS: readonly WritingChar[] = [
+  {
+    id: "hi-a",
+    char: "あ",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "a",
+    meaning: { vi: "âm a", en: "sound a" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang nhẹ trên cùng, nét cong dọc hơi nghiêng, vòng xoắn tròn sau cùng.",
+      en: "Short horizontal bar, curved vertical stem, then looping tail starting at upper right.",
+    },
+  },
+  {
+    id: "hi-i",
+    char: "い",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "i",
+    meaning: { vi: "âm i", en: "sound i" },
+    strokes: 2,
+    tip: {
+      vi: "Nét trái cong dài có móc hất nhẹ lên phải, nét phải ngắn hơn và hơi cong.",
+      en: "Longer left curve with a gentle flick up, then a shorter right curve.",
+    },
+  },
+  {
+    id: "hi-u",
+    char: "う",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "u",
+    meaning: { vi: "âm u", en: "sound u" },
+    strokes: 2,
+    tip: {
+      vi: "Chấm nghiêng trên đỉnh trước, rồi vòng cung mở sang trái và vuốt xuống đáy.",
+      en: "Slanted top dash first, then one arching stroke curving right and down.",
+    },
+  },
+  {
+    id: "hi-e",
+    char: "え",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "e",
+    meaning: { vi: "âm e", en: "sound e" },
+    strokes: 2,
+    tip: {
+      vi: "Chấm nghiêng nhỏ trên đầu, rồi một nét chữ Z mềm lượn gợn sóng bên dưới.",
+      en: "Small slanted dash on top, then one flowing Z-like curved stroke below.",
+    },
+  },
+  {
+    id: "hi-o",
+    char: "お",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "o",
+    meaning: { vi: "âm o", en: "sound o" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang ngắn, sổ xuống thắt nút rồi vòng rộng sang phải, chấm nhỏ góc phải trên sau cùng.",
+      en: "Short horizontal, vertical into a loop sweeping right, then top-right dot last.",
+    },
+  },
+  {
+    id: "hi-ka",
+    char: "か",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "ka",
+    meaning: { vi: "âm ka", en: "sound ka" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang gập móc bên trái trước, nét phẩy xuyên giữa, nét chấm nghiêng bên phải cuối cùng.",
+      en: "Curved angle-hook first, diagonal cut through the middle, right side dash last.",
+    },
+  },
+  {
+    id: "hi-ki",
+    char: "き",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "ki",
+    meaning: { vi: "âm ki", en: "sound ki" },
+    strokes: 4,
+    tip: {
+      vi: "Hai nét ngang song song hơi chếch lên, nét chéo xuyên qua, vòng cong dưới viết rời.",
+      en: "Two slightly upward horizontal strokes, diagonal slash, then separate bottom curve.",
+    },
+  },
+  {
+    id: "hi-ku",
+    char: "く",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "ku",
+    meaning: { vi: "âm ku", en: "sound ku" },
+    strokes: 1,
+    tip: {
+      vi: "Một nét duy nhất gập mềm ở giữa như dấu bé hơn (<).",
+      en: "One single stroke bending softly at center like a less-than bracket.",
+    },
+  },
+  {
+    id: "hi-ke",
+    char: "け",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "ke",
+    meaning: { vi: "âm ke", en: "sound ke" },
+    strokes: 3,
+    tip: {
+      vi: "Sổ trái hơi cong có móc nhẹ, ngang ngắn bên phải, rồi sổ cong cắt vào trong.",
+      en: "Left vertical curve with small flick, short horizontal on right, then inward curve.",
+    },
+  },
+  {
+    id: "hi-ko",
+    char: "こ",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "ko",
+    meaning: { vi: "âm ko", en: "sound ko" },
+    strokes: 2,
+    tip: {
+      vi: "Hai nét ngang hơi cong đối diện nhau, nét trên gập xuống nhẹ ở đầu phải.",
+      en: "Two gently curved horizontal bars facing each other; top has a small downward hook.",
+    },
+  },
+  {
+    id: "hi-sa",
+    char: "さ",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "sa",
+    meaning: { vi: "âm sa", en: "sound sa" },
+    strokes: 3,
+    tip: {
+      vi: "Khác き: chỉ có 1 nét ngang, rồi nét chéo xuyên qua và đáy cong tách rời.",
+      en: "Unlike き: only 1 horizontal stroke, then diagonal slash and separate bottom curve.",
+    },
+  },
+  {
+    id: "hi-shi",
+    char: "し",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "shi",
+    meaning: { vi: "âm shi", en: "sound shi" },
+    strokes: 1,
+    tip: {
+      vi: "Một nét thả thẳng từ trên xuống rồi uốn cong lên bên phải như móc câu.",
+      en: "One smooth stroke dropping straight down and curving upward to the right.",
+    },
+  },
+  {
+    id: "hi-su",
+    char: "す",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "su",
+    meaning: { vi: "âm su", en: "sound su" },
+    strokes: 2,
+    tip: {
+      vi: "Ngang trên trước, sổ xuống thắt một vòng nhỏ rồi thả đuôi thẳng sang trái.",
+      en: "Horizontal top bar first, vertical stem forming a small loop and trailing left-down.",
+    },
+  },
+  {
+    id: "hi-se",
+    char: "せ",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "se",
+    meaning: { vi: "âm se", en: "sound se" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang dài xuyên qua, sổ ngắn bên phải có móc nhẹ, cuối cùng là góc chữ L bên trái.",
+      en: "Long horizontal bar, short right vertical hook, then left L-shaped stroke last.",
+    },
+  },
+  {
+    id: "hi-so",
+    char: "そ",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "so",
+    meaning: { vi: "âm so", en: "sound so" },
+    strokes: 1,
+    tip: {
+      vi: "Một nét liên tục: chữ Z nhỏ ở trên nối mượt thành vòng cung chữ C bên dưới.",
+      en: "One continuous stroke: tight Z on top flowing into a C curve underneath.",
+    },
+  },
+  {
+    id: "hi-ta",
+    char: "た",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "ta",
+    meaning: { vi: "âm ta", en: "sound ta" },
+    strokes: 4,
+    tip: {
+      vi: "Viết ngang và nét chéo bên trái (giống 十 nghiêng), rồi hai nét ngang cong giống こ bên phải.",
+      en: "Short horizontal and slanted vertical on left, then a small こ pair on the right.",
+    },
+  },
+  {
+    id: "hi-chi",
+    char: "ち",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "chi",
+    meaning: { vi: "âm chi", en: "sound chi" },
+    strokes: 2,
+    tip: {
+      vi: "Ngang ngắn hơi chếch lên, rồi nét thứ hai đổ chéo xuống và uốn vòng tròn sang phải.",
+      en: "Short horizontal bar, then a slanted vertical opening into a rounded belly to the right.",
+    },
+  },
+  {
+    id: "hi-tsu",
+    char: "つ",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "tsu",
+    meaning: { vi: "âm tsu", en: "sound tsu" },
+    strokes: 1,
+    tip: {
+      vi: "Một nét vòng cung mở rộng sang phải rồi cuộn mềm xuống phía dưới trái.",
+      en: "One sweeping arc arching rightward before curving smoothly back under to the left.",
+    },
+  },
+  {
+    id: "hi-te",
+    char: "て",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "te",
+    meaning: { vi: "âm te", en: "sound te" },
+    strokes: 1,
+    tip: {
+      vi: "Một nét ngang nhẹ sang phải rồi cuộn sâu vào trong tạo lòng vòng cung chữ C.",
+      en: "One stroke moving gently right, then looping smoothly inward like a rounded C.",
+    },
+  },
+  {
+    id: "hi-to",
+    char: "と",
+    deck: "hiragana",
+    lang: "ja-JP",
+    reading: "to",
+    meaning: { vi: "âm to", en: "sound to" },
+    strokes: 2,
+    tip: {
+      vi: "Nét chéo ngắn hướng vào giữa trước, rồi đường cong lớn ôm từ phải xuống đáy.",
+      en: "Short inward slant first, then a wide curved stroke from upper right to bottom.",
+    },
+  },
+];
+
+export const KATAKANA_CHARS: readonly WritingChar[] = [
+  {
+    id: "ka-shi",
+    char: "シ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "shi",
+    meaning: { vi: "âm shi (dễ nhầm ツ)", en: "sound shi (vs ツ)" },
+    strokes: 3,
+    tip: {
+      vi: "Mẹo phân biệt ツ: hai chấm xếp dọc, nằm ngang hơn; nét 3 hất từ dưới trái lên trên phải.",
+      en: "Vs ツ: two dots stack vertically and lie flatter; stroke 3 sweeps UP-right from bottom-left.",
+    },
+  },
+  {
+    id: "ka-tsu",
+    char: "ツ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "tsu",
+    meaning: { vi: "âm tsu (dễ nhầm シ)", en: "sound tsu (vs シ)" },
+    strokes: 3,
+    tip: {
+      vi: "Mẹo phân biệt シ: hai chấm xếp ngang, dựng đứng hơn; nét 3 quét từ trên phải xuống dưới trái.",
+      en: "Vs シ: two dots sit side-by-side and tilt steeper; stroke 3 sweeps DOWN-left from top-right.",
+    },
+  },
+  {
+    id: "ka-so",
+    char: "ソ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "so",
+    meaning: { vi: "âm so (dễ nhầm ン)", en: "sound so (vs ン)" },
+    strokes: 2,
+    tip: {
+      vi: "Mẹo phân biệt ン: chấm trên dựng đứng; nét 2 kéo từ trên phải xuống dưới trái.",
+      en: "Vs ン: top dash tilts steeper; stroke 2 sweeps DOWN-left from top-right.",
+    },
+  },
+  {
+    id: "ka-n",
+    char: "ン",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "n",
+    meaning: { vi: "âm n (dễ nhầm ソ)", en: "sound n (vs ソ)" },
+    strokes: 2,
+    tip: {
+      vi: "Mẹo phân biệt ソ: chấm trên nằm ngang; nét 2 hất từ dưới trái lên trên phải.",
+      en: "Vs ソ: top dash lies flatter; stroke 2 sweeps UP-right from bottom-left.",
+    },
+  },
+  {
+    id: "ka-a",
+    char: "ア",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "a",
+    meaning: { vi: "âm a", en: "sound a" },
+    strokes: 2,
+    tip: {
+      vi: "Ngang trên rồi quặt chéo xuống trái, nét 2 phẩy cong từ giữa xuống dưới trái.",
+      en: "Top horizontal corner sweeping left-down, then curved vertical stroke dropping from center.",
+    },
+  },
+  {
+    id: "ka-i",
+    char: "イ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "i",
+    meaning: { vi: "âm i", en: "sound i" },
+    strokes: 2,
+    tip: {
+      vi: "Phẩy dài chéo sang trái trước, rồi sổ thẳng đứng bắt đầu từ giữa nét 1.",
+      en: "Diagonal left sweep first, then straight vertical stem starting from its midpoint.",
+    },
+  },
+  {
+    id: "ka-u",
+    char: "ウ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "u",
+    meaning: { vi: "âm u", en: "sound u" },
+    strokes: 3,
+    tip: {
+      vi: "Chấm dọc ở đỉnh, sổ ngắn bên trái, rồi ngang dài gập phẩy chéo sang trái dưới.",
+      en: "Short top vertical tick, short left vertical, then horizontal bar curving down-left.",
+    },
+  },
+  {
+    id: "ka-e",
+    char: "エ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "e",
+    meaning: { vi: "âm e", en: "sound e" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang trên trước, sổ thẳng giữa, cuối cùng là ngang dài hơn ở đáy.",
+      en: "Top horizontal bar, center vertical stem, then longer bottom horizontal bar.",
+    },
+  },
+  {
+    id: "ka-o",
+    char: "オ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "o",
+    meaning: { vi: "âm o", en: "sound o" },
+    strokes: 3,
+    tip: {
+      vi: "Ngang dài, sổ thẳng có móc nhẹ, rồi phẩy chéo sang trái từ giao điểm.",
+      en: "Horizontal crossbar, vertical stem with slight hook, then left sweep from the crossing.",
+    },
+  },
+  {
+    id: "ka-ku",
+    char: "ク",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "ku",
+    meaning: { vi: "âm ku (dễ nhầm ケ)", en: "sound ku (vs ケ)" },
+    strokes: 2,
+    tip: {
+      vi: "Phẩy ngắn bên trái trước, rồi nét ngang trên gập phẩy dài sang trái dưới.",
+      en: "Short left diagonal first, then short horizontal bending down-left into a long arc.",
+    },
+  },
+  {
+    id: "ka-ke",
+    char: "ケ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "ke",
+    meaning: { vi: "âm ke (dễ nhầm ク)", en: "sound ke (vs ク)" },
+    strokes: 3,
+    tip: {
+      vi: "Phẩy trái, ngang dài cắt ngang đầu, rồi phẩy dài xuống trái từ giữa nét ngang.",
+      en: "Left diagonal, longer horizontal bar, then downward-left sweep from inside the bar.",
+    },
+  },
+  {
+    id: "ka-wa",
+    char: "ワ",
+    deck: "katakana",
+    lang: "ja-JP",
+    reading: "wa",
+    meaning: { vi: "âm wa (dễ nhầm ウ)", en: "sound wa (vs ウ)" },
+    strokes: 2,
+    tip: {
+      vi: "Không có chấm đỉnh như ウ: sổ ngắn bên trái, rồi ngang dài gập cong xuống trái.",
+      en: "No top tick like ウ: short left vertical, then horizontal corner sweeping down-left.",
+    },
+  },
+];
+
+export const WRITING_DECKS: readonly WritingDeckMeta[] = [
+  {
+    id: "hanzi",
+    lang: "zh-CN",
+    label: { vi: "Chữ Hán (HSK1)", en: "Chinese Hanzi (HSK1)" },
+    shortLabel: { vi: "Chữ Hán", en: "Hanzi" },
+    readingLabel: { vi: "Pinyin", en: "Pinyin" },
+    chars: HANZI_CHARS,
+  },
+  {
+    id: "hiragana",
+    lang: "ja-JP",
+    label: { vi: "Hiragana (Cơ bản)", en: "Hiragana (Core)" },
+    shortLabel: { vi: "Hiragana", en: "Hiragana" },
+    readingLabel: { vi: "Romaji", en: "Romaji" },
+    chars: HIRAGANA_CHARS,
+  },
+  {
+    id: "katakana",
+    lang: "ja-JP",
+    label: { vi: "Katakana (Cặp dễ nhầm)", en: "Katakana (Tricky pairs)" },
+    shortLabel: { vi: "Katakana", en: "Katakana" },
+    readingLabel: { vi: "Romaji", en: "Romaji" },
+    chars: KATAKANA_CHARS,
+  },
+];
+
+export function getWritingDeck(id: WritingDeckId): WritingDeckMeta {
+  return WRITING_DECKS.find((deck) => deck.id === id) ?? WRITING_DECKS[0]!;
+}
