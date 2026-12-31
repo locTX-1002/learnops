@@ -156,6 +156,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   const colHorizonPreDawn = new Color("#f08a58");
   const colHorizonMorning = new Color("#f2ac58");
   const colHorizonStation = new Color("#de943e");
+  const colRimStation = new Color("#f5c266");
   const colFogPreDawn = new Color("#4c334c");
   const colFogMorning = new Color("#65474a");
   const colFogStation = new Color("#563d28");
@@ -341,7 +342,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     ambient.intensity = lerp(0.88, 1.0, morningFactor);
     keyLight.intensity = lerp(2.15, 2.35, morningFactor);
     dawnLight.intensity = lerp(2.1, 2.6, stationFactor);
-    rimLight.color.set("#8da8f0").lerp(new Color("#f5c266"), stationFactor * 0.6);
+    rimLight.color.set("#8da8f0").lerp(colRimStation, stationFactor * 0.6);
     rimLight.intensity = lerp(1.15, 1.65, stationFactor);
 
     // 4-shot continuous 3D camera choreography (tailored cleanly for portrait mobile).
@@ -401,6 +402,11 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     canvas.dataset.shot = String(activeShot + 1);
   }
 
+  /** Đã cuộn qua hết đoạn phim: không ai nhìn thấy nên thôi vẽ. Cuộn ngược lên thì onScroll gọi vẽ lại. */
+  function isPassed() {
+    return storyEl.getBoundingClientRect().bottom <= 0;
+  }
+
   function tick(now: number) {
     rafId = 0;
     const elapsed = lastNow ? (now - lastNow) / 1000 : 1 / 60;
@@ -412,7 +418,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
       renderer.setPixelRatio(pixelRatio * pace.sharpness);
     }
     renderFrame(dt, elapsed);
-    if (still || document.hidden) return;
+    if (still || document.hidden || isPassed()) return;
     if (askedAt && pace.measure(performance.now() - askedAt)) sharpnessChanged = true;
     if (pace.rest) restTimer = window.setTimeout(askNextFrame, pace.rest);
     else askNextFrame();
@@ -425,7 +431,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   }
 
   function schedule() {
-    if (rafId || restTimer || document.hidden) return;
+    if (rafId || restTimer || document.hidden || isPassed()) return;
     askedAt = 0;
     rafId = requestAnimationFrame(tick);
   }
@@ -484,5 +490,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     disposeFilmTextures(textures);
     disposeSceneTree(scene);
     renderer.dispose();
+    // Trình duyệt giới hạn số cảnh WebGL cùng lúc, nên trả ngay chứ không đợi dọn bộ nhớ.
+    renderer.forceContextLoss();
   };
 }

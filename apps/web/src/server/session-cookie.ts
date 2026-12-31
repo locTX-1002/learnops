@@ -5,14 +5,6 @@ export const SESSION_COOKIE_NAME = "__Host-sid";
 export const SESSION_COOKIE_BYTES = 32;
 const VALID_COOKIE_REGEX = /^[A-Za-z0-9_-]{43}$/;
 
-export interface SessionCookieOptions {
-  httpOnly: true;
-  secure: true;
-  sameSite: "lax";
-  path: "/";
-  maxAge?: number;
-}
-
 export function generateSessionCookie(): string {
   return randomBytes(SESSION_COOKIE_BYTES).toString("base64url");
 }
@@ -20,19 +12,6 @@ export function generateSessionCookie(): string {
 export function hashSessionCookie(rawCookie: string): Buffer {
   // Chỉ lưu SHA-256 của cookie trong DB để lộ bản sao DB cũng không mạo danh được phiên.
   return createHash("sha256").update(rawCookie, "utf8").digest();
-}
-
-export function buildSessionCookieOptions(maxAgeSeconds?: number): SessionCookieOptions {
-  const options: SessionCookieOptions = {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-  };
-  if (maxAgeSeconds !== undefined) {
-    options.maxAge = maxAgeSeconds;
-  }
-  return options;
 }
 
 export function serializeSessionCookie(rawCookie: string, maxAgeSeconds?: number): string {
