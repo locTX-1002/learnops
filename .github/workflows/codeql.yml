@@ -13,8 +13,9 @@ on:
 permissions:
   contents: read
 
+# Trên main mỗi commit một nhóm riêng: nhiều PR merge liền nhau thì lần đang chờ không bị hủy, commit không đỏ oan.
 concurrency:
-  group: codeql-${{ github.ref }}
+  group: codeql-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
