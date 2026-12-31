@@ -1,0 +1,191 @@
+.page {
+  --ticket-paper: #faf9f4;
+  --ticket-paper-2: #f1efe7;
+  --ticket-rim: inset -1px 1px 0 rgba(255, 232, 168, 0.65), inset 0 -1px 0 rgba(27, 29, 28, 0.08);
+  --ticket-shadow: -4px 8px 16px rgba(15, 20, 22, 0.16), -14px 26px 46px rgba(15, 20, 22, 0.22);
+  --grain-opacity: 0.038;
+  --notch-top: #1b1f22;
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .page {
+    --ticket-paper: #262a2c;
+    --ticket-paper-2: #202426;
+    --ticket-rim: inset -1px 1px 0 rgba(255, 214, 120, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+    --ticket-shadow: -6px 10px 20px rgba(0, 0, 0, 0.48), -16px 30px 56px rgba(0, 0, 0, 0.56);
+    --grain-opacity: 0.055;
+    --notch-top: #121518;
+  }
+}
+:global([data-theme="dark"]) .page {
+  --ticket-paper: #262a2c;
+  --ticket-paper-2: #202426;
+  --ticket-rim: inset -1px 1px 0 rgba(255, 214, 120, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+  --ticket-shadow: -6px 10px 20px rgba(0, 0, 0, 0.48), -16px 30px 56px rgba(0, 0, 0, 0.56);
+  --grain-opacity: 0.055;
+  --notch-top: #121518;
+}
+
+.heroBand {
+  color-scheme: dark; position: relative; isolation: isolate; min-height: 15.5rem;
+  margin-top: calc(-1 * clamp(1rem, 4vh, 3rem));
+  padding-block: clamp(1.2rem, 3vw, 2.2rem) clamp(6.6rem, 11vw, 8.6rem);
+  color: #f4f5f0;
+}
+.heroBand::before, .heroBand::after {
+  content: ""; position: absolute; inset-block: 0; left: 50%; width: 100vw;
+  translate: -50% 0; pointer-events: none;
+}
+.heroBand::before { z-index: -2; background: #0d1318 url("../shell/scenes/practice.webp") 62% 52% / cover no-repeat; }
+.heroBand::after {
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(10, 14, 17, 0.78) 0%, rgba(10, 14, 17, 0.28) 46%, rgba(10, 14, 17, 0.78) 100%),
+    radial-gradient(ellipse 60% 80% at 88% 58%, rgba(255, 214, 128, 0.24) 0%, rgba(255, 214, 128, 0) 70%);
+}
+.heroTitle {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: clamp(2.1rem, 5vw, 3.45rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05;
+  text-shadow: -2px 4px 18px rgba(0, 0, 0, 0.55);
+}
+.heroSlot { position: relative; z-index: 2; margin-top: clamp(-5.9rem, -9vw, -4.8rem); }
+.notice { margin-top: 1rem; }
+
+.paperGrain { position: relative; overflow: visible; }
+.paperGrain::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+.paperGrain > * { position: relative; z-index: 1; }
+
+.activeTicket {
+  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(13rem, 0.85fr);
+  background: linear-gradient(255deg, var(--ticket-paper) 0%, var(--ticket-paper-2) 100%);
+  color: var(--ink); border-radius: 8px 3px 3px 8px;
+  box-shadow: var(--ticket-rim), var(--ticket-shadow); border: 1px solid var(--line-subtle);
+}
+.sweepWrap { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 3; }
+.headlightSweep {
+  position: absolute; inset: 0; opacity: 0; transform: translateX(115%);
+  background: linear-gradient(108deg, rgba(255, 224, 130, 0) 20%, rgba(255, 232, 160, 0.34) 48%, rgba(255, 245, 210, 0.54) 52%, rgba(255, 224, 130, 0) 76%);
+  animation: sweepLight 680ms var(--ease) 120ms forwards;
+}
+@keyframes sweepLight {
+  0% { transform: translateX(115%); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 0.9; }
+  100% { transform: translateX(-115%); opacity: 0; }
+}
+
+.ticketBody {
+  padding: clamp(1.35rem, 3.2vw, 2.25rem) clamp(1.25rem, 3.4vw, 2.5rem);
+  display: grid; gap: 0.95rem; align-content: center;
+}
+.ticketHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.ticketTitle {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: clamp(1.85rem, 3.6vw, 2.7rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.ticketTitle a { text-decoration: none; }
+.ticketTitle a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.progressLine { display: grid; gap: 0.5rem; max-width: 30rem; }
+.progressLine p { color: var(--ink-soft); font-size: 0.98rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.railProgress {
+  appearance: none; width: 100%; height: 6px; border: 0; border-radius: 3px;
+  background: var(--line-subtle); overflow: hidden;
+}
+.railProgress::-webkit-progress-bar { background: var(--line-subtle); border-radius: 3px; }
+.railProgress::-webkit-progress-value { background: var(--good); border-radius: 3px; }
+.railProgress::-moz-progress-bar { background: var(--good); border-radius: 3px; }
+.activeTicket[data-status="paused"] .railProgress::-webkit-progress-value { background: var(--line); }
+.activeTicket[data-status="paused"] .railProgress::-moz-progress-bar { background: var(--line); }
+
+.ticketCtaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding-top: 0.2rem; }
+.btnPrimary {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+  padding: 0.7rem 1.35rem; border: 0; border-radius: var(--radius);
+  background: var(--action); color: var(--on-action); font-weight: 700; font-size: 0.98rem;
+  line-height: 1.25; text-align: center; text-decoration: none;
+  box-shadow: -2px 3px 8px rgba(27, 29, 28, 0.14);
+  transition: transform 180ms var(--ease), opacity 180ms var(--ease);
+}
+.btnPrimary:hover { opacity: 0.92; transform: translateY(-1px); }
+.btnPrimary:active { transform: translateY(1px) scale(0.99); }
+.btnPrimary[aria-disabled="true"] { background: var(--line); color: var(--ink); cursor: not-allowed; transform: none; }
+.btnQuiet {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 0.45rem 0.65rem; border-radius: var(--radius-sm); color: var(--ink);
+  font-weight: 600; font-size: 0.94rem; text-decoration: underline; text-underline-offset: 4px;
+  text-decoration-color: var(--line);
+}
+.btnQuiet:hover { text-decoration-color: var(--ink); opacity: 0.85; }
+
+.ticketStub {
+  position: relative; padding: clamp(1.35rem, 3vw, 2rem) clamp(1.3rem, 2.8vw, 1.85rem);
+  background: linear-gradient(245deg, rgba(255, 226, 152, 0.16) 0%, rgba(27, 29, 28, 0.03) 100%);
+  display: grid; align-content: space-between; gap: 1.2rem; border-left: 1.5px dashed var(--line);
+}
+.ticketStub::before, .ticketStub::after {
+  content: ""; position: absolute; left: -10px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--ground); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.22); z-index: 4;
+}
+.ticketStub::before { top: -9px; background: var(--notch-top); box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.5); }
+.ticketStub::after { bottom: -9px; }
+.stubMeta { display: grid; gap: 0.6rem; }
+.stubNum { font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif; font-size: 2.35rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.stubSub { font-size: 0.9rem; color: var(--ink-soft); padding-top: 0.65rem; border-top: 1px solid var(--line-subtle); font-variant-numeric: tabular-nums; }
+.serratedRight {
+  position: absolute; top: 0; right: -1px; bottom: 0; width: 7px; pointer-events: none; z-index: 2;
+  background-image: radial-gradient(circle at 7px 6px, var(--ground) 3.4px, transparent 3.5px);
+  background-size: 7px 12px;
+}
+
+.otherEnrolled { position: relative; z-index: 1; margin-top: 0.85rem; }
+.otherList { display: grid; border-top: 1px solid var(--line-subtle); }
+.otherRow {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.45rem 1rem; padding: 0.65rem 0.25rem; border-bottom: 1px solid var(--line-subtle);
+}
+.otherInfo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.9rem; min-width: 0; flex: 1 1 auto; }
+.otherTitle { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.otherTitle a { display: inline-flex; align-items: center; min-height: 36px; text-decoration: none; }
+.otherTitle a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.otherMeta { font-size: 0.92rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.otherRow[data-status="paused"] .otherMeta { font-style: italic; }
+.otherActions { display: flex; align-items: center; gap: 0.25rem; flex: none; }
+.otherContinue {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0.45rem 0.8rem;
+  border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--ink); font-size: 0.9rem; font-weight: 600; text-decoration: none;
+}
+.otherContinue:hover { border-color: var(--accent); }
+.otherContinue[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
+
+.ownRoadmap { margin-top: clamp(2.5rem, 5vw, 3.75rem); padding-top: 1.75rem; border-top: 1px solid var(--line-subtle); display: grid; gap: 0.9rem; }
+.ownRoadmap h2 { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-size: clamp(1.35rem, 2.4vw, 1.7rem); font-weight: 800; letter-spacing: -0.03em; }
+.ownRoadmap :global(.auth-form) { max-width: 28rem; }
+.importLink { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 720px) {
+  .heroBand { min-height: 11.2rem; padding-block: 0.9rem 4.3rem; }
+  .heroTitle { font-size: 1.95rem; }
+  .heroSlot { margin-top: -3.2rem; }
+  .activeTicket { grid-template-columns: 1fr; border-radius: 8px; }
+  .ticketBody { padding: 1.05rem 1rem 0.9rem; gap: 0.72rem; }
+  .ticketTitle { font-size: 1.65rem; }
+  .ticketCtaRow, .ticketCtaRow .btnPrimary { width: 100%; }
+  .ticketStub {
+    border-left: 0; border-top: 1.5px dashed var(--line); padding: 0.65rem 1rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  }
+  .ticketStub::before, .ticketStub::after, .serratedRight { display: none; }
+  .stubMeta { display: flex; align-items: baseline; gap: 0.55rem; }
+  .stubNum { font-size: 1.5rem; }
+  .stubSub { border-top: 0; padding-top: 0; }
+  .otherInfo { flex-direction: column; gap: 0.05rem; }
+  .otherTitle a { min-height: 28px; }
+  .otherMeta { font-size: 0.86rem; }
+}
+@media (prefers-reduced-motion: reduce) { .headlightSweep { display: none; } }
+:global([data-motion="off"]) .headlightSweep { display: none; }
