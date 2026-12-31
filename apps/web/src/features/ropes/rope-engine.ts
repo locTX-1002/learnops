@@ -106,7 +106,12 @@ class Rope {
   readonly mesh: Mesh;
   readonly offset = new Float32Array(POINTS * 2);
   readonly velocity = new Float32Array(POINTS * 2);
-  readonly uniforms = { uText: { value: new Color() }, uTextOpacity: { value: 1 } };
+  readonly uniforms = {
+    uText: { value: new Color() },
+    uTextOpacity: { value: 1 },
+    uHover: { value: 0 },
+  };
+  hover = 0;
   private readonly geometry = new BufferGeometry();
   private readonly material: MeshStandardMaterial;
   private readonly path = new Float32Array(POINTS * 3);
@@ -134,11 +139,11 @@ class Rope {
     this.material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.fragmentShader =
-        "uniform vec3 uText; uniform float uTextOpacity;\n" +
+        "uniform vec3 uText; uniform float uTextOpacity; uniform float uHover;\n" +
         shader.fragmentShader
           .replace(
             "#include <map_fragment>",
-            "diffuseColor.rgb = mix( vColor.rgb, uText, texture2D( map, vMapUv ).r * uTextOpacity );",
+            "vec3 ropeBase = mix( vColor.rgb, mix( vColor.rgb, vec3(1.0), 0.14 ), uHover ); diffuseColor.rgb = mix( ropeBase, uText, texture2D( map, vMapUv ).r * clamp(uTextOpacity + uHover * 0.25, 0.0, 1.0) );",
           )
           .replace("#include <color_fragment>", "");
     };
@@ -453,6 +458,7 @@ export class RopeEngine {
     if (Math.abs(frame.textOpacity - this.textOpacity) > 0.01) moving = true;
     this.ropes.forEach((rope, i) => {
       rope.uniforms.uTextOpacity.value = this.textOpacity;
+      rope.uniforms.uHover.value = rope.hover;
       rope.build(this.shown[i]!, frame.radius);
     });
 
@@ -504,23 +510,57 @@ export class RopeEngine {
     }
   }
 
-  /** Dây rung khi con trỏ gạt qua, rồi tự về chỗ cũ. */
+  /** Dây rung và dạt nhẹ khi con trỏ lại gần hoặc gạt qua, rồi bật về chỗ cũ bằng lò xo giảm chấn. */
   private swing(active: boolean) {
     const pointer = this.pointer;
     if (!active) pointer.dx = pointer.dy = 0;
     let moving = false;
+    let closestRope = -1;
+    let closestDistSq = 150 * 150;
+
+    if (active && pointer.x > -8e3) {
+      this.ropes.forEach((rope, r) => {
+        const position = this.shown[r]!.position;
+        for (let i = 0; i < POINTS; i += 2) {
+          const dx = position[i * 3]! + rope.offset[i * 2]! - pointer.x;
+          const dy = position[i * 3 + 1]! + rope.offset[i * 2 + 1]! - pointer.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < closestDistSq) {
+            closestDistSq = dSq;
+            closestRope = r;
+          }
+        }
+      });
+    }
+
     this.ropes.forEach((rope, r) => {
+      const hoverTarget = active && r === closestRope ? 1 : 0;
+      rope.hover += (hoverTarget - rope.hover) * 0.14;
+      if (Math.abs(hoverTarget - rope.hover) > 0.01) moving = true;
+
       const position = this.shown[r]!.position;
+      const repelRadius = 155;
+      const repelRadiusSq = repelRadius * repelRadius;
       for (let i = 0; i < POINTS; i++) {
         const x = position[i * 3]! + rope.offset[i * 2]! - pointer.x;
         const y = position[i * 3 + 1]! + rope.offset[i * 2 + 1]! - pointer.y;
-        const force = Math.exp(-(x * x + y * y) / 5200) * 0.2;
+        const distSq = x * x + y * y;
+        const force = Math.exp(-distSq / 5200) * 0.18;
+        let rx = 0;
+        let ry = 0;
+        if (active && distSq > 1 && distSq < repelRadiusSq) {
+          const dist = Math.sqrt(distSq);
+          const falloff = 1 - dist / repelRadius;
+          const repel = falloff * falloff * 1.45;
+          rx = (x / dist) * repel;
+          ry = (y / dist) * repel;
+        }
         for (let axis = 0; axis < 2; axis++) {
           const j = i * 2 + axis;
-          const push = (axis ? pointer.dy : pointer.dx) * force;
-          rope.velocity[j] = (rope.velocity[j]! + push - rope.offset[j]! * 0.06) * 0.88;
+          const push = (axis ? pointer.dy : pointer.dx) * force + (axis ? ry : rx);
+          rope.velocity[j] = (rope.velocity[j]! + push - rope.offset[j]! * 0.075) * 0.86;
           rope.offset[j]! += rope.velocity[j]!;
-          if (Math.abs(rope.velocity[j]!) > 0.03) moving = true;
+          if (Math.abs(rope.velocity[j]!) > 0.03 || Math.abs(rope.offset[j]!) > 0.06) moving = true;
         }
       }
     });
