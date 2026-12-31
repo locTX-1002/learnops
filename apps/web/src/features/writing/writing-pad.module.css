@@ -148,10 +148,12 @@
 }
 
 .guideCanvas {
+  color: var(--ink-soft);
   pointer-events: none;
 }
 
 .inkCanvas {
+  color: var(--ink);
   touch-action: none;
   cursor: crosshair;
 }

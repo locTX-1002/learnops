@@ -102,8 +102,11 @@ test("luyện nói: báo rõ khi bị từ chối quyền microphone", async ({ 
   await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 
   await page.goto("/practice/speaking");
-  await page.getByRole("button", { name: "Bắt đầu ghi âm" }).click();
-  await expect(page.getByText(/Chưa được cấp quyền microphone/)).toBeVisible();
+  // Trang vừa mở còn chèn khung báo thiếu giọng đọc, đẩy nút đi chỗ khác: bấm lại tới khi trúng.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Bắt đầu ghi âm" }).click();
+    await expect(page.getByText(/Chưa được cấp quyền microphone/)).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 });
 
 test("tìm nhanh Ctrl+K có lối tắt tới Luyện nói", async ({ page }) => {

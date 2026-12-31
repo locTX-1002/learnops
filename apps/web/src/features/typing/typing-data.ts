@@ -125,6 +125,17 @@ export function hasExactPinyinTones(input: string, drill: PinyinDrill): boolean 
   return converted === normalizePinyinCompare(drill.pinyinMarked);
 }
 
+/** Bỏ dấu câu, khoảng trắng và chữ hoa, giữ nguyên dấu thanh. */
+const pinyinLetters = (raw: string) => normalizePinyinCompare(raw.normalize("NFC")).replace(/[^\p{L}]/gu, "");
+
+/** Chấm pinyin gõ cho cả câu: đúng chữ mà sai hoặc thiếu thanh thì báo riêng, không coi là đúng. */
+export function gradePinyin(input: string, reading: string): "right" | "tone" | "wrong" {
+  const typed = pinyinLetters(convertPinyinNumbers(input));
+  const expected = pinyinLetters(reading);
+  if (typed === expected) return "right";
+  return typed !== "" && stripToneMarks(typed) === stripToneMarks(expected) ? "tone" : "wrong";
+}
+
 /** Deterministic 4-candidate array containing the target Hanzi plus 3 distractors. */
 export function buildPinyinCandidates(drill: PinyinDrill, seedIndex: number): string[] {
   const pool = [drill.hanzi, ...drill.distractors];
@@ -274,6 +285,18 @@ export function romajiToKana(input: string, script: KanaScript): string {
   }
 
   return script === "katakana" ? hiraToKata(out) : out;
+}
+
+const KANA_ONLY = /^[\u3040-\u309f\u30a1-\u30fc\d]+$/;
+const kanaLetters = (raw: string) => hiraToKata(raw.replace(/[\s、。！？!?,.]/g, ""));
+
+/** Có Kanji thì không gõ được chỉ bằng romaji. */
+export const isTypeableKana = (text: string) => KANA_ONLY.test(kanaLetters(text));
+
+/** Romaji gõ vào có ra đúng chữ kana của câu không, bất kể Hiragana hay Katakana. */
+export function matchesKana(input: string, text: string): boolean {
+  // Âm n cuối câu thường được gõ một lần thay vì hai.
+  return kanaLetters(romajiToKana(input.trim().replace(/([aiueo])n$/i, "$1nn"), "katakana")) === kanaLetters(text);
 }
 
 /* -------------------------------------------------------------------------- */
