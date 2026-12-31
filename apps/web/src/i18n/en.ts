@@ -390,6 +390,7 @@ export const en: Record<MessageKey, string> = {
   "play.finish": "Finish lesson",
   "play.homework": "Go to the waiting homework",
   "item.loading": "Loading the item",
+  "item.toc": "On this page",
   "item.showDetails": "Show how",
   "item.hideDetails": "Hide",
   "item.mainResource": "Main resource:",

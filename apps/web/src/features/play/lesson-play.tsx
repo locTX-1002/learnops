@@ -97,7 +97,13 @@ function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProp
   }
 
   return (
-    <section ref={sectionRef} className={styles.play} data-playing={isOpen || undefined} aria-labelledby="play-title">
+    <section
+      ref={sectionRef}
+      className={styles.play}
+      data-playing={isOpen || undefined}
+      data-saved={isSaved || undefined}
+      aria-labelledby="play-title"
+    >
       <div className={styles.head}>
         <h2 id="play-title">{t(title)}</h2>
         {isOpen ? (

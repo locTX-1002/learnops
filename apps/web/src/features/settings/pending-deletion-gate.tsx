@@ -6,6 +6,7 @@ import { callApi, PENDING_DELETION_EVENT } from "@/features/api/api-client";
 import { postAuth, problemKey, problemParams, type SignedInUser } from "@/features/auth/auth-client";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { clearCachedDisplayName } from "@/features/shell/user-avatar-event";
 import styles from "./account-lifecycle.module.css";
 
 /**
@@ -71,6 +72,7 @@ export function PendingDeletionGate({ children }: { children: ReactNode }) {
       setBusy(false);
       return;
     }
+    clearCachedDisplayName();
     await drafts.discardAll();
     router.replace("/login");
   }

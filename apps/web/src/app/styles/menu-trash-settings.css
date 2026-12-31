@@ -44,6 +44,9 @@
   stroke-width: 2;
 }
 .app-header .actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
@@ -51,6 +54,22 @@
   text-decoration: none;
   color: var(--ink);
   font-size: 1rem;
+  font-weight: 600;
+}
+.app-header .actions > button[data-initial] {
+  padding-left: 0.35rem;
+}
+.app-header .actions > button[data-initial]::before {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--on-action);
+  font: 700 0.95rem/1 "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  content: attr(data-initial);
 }
 .trash-rule {
   margin: 0.6rem 0 1.4rem;

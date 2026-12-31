@@ -1,4 +1,6 @@
 .play {
+  position: relative;
+  overflow: hidden;
   margin: 1.2rem 0 1.8rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -6,6 +8,43 @@
   padding: 0.9rem 1rem 1rem;
   /* Bấm chơi thì trang cuộn tới đây, chừa một khe nhỏ phía trên. */
   scroll-margin-top: 0.75rem;
+}
+.play[data-saved="true"] {
+  border-color: var(--action);
+  animation: play-bounce 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.play[data-saved="true"]::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, color-mix(in srgb, var(--action) 26%, transparent) 50%, transparent 75%);
+  transform: translateX(-120%);
+  pointer-events: none;
+  content: "";
+  animation: play-glint 0.9s var(--ease) 0.08s forwards;
+}
+@keyframes play-bounce {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes play-glint {
+  to {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play[data-saved="true"]::after {
+    display: none;
+  }
+}
+:global([data-motion="off"]) .play[data-saved="true"]::after {
+  display: none;
 }
 .head {
   display: flex;

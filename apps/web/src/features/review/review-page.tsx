@@ -405,7 +405,7 @@ export function ReviewPage() {
           </div>
         </section>
       ) : turnComplete ? (
-        <section className={styles.stateCard} aria-labelledby="review-summary-title">
+        <section className={`${styles.stateCard} ${styles.summaryCard}`} aria-labelledby="review-summary-title">
           <h2 id="review-summary-title" ref={summaryTitleRef} tabIndex={-1}>
             {reviewText(locale, "summaryTitle")}
           </h2>

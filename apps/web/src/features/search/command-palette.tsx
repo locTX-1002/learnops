@@ -6,21 +6,23 @@ import { callApi } from "@/features/api/api-client";
 import type { ErrorLogSummary } from "@/features/error-logs/error-log-data";
 import type { NoteSummary } from "@/features/notes/note-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { saveToAccount } from "@/features/preferences/save-to-account";
 import type { RoadmapSummary } from "@/features/roadmaps/roadmap-data";
-import { buildQuickActions, filterHits, type SearchGroup, type SearchHit } from "./search-data";
+import { buildPreferenceCommands, buildQuickActions, filterHits, type SearchGroup, type SearchHit } from "./search-data";
 import styles from "./command-palette.module.css";
 import { searchText } from "./search-texts";
 
-const GROUP_ORDER: readonly SearchGroup[] = ["actions", "roadmaps", "notes", "errors"];
+const GROUP_ORDER: readonly SearchGroup[] = ["actions", "commands", "roadmaps", "notes", "errors"];
 const GROUP_LABELS: Record<SearchGroup, Parameters<typeof searchText>[1]> = {
   actions: "groupActions",
+  commands: "groupCommands",
   roadmaps: "groupRoadmaps",
   notes: "groupNotes",
   errors: "groupErrors",
 };
 
 export function CommandPalette() {
-  const { locale } = usePreferences();
+  const { locale, isDark, setLocale, setTheme } = usePreferences();
   const router = useRouter();
   const listboxId = useId();
   const [open, setOpen] = useState(false);
@@ -139,25 +141,39 @@ export function CommandPalette() {
 
   const flatHits = useMemo(() => {
     const actions = filterHits(buildQuickActions(locale), query);
+    const commands = filterHits(buildPreferenceCommands(locale, isDark), query);
     const matchingRoadmaps = filterHits(roadmaps, query).slice(0, 5);
     const activeRemote = answered?.hits ?? [];
     const byGroup: Record<SearchGroup, SearchHit[]> = {
       actions: query.trim() ? actions.slice(0, 4) : actions,
+      commands,
       roadmaps: matchingRoadmaps,
       notes: activeRemote.filter((hit) => hit.group === "notes"),
       errors: activeRemote.filter((hit) => hit.group === "errors"),
     };
     return GROUP_ORDER.flatMap((group) => byGroup[group]);
-  }, [locale, query, roadmaps, answered]);
+  }, [locale, isDark, query, roadmaps, answered]);
 
   const safeActive = flatHits.length === 0 ? -1 : Math.min(activeIndex, flatHits.length - 1);
 
   const navigate = useCallback(
     (hit: SearchHit) => {
       close();
+      if (hit.command === "toggle-theme") {
+        const nextTheme = isDark ? "light" : "dark";
+        setTheme(nextTheme);
+        saveToAccount({ uiTheme: nextTheme });
+        return;
+      }
+      if (hit.command === "toggle-locale") {
+        const nextLocale = locale === "vi" ? "en" : "vi";
+        setLocale(nextLocale);
+        saveToAccount({ uiLanguage: nextLocale });
+        return;
+      }
       router.push(hit.href);
     },
-    [close, router],
+    [close, router, isDark, locale, setTheme, setLocale],
   );
 
   function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {

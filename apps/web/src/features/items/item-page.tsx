@@ -23,6 +23,7 @@ import { LessonScene } from "@/features/journey/lesson-scene";
 import { DescriptionEditor } from "./description-editor";
 import type { ItemDetail } from "./item-detail";
 import { LessonResource, LessonText } from "./lesson-text";
+import { LessonToc } from "./lesson-toc";
 import { ReadingProgress } from "./reading-progress";
 import { useLessonPlace, type LessonPlace } from "./use-lesson-place";
 
@@ -97,6 +98,7 @@ export function ItemPage({ id }: { id: string }) {
       <ReadingProgress />
       <article className="item-page">
         <title>{`${item.title}, LearnOps`}</title>
+        <div className="item-main">
         <div className="lesson-place">
           <Link href={roadmapHref}>{t("item.back")}</Link>
           {place && <span>{t("item.place", { week: place.week, index: place.index, count: place.count })}</span>}
@@ -161,7 +163,7 @@ export function ItemPage({ id }: { id: string }) {
             </button>
           )}
         </LessonPlay>
-        <section aria-labelledby="description-title">
+        <section aria-labelledby="description-title" data-lesson-body="">
           <h2 id="description-title" className={editing === "description" ? undefined : "visually-hidden"}>
             {t("item.description")}
           </h2>
@@ -258,6 +260,10 @@ export function ItemPage({ id }: { id: string }) {
             </button>
             {place.next && !(place.homeworkId && !locked) && <span>{place.next.title}</span>}
           </p>
+        )}
+        </div>
+        {item.descriptionMd && editing !== "description" && (
+          <LessonToc containerSelector="[data-lesson-body]" sourceKey={`${id}:${item.version}`} />
         )}
       </article>
     </LessonScene>
