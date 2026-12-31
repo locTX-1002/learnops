@@ -283,6 +283,8 @@ test("bị xóa ở nơi khác: chữ còn để chép; không tìm thấy thì 
   await expect(page.getByText("Lỗi này đã bị xóa ở nơi khác.")).toBeVisible({ timeout: 8_000 });
   await expect(rootCause(page)).toHaveValue("cần chép");
   await page.getByRole("button", { name: "Bỏ bản này" }).click();
+  // Địa chỉ đổi trước khi trang mới tải xong; đi tiếp lúc đó thì Next mở lại trang này và hủy page.goto. Chờ nội dung chỉ trang này có.
+  await expect(page.getByRole("heading", { level: 1, name: "Nhật ký lỗi" })).toBeVisible();
   await expect(page).toHaveURL(/\/error-logs$/);
   await page.goto("/error-logs/khong-co");
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();

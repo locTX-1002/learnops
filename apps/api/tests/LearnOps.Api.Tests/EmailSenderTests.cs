@@ -52,6 +52,7 @@ public sealed class EmailSenderTests
     [Theory]
     [InlineData("", "from", "EMAIL_PROVIDER")]
     [InlineData("resend", "from", "RESEND_API_KEY")]
+    [InlineData("gmail", "from", "GMAIL_REFRESH_TOKEN")]
     [InlineData("smtp", "from", "SMTP_HOST")]
     [InlineData("smtp", "", "EMAIL_FROM")]
     public void Cau_hinh_thieu_thi_bao_ten_bien(string provider, string from, string name)

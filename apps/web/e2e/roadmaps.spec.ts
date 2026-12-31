@@ -467,6 +467,8 @@ test("trang Khóa học: mở được từ menu trang, axe sạch; lộ trình 
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
   await page.getByRole("link", { name: "Fullstack .NET" }).click();
+  // Địa chỉ đổi trước khi trang mới tải xong; đi tiếp lúc đó thì Next mở lại trang này và hủy page.goto. Chờ nội dung chỉ trang này có.
+  await expect(page.getByRole("heading", { level: 1, name: "Fullstack .NET" })).toBeVisible();
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
   await page.route("**/bff/api/roadmaps/khong-co", (route) => route.fulfill({ status: 404, json: problem(404, "not_found").body }));
   await page.goto("/roadmaps/khong-co");
