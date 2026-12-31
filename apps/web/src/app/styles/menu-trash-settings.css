@@ -1,11 +1,19 @@
-.app-header .actions-list {
-  min-width: 11rem;
+:is(.app-header, .site-header) .actions-list {
+  top: calc(100% + 0.5rem);
+  width: min(16.5rem, calc(100vw - 2.5rem));
+  min-width: 13rem;
+  max-width: calc(100vw - 2.5rem);
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
+  box-shadow: var(--shadow-sm);
 }
-.app-header .actions-list .controls {
+:is(.app-header, .site-header) .actions-list .menu-group,
+:is(.app-header, .site-header) .actions-list .controls {
   display: grid;
   gap: 0;
+  border-top: 1px solid var(--line);
 }
-.app-header .actions-list :is(a, button) {
+:is(.app-header, .site-header) .actions-list :is(a, button) {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.6rem 0.7rem;
@@ -13,13 +21,55 @@
   font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
+  white-space: normal;
 }
-.app-header .actions-list [aria-current] {
+:is(.app-header, .site-header) .actions-list [aria-current] {
   color: var(--accent);
 }
-.app-header .actions > button {
+/* Đăng xuất tách khỏi các mục khác để nhìn là thấy và khó bấm nhầm. */
+:is(.app-header, .site-header) .actions-list .menu-logout {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 6px 6px;
+}
+:is(.app-header, .site-header) .menu-logout .nav-icon {
+  display: block;
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+:is(.app-header, .site-header) .actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0 0.9rem;
+  text-decoration: none;
   color: var(--ink);
   font-size: 1rem;
+  font-weight: 600;
+}
+.app-header .actions > button[data-initial] {
+  padding-left: 0.35rem;
+}
+.app-header .actions > button[data-initial]::before {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--on-action);
+  font: 700 0.95rem/1 "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  content: attr(data-initial);
 }
 .trash-rule {
   margin: 0.6rem 0 1.4rem;

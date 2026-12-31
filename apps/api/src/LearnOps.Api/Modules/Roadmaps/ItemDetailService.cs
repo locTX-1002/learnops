@@ -10,17 +10,19 @@ public sealed class ItemDetailService(
     LearnOpsDbContext db,
     IItemNotesReader notesReader,
     IItemErrorLogsReader errorLogsReader,
-    PlayService plays)
+    PlayService plays,
+    RoadmapTemplateCatalog templateCatalog)
 {
     public async Task<ItemDetailResponse?> GetDetailAsync(
         Guid userId, Guid itemId, CancellationToken cancellationToken = default)
     {
         // Query filter tự bỏ item/week/roadmap đã xóa; Join tường minh đảm bảo mục thuộc tuần và lộ trình còn sống.
-        var item = await db.Items.AsNoTracking()
-            .Where(i => i.Id == itemId && i.UserId == userId
-                && db.Weeks.Any(w => w.Id == i.WeekId)
-                && db.Roadmaps.Any(r => r.Id == i.RoadmapId))
-            .Select(i => new
+        var item = await (
+            from i in db.Items.AsNoTracking()
+            join w in db.Weeks.AsNoTracking() on i.WeekId equals w.Id
+            join r in db.Roadmaps.AsNoTracking() on i.RoadmapId equals r.Id
+            where i.Id == itemId && i.UserId == userId
+            select new
             {
                 i.Id,
                 i.WeekId,
@@ -31,6 +33,7 @@ public sealed class ItemDetailService(
                 i.Status,
                 i.RowVersion,
                 i.PlayKey,
+                r.TemplateId,
             })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -42,7 +45,8 @@ public sealed class ItemDetailService(
         var blockingHomeworkId = await db.GetBlockingHomeworkIdAsync(userId, item.RoadmapId, item.WeekId, cancellationToken);
         var place = await BuildPlaceAsync(userId, item.RoadmapId, item.WeekId, item.Id, cancellationToken);
 
-        var lastPlay = item.PlayKey is null ? null : await plays.GetLatestAsync(userId, itemId, cancellationToken);
+        var effectivePlayKey = item.PlayKey ?? templateCatalog.ResolvePlayKey(item.TemplateId, item.Title);
+        var lastPlay = effectivePlayKey is null ? null : await plays.GetLatestAsync(userId, itemId, cancellationToken);
 
         // Gọi tuần tự vì hai reader dùng chung DbContext scoped của request.
         var notes = await notesReader.ListByItemAsync(userId, itemId, cancellationToken);
@@ -61,7 +65,7 @@ public sealed class ItemDetailService(
             notes.Select(n => new ItemNoteResponse(n.Id, n.DisplayTitle)).ToList(),
             errorLogs.Select(e => new ItemErrorLogResponse(e.Id, e.Symptom)).ToList(),
             place,
-            item.PlayKey,
+            effectivePlayKey,
             lastPlay);
     }
 

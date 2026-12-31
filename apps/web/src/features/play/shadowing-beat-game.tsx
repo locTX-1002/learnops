@@ -1,0 +1,160 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { usePreferences } from "@/features/preferences/preferences-provider";
+import { speakUtterance, stopSpeaking } from "./word-voice";
+import { ResultList } from "./result-list";
+import {
+  buildOrderedResults,
+  checkBeatSelection,
+  SHADOWING_BEAT_ITEMS,
+  SHADOWING_BEAT_KEYS,
+} from "./six-games-data";
+import styles from "./six-games.module.css";
+import type { FinishedPlay } from "./tone-track";
+import type { PlayResult } from "./tones";
+
+export function ShadowingBeatLesson({
+  onFinish,
+  children,
+}: {
+  startsAtOnce: boolean;
+  onFinish: (play: FinishedPlay) => void;
+  children?: ReactNode;
+}) {
+  const { locale } = usePreferences();
+  const [index, setIndex] = useState(0);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [misses, setMisses] = useState<Record<string, number>>({});
+  const [solved, setSolved] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [results, setResults] = useState<PlayResult[] | null>(null);
+
+  const item = SHADOWING_BEAT_ITEMS[index]!;
+  useEffect(() => () => stopSpeaking(), []);
+
+  const toggleWord = (wi: number) => {
+    if (solved) return;
+    setSelected((prev) => (prev.includes(wi) ? prev.filter((x) => x !== wi) : [...prev, wi]));
+    setFeedback(null);
+  };
+
+  const check = () => {
+    if (checkBeatSelection(selected, item.stressedIndices)) {
+      setSolved(true);
+      setFeedback({ ok: true, text: `${locale === "vi" ? "Đúng nhịp! " : "On beat! "}${item.tip[locale]}` });
+    } else {
+      setMisses((prev) => ({ ...prev, [item.key]: (prev[item.key] ?? 0) + 1 }));
+      setFeedback({
+        ok: false,
+        text:
+          locale === "vi"
+            ? `Chưa khớp nhịp nhấn (${item.stressedIndices.length} từ chính). ${item.tip.vi}`
+            : `Not quite (${item.stressedIndices.length} stressed beats). ${item.tip.en}`,
+      });
+    }
+  };
+
+  const next = () => {
+    stopSpeaking();
+    if (index + 1 >= SHADOWING_BEAT_ITEMS.length) {
+      const done = buildOrderedResults(SHADOWING_BEAT_KEYS, misses);
+      setResults(done);
+      onFinish({ results: done, track: null });
+      return;
+    }
+    setIndex(index + 1);
+    setSelected([]);
+    setSolved(false);
+    setFeedback(null);
+  };
+
+  if (results) {
+    return (
+      <div className={styles.card}>
+        <h3 className={styles.title}>{locale === "vi" ? "Hoàn thành Shadowing Rhythm Beat!" : "Shadowing Rhythm Beat complete!"}</h3>
+        <ShadowingBeatResults results={results} />
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.shell}>
+      <div className={styles.hud}>
+        <span className={styles.stepBadge}>{index + 1} / {SHADOWING_BEAT_ITEMS.length}</span>
+        <span>{locale === "vi" ? "Chạm đúng các từ mang trọng âm nhịp" : "Tap the stressed rhythm beats"}</span>
+      </div>
+
+      <div className={styles.card}>
+        <p className={styles.prompt}>{item.translation[locale]}</p>
+
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.secondaryBtn}
+            onClick={() => speakUtterance(item.sentence, "en-US", { rate: 0.75, onFail: () => {} })}
+          >
+            {locale === "vi" ? "Nghe chậm 0.75x" : "Slow 0.75x"}
+          </button>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            onClick={() => speakUtterance(item.sentence, "en-US", { rate: 1, onFail: () => {} })}
+          >
+            {locale === "vi" ? "Nghe thường 1.0x" : "Normal 1.0x"}
+          </button>
+        </div>
+
+        <div className={styles.wordRow} role="group" aria-label={item.sentence}>
+          {item.words.map((word, wi) => (
+            <button
+              key={`${item.key}-${wi}`}
+              type="button"
+              className={styles.wordBeatBtn}
+              aria-pressed={selected.includes(wi)}
+              onClick={() => toggleWord(wi)}
+            >
+              {word}
+            </button>
+          ))}
+        </div>
+
+        <div className={styles.actions}>
+          <button type="button" className={styles.primaryBtn} onClick={check} disabled={solved}>
+            {locale === "vi" ? "Kiểm tra nhịp nhấn" : "Check beats"}
+          </button>
+          {!solved && (
+            <button type="button" className={styles.secondaryBtn} onClick={() => setSelected([])}>
+              {locale === "vi" ? "Chọn lại" : "Reset"}
+            </button>
+          )}
+        </div>
+
+        {feedback && (
+          <p className={styles.notice} role="status" data-tone={feedback.ok ? "good" : "warn"}>
+            {feedback.text}
+          </p>
+        )}
+
+        {solved && (
+          <div className={styles.actions}>
+            <button type="button" className={styles.primaryBtn} onClick={next}>
+              {index + 1 >= SHADOWING_BEAT_ITEMS.length
+                ? locale === "vi" ? "Xem kết quả" : "View results"
+                : locale === "vi" ? "Câu tiếp theo" : "Next line"}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ShadowingBeatResults({ results }: { results: PlayResult[] }) {
+  const rows = SHADOWING_BEAT_ITEMS.flatMap((it) => {
+    const found = results.find((r) => r.key === it.key);
+    return found ? [{ key: it.key, label: it.sentence, misses: found.misses }] : [];
+  });
+  return <ResultList rows={rows} />;
+}

@@ -253,6 +253,117 @@ public sealed class RoadmapTemplateService(
         return new CreateRoadmapResponse(roadmap.Id, roadmap.Title, roadmap.StructureVersion, roadmap.CreatedAt);
     }
 
+    /// <summary>
+    /// Cập nhật bài giảng, link tham khảo và mã màn chơi từ khóa mẫu mới nhất cho lộ trình đang học.
+    /// Giữ nguyên toàn bộ trạng thái hoàn thành, ghi chú, lỗi, bài tập và lịch sử lượt chơi.
+    /// </summary>
+    public async Task<SyncRoadmapContentResponse?> SyncContentAsync(
+        Guid userId,
+        Guid roadmapId,
+        CancellationToken cancellationToken = default)
+    {
+        var language = await GetUserLanguageAsync(userId, cancellationToken) ?? UiLanguage.Vi;
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var locked = await db.LockRoadmapAsync(userId, roadmapId, cancellationToken);
+        if (locked is null)
+        {
+            return null;
+        }
+
+        var templateId = await db.Roadmaps.AsNoTracking()
+            .Where(r => r.Id == roadmapId && r.UserId == userId)
+            .Select(r => r.TemplateId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (templateId is null
+            || !catalog.TryGet(language, templateId, out var template) || template is null)
+        {
+            return null;
+        }
+
+        // Khớp theo tiêu đề ở ngôn ngữ hiện tại hoặc ngôn ngữ kia để không ghi đè mục người dùng tự thêm.
+        var byTitle = new Dictionary<string, RoadmapTemplateItemResponse>(StringComparer.OrdinalIgnoreCase);
+        var altLanguage = language == UiLanguage.Vi ? UiLanguage.En : UiLanguage.Vi;
+        if (catalog.TryGet(altLanguage, templateId, out var altTemplate) && altTemplate is not null)
+        {
+            for (var wIdx = 0; wIdx < Math.Min(template.Weeks.Count, altTemplate.Weeks.Count); wIdx++)
+            {
+                var targetItems = template.Weeks[wIdx].Items;
+                var altItems = altTemplate.Weeks[wIdx].Items;
+                for (var iIdx = 0; iIdx < Math.Min(targetItems.Count, altItems.Count); iIdx++)
+                {
+                    byTitle.TryAdd(altItems[iIdx].Title.Trim(), targetItems[iIdx]);
+                }
+            }
+        }
+
+        foreach (var week in template.Weeks)
+        {
+            foreach (var tItem in week.Items)
+            {
+                byTitle[tItem.Title.Trim()] = tItem;
+            }
+        }
+
+        var items = await db.Items
+            .Where(i => i.RoadmapId == roadmapId && i.UserId == userId
+                && db.Weeks.Any(w => w.Id == i.WeekId))
+            .ToListAsync(cancellationToken);
+
+        var now = time.GetUtcNow();
+        var updatedCount = 0;
+        var playKeysToHeal = new List<(Guid ItemId, string PlayKey)>();
+        foreach (var item in items)
+        {
+            if (!byTitle.TryGetValue(item.Title.Trim(), out var latest))
+            {
+                continue;
+            }
+
+            var targetPlayKey = item.PlayKey ?? latest.PlayKey;
+            var changed = item.DescriptionMd != latest.DescriptionMd
+                || item.ResourceUrl != latest.ResourceUrl
+                || item.PlayKey != targetPlayKey;
+            if (!changed)
+            {
+                continue;
+            }
+
+            item.DescriptionMd = latest.DescriptionMd;
+            item.ResourceUrl = latest.ResourceUrl;
+            item.UpdatedAt = now;
+            item.RowVersion += 1;
+            updatedCount++;
+
+            if (item.PlayKey is null && latest.PlayKey is not null)
+            {
+                playKeysToHeal.Add((item.Id, latest.PlayKey));
+            }
+        }
+
+        if (updatedCount > 0)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            foreach (var (itemId, playKey) in playKeysToHeal)
+            {
+                await db.Database.ExecuteSqlAsync(
+                    $"""
+                    UPDATE items
+                    SET play_key = {playKey}
+                    WHERE id = {itemId} AND user_id = {userId} AND play_key IS NULL
+                    """,
+                    cancellationToken);
+            }
+
+            await db.Roadmaps
+                .Where(r => r.Id == roadmapId && r.UserId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.UpdatedAt, now), cancellationToken);
+        }
+
+        await tx.CommitAsync(cancellationToken);
+        return new SyncRoadmapContentResponse(updatedCount);
+    }
+
     private void AddHomework(Week week, RoadmapTemplateHomework template, List<Guid> itemIds, DateTimeOffset now)
     {
         var homework = new Homework

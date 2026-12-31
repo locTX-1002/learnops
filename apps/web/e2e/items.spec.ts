@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test, type Reply } from "./support";
 
 /** API giả một mục học: giữ phiên bản và từ chối phiên bản cũ như API thật. */
-async function openItem(page: Page, fields: object = {}) {
+async function openItem(page: Page, fields: object = {}, beforeGoto?: () => Promise<void>) {
   const server = {
     item: {
       id: "i1",
@@ -41,6 +41,7 @@ async function openItem(page: Page, fields: object = {}) {
     Object.assign(server.item, changes, { version: server.item.version + 1 });
     return route.fulfill({ json: {} });
   });
+  if (beforeGoto) await beforeGoto();
   await page.goto("/items/i1");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quan hệ một-nhiều");
   return server;
@@ -106,7 +107,7 @@ test("BR-43 mô tả tự lưu khi rời ô mà ô vẫn mở; bấm Xong chỉ 
   await expect.poll(() => server.item.descriptionMd).toBe("**Khóa ngoại**");
   await expect(box).toBeVisible();
   await box.fill("## Khóa ngoại");
-  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await page.locator("[data-lesson-body]").getByRole("button", { name: "Xong", exact: true }).click();
   await expect(box).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Khóa ngoại" })).toBeVisible();
   expect(server.patches).toEqual([{ descriptionMd: "**Khóa ngoại**" }, { descriptionMd: "## Khóa ngoại" }]);
@@ -118,10 +119,10 @@ test("lưu mô tả hỏng thì ô còn mở, chữ còn nguyên, bấm Xong l�
   await page.getByRole("button", { name: "Thêm mô tả" }).click();
   const box = page.getByRole("textbox", { name: "Mô tả" });
   await box.fill("Đừng mất");
-  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await page.locator("[data-lesson-body]").getByRole("button", { name: "Xong", exact: true }).click();
   await expect(page.getByText("Chưa kết nối được máy chủ")).toBeVisible();
   await expect(box).toHaveValue("Đừng mất");
-  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await page.locator("[data-lesson-body]").getByRole("button", { name: "Xong", exact: true }).click();
   await expect(box).toHaveCount(0);
   expect(server.item.descriptionMd).toBe("Đừng mất");
 });
@@ -144,7 +145,7 @@ test("mô tả quá 10.000 ký tự thì báo và không gửi", async ({ page }
   const server = await openItem(page);
   await page.getByRole("button", { name: "Thêm mô tả" }).click();
   await page.getByRole("textbox", { name: "Mô tả" }).fill("x".repeat(10_001));
-  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await page.locator("[data-lesson-body]").getByRole("button", { name: "Xong", exact: true }).click();
   await expect(page.getByText("Mô tả dài 10001 ký tự, tối đa 10.000.")).toBeVisible();
   expect(server.patches).toEqual([]);
 });
@@ -168,9 +169,9 @@ test("BR-30 link tài liệu: tự thêm https, từ chối javascript, để tr
 
 test("đổi trạng thái, đổi tên; xóa thì về lộ trình và còn nút Hoàn tác", async ({ page }) => {
   const server = await openItem(page);
-  const status = page.getByRole("combobox", { name: "Trạng thái" });
-  await status.selectOption({ label: "Đang làm" });
-  await expect(status).toHaveValue("in_progress");
+  const status = page.getByRole("group", { name: "Trạng thái" });
+  await status.getByRole("button", { name: "Đang làm" }).click();
+  await expect(status.getByRole("button", { name: "Đang làm" })).toHaveAttribute("aria-pressed", "true");
   const menu = (name: string) => page.getByRole("button", { name: `Thao tác với ${name}` }).click();
   await menu("Quan hệ một-nhiều");
   await page.getByRole("button", { name: "Đổi tên" }).click();
@@ -250,6 +251,104 @@ test("bài cuối: lưu hỏng thì ở lại và báo; lưu được thì về 
   await expect(page).toHaveURL(/\/roadmaps\/r1$/);
 });
 
+test.describe("video bài học", () => {
+  const YOUTUBE_PATTERN = /https?:\/\/[^/]*(youtube|youtu\.be|ytimg|googlevideo)[^/]*\//i;
+  const LESSON_WITH_VIDEO = [
+    "User story nói ai cần gì và để làm gì. Tiêu chí chấp nhận biến câu đó thành điều kiện kiểm được.",
+    "# Cách viết tiêu chí",
+    "Mỗi tiêu chí gồm Given, When và Then rõ ràng để dễ kiểm chứng.",
+    "**Xong khi:** viết được 2 tiêu chí Given/When/Then.",
+    "**Video:** [How to Write Acceptance Criteria](https://www.youtube.com/watch?v=YLyjnhiDFno) (7 phút, tiếng Anh)",
+  ].join("\n\n");
+
+  async function interceptYouTube(page: Page) {
+    const requested: string[] = [];
+    page.on("request", (req) => {
+      if (YOUTUBE_PATTERN.test(req.url())) requested.push(req.url());
+    });
+    await page.route(YOUTUBE_PATTERN, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><html lang="en"><head><title>YouTube</title></head><body>Player</body></html>',
+      }),
+    );
+    return requested;
+  }
+
+  test("chỉ kết nối YouTube khi bấm; đặt sau mở đầu; mở bằng bàn phím và chuyển tiêu điểm vào iframe", async ({ page }) => {
+    let ytRequests: string[] = [];
+    await openItem(page, { descriptionMd: LESSON_WITH_VIDEO }, async () => {
+      ytRequests = await interceptYouTube(page);
+    });
+
+    const playButton = page.getByRole("button", { name: /Phát video/ });
+    const youtubeLink = page.getByRole("link", { name: "Xem trên YouTube" });
+    await expect(playButton).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    expect(ytRequests).toEqual([]);
+
+    const openingBox = (await page.getByText("User story nói ai cần gì và để làm gì.", { exact: false }).boundingBox())!;
+    const posterBox = (await playButton.boundingBox())!;
+    const headingBox = (await page.getByRole("heading", { name: "Cách viết tiêu chí" }).boundingBox())!;
+    const linkBox = (await youtubeLink.boundingBox())!;
+
+    expect(openingBox.y).toBeLessThan(posterBox.y);
+    expect(posterBox.y).toBeLessThan(headingBox.y);
+    expect(posterBox.height).toBeGreaterThanOrEqual(44);
+    expect(linkBox.height).toBeGreaterThanOrEqual(44);
+    expect(posterBox.width / posterBox.height).toBeCloseTo(16 / 9, 1);
+
+    await expect(page.getByText("How to Write Acceptance Criteria")).toBeVisible();
+    await expect(page.getByText("7 phút")).toBeVisible();
+    await expect(page.getByText("tiếng Anh")).toBeVisible();
+    await expect(page.getByText("Bấm phát sẽ kết nối tới YouTube.")).toBeVisible();
+    await expect(youtubeLink).toHaveAttribute("href", "https://www.youtube.com/watch?v=YLyjnhiDFno");
+
+    await playButton.focus();
+    await page.keyboard.press("Enter");
+
+    const iframe = page.locator("iframe");
+    await expect(iframe).toBeVisible();
+    await expect(iframe).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/YLyjnhiDFno?autoplay=1&rel=0");
+    await expect(iframe).toHaveAttribute("title", "How to Write Acceptance Criteria");
+    await expect(iframe).toHaveAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+    await expect(iframe).toHaveAttribute("allowfullscreen", "");
+    await expect(iframe).toHaveAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    await expect(iframe).toBeFocused();
+    await expect(youtubeLink).toBeVisible();
+    await expect.poll(() => ytRequests).toEqual(["https://www.youtube-nocookie.com/embed/YLyjnhiDFno?autoplay=1&rel=0"]);
+  });
+
+  test("link giả mạo youtube.com.evil.test giữ nguyên là link thường", async ({ page }) => {
+    await openItem(page, {
+      descriptionMd: "Mở đầu.\n\n**Video:** [Clip giả](https://youtube.com.evil.test/watch?v=YLyjnhiDFno) (7 phút)",
+    });
+    await expect(page.getByRole("link", { name: "Clip giả" })).toHaveAttribute(
+      "href",
+      "https://youtube.com.evil.test/watch?v=YLyjnhiDFno",
+    );
+    await expect(page.getByRole("button", { name: /Phát video/ })).toHaveCount(0);
+    await expect(page.locator("iframe")).toHaveCount(0);
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`khung video ${colorScheme}: axe sạch và không cuộn ngang trước và sau khi bấm phát`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openItem(page, { descriptionMd: LESSON_WITH_VIDEO }, async () => {
+        await interceptYouTube(page);
+      });
+      await expect(page.getByRole("button", { name: /Phát video/ })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoSidewaysScroll(page);
+
+      await page.getByRole("button", { name: /Phát video/ }).click();
+      await expect(page.locator("iframe")).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoSidewaysScroll(page);
+    });
+  }
+});
+
 test.describe("toa tàu", () => {
   test.skip(({ browserName }) => browserName !== "chromium" && Boolean(process.env.CI), "Máy CI không có card đồ họa: vẽ bằng CPU quá chậm");
 
@@ -267,4 +366,171 @@ test.describe("toa tàu", () => {
     await expect(canvas).toHaveCount(0);
     await expect(box).toHaveValue("đang gõ dở");
   });
+});
+
+test.describe("cập nhật nội dung khóa mẫu", () => {
+  const TEMPLATE_ID = "backend-dotnet";
+  const LESSON_TITLE = "Quan hệ một-nhiều";
+  const OLD_BODY = "Nội dung cũ";
+  const NEW_BODY = "Nội dung bài giảng mới nhất đã được cập nhật.";
+
+  async function mockTemplateRoutes(
+    page: Page,
+    options: {
+      templateId: string | null;
+      latestDescriptionMd: string;
+      syncReply?: () => Reply;
+    },
+  ) {
+    let syncCalls = 0;
+    await page.route("**/bff/api/roadmaps", (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id: "r1",
+              templateId: options.templateId,
+              status: "studying",
+              nextStep: null,
+              title: "Backend .NET",
+              percent: 0,
+              doneCount: 0,
+              totalCount: 1,
+            },
+          ],
+        },
+      }),
+    );
+    await page.route("**/bff/api/roadmap-templates", (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id: TEMPLATE_ID,
+              title: "Backend .NET",
+              description: "Mô tả khóa học",
+              category: "backend",
+              level: "beginner",
+              weekCount: 1,
+              itemCount: 1,
+              weeks: [{ name: "Tuần 1", items: [{ title: LESSON_TITLE, resourceUrl: null }] }],
+            },
+          ],
+        },
+      }),
+    );
+    await page.route(`**/bff/api/roadmap-templates/${TEMPLATE_ID}/items/1`, (route) =>
+      route.fulfill({
+        json: {
+          templateId: TEMPLATE_ID,
+          templateTitle: "Backend .NET",
+          number: 1,
+          itemCount: 1,
+          weekPosition: 1,
+          weekName: "Tuần 1",
+          title: LESSON_TITLE,
+          descriptionMd: options.latestDescriptionMd,
+          resourceUrl: null,
+        },
+      }),
+    );
+    await page.route("**/bff/api/roadmaps/r1/sync-content", (route) => {
+      syncCalls += 1;
+      const reply = options.syncReply?.() ?? { status: 200, body: { updatedItems: 1 } };
+      return route.fulfill({ status: reply.status, json: reply.body });
+    });
+    return () => syncCalls;
+  }
+
+  test("ẩn banner với bài đã mới nhất hoặc lộ trình tự tạo", async ({ page }) => {
+    const lessonChecked = page.waitForResponse(`**/bff/api/roadmap-templates/${TEMPLATE_ID}/items/1`);
+    await openItem(page, { descriptionMd: NEW_BODY }, async () => {
+      await mockTemplateRoutes(page, { templateId: TEMPLATE_ID, latestDescriptionMd: NEW_BODY });
+    });
+    await lessonChecked;
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const roadmapsChecked = page.waitForResponse("**/bff/api/roadmaps");
+    await openItem(page, { descriptionMd: OLD_BODY }, async () => {
+      await mockTemplateRoutes(page, { templateId: null, latestDescriptionMd: NEW_BODY });
+    });
+    await roadmapsChecked;
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+  });
+
+  test("bấm 1 lần cập nhật thành công, làm mới bài giảng và báo lỗi nếu API hỏng", async ({ page }) => {
+    let failOnce = true;
+    const serverRef: { current?: Awaited<ReturnType<typeof openItem>> } = {};
+    const getSyncCalls = await mockTemplateRoutes(page, {
+      templateId: TEMPLATE_ID,
+      latestDescriptionMd: NEW_BODY,
+      syncReply: () => {
+        if (failOnce) {
+          failOnce = false;
+          return problem(503, "api_unavailable");
+        }
+        if (serverRef.current) serverRef.current.item.descriptionMd = NEW_BODY;
+        return { status: 200, body: { updatedItems: 1 } };
+      },
+    });
+    serverRef.current = await openItem(page, { descriptionMd: OLD_BODY });
+
+    const banner = page.getByRole("complementary", { name: "Cập nhật nội dung mới" });
+    const syncBtn = banner.getByRole("button", { name: "Cập nhật nội dung mới" });
+    await expect(syncBtn).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+
+    await syncBtn.click();
+    await expect(banner.getByRole("status")).toContainText("Chưa thể cập nhật nội dung");
+    await expect(syncBtn).toBeVisible();
+
+    await syncBtn.click();
+    await expect(banner.getByRole("status")).toContainText("Đã cập nhật 1 bài học");
+    await expect(page.getByText(NEW_BODY)).toBeVisible();
+    await expect(syncBtn).toHaveCount(0);
+    expect(getSyncCalls()).toBe(2);
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+  });
+
+  test("updatedItems = 0 báo đã mới nhất và ẩn trong phiên hiện tại", async ({ page }) => {
+    await mockTemplateRoutes(page, {
+      templateId: TEMPLATE_ID,
+      latestDescriptionMd: NEW_BODY,
+      syncReply: () => ({ status: 200, body: { updatedItems: 0 } }),
+    });
+    await openItem(page, { descriptionMd: OLD_BODY });
+
+    const banner = page.getByRole("complementary", { name: "Cập nhật nội dung mới" });
+    await banner.getByRole("button", { name: "Cập nhật nội dung mới" }).click();
+    await expect(banner.getByRole("status")).toContainText("đã là bản mới nhất");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+  });
+
+  test("đóng banner thì ẩn trong phiên hiện tại", async ({ page }) => {
+    await mockTemplateRoutes(page, { templateId: TEMPLATE_ID, latestDescriptionMd: NEW_BODY });
+    await openItem(page, { descriptionMd: OLD_BODY });
+
+    const banner = page.getByRole("complementary", { name: "Cập nhật nội dung mới" });
+    await banner.getByRole("button", { name: "Ẩn thông báo cập nhật" }).click();
+    await expect(banner).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toHaveCount(0);
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`banner cập nhật ${colorScheme}: axe sạch và không cuộn ngang`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openItem(page, { descriptionMd: OLD_BODY }, async () => {
+        await mockTemplateRoutes(page, { templateId: TEMPLATE_ID, latestDescriptionMd: NEW_BODY });
+      });
+      await expect(page.getByRole("button", { name: "Cập nhật nội dung mới" })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoSidewaysScroll(page);
+    });
+  }
 });

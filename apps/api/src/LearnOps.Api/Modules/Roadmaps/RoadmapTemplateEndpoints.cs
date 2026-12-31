@@ -81,6 +81,23 @@ public static class RoadmapTemplateEndpoints
                 : ApiProblemWriter.ToResult(ApiError.Unauthenticated))
         .Describe(ApiGroup.Roadmaps, "RestartRoadmap", "Bắt đầu lại khóa từ 0%, tạm dừng lộ trình cũ.")
         .RequireAuthorization();
+
+        endpoints.MapPost("/api/roadmaps/{id:guid}/sync-content", async (
+            Guid id,
+            RoadmapTemplateService service,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!http.User.TryGetUserId(out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var synced = await service.SyncContentAsync(userId, id, cancellationToken);
+            return synced is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(synced);
+        })
+        .Describe(ApiGroup.Roadmaps, "SyncRoadmapContent", "Cập nhật nội dung bài giảng, link và mã màn chơi từ khóa mẫu mới nhất, giữ nguyên tiến độ.")
+        .RequireAuthorization();
     }
 
     private static IResult ToHttpResult(CreateFromTemplateResult result) => result.Status switch
@@ -91,3 +108,5 @@ public static class RoadmapTemplateEndpoints
         _ => Results.Created($"/api/roadmaps/{result.Roadmap!.Id}", result.Roadmap),
     };
 }
+
+public sealed record SyncRoadmapContentResponse(int UpdatedItems);

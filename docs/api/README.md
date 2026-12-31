@@ -1,6 +1,6 @@
 # API design – LearnOps đợt 1
 
-Bản 0.11 · 28/12/2026 · Dựa trên SRS v1.25, ERD 0.18, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung. Vòng 27 thêm `displayName` vào 5 API đã duyệt (hoàn tất đăng ký, đăng nhập, đặt lại mật khẩu, thông tin tài khoản, đổi cài đặt), Lộc duyệt 26/12/2026. Vòng 32 thêm 6 API bài tập về nhà (#47–52), chờ Lộc review.
+Bản 0.13 · 29/12/2026 · Dựa trên SRS v1.30, ERD 0.21, ADR-0003, ADR-0004 · Trạng thái: 12 API xác thực Lộc đã duyệt từ bản 0.4 (20/12/2026, qua bản tóm tắt), vòng 20 không đổi nội dung nhóm này; 6 API tài khoản và lộ trình cơ bản (#13, 14, 16–19) Lộc duyệt 25/12/2026; 10 API tuần, mục học và ghi chú (#21, 22, 25–27, 36–40) Lộc duyệt 25/12/2026, đã sửa theo vòng 24; 18 API còn lại là **nháp**, đã soát vòng 20 (hai lượt review: khóa dòng, thứ tự 404/409, tự lưu gửi lại, tag, hoàn tác gắn lại liên kết) và đã sửa theo 12 câu Lộc chốt ở vòng 25 (26/12/2026), chờ Lộc review nội dung. Vòng 27 thêm `displayName` vào 5 API đã duyệt (hoàn tất đăng ký, đăng nhập, đặt lại mật khẩu, thông tin tài khoản, đổi cài đặt), Lộc duyệt 26/12/2026. Vòng 32 thêm 6 API bài tập về nhà (#47–52), chờ Lộc review.
 
 Mỗi API là một file, theo đúng template của Lộc: Overview · API Specification · Request sample · Response sample · Validation · Activity Diagram · Sequence Diagram.
 
@@ -172,6 +172,8 @@ Dữ liệu gộp cho trang đầu tiên sau khi đăng nhập.
 | # | API | Tên | Mô tả | Trạng thái |
 |---|---|---|---|---|
 | 15 | `GET /api/dashboard` | `GetDashboard` | [Mục tuần hiện tại, % từng lộ trình, số lỗi 7 ngày](tong-quan/tong-quan.md) | Đã viết |
+| 71 | `GET /api/today` | `GetToday` | [Ba việc hôm nay và tiến độ mục tiêu ngày theo múi giờ người học](tong-quan/hom-nay.md) | Đã viết |
+| 76 | `GET /api/dashboard/activity` | `GetDashboardActivity` | Bản đồ hoạt động học tập và chuỗi ngày liên tiếp (`days` 7–180, mặc định 90; `tz` IANA, mặc định `Asia/Ho_Chi_Minh`) | Đã viết |
 
 ### Lộ trình
 
@@ -190,6 +192,8 @@ Tạo, xem, đổi tên, tạm dừng, xóa lộ trình; lên tàu, xem thử v�
 | 54 | `POST /api/roadmaps/{id}/pause` | `PauseRoadmap` | [Tạm dừng khóa](lo-trinh/tam-dung.md) | Đã viết |
 | 55 | `POST /api/roadmaps/{id}/resume` | `ResumeRoadmap` | [Học tiếp khóa đang tạm dừng](lo-trinh/hoc-tiep.md) | Đã viết |
 | 56 | `POST /api/roadmaps/{id}/restart` | `RestartRoadmap` | [Bắt đầu lại khóa](lo-trinh/bat-dau-lai.md) | Đã viết |
+| 72 | `POST /api/roadmaps/from-draft` | `CreateRoadmapFromDraft` | Lưu bản nháp lộ trình đã duyệt trong một giao dịch | Đã viết |
+| 75 | `POST /api/roadmaps/{id}/sync-content` | `SyncRoadmapContent` | Cập nhật nội dung bài giảng, link và mã màn chơi từ khóa mẫu mới nhất, giữ nguyên tiến độ | Đã viết |
 
 ### Tuần
 
@@ -275,6 +279,8 @@ Sinh câu hỏi ôn tập từ ghi chú và trò chuyện học tập dạng str
 | 65 | `GET /api/notes/{id}/ai-questions` | `ListNoteAiQuestions` | Lấy các bộ câu hỏi ôn tập AI đã sinh cho ghi chú | Đã viết |
 | 66 | `POST /api/notes/{id}/ai-questions` | `GenerateNoteAiQuestions` | Sinh bộ câu hỏi ôn tập kèm đáp án và căn cứ từ ghi chú | Đã viết |
 | 67 | `POST /api/ai/chat/stream` | `StreamAiChat` | Trò chuyện học tập dạng SSE stream qua dịch vụ AI stateless | Đã viết |
+| 73 | `POST /api/ai/roadmap/from-text` | `GenerateRoadmapFromText` | Tạo bản nháp lộ trình học từ văn bản giáo trình (không tự lưu DB) | Đã viết |
+| 74 | `POST /api/ai/roadmap/from-pdf` | `GenerateRoadmapFromPdf` | Tạo bản nháp lộ trình học từ file PDF ≤ 15 MB (không lưu file gốc, không tự ghi DB) | Đã viết |
 
 ### Ôn thẻ
 
@@ -282,8 +288,8 @@ Hàng đợi ôn tập ngắt quãng FSRS-5 lưu ở máy chủ (xem [tổng qua
 
 | # | API | Tên | Mô tả | Trạng thái |
 |---|---|---|---|---|
-| 69 | `GET /api/review/due` | `ListDueReviewCards` | [Hàng đợi thẻ đến hạn và thẻ mới](on-tap/hang-doi.md) | Nháp (chờ duyệt) |
-| 70 | `POST /api/review/grade` | `GradeReviewCard` | [Chấm 1 thẻ và cập nhật lịch FSRS-5](on-tap/cham-the.md) | Nháp (chờ duyệt) |
+| 69 | `GET /api/review/due` | `ListDueReviewCards` | [Hàng đợi thẻ đến hạn và thẻ mới](on-tap/hang-doi.md) | Đã duyệt, chưa code |
+| 70 | `POST /api/review/grade` | `GradeReviewCard` | [Chấm 1 thẻ và cập nhật lịch FSRS-5](on-tap/cham-the.md) | Đã duyệt, chưa code |
 
 `GET /health` (đã có) không cần khóa nội bộ, Render dùng để kiểm sống.
 
@@ -307,3 +313,7 @@ Lộc đồng ý ngày 20/12/2026 (nhóm xác thực):
 11. **30 lần/phút mỗi IP** tính chung 5 API: 2 API kiểm link, nhập mã, 2 API đặt mật khẩu bằng link/vé.
 12. **Mật khẩu tối đa 128 ký tự.**
 13. **Mất phản hồi khi làm mới token** thì phải đăng nhập lại: giữ thiết kế, không thêm thời gian ân hạn (ADR-0003).
+
+Lộc đồng ý ngày 29/12/2026:
+
+14. **Giới hạn theo IP bổ sung (BR-40):** `POST /api/auth/refresh` tối đa 60 lần/phút mỗi IP (bị 429 không thu hồi phiên); `POST /api/auth/password-reset` tối đa 10 lần/phút mỗi IP (áp trước BR-24).

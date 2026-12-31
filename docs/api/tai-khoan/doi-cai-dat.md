@@ -5,7 +5,7 @@
 ---
 ## Overview
 
-Lưu tên hiển thị, ngôn ngữ và giao diện vào tài khoản. Với ngôn ngữ và giao diện, trình duyệt đổi giao diện ngay và ghi cookie trước, không chờ API (không mất dữ liệu đang soạn); gửi trường nào thì đổi trường đó, trường vắng mặt hoặc `null` thì giữ nguyên. Giá trị phải khớp đúng chữ thường trong danh sách (`"EN"` bị từ chối). Liên quan: FR-01, FR-11, BR-49, UC-09, TC-52, TC-97, TC-205.
+Lưu tên hiển thị, ngôn ngữ, giao diện và mục tiêu ngày vào tài khoản. Với ngôn ngữ và giao diện, trình duyệt đổi giao diện ngay và ghi cookie trước, không chờ API (không mất dữ liệu đang soạn); gửi trường nào thì đổi trường đó, trường vắng mặt hoặc `null` thì giữ nguyên. Giá trị phải khớp đúng chữ thường trong danh sách (`"EN"` bị từ chối). Liên quan: FR-01, FR-11, FR-21, BR-49, BR-70, UC-09, TC-52, TC-97, TC-205, TC-247.
 
 ## API Specification
 
@@ -20,7 +20,8 @@ Lưu tên hiển thị, ngôn ngữ và giao diện vào tài khoản. Với ng�
 {
   "displayName": "Lộc",
   "uiLanguage": "en",
-  "uiTheme": "dark"
+  "uiTheme": "dark",
+  "dailyGoal": 2
 }
 ```
 
@@ -29,6 +30,7 @@ Lưu tên hiển thị, ngôn ngữ và giao diện vào tài khoản. Với ng�
 | displayName | Tùy chọn, 1–50 ký tự sau khi cắt khoảng trắng | string? | `Lộc`          |
 | uiLanguage | Tùy chọn    | string?   | `vi`, `en`                |
 | uiTheme    | Tùy chọn    | string?   | `light`, `dark`, `system` |
+| dailyGoal  | Tùy chọn, số nguyên từ 1 đến 3 (BR-70) | int? | `1`, `2`, `3` |
 
 ## Response sample
 
@@ -43,7 +45,7 @@ Lưu tên hiển thị, ngôn ngữ và giao diện vào tài khoản. Với ng�
     <tbody>
         <tr>
             <td>400</td>
-            <td>Tên trống hoặc quá 50 ký tự, giá trị ngoài danh sách (lỗi ghi ở trường đó), hoặc không gửi trường nào (lỗi ghi ở `preferences`)</td>
+            <td>Tên trống hoặc quá 50 ký tự, giá trị ngoài danh sách (lỗi ghi ở trường đó), `dailyGoal` ngoài 1 đến 3, hoặc không gửi trường nào (lỗi ghi ở `preferences`)</td>
 <td>
 
 ```json

@@ -538,8 +538,8 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             }
         }
 
-        // Fullstack .NET 29 link, DevOps 8, AI Engineer 8, ba khóa ngoại ngữ 45. Mục nào cũng có mô tả.
-        Assert.Equal(90, totalLinks);
+        // Fullstack .NET 29 link, DevOps 17, AI Engineer 8, ba khóa ngoại ngữ 45. Mục nào cũng có mô tả.
+        Assert.Equal(99, totalLinks);
         Assert.All(new[] { vi[0], en[0] }.SelectMany(t => t.Weeks).SelectMany(w => w.Items), item => Assert.NotNull(item.ResourceUrl));
         Assert.All(vi.Concat(en).SelectMany(t => t.Weeks).SelectMany(w => w.Items), item =>
         {
@@ -568,6 +568,11 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
         ValidateJsonPair(
             BuildDescribed(new string('M', 9_970) + "[a](https://example.com/a)"),
             BuildDescribed("Text [b](https://example.com/a)"));
+
+        // Mỗi ngôn ngữ được chọn video riêng.
+        ValidateJsonPair(
+            BuildDescribed("[v](https://www.youtube.com/watch?v=aaaaaaaaaaa) [a](https://example.com/a)"),
+            BuildDescribed("[v](https://www.youtube.com/watch?v=bbbbbbbbbbb) [a](https://example.com/a)"));
 
         // Các bản sai cố ý phải chặn lúc khởi động.
         var invalidCases = new (string Name, string ViJson, string EnJson)[]
@@ -616,6 +621,7 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
             ("mo-ta-link-javascript", BuildDescribed("[a](javascript:alert)"), BuildDescribed("[a](javascript:alert)")),
             ("mo-ta-thieu-ban-en", BuildDescribed("Mô tả"), BuildDescribed(null)),
             ("mo-ta-lech-link", BuildDescribed("[a](https://example.com/a)"), BuildDescribed("[a](https://example.com/b)")),
+            ("mo-ta-thieu-video-en", BuildDescribed("[v](https://www.youtube.com/watch?v=aaaaaaaaaaa)"), BuildDescribed("Text")),
             ("nhom-la", BuildClassified("music", "beginner"), BuildClassified("music", "beginner")),
             ("thieu-nhom", BuildClassified(null, "beginner"), BuildClassified(null, "beginner")),
             ("trinh-do-la", BuildClassified("programming", "Beginner"), BuildClassified("programming", "Beginner")),
@@ -873,6 +879,46 @@ public sealed class RoadmapTemplateTests : IClassFixture<RoadmapTemplateTests.Te
                 services.ConfigureDbContext<LearnOpsDbContext>(o => o.AddInterceptors(interceptor));
             });
         });
+
+    [Fact]
+    public async Task Sync_content_updates_lesson_markdown_and_play_key_without_touching_progress()
+    {
+        var user = await database.AddUserAsync(Ct);
+        var token = await CreateAccessTokenAsync(user.Id);
+        var roadmapId = await CreateFromTemplateAndGetIdAsync(token, "chinese");
+
+        Guid firstItemId;
+        await using (var db = database.CreateContext())
+        {
+            firstItemId = await db.Items.AsNoTracking()
+                .Where(i => i.RoadmapId == roadmapId && i.UserId == user.Id)
+                .Join(db.Weeks, i => i.WeekId, w => w.Id, (i, w) => new { w.Position, ItemPos = i.Position, i.Id })
+                .OrderBy(x => x.Position).ThenBy(x => x.ItemPos)
+                .Select(x => x.Id)
+                .FirstAsync(Ct);
+
+            await db.Items.Where(i => i.Id == firstItemId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.DescriptionMd, "old stub")
+                    .SetProperty(i => i.PlayKey, (string?)null)
+                    .SetProperty(i => i.Status, ItemStatus.Done), Ct);
+        }
+
+        using var client = host.Api.CreateBffClient(clientIp: "10.12.8.9");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var syncRes = await client.PostAsync($"/api/roadmaps/{roadmapId}/sync-content", null, Ct);
+        Assert.Equal(HttpStatusCode.OK, syncRes.StatusCode);
+        var payload = await syncRes.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(1, payload.GetProperty("updatedItems").GetInt32());
+
+        await using (var db = database.CreateContext())
+        {
+            var refreshed = await db.Items.AsNoTracking().FirstAsync(i => i.Id == firstItemId, Ct);
+            Assert.NotEqual("old stub", refreshed.DescriptionMd);
+            Assert.Equal(PlayPolicy.ToneTrack, refreshed.PlayKey);
+            Assert.Equal(ItemStatus.Done, refreshed.Status);
+        }
+    }
 
     private sealed record TestWeek(string Name, List<TestItem> Items);
 

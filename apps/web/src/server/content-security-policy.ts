@@ -1,4 +1,5 @@
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+const YOUTUBE_EMBED_ORIGIN = "https://www.youtube-nocookie.com";
 
 export function buildContentSecurityPolicy(options: {
   nonce: string;
@@ -12,9 +13,10 @@ export function buildContentSecurityPolicy(options: {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self' blob: data:",
+    "media-src 'self' blob:",
     "font-src 'self'",
     `connect-src 'self'${isDev ? " ws:" : ""}`,
-    `frame-src ${TURNSTILE_ORIGIN}`,
+    `frame-src ${TURNSTILE_ORIGIN} ${YOUTUBE_EMBED_ORIGIN}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

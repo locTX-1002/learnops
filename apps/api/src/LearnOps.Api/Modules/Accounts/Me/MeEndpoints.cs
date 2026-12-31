@@ -179,7 +179,7 @@ public static class MeEndpoints
                 return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
             }
 
-            var errors = ValidatePreferences(request, texts, out var displayName, out var uiLanguage, out var uiTheme);
+            var errors = ValidatePreferences(request, texts, out var displayName, out var uiLanguage, out var uiTheme, out var dailyGoal);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(
@@ -188,7 +188,7 @@ public static class MeEndpoints
                     extensions: new Dictionary<string, object?> { ["code"] = ApiError.ValidationFailed.Code });
             }
 
-            var updated = await service.UpdatePreferencesAsync(userId, displayName, uiLanguage, uiTheme, cancellationToken);
+            var updated = await service.UpdatePreferencesAsync(userId, displayName, uiLanguage, uiTheme, dailyGoal, cancellationToken);
             return updated
                 ? Results.NoContent()
                 : ApiProblemWriter.ToResult(ApiError.Unauthenticated);
@@ -202,14 +202,16 @@ public static class MeEndpoints
         IStringLocalizer<ErrorTexts> texts,
         out string? displayName,
         out UiLanguage? uiLanguage,
-        out UiTheme? uiTheme)
+        out UiTheme? uiTheme,
+        out short? dailyGoal)
     {
         var errors = new Dictionary<string, string[]>();
         displayName = null;
         uiLanguage = null;
         uiTheme = null;
+        dailyGoal = null;
 
-        if (request.DisplayName is null && request.UiLanguage is null && request.UiTheme is null)
+        if (request.DisplayName is null && request.UiLanguage is null && request.UiTheme is null && request.DailyGoal is null)
         {
             errors["preferences"] = [texts["me.preferences_required"]];
             return errors;
@@ -249,6 +251,18 @@ public static class MeEndpoints
             else
             {
                 errors["uiTheme"] = [texts["me.ui_theme_invalid"]];
+            }
+        }
+
+        if (request.DailyGoal is { } goal)
+        {
+            if (UserPreferences.IsValidDailyGoal(goal))
+            {
+                dailyGoal = (short)goal;
+            }
+            else
+            {
+                errors["dailyGoal"] = [texts["me.daily_goal_invalid"]];
             }
         }
 

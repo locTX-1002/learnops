@@ -4,7 +4,10 @@ using Microsoft.EntityFrameworkCore;
 namespace LearnOps.Api.Modules.Roadmaps;
 
 /// <summary>Lưu và đọc lượt chơi của bài học (FR-19). Không đụng trạng thái bài: người học tự bấm "Xong bài" (BR-61).</summary>
-public sealed class PlayService(LearnOpsDbContext db, TimeProvider time)
+public sealed class PlayService(
+    LearnOpsDbContext db,
+    TimeProvider time,
+    RoadmapTemplateCatalog templateCatalog)
 {
     /// <summary>Trả null khi bài không có màn chơi, đã vào thùng rác, hoặc của người khác.</summary>
     public async Task<PlayResponse?> SaveAsync(
@@ -21,13 +24,30 @@ public sealed class PlayService(LearnOpsDbContext db, TimeProvider time)
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Khóa lộ trình trước (BR-23) để bài không bị xóa hẳn giữa lúc kiểm và lúc ghi.
-        var roadmapId = await db.Items.AsNoTracking()
-            .Where(i => i.Id == itemId && i.UserId == userId)
-            .Select(i => (Guid?)i.RoadmapId)
+        var target = await (
+            from i in db.Items.AsNoTracking()
+            join r in db.Roadmaps.AsNoTracking() on i.RoadmapId equals r.Id
+            where i.Id == itemId && i.UserId == userId
+            select new { i.RoadmapId, i.Title, i.PlayKey, r.TemplateId })
             .FirstOrDefaultAsync(cancellationToken);
-        if (roadmapId is null || await db.LockItemRoadmapAsync(userId, itemId, roadmapId.Value, cancellationToken) is null)
+        if (target is null || await db.LockItemRoadmapAsync(userId, itemId, target.RoadmapId, cancellationToken) is null)
         {
             return null;
+        }
+
+        if (target.PlayKey is null)
+        {
+            var resolved = templateCatalog.ResolvePlayKey(target.TemplateId, target.Title);
+            if (resolved is not null)
+            {
+                await db.Database.ExecuteSqlAsync(
+                    $"""
+                    UPDATE items
+                    SET play_key = {resolved}
+                    WHERE id = {itemId} AND user_id = {userId} AND deleted_at IS NULL AND play_key IS NULL
+                    """,
+                    cancellationToken);
+            }
         }
 
         // Gửi lại cùng mã thì giữ lượt đã lưu; mã trùng của người khác thì không ghi gì và trả null bên dưới.

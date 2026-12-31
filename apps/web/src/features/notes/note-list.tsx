@@ -12,6 +12,7 @@ import { RecordTime } from "@/features/records/record-time";
 import { RecordsIntro } from "@/features/records/records-intro";
 import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
+import { NotesListSkeleton } from "@/features/shell/page-skeleton";
 import { useUndo } from "@/features/undo/undo-provider";
 import { noteDraftKey, type NoteSummary } from "./note-data";
 import { NoteImportButton } from "./note-import-button";
@@ -79,11 +80,7 @@ export function NoteList() {
         />
       </div>
       {problem && <ProblemMessage problem={problem} onReload={reload} />}
-      {!items && !problem && (
-        <div className="roadmap-loading" role="status">
-          <span className="visually-hidden">{t("notes.loading")}</span>
-        </div>
-      )}
+      {!items && !problem && <NotesListSkeleton label={t("notes.loading")} showHeader={false} />}
       {items && items.length > 0 && (
         <ul aria-busy={busy}>
           {items.map((note) => (

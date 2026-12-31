@@ -220,7 +220,16 @@
     <value>Only light, dark, or system is accepted.</value>
   </data>
   <data name="me.preferences_required" xml:space="preserve">
-    <value>Provide at least one of displayName, uiLanguage or uiTheme.</value>
+    <value>Provide at least one of displayName, uiLanguage, uiTheme, or dailyGoal.</value>
+  </data>
+  <data name="me.daily_goal_invalid" xml:space="preserve">
+    <value>Daily goal must be 1, 2, or 3.</value>
+  </data>
+  <data name="today.timezone_invalid" xml:space="preserve">
+    <value>Invalid IANA timezone.</value>
+  </data>
+  <data name="dashboard.days_invalid" xml:space="preserve">
+    <value>days must be an integer.</value>
   </data>
   <data name="accounts.display_name_length" xml:space="preserve">
     <value>Display name must be between 1 and {0} characters.</value>
@@ -428,5 +437,38 @@
   </data>
   <data name="homework.submission_url_invalid" xml:space="preserve">
     <value>The link must be an https link of at most {0} characters.</value>
+  </data>
+  <data name="review.limit_invalid" xml:space="preserve">
+    <value>limit must be between 1 and 50.</value>
+  </data>
+  <data name="review.source_type_invalid" xml:space="preserve">
+    <value>sourceType must be error_log, ai_question, play_mistake, or lesson_check.</value>
+  </data>
+  <data name="review.source_key_invalid" xml:space="preserve">
+    <value>sourceKey is invalid.</value>
+  </data>
+  <data name="review.rating_invalid" xml:space="preserve">
+    <value>rating must be between 1 and 4.</value>
+  </data>
+  <data name="review.version_invalid" xml:space="preserve">
+    <value>version must be a non-negative integer.</value>
+  </data>
+  <data name="review.note_id_conflict" xml:space="preserve">
+    <value>noteId can only be used with sourceType ai_question.</value>
+  </data>
+  <data name="review.note_id_invalid" xml:space="preserve">
+    <value>noteId is invalid.</value>
+  </data>
+  <data name="review.error_log_root_cause_label" xml:space="preserve">
+    <value>Root cause:</value>
+  </data>
+  <data name="review.error_log_fix_label" xml:space="preserve">
+    <value>Fix:</value>
+  </data>
+  <data name="review.ai_citation_label" xml:space="preserve">
+    <value>Citation:</value>
+  </data>
+  <data name="review.ai_default_title" xml:space="preserve">
+    <value>Review question</value>
   </data>
 </root>

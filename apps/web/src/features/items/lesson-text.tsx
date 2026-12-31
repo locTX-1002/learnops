@@ -3,22 +3,35 @@
 import { toResourceUrl } from "@/features/markdown/links";
 import { Markdown } from "@/features/markdown/markdown";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { splitGoal } from "./lesson-guide";
+import { splitAnswers, splitGoal, splitOpening, splitVideo } from "./lesson-guide";
+import { LessonVideo } from "./lesson-video";
 
 /** Phần đọc của một bài, dùng chung cho bài đang học và bài xem thử. */
 export function LessonText({ descriptionMd }: { descriptionMd: string }) {
   const { t } = usePreferences();
-  const guide = splitGoal(descriptionMd);
+  const { video, markdown } = splitVideo(descriptionMd);
+  const guide = splitGoal(markdown);
+  const check = splitAnswers(guide.after);
+  const lead = video ? splitOpening(guide.before) : { opening: guide.before, rest: "" };
   return (
     <>
-      {guide.before && <Markdown source={guide.before} />}
+      {lead.opening && <Markdown source={lead.opening} />}
+      {video && <LessonVideo key={video.id} video={video} />}
+      {lead.rest && <Markdown source={lead.rest} />}
       {guide.goal && (
         <div className="lesson-goal">
           <h3>{t("item.goal")}</h3>
           <Markdown source={guide.goal} />
         </div>
       )}
-      {guide.after && <Markdown source={guide.after} />}
+      {check.before && <Markdown source={check.before} />}
+      {check.answers && (
+        <details className="lesson-answers">
+          <summary>{t("item.answers")}</summary>
+          <Markdown source={check.answers} />
+        </details>
+      )}
+      {check.after && <Markdown source={check.after} />}
     </>
   );
 }

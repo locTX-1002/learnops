@@ -17,6 +17,8 @@ export interface SignedInUser {
   displayName: string;
   uiLanguage: string;
   uiTheme: string;
+  dailyGoal?: number;
+  createdAt: string;
   status?: "active" | "pending_deletion";
   deletionDueAt?: string | null;
 }

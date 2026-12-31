@@ -24,9 +24,11 @@ export const OPEN_RESOURCES = new Set([
   "items",
   "me",
   "notes",
+  "review",
   "roadmap-templates",
   "roadmaps",
   "tags",
+  "today",
   "trash",
   "weeks",
 ]);

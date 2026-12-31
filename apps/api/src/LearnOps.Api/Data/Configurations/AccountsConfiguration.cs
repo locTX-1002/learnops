@@ -16,10 +16,12 @@ public sealed class AccountsConfiguration :
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
+        builder.ToTable(table => table.HasCheckConstraint("users_daily_goal_ck", "daily_goal BETWEEN 1 AND 3"));
         builder.Property(x => x.Email).HasColumnType("citext");
         builder.Property(x => x.DisplayName).HasMaxLength(UserPreferences.MaxDisplayNameLength);
         builder.Property(x => x.UiLanguage).HasDefaultValue(Common.UiLanguage.Vi);
         builder.Property(x => x.UiTheme).HasDefaultValue(UiTheme.System);
+        builder.Property(x => x.DailyGoal).HasColumnType("smallint").HasDefaultValue(UserPreferences.DefaultDailyGoal);
         builder.Property(x => x.AiEnabled).HasDefaultValue(true);
         builder.Property(x => x.Status).HasDefaultValue(AccountStatus.Active);
         builder.HasIndex(x => x.Email).IsUnique();

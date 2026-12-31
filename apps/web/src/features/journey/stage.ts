@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Material, Mesh, MeshStandardMaterial, PCFShadowMap, Sprite, SpriteMaterial, WebGLRenderer, type Camera, type Scene } from "three";
+import { ACESFilmicToneMapping, Material, Mesh, MeshStandardMaterial, PCFSoftShadowMap, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer, type Camera, type Scene } from "three";
 
 export interface StageScene {
   scene: Scene;
@@ -16,9 +16,11 @@ export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost:
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+  renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.type = PCFSoftShadowMap;
   let request = 0;
 
   const isStill = () => reduced.matches || root.dataset.motion === "off";
@@ -81,7 +83,16 @@ function disposeScene(scene: Scene) {
     materials.add(object.material as Material);
   });
   for (const material of materials) {
-    if (material instanceof MeshStandardMaterial || material instanceof SpriteMaterial) material.map?.dispose();
+    if (material instanceof MeshStandardMaterial) {
+      material.map?.dispose();
+      material.bumpMap?.dispose();
+      material.roughnessMap?.dispose();
+      material.metalnessMap?.dispose();
+      material.emissiveMap?.dispose();
+      material.alphaMap?.dispose();
+    } else if (material instanceof SpriteMaterial) {
+      material.map?.dispose();
+    }
     material.dispose();
   }
 }

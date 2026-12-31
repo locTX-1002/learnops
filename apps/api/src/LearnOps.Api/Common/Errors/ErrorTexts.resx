@@ -220,7 +220,16 @@
     <value>Chỉ nhận light, dark hoặc system.</value>
   </data>
   <data name="me.preferences_required" xml:space="preserve">
-    <value>Cần gửi ít nhất một trong displayName, uiLanguage hoặc uiTheme.</value>
+    <value>Cần gửi ít nhất một trong displayName, uiLanguage, uiTheme hoặc dailyGoal.</value>
+  </data>
+  <data name="me.daily_goal_invalid" xml:space="preserve">
+    <value>Mục tiêu ngày chỉ nhận 1, 2 hoặc 3.</value>
+  </data>
+  <data name="today.timezone_invalid" xml:space="preserve">
+    <value>Múi giờ IANA không hợp lệ.</value>
+  </data>
+  <data name="dashboard.days_invalid" xml:space="preserve">
+    <value>days phải là số nguyên.</value>
   </data>
   <data name="accounts.display_name_length" xml:space="preserve">
     <value>Tên hiển thị từ 1 đến {0} ký tự.</value>
@@ -428,5 +437,38 @@
   </data>
   <data name="homework.submission_url_invalid" xml:space="preserve">
     <value>Link bài làm phải là link https, tối đa {0} ký tự.</value>
+  </data>
+  <data name="review.limit_invalid" xml:space="preserve">
+    <value>limit trong khoảng 1–50.</value>
+  </data>
+  <data name="review.source_type_invalid" xml:space="preserve">
+    <value>sourceType chỉ nhận error_log, ai_question, play_mistake hoặc lesson_check.</value>
+  </data>
+  <data name="review.source_key_invalid" xml:space="preserve">
+    <value>sourceKey không hợp lệ.</value>
+  </data>
+  <data name="review.rating_invalid" xml:space="preserve">
+    <value>rating phải nằm trong khoảng 1–4.</value>
+  </data>
+  <data name="review.version_invalid" xml:space="preserve">
+    <value>version phải là số nguyên không âm.</value>
+  </data>
+  <data name="review.note_id_conflict" xml:space="preserve">
+    <value>noteId chỉ dùng với sourceType là ai_question.</value>
+  </data>
+  <data name="review.note_id_invalid" xml:space="preserve">
+    <value>noteId không hợp lệ.</value>
+  </data>
+  <data name="review.error_log_root_cause_label" xml:space="preserve">
+    <value>Nguyên nhân:</value>
+  </data>
+  <data name="review.error_log_fix_label" xml:space="preserve">
+    <value>Cách sửa:</value>
+  </data>
+  <data name="review.ai_citation_label" xml:space="preserve">
+    <value>Trích dẫn:</value>
+  </data>
+  <data name="review.ai_default_title" xml:space="preserve">
+    <value>Câu hỏi ôn tập</value>
   </data>
 </root>

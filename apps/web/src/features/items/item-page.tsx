@@ -10,6 +10,7 @@ import { toResourceUrl } from "@/features/markdown/links";
 import { NEW_PATH } from "@/features/error-logs/error-log-data";
 import { LockedNotice } from "@/features/homeworks/week-homework";
 import { useCreateNote } from "@/features/notes/use-create-note";
+import { LessonPlay } from "@/features/play/lesson-play";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { CourseSwitcher } from "@/features/roadmaps/course-switcher";
@@ -21,7 +22,10 @@ import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { LessonScene } from "@/features/journey/lesson-scene";
 import { DescriptionEditor } from "./description-editor";
 import type { ItemDetail } from "./item-detail";
+import { ItemSyncBanner } from "./item-sync-banner";
 import { LessonResource, LessonText } from "./lesson-text";
+import { LessonToc } from "./lesson-toc";
+import { ReadingProgress } from "./reading-progress";
 import { useLessonPlace, type LessonPlace } from "./use-lesson-place";
 
 /** API trả tối đa từng này ghi chú và lỗi, mới nhất trước. */
@@ -92,8 +96,10 @@ export function ItemPage({ id }: { id: string }) {
 
   return (
     <LessonScene>
+      <ReadingProgress />
       <article className="item-page">
         <title>{`${item.title}, LearnOps`}</title>
+        <div className="item-main">
         <div className="lesson-place">
           <Link href={roadmapHref}>{t("item.back")}</Link>
           {place && <span>{t("item.place", { week: place.week, index: place.index, count: place.count })}</span>}
@@ -132,22 +138,48 @@ export function ItemPage({ id }: { id: string }) {
           </div>
         )}
         <div className="lesson-tools">
-          <select
-            aria-label={t("item.status")}
-            aria-describedby={locked ? "week-locked" : undefined}
-            value={item.status}
-            onChange={(event) => void update({ status: event.target.value })}
-          >
-            {STATUSES.map(([status, label]) => (
-              <option key={status} value={status} disabled={locked && status === "done"}>
-                {t(label)}
-              </option>
-            ))}
-          </select>
+          <div className="status-pills" role="group" aria-label={t("item.status")} aria-describedby={locked ? "week-locked" : undefined}>
+            {STATUSES.map(([status, label]) => {
+              const active = item.status === status;
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  className="status-pill"
+                  data-status={status}
+                  aria-pressed={active}
+                  disabled={locked && status === "done"}
+                  onClick={() => {
+                    if (!active) void update({ status });
+                  }}
+                >
+                  {t(label)}
+                </button>
+              );
+            })}
+          </div>
           <FocusTimer />
         </div>
         {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}
-        <section aria-labelledby="description-title">
+        <ItemSyncBanner
+          roadmapId={item.roadmapId}
+          itemTitle={item.title}
+          descriptionMd={item.descriptionMd}
+          resourceUrl={item.resourceUrl}
+          onSynced={reload}
+        />
+        <LessonPlay key={id} itemId={id} playKey={item.playKey} lastResults={item.lastPlay?.results ?? null} isDone={isDone}>
+          {locked ? (
+            <Link className="button" href={`/homeworks/${item.blockingHomeworkId}`}>
+              {t("play.homework")}
+            </Link>
+          ) : (
+            <button type="button" className="button" onClick={() => void finish()}>
+              {t(isDone && place?.next ? "item.next" : "play.finish")}
+            </button>
+          )}
+        </LessonPlay>
+        <section aria-labelledby="description-title" data-lesson-body="">
           <h2 id="description-title" className={editing === "description" ? undefined : "visually-hidden"}>
             {t("item.description")}
           </h2>
@@ -244,6 +276,10 @@ export function ItemPage({ id }: { id: string }) {
             </button>
             {place.next && !(place.homeworkId && !locked) && <span>{place.next.title}</span>}
           </p>
+        )}
+        </div>
+        {item.descriptionMd && editing !== "description" && (
+          <LessonToc containerSelector="[data-lesson-body]" sourceKey={`${id}:${item.version}`} />
         )}
       </article>
     </LessonScene>

@@ -61,28 +61,43 @@
   .app-header {
     min-height: 3.5rem;
   }
-  /* Bốn mục chính nằm sát đáy màn hình, vừa tầm ngón cái. */
+  /* Năm mục chính nằm sát đáy màn hình, vừa tầm ngón cái. */
   .app-header nav {
     position: fixed;
     inset: auto 0 0;
     z-index: 3;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0;
     margin: 0;
     border-top: 1px solid var(--line);
     background: var(--surface);
     padding-bottom: env(safe-area-inset-bottom);
-    font-size: 0.875rem;
+    font-size: 0.72rem;
     white-space: nowrap;
   }
   .app-header nav a {
     flex-direction: column;
     justify-content: center;
-    gap: 0.1rem;
+    gap: 0.12rem;
     min-height: var(--tab-bar);
+    padding-inline: 0.15rem;
     color: var(--ink-soft);
     line-height: 1.2;
+  }
+  .app-header nav .nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .app-header nav .nav-badge {
+    position: absolute;
+    top: 0.35rem;
+    right: calc(50% - 1.35rem);
+    min-width: 1.1rem;
+    height: 1.05rem;
+    padding: 0 0.28rem;
+    font-size: 0.65rem;
   }
   .app-header nav [aria-current] {
     box-shadow: inset 0 3px 0 var(--accent);
@@ -127,6 +142,7 @@
     padding-left: 2.2rem;
   }
   .app-header .site-tools {
+    gap: 0.5rem;
     font-size: inherit;
   }
   .app-header .controls {
@@ -142,17 +158,35 @@
   .site-tools a {
     padding-inline: 0.35rem;
   }
-  .public main:not(:has(.story)) {
+  .public main:not(:has(.story, .film-story)) {
     align-content: start;
     min-height: calc(100dvh - 4rem);
     padding: 31vh 1.25rem 3rem;
   }
-  .public main:not(:has(.story)) + .motion-toggle {
+  /* Trang không có dây thì chỉ chừa chỗ cho thanh trên cùng. */
+  .public:not(:has(.ropes, .film-page)) main {
+    padding-top: 4rem;
+  }
+  .public:has(.ropes) main:not(:has(.story)) ~ .motion-toggle {
     position: relative;
     right: auto;
     bottom: auto;
     display: block;
     margin: 0 auto;
+  }
+  html:not([data-ropes="off"]) .public:has(.ropes) main:has(.story) ~ .motion-toggle {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    display: block;
+    margin: 1rem auto 0;
+  }
+  html:not([data-ropes="off"]) .public:has(.film-page) .motion-toggle {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    display: block;
+    margin: 1rem auto 0;
   }
 }
 
@@ -169,7 +203,8 @@
   }
 }
 [data-motion="off"] *,
-[data-motion="off"] ::before {
+[data-motion="off"] ::before,
+[data-motion="off"] ::after {
   animation-duration: 0s !important;
   animation-delay: 0s !important;
   transition-duration: 0s !important;

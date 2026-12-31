@@ -12,6 +12,7 @@ import {
   WeekHomeworkRow,
 } from "@/features/homeworks/week-homework";
 import { useItemDetails } from "@/features/items/use-item-details";
+import { isPlayable } from "@/features/play/play-keys";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "./actions-menu";
 import { InlineEdit } from "./inline-edit";
@@ -22,6 +23,7 @@ import {
   type RoadmapWeek,
 } from "./roadmap-data";
 import { useWeekTitle } from "./use-week-title";
+import { WeekFlashcardsTrigger } from "./week-flashcards";
 
 export interface WeekActions {
   renameWeek: (week: RoadmapWeek, name: string) => Promise<boolean>;
@@ -151,6 +153,7 @@ export function WeekSection({
             </ul>
           )}
           {week.homework && <WeekHomeworkRow homework={week.homework} />}
+          {!editing && week.items.length > 0 && <WeekFlashcardsTrigger week={week} />}
           {editing && addingHomework && !week.homework && (
             <HomeworkForm
               items={week.items}
@@ -234,6 +237,7 @@ function ItemRow({
         }
       />
       <Link href={`/items/${item.id}`}>{item.title}</Link>
+      {isPlayable(item.playKey) && <span className="play-chip">{t("play.hasPlay")}</span>}
       {facts.length > 0 && <span className="note">{facts.join(", ")}</span>}
       {toggle}
       {editing && (

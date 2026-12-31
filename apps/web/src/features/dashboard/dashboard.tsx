@@ -5,20 +5,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { callApi } from "@/features/api/api-client";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { emitReviewDueCount } from "@/features/shell/review-due-event";
+import { ActivityHeatmap } from "@/features/activity/activity-heatmap";
+import { DepotPreviewBadge } from "@/features/depot/depot-preview-badge";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
 import { useRoadmapMarks } from "@/features/roadmaps/use-roadmap-marks";
-import { StudyHeatmap } from "@/features/study/study-heatmap";
 import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem } from "./dashboard-data";
 import { AllPaused, FirstRoadmap } from "./first-roadmap";
 import { OtherCourses } from "./other-courses";
 import { RoadmapProgress } from "./roadmap-progress";
+import { TodayCard } from "./today-card";
 
 export function Dashboard() {
   const { t, locale } = usePreferences();
   const [name, setName] = useState<string | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
+  const [reviewDueCount, setReviewDueCount] = useState(0);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
+  const [todayRefreshKey, setTodayRefreshKey] = useState(0);
   const localeRef = useRef(locale);
   useEffect(() => {
     localeRef.current = locale;
@@ -42,6 +47,32 @@ export function Dashboard() {
     void load();
   }, [load]);
 
+  // Gọi riêng bằng fetch để API ôn thẻ chậm hoặc lỗi không giữ trang lại, không hiện báo máy chủ chậm hay đẩy sang đăng nhập.
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/bff/api/review/due?limit=1", {
+          headers: { "accept-language": localeRef.current },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const body: unknown = await response.json().catch(() => null);
+        if (controller.signal.aborted || typeof body !== "object" || body === null || !("dueCount" in body)) return;
+        const { dueCount } = body as { dueCount?: unknown };
+        if (typeof dueCount === "number" && Number.isFinite(dueCount) && dueCount > 0) {
+          setReviewDueCount(dueCount);
+          emitReviewDueCount(dueCount);
+        } else if (dueCount === 0) {
+          emitReviewDueCount(0);
+        }
+      } catch {
+        // Lối vào ôn thẻ là phụ: lỗi mạng hay bị hủy khi rời trang đều bỏ qua im lặng.
+      }
+    })();
+    return () => controller.abort();
+  }, []);
+
   async function toggle(item: DashboardItem) {
     if (saving.has(item.id)) return;
     setSaving((current) => new Set(current).add(item.id));
@@ -52,6 +83,7 @@ export function Dashboard() {
     if (result.ok) {
       setData((current) => current && applySavedItem(current, result.data));
       setProblem(null);
+      setTodayRefreshKey((current) => current + 1);
     } else {
       // Bản đang hiện đã cũ (sửa ở tab khác) hoặc chưa rõ đã lưu chưa: tải lại để màn hình khớp với dữ liệu thật.
       await load();
@@ -81,7 +113,15 @@ export function Dashboard() {
             <Link href="/error-logs">{t("dashboard.errors7", { count: data.errorLogsLast7Days })}</Link>
           </p>
         )}
+        <div className="dashboard-review-slot">
+          {reviewDueCount > 0 && (
+            <Link className="dashboard-review-link" href="/review">
+              {t("dashboard.reviewDue", { count: reviewDueCount })}
+            </Link>
+          )}
+        </div>
       </div>
+      <TodayCard refreshKey={todayRefreshKey} hasRoadmaps={data === null || data.roadmaps.length > 0} />
       {problem && (
         <div role="alert" className="form-message">
           <p>
@@ -117,7 +157,14 @@ export function Dashboard() {
         />
       )}
       {others.length > 0 && <OtherCourses roadmaps={others} ids={ids} />}
-      {data?.studyActivity && <StudyHeatmap activity={data.studyActivity} />}
+      {data && data.roadmaps.length > 0 && (
+        <DepotPreviewBadge
+          count={data.roadmaps.length}
+          completedCount={data.roadmaps.filter((rm) => rm.status === "done" || (rm.totalCount > 0 && rm.doneCount >= rm.totalCount)).length}
+          colorIndices={data.roadmaps.map((rm) => ropeColor(ids, rm.id))}
+        />
+      )}
+      <ActivityHeatmap refreshKey={todayRefreshKey} legacyActivity={data?.studyActivity ?? null} />
     </div>
   );
 }

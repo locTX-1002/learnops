@@ -81,7 +81,7 @@ const departures = (page: Page) => page.locator(".departures > ul > li");
 const mine = (page: Page, title: string) => page.locator(".my-courses li").filter({ has: page.getByRole("heading", { name: title }) });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`TC-225 ${colorScheme}: một chạm từ Ghi chú tới Khóa học, đủ bốn trạng thái, thanh chính vẫn bốn mục`, async ({ page }) => {
+  test(`TC-225 ${colorScheme}: một chạm từ Ghi chú tới Khóa học, đủ bốn trạng thái, thanh chính năm mục`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await fakeCourses(page, [
       course("a", "fullstack-dotnet", "Fullstack .NET", 40),
@@ -90,7 +90,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     ]);
     await page.goto("/notes");
     const nav = page.getByRole("navigation", { name: "Trang chính" });
-    await expect(nav.getByRole("link")).toHaveText(["Tổng quan", "Khóa học", "Ghi chú", "Nhật ký lỗi"]);
+    await expect(nav.getByRole("link")).toHaveText(["Tổng quan", "Khóa học", "Ôn tập", "Ghi chú", "Nhật ký lỗi"]);
     await nav.getByRole("link", { name: "Khóa học" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Khóa học");
     await expect(mine(page, "Fullstack .NET")).toContainText("Đang học 40%");
@@ -232,7 +232,7 @@ test("TC-233 xem thử: đọc được bài và link, không có ô tích, khô
     return route.fulfill({
       json: {
         templateId: "fullstack-dotnet", templateTitle: "Fullstack .NET", number, itemCount: 2, weekPosition: number, weekName: "Mở đầu",
-        title: `Bài thử ${number}`, descriptionMd: "Học để làm gì.\n\n**Xong khi:** đọc xong.", resourceUrl: "https://learn.microsoft.com/dotnet/",
+        title: `Bài thử ${number}`, descriptionMd: "Học để làm gì.\n\n**Xong khi:** đọc xong.\n\n# Thử nhanh\n\n1. Hỏi gì?\n\n**Đáp án:**\n\n1. Đáp án mẫu.", resourceUrl: "https://learn.microsoft.com/dotnet/",
       },
     });
   });
@@ -240,6 +240,9 @@ test("TC-233 xem thử: đọc được bài và link, không có ô tích, khô
   await page.getByRole("link", { name: "Xem thử bài đầu" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bài thử 1");
   await expect(page.getByText("Đọc xong.")).toBeVisible();
+  await expect(page.getByText("Đáp án mẫu.")).toBeHidden();
+  await page.getByText("Xem đáp án").click();
+  await expect(page.getByText("Đáp án mẫu.")).toBeVisible();
   await expect(page.getByRole("link", { name: /learn\.microsoft\.com/ })).toBeVisible();
   await expect(page.getByRole("main").locator("input")).toHaveCount(0);
   await expectNoAxeViolations(page);
@@ -281,4 +284,14 @@ test("mọi khóa đang tạm dừng: Tổng quan mời học lại, không mờ
   await expect(page.getByRole("heading", { name: "Mọi khóa đang tạm dừng" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tạo lộ trình đầu tiên" })).toHaveCount(0);
   await expectNoAxeViolations(page);
+});
+
+test("bảng giờ: ô tìm và ba ô chọn cao bằng nhau, thẳng hàng", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await fakeCourses(page, []);
+  await page.goto("/roadmaps");
+  const controls = page.locator(".course-filters :is(input, select)");
+  await expect(controls).toHaveCount(4);
+  const edges = await controls.evaluateAll((all) => all.map((control) => control.getBoundingClientRect()).map(({ top, bottom }) => `${Math.round(top)} ${Math.round(bottom)}`));
+  expect(new Set(edges).size).toBe(1);
 });

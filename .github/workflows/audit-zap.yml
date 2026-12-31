@@ -1,0 +1,46 @@
+# Quét bảo mật động (DAST baseline, chỉ đọc) bằng OWASP ZAP chính chủ.
+# Kiểm security headers, CSP, cookie flags và dấu hiệu XSS/injection phản xạ.
+name: audit-zap
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "URL gốc để quét baseline"
+        required: false
+        default: "https://learnops-web.onrender.com"
+  schedule:
+    - cron: "30 2 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-zap
+  cancel-in-progress: false
+
+jobs:
+  zap-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Quét ZAP Baseline
+        env:
+          TARGET: ${{ inputs.target_url || 'https://learnops-web.onrender.com' }}
+        run: |
+          mkdir -p zap-report
+          docker run --rm \
+            -v "${PWD}/zap-report:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+            -t "$TARGET" \
+            -r report.html \
+            -J report.json \
+            -I
+
+      - name: Lưu báo cáo ZAP
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: owasp-zap-report
+          path: zap-report
+          retention-days: 14

@@ -1,0 +1,239 @@
+.wrap {
+  width: 100%;
+  max-width: 65ch;
+  margin: 1.1rem 0 1.4rem;
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 0.45rem;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--paper);
+  background-image: linear-gradient(
+    135deg,
+    light-dark(#f2f4ef, #1f2427) 0%,
+    light-dark(#dfe5dd, #14181a) 100%
+  );
+  padding: clamp(0.6rem, 2.5vw, 1.25rem);
+  color: var(--ink);
+  text-align: left;
+}
+
+.poster:hover {
+  border-color: var(--accent);
+}
+
+.poster:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  color: light-dark(rgba(27, 29, 28, 0.08), rgba(241, 242, 238, 0.08));
+}
+
+.metaRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.eyebrow,
+.chip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0.15rem 0.55rem;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.duration {
+  font-variant-numeric: tabular-nums;
+}
+
+.playPill {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--on-action);
+  font-size: clamp(0.95rem, 2vw, 1.05rem);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transition: transform 0.16s var(--ease), filter 0.16s;
+}
+
+.poster:hover .playPill {
+  transform: scale(1.03);
+  filter: brightness(0.95);
+}
+
+.poster:active .playPill {
+  transform: scale(0.985);
+}
+
+.title {
+  position: relative;
+  z-index: 1;
+  color: var(--ink);
+  font-size: clamp(0.92rem, 2.2vw, 1.2rem);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius);
+  background: #000000;
+}
+
+.frame:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.55rem;
+  padding: 0 0.2rem;
+}
+
+.captionText {
+  min-width: 0;
+  flex: 1 1 13rem;
+}
+
+.playingTitle {
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.notice {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.external {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.2rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.external:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 30rem) {
+  .wrap {
+    padding: 0.5rem;
+  }
+
+  .poster {
+    gap: 0.3rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .eyebrow,
+  .chip {
+    padding: 0.1rem 0.45rem;
+    font-size: 0.72rem;
+  }
+
+  .playPill {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    font-size: 0.92rem;
+  }
+
+  .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playPill {
+    transition: none;
+  }
+
+  .poster:hover .playPill,
+  .poster:active .playPill {
+    transform: none;
+  }
+}
+
+:global([data-motion="off"]) .playPill {
+  transition: none;
+}
+
+:global([data-motion="off"]) .poster:hover .playPill,
+:global([data-motion="off"]) .poster:active .playPill {
+  transform: none;
+}

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { SlowServerNote } from "@/features/api/slow-server-note";
 import { DraftsProvider } from "@/features/drafts/drafts-provider";
 import { PendingDeletionGate } from "@/features/settings/pending-deletion-gate";
+import { AppFooter } from "@/features/shell/app-footer";
 import { AppHeader } from "@/features/shell/app-header";
 import { UndoProvider } from "@/features/undo/undo-provider";
 import { wakeApi } from "@/server/api-wakeup";
@@ -26,6 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <main id="main" tabIndex={-1} className="app">
             <PendingDeletionGate>{children}</PendingDeletionGate>
           </main>
+          <AppFooter />
         </div>
       </UndoProvider>
     </DraftsProvider>

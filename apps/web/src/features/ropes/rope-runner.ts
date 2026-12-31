@@ -40,6 +40,7 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
   let spinTarget = 0;
   const motion: Motion = {
     time: 0,
+    intro: 0,
     scroll: 0,
     spin: 0,
     tangle: 0,
@@ -60,6 +61,7 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
 
   const readAppearance = () => {
     motion.still = tooSlow || reduced.matches || root.dataset.motion === "off";
+    if (motion.still) motion.intro = 1;
     const { theme } = root.dataset;
     palette = theme === "dark" || (theme !== "light" && systemDark.matches) ? DARK : LIGHT;
     engine.setColors(palette.text, palette.shadow);
@@ -110,25 +112,87 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
       const [inFrom, inTo, outFrom, outTo] = TEXT_WINDOWS[i]!;
       const p = motion.scroll;
       const visible = segment(p, inFrom, inTo) * (1 - segment(p, outFrom, outTo));
+      const drift = motion.still
+        ? 0
+        : i === 0
+          ? clamp(p / 0.1, 0, 1)
+          : i === 3
+            ? clamp((p - 1) / 0.12, -1, 0)
+            : clamp((p - (inFrom + outTo) * 0.5) / ((outTo - inFrom) * 0.5), -1, 1);
+      const baseOffset = (1 - visible) * (i === 0 ? -40 : 22);
+      const parallaxOffset = motion.still ? 0 : drift * -8;
       element.style.opacity = String(visible);
-      element.style.transform = `translateY(${(1 - visible) * (i === 0 ? -40 : 22)}px)`;
+      element.style.transform = `translate3d(0, ${(baseOffset + parallaxOffset).toFixed(2)}px, 0)`;
       element.style.visibility = visible < 0.01 ? "hidden" : "visible";
+      element.style.setProperty("--scene-drift", drift === 0 ? "0" : drift.toFixed(4));
+      if (i === 3) {
+        if (motion.still) {
+          delete element.dataset.entryReveal;
+        } else {
+          element.dataset.entryReveal = visible > 0.12 ? "shown" : "waiting";
+        }
+      }
+      const heading = element.querySelector<HTMLElement>("h1, h2");
+      if (motion.still || i === 0) {
+        element.style.clipPath = "";
+        if (heading) heading.style.letterSpacing = "";
+      } else {
+        const insetBottom = Math.max(0, (1 - visible) * 18);
+        element.style.clipPath = insetBottom > 0.2 ? `inset(0 0 ${insetBottom.toFixed(1)}% 0)` : "none";
+        if (heading && i === 1) {
+          heading.style.letterSpacing = `${((1 - visible) * 0.045).toFixed(4)}em`;
+        }
+      }
     });
+
+    const rail = story.querySelector<HTMLElement>("[data-rope-rail]");
+    if (rail) {
+      const p = clamp(motion.scroll);
+      const rect = story.getBoundingClientRect();
+      const inStory = rect.bottom > innerHeight * 0.65;
+      rail.dataset.inStory = inStory ? "true" : "false";
+      rail.style.setProperty("--rail-p", p.toFixed(4));
+      const progressLine = rail.querySelector<SVGPathElement>("[data-rail-progress]");
+      if (progressLine) {
+        progressLine.style.strokeDashoffset = (1 - p).toFixed(4);
+      }
+      const activeIdx = p < 0.16 ? 0 : p < 0.44 ? 1 : p < 0.84 ? 2 : 3;
+      rail.querySelectorAll<HTMLButtonElement>("[data-stop]").forEach((btn, i) => {
+        if (i === activeIdx) btn.setAttribute("aria-current", "step");
+        else btn.removeAttribute("aria-current");
+      });
+    }
   }
 
   function placeLabels(stations: { x: number; y: number; z: number }[]) {
     const holder = document.querySelector<HTMLElement>("[data-rope-labels]");
     if (!holder) return;
     const p = motion.scroll;
-    const visible = stations.length > 0 ? segment(p, 0.5, 0.55) * (1 - segment(p, 0.75, 0.78)) : 0;
-    holder.style.opacity = String(visible);
-    if (visible === 0) return;
-    const lift = scenes.radius * (scenes.narrow ? 1.5 : 1.75);
+    const outFade = 1 - segment(p, 0.75, 0.78);
+    const visible = stations.length > 0 ? segment(p, 0.5, 0.55) * outFade : 0;
+    holder.style.opacity = stations.length > 0 && (motion.still ? visible > 0 : p >= 0.49 && p <= 0.79) ? (motion.still ? String(visible) : "1") : "0";
+    if (visible === 0 && (motion.still || p < 0.49 || p > 0.79)) return;
+    const lift = scenes.radius * (scenes.narrow ? 1.45 : 1.4);
+    const labelDrift = motion.still ? 0 : (p - 0.64) * -18;
+    const minY = scenes.narrow ? 122 : 160;
+    const maxY = scenes.narrow ? innerHeight - 66 : innerHeight - 82;
     Array.from(holder.children).forEach((label, i) => {
       const station = stations[i];
       if (!station) return;
-      const [x, y] = engine.project(station.x, station.y - lift, station.z);
-      (label as HTMLElement).style.transform = `translate(${x}px, ${y}px) translateX(-50%)`;
+      const el = label as HTMLElement;
+      const [x, rawY] = engine.project(station.x, station.y - lift, station.z);
+      const y = clamp(rawY + labelDrift, minY, maxY);
+      if (motion.still) {
+        el.style.opacity = "";
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${clamp(rawY, minY, maxY).toFixed(1)}px, 0) translateX(-50%)`;
+      } else {
+        const delay = (i % 3) * 0.012 + Math.floor(i / 3) * 0.005;
+        const spanIn = segment(p, 0.5 + delay, 0.545 + delay);
+        const spanOpacity = spanIn * outFade;
+        const staggerY = (1 - spanIn) * 10;
+        el.style.opacity = spanOpacity.toFixed(3);
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + staggerY).toFixed(1)}px, 0) translateX(-50%)`;
+      }
     });
   }
 
@@ -138,7 +202,12 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
     const dt = Math.min(0.05, elapsed / 1000);
     previousTime = now;
     watchSpeed(elapsed);
-    if (!motion.still) motion.time += dt;
+    if (!motion.still) {
+      motion.time += dt;
+      if (motion.intro < 1) {
+        motion.intro = Math.min(1, motion.intro + dt / 1.05);
+      }
+    }
 
     if (isLanding()) followScroll(dt);
     motion.spin = ease(motion.spin, spinTarget, 0.12);
@@ -151,7 +220,7 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
     const moving = engine.render(frame, dt, motion.still ? 0 : TRANSITION_SECONDS);
     if (isLanding()) placeLabels(frame.stations);
     canvas.dataset.drawn = "true";
-    if (moving || (!motion.still && now < restAt)) frameRequest = requestAnimationFrame(draw);
+    if (moving || (!motion.still && (motion.intro < 1 || now < restAt))) frameRequest = requestAnimationFrame(draw);
   }
 
   const unsubscribe = ropeBus.subscribe(() => {
@@ -198,7 +267,7 @@ export function startRopes(canvas: HTMLCanvasElement): () => void {
   addEventListener(
     "pointermove",
     (event) => {
-      if (motion.still || (event.pointerType === "touch" && !isLanding())) return;
+      if (motion.still || event.pointerType === "touch") return;
       wake();
       const { pointer, lean } = engine;
       const x = engine.worldX(event.clientX);

@@ -3,6 +3,7 @@ using LearnOps.Api.Data;
 using LearnOps.Api.Modules.ErrorLogs.Contracts;
 using LearnOps.Api.Modules.Notes.Contracts;
 using LearnOps.Api.Modules.Platform.Contracts;
+using LearnOps.Api.Modules.Review.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Roadmaps;
@@ -15,6 +16,7 @@ public sealed class RoadmapTrashSource(
     LearnOpsDbContext db,
     INoteItemUnlinker noteUnlinker,
     IErrorLogItemUnlinker errorLogUnlinker,
+    IReviewCardCleanup reviewCleanup,
     TimeProvider time) : ITrashSource
 {
     public bool Handles(ActivityEntityType type) =>
@@ -113,6 +115,7 @@ public sealed class RoadmapTrashSource(
         }
 
         int deleted;
+        IReadOnlyCollection<Guid> purgedItemIds;
 
         // Khóa hết các con trước khi xóa dây chuyền để không kẹt chéo với tự lưu đang giữ khóa mục (BR-23).
         if (type == ActivityEntityType.Roadmap)
@@ -123,6 +126,10 @@ public sealed class RoadmapTrashSource(
             }
 
             await db.LockRoadmapChildrenAsync(userId, id, cancellationToken);
+            purgedItemIds = await db.Items.IgnoreQueryFilters()
+                .Where(i => i.RoadmapId == id && i.UserId == userId)
+                .Select(i => i.Id)
+                .ToListAsync(cancellationToken);
             deleted = await db.Roadmaps.IgnoreQueryFilters()
                 .Where(r => r.Id == id && r.UserId == userId && r.DeletedAt != null
                     && (deletedBefore == null || r.DeletedAt < deletedBefore))
@@ -136,6 +143,10 @@ public sealed class RoadmapTrashSource(
             }
 
             await db.LockAllWeekItemsAsync(userId, id, cancellationToken);
+            purgedItemIds = await db.Items.IgnoreQueryFilters()
+                .Where(i => i.WeekId == id && i.UserId == userId)
+                .Select(i => i.Id)
+                .ToListAsync(cancellationToken);
             deleted = await db.Weeks.IgnoreQueryFilters()
                 .Where(w => w.Id == id && w.UserId == userId && w.DeletedAt != null
                     && (deletedBefore == null || w.DeletedAt < deletedBefore))
@@ -149,13 +160,25 @@ public sealed class RoadmapTrashSource(
                 return TrashResult.Gone;
             }
 
+            purgedItemIds = [id];
             deleted = await db.Items.IgnoreQueryFilters()
                 .Where(i => i.Id == id && i.UserId == userId && i.DeletedAt != null
                     && (deletedBefore == null || i.DeletedAt < deletedBefore))
                 .ExecuteDeleteAsync(cancellationToken);
         }
 
-        return deleted == 0 ? TrashResult.Gone : new TrashResult(TrashStatus.Ok, roadmap.Id);
+        if (deleted == 0)
+        {
+            return TrashResult.Gone;
+        }
+
+        if (purgedItemIds.Count > 0)
+        {
+            await reviewCleanup.DeleteForSourcesAsync(userId, "play_mistake", purgedItemIds, cancellationToken);
+            await reviewCleanup.DeleteForSourcesAsync(userId, "lesson_check", purgedItemIds, cancellationToken);
+        }
+
+        return new TrashResult(TrashStatus.Ok, roadmap.Id);
     }
 
     private async Task<TrashResult> RestoreRoadmapAsync(Guid userId, TrashedRoadmap roadmap, CancellationToken cancellationToken)

@@ -134,6 +134,10 @@ public sealed class AccountLifecycleTests(AccountLifecycleTests.LifecycleHost ho
             Assert.Contains("notes/index.json", entryNames);
             Assert.Contains(entryNames, name => name.StartsWith("notes/", StringComparison.Ordinal) && name.EndsWith(".md", StringComparison.Ordinal));
 
+            var accountText = await ReadZipEntryAsync(archive, "account.json");
+            using var accountDoc = JsonDocument.Parse(accountText);
+            Assert.Equal(1, accountDoc.RootElement.GetProperty("dailyGoal").GetInt32());
+
             var roadmapsText = await ReadZipEntryAsync(archive, "roadmaps.json");
             Assert.Contains(rA.Id.ToString(), roadmapsText);
             Assert.DoesNotContain(rTrash.Id.ToString(), roadmapsText);

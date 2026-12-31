@@ -12,7 +12,7 @@ from app.config import Settings
 from app.main import create_app
 from app.prompt_guard import build_chat_prompts, build_quiz_prompts, compute_question_count, wrap_untrusted_data
 from app.providers import HttpLlmProvider, ProviderRateLimitedError, parse_quiz_json
-from app.schemas import QuizQuestion, TokenUsage
+from app.schemas import QuizQuestion, RoadmapDraftItem, RoadmapDraftWeek, TokenUsage
 from app.security import verify_internal_key
 
 INTERNAL_KEY = "k" * 32
@@ -34,6 +34,31 @@ class FakeProvider:
                 QuizQuestion(question="Q3?", answer="A3", citation="note line 3"),
             ],
             TokenUsage(input_tokens=120, output_tokens=80),
+            "gemini-2.0-flash",
+        )
+
+    async def generate_roadmap(self, system_prompt: str, user_prompt: str, model_override=None):
+        self.calls.append((system_prompt, user_prompt))
+        if self.fail:
+            raise self.fail
+        return (
+            "Sample Roadmap",
+            "Two-week study plan",
+            [
+                RoadmapDraftWeek(
+                    position=1,
+                    title="Foundations",
+                    items=[
+                        RoadmapDraftItem(
+                            title="Core concepts",
+                            descriptionMd="Read chapter 1 and summarize.",
+                            sourcePage=1,
+                            estimatedMinutes=45,
+                        )
+                    ],
+                )
+            ],
+            TokenUsage(input_tokens=500, output_tokens=200),
             "gemini-2.0-flash",
         )
 

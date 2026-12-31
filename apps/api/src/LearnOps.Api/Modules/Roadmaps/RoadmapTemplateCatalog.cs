@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -107,6 +108,63 @@ public sealed partial class RoadmapTemplateCatalog
     {
         var map = _byId.TryGetValue(language, out var found) ? found : _byId[UiLanguage.Vi];
         return map.TryGetValue(templateId, out template);
+    }
+
+    /// <summary>
+    /// Tra ngược mã màn chơi từ khóa mẫu cho các lộ trình đã tạo trước khi màn chơi được gắn vào bài.
+    /// Khớp theo tên bài (VI hoặc EN) trong đúng khóa mẫu để không gắn nhầm cho mục tự thêm.
+    /// </summary>
+    public string? ResolvePlayKey(string? templateId, string itemTitle)
+    {
+        if (string.IsNullOrWhiteSpace(itemTitle))
+        {
+            return null;
+        }
+
+        var trimmed = itemTitle.Trim().Normalize(NormalizationForm.FormC);
+        string? candidate = null;
+        var hasTemplateId = !string.IsNullOrWhiteSpace(templateId);
+
+        foreach (var langMap in _byId.Values)
+        {
+            var templates = hasTemplateId
+                ? (langMap.TryGetValue(templateId!, out var matched) ? [matched] : [])
+                : langMap.Values;
+
+            foreach (var template in templates)
+            {
+                foreach (var week in template.Weeks)
+                {
+                    foreach (var item in week.Items)
+                    {
+                        if (item.PlayKey is null)
+                        {
+                            continue;
+                        }
+
+                        var candidateTitle = item.Title.Trim().Normalize(NormalizationForm.FormC);
+                        if (!string.Equals(candidateTitle, trimmed, StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        if (hasTemplateId)
+                        {
+                            return item.PlayKey;
+                        }
+
+                        if (candidate is not null && !string.Equals(candidate, item.PlayKey, StringComparison.Ordinal))
+                        {
+                            return null;
+                        }
+
+                        candidate = item.PlayKey;
+                    }
+                }
+            }
+        }
+
+        return candidate;
     }
 
     private static List<RoadmapTemplateResponse>? ParseAndValidateLanguage(
@@ -405,7 +463,7 @@ public sealed partial class RoadmapTemplateCatalog
                         errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}, mục {i + 1}: màn chơi vi và en không khớp.");
                     }
 
-                    if (!MarkdownLinks(viItems[i].DescriptionMd).SequenceEqual(MarkdownLinks(enItems[i].DescriptionMd), StringComparer.Ordinal)
+                    if (!ComparableLinks(viItems[i].DescriptionMd).SequenceEqual(ComparableLinks(enItems[i].DescriptionMd), StringComparer.Ordinal)
                         || (viItems[i].DescriptionMd is null) != (enItems[i].DescriptionMd is null))
                     {
                         errors.Add($"Mẫu '{viTemplate.Id}', tuần {w + 1}, mục {i + 1}: mô tả vi và en không khớp (thiếu một bản hoặc khác link).");
@@ -417,6 +475,10 @@ public sealed partial class RoadmapTemplateCatalog
 
     private static IEnumerable<string> MarkdownLinks(string? markdown) =>
         MarkdownLinkRegex().Matches(markdown ?? "").Select(match => match.Groups[1].Value);
+
+    // Mỗi bản được chọn video cùng ngôn ngữ, nên chỉ so chỗ đặt video; mọi link khác phải giống hệt.
+    private static IEnumerable<string> ComparableLinks(string? markdown) =>
+        MarkdownLinks(markdown).Select(url => url.StartsWith("https://www.youtube.com/watch?v=", StringComparison.Ordinal) ? "video" : url);
 
     // File mẫu do nhóm tự viết, chỉ dùng dạng [tên](link); đủ để bắt link sai trước khi phát hành.
     [GeneratedRegex(@"\]\(([^)]*)\)")]

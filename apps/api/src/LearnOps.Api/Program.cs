@@ -18,6 +18,7 @@ using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
 using LearnOps.Api.Modules.Platform.Ops;
 using LearnOps.Api.Modules.Platform.Trash;
+using LearnOps.Api.Modules.Review;
 using LearnOps.Api.Modules.Roadmaps;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
@@ -44,6 +45,7 @@ builder.Services.AddNotesModule();
 builder.Services.AddErrorLogsModule();
 builder.Services.AddRoadmapsModule();
 builder.Services.AddAiModule(builder.Configuration);
+builder.Services.AddReviewModule();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -82,6 +84,7 @@ app.MapMeEndpoints();
 
 // Học tập.
 app.MapDashboardEndpoints();
+app.MapTodayEndpoints();
 app.MapRoadmapEndpoints();
 app.MapRoadmapTemplateEndpoints();
 app.MapWeekEndpoints();
@@ -91,6 +94,7 @@ app.MapPlayEndpoints();
 app.MapNoteEndpoints();
 app.MapErrorLogEndpoints();
 app.MapAiEndpoints();
+app.MapReviewEndpoints();
 
 // Dùng chung cho mọi loại dữ liệu.
 app.MapTrashEndpoints();

@@ -416,6 +416,7 @@ public sealed class RoadmapTests : IClassFixture<RoadmapTests.RoadmapHost>
         Assert.Equal(item1, items[0].GetProperty("id").GetGuid());
         Assert.Equal(2, items[0].GetProperty("noteCount").GetInt32());
         Assert.Equal(1, items[0].GetProperty("errorLogCount").GetInt32());
+        Assert.Equal(JsonValueKind.Null, items[0].GetProperty("playKey").ValueKind);
 
         Assert.Equal(item2, items[1].GetProperty("id").GetGuid());
         Assert.Equal(0, items[1].GetProperty("noteCount").GetInt32());

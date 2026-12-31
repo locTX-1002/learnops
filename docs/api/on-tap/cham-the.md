@@ -2,7 +2,7 @@
 
 ## Overview
 
-Ghi nhận đánh giá của người dùng cho 1 thẻ (`1 = Quên`, `2 = Khó`, `3 = Nhớ`, `4 = Dễ`), tính lại lịch ôn bằng **FSRS-5 thuần** trên máy chủ (19 trọng số mặc định chuẩn), lưu `review_cards` + `review_logs` và ghi `activity_logs` (action `"review_completed"`) để cộng vào mục tiêu ngày.
+Ghi nhận đánh giá của người dùng cho 1 thẻ (`1 = Quên`, `2 = Khó`, `3 = Nhớ`, `4 = Dễ`), tính lại lịch ôn bằng **FSRS-5** trên máy chủ (19 trọng số mặc định chuẩn), lưu `review_cards` + `review_logs` và ghi `activity_logs` (action `"review_completed"`) để cộng vào mục tiêu ngày.
 
 ## API Specification
 
@@ -12,12 +12,14 @@ Ghi nhận đánh giá của người dùng cho 1 thẻ (`1 = Quên`, `2 = Khó`
 | Path | `/api/review/grade` |
 | Auth | Bắt buộc (`Authorization: Bearer` + `X-LearnOps-Internal-Key` + `X-LearnOps-Client-IP`) |
 | Rate limit | 60 lần/phút mỗi người dùng (NFR-02) |
-| Trạng thái | Nháp (chờ duyệt, FR-20) |
+| Trạng thái | Đã duyệt (Lộc, 29/12/2026), chưa code (FR-20) |
+
+Query `tz` (không bắt buộc): múi giờ IANA của trình duyệt, để biết ngày học mới bắt đầu lúc 4:00 sáng ở đâu (BR-71). Bỏ trống thì dùng `Asia/Ho_Chi_Minh`; sai thì trả 400 `validation_failed`.
 
 ## Request sample
 
 ```http
-POST /api/review/grade HTTP/1.1
+POST /api/review/grade?tz=Asia%2FHo_Chi_Minh HTTP/1.1
 Host: api.learnops.local
 Authorization: Bearer <access-token>
 X-LearnOps-Internal-Key: <internal-key>
@@ -75,9 +77,9 @@ Content-Type: application/json
 | `card.interval` | Khoảng cách từ lúc chấm tới lần ôn kế tiếp (`unit`: `"minute"` hoặc `"day"`) | object | `{ "value": 3, "unit": "day" }` |
 | `dueCount` | Tổng số thẻ đến hạn còn lại sau khi chấm | int | `3` |
 | `newCount` | Tổng số thẻ mới hợp lệ còn lại | int | `17` |
-| `newRemainingToday` | Số thẻ mới còn lại trong hạn mức ngày (UTC+7) | int | `6` |
+| `newRemainingToday` | Số thẻ mới còn lại trong hạn mức của ngày học hiện tại | int | `6` |
 | `incompleteErrorLogCount` | Số lỗi còn sống thiếu cả `root_cause_md` lẫn `fix_md` | int | `2` |
-| `reviewedTodayCount` | Số lượt ôn hôm nay (UTC+7) sau khi cộng lượt này | int | `4` |
+| `reviewedTodayCount` | Số lượt ôn trong ngày học hiện tại sau khi cộng lượt này | int | `4` |
 
 ## Validation
 
@@ -155,7 +157,7 @@ flowchart TD
   c1 -- Có --> tx["Mở transaction, đọc/khóa review_cards theo (user_id, source_type, source_id, source_key)"]
   tx --> c2{"Khớp version?"}
   c2 -- Không --> f2["Rollback, trả 409 version_conflict"] --> k
-  c2 -- Có --> g0["Tính lịch mới bằng FSRS-5 thuần (bất biến 1 < 2 < 3 < 4)"]
+  c2 -- Có --> g0["Tính lịch mới bằng FSRS-5 (bất biến 1 < 2 < 3 < 4)"]
   g0 --> g1["Upsert review_cards, thêm review_logs, thêm activity_logs (review_completed)"]
   g1 --> ok["Commit, trả 200 kèm số liệu mới"] --> k
 ```
@@ -183,7 +185,7 @@ sequenceDiagram
       A-->>F: 409 version_conflict
       F-->>B: Tải lại thẻ mới nhất
     else Khớp version
-      A->>A: Tính state, stability, difficulty, nextReviewAt (FSRS-5 thuần)
+      A->>A: Tính state, stability, difficulty, nextReviewAt (FSRS-5)
       A->>D: Upsert review_cards + Insert review_logs + Insert activity_logs rồi commit
       A-->>F: 200 kèm lịch mới và số liệu cập nhật
       F-->>B: Hiện ngày hẹn và chuyển sang thẻ tiếp theo

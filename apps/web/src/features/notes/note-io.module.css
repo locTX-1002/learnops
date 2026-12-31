@@ -1,13 +1,13 @@
 .headActions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   gap: 0.65rem;
 }
 
 .importWrap {
   display: inline-flex;
-  align-items: center;
+  align-items: stretch;
 }
 
 .hiddenInput {

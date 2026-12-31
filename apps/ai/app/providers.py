@@ -5,11 +5,21 @@ from collections.abc import AsyncIterator
 from typing import Protocol
 import httpx
 
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
 from .config import Settings
-from .schemas import QuizQuestion, TokenUsage
+from .schemas import QuizQuestion, RoadmapDraftWeek, TokenUsage
 
 # Từng đoạn chữ, rồi tới số token nhà cung cấp báo (BR-12) nếu có.
 ChatEvent = str | TokenUsage
+
+
+class _RoadmapDraftPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=120)
+    summary: str = Field(min_length=1, max_length=500)
+    weeks: list[RoadmapDraftWeek] = Field(min_length=1, max_length=12)
 
 
 class ProviderError(Exception):
@@ -35,6 +45,10 @@ class LlmProvider(Protocol):
         self, system_prompt: str, user_prompt: str, model_override: str | None = None
     ) -> tuple[list[QuizQuestion], TokenUsage, str]: ...
 
+    async def generate_roadmap(
+        self, system_prompt: str, user_prompt: str, model_override: str | None = None
+    ) -> tuple[str, str, list[RoadmapDraftWeek], TokenUsage, str]: ...
+
     def stream_chat(
         self, system_prompt: str, user_prompt: str, model_override: str | None = None
     ) -> AsyncIterator[ChatEvent]: ...
@@ -53,16 +67,29 @@ def openai_usage(meta: dict) -> TokenUsage:
     )
 
 
-def parse_quiz_json(raw_text: str) -> list[QuizQuestion]:
+def _strip_code_fences(raw_text: str) -> str:
     cleaned = raw_text.strip()
     if cleaned.startswith("```"):
         lines = cleaned.splitlines()
         cleaned = "\n".join(line for line in lines if not line.strip().startswith("```")).strip()
-    payload = json.loads(cleaned)
+    return cleaned
+
+
+def parse_quiz_json(raw_text: str) -> list[QuizQuestion]:
+    payload = json.loads(_strip_code_fences(raw_text))
     raw_items = payload.get("questions") if isinstance(payload, dict) else None
     if not isinstance(raw_items, list) or not raw_items:
         raise ProviderError(502, "ai_invalid_response", "Provider returned empty or malformed quiz JSON.")
     return [QuizQuestion.model_validate(item) for item in raw_items]
+
+
+def parse_roadmap_json(raw_text: str) -> tuple[str, str, list[RoadmapDraftWeek]]:
+    try:
+        payload = json.loads(_strip_code_fences(raw_text))
+        parsed = _RoadmapDraftPayload.model_validate(payload)
+    except (ValueError, ValidationError) as exc:
+        raise ProviderError(502, "ai_invalid_response", "Provider returned malformed roadmap draft JSON.") from exc
+    return parsed.title, parsed.summary, parsed.weeks
 
 
 class HttpLlmProvider:
@@ -83,12 +110,12 @@ class HttpLlmProvider:
             return self._client, False
         return httpx.AsyncClient(timeout=self._settings.llm_timeout_seconds), True
 
-    async def generate_quiz(
+    async def _generate_json(
         self,
         system_prompt: str,
         user_prompt: str,
         model_override: str | None = None,
-    ) -> tuple[list[QuizQuestion], TokenUsage, str]:
+    ) -> tuple[str, TokenUsage, str]:
         api_key = self._resolve_key()
         model = (model_override or self._settings.llm_model).strip()
         client, owns_client = self._build_client()
@@ -124,7 +151,7 @@ class HttpLlmProvider:
                 text = data["choices"][0]["message"]["content"]
                 usage = openai_usage(data.get("usage") or {})
 
-            return parse_quiz_json(text), usage, model
+            return text, usage, model
         except ProviderError:
             raise
         except httpx.TimeoutException as exc:
@@ -134,6 +161,25 @@ class HttpLlmProvider:
         finally:
             if owns_client:
                 await client.aclose()
+
+    async def generate_quiz(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        model_override: str | None = None,
+    ) -> tuple[list[QuizQuestion], TokenUsage, str]:
+        text, usage, model = await self._generate_json(system_prompt, user_prompt, model_override)
+        return parse_quiz_json(text), usage, model
+
+    async def generate_roadmap(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        model_override: str | None = None,
+    ) -> tuple[str, str, list[RoadmapDraftWeek], TokenUsage, str]:
+        text, usage, model = await self._generate_json(system_prompt, user_prompt, model_override)
+        title, summary, weeks = parse_roadmap_json(text)
+        return title, summary, weeks, usage, model
 
     async def stream_chat(
         self,

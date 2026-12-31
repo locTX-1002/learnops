@@ -6,6 +6,7 @@ import { problemKey, problemParams, type Problem } from "@/features/auth/auth-cl
 import { Field, FormMessage, SubmitButton } from "@/features/auth/form-parts";
 import { MAX_DISPLAY_NAME_LENGTH } from "@/features/auth/password";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { emitUserDisplayName } from "@/features/shell/user-avatar-event";
 
 export function DisplayNameForm({ saved, onSaved }: { saved: string; onSaved: (name: string) => void }) {
   const { t, locale } = usePreferences();
@@ -36,6 +37,7 @@ export function DisplayNameForm({ saved, onSaved }: { saved: string; onSaved: (n
     setBusy(false);
     if (!result.ok) return setProblem(result.problem);
     setDone(true);
+    emitUserDisplayName(displayName);
     onSaved(displayName);
   }
 

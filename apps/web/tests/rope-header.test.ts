@@ -15,7 +15,7 @@ it.each([
   const scenes = new RopeScenes(engineOf(width, height));
   const pose = new Pose();
   for (let time = 0; time < 60; time += 4) {
-    const motion = { time, scroll: 0, spin: 0, tangle: 0, shake: 0, strength: 0, gap: 0.2, still: false };
+    const motion = { time, intro: 1, scroll: 0, spin: 0, tangle: 0, shake: 0, strength: 0, gap: 0.2, still: false };
     const frame = scenes.frame({ scene: "landing" } as Parameters<RopeScenes["frame"]>[0], motion, LIGHT);
     for (let rope = 0; rope < 4; rope++) {
       frame.pose(pose, rope);

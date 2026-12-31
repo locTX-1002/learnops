@@ -1,11 +1,19 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { canAffordRopes, whenIdle } from "./rope-budget";
 import { ropeBus, type RopeScene } from "./rope-bus";
 
-/** Một canvas cho mọi trang công khai, nên dây đi liền từ trang này sang trang kia. */
+/** Trang không dùng cảnh dây: trang chỉ để đọc và trang giới thiệu đã có phim 3D riêng. */
+const READING_PATHS = new Set(["/privacy", "/"]);
+
+/** Một canvas cho các trang công khai có cảnh dây, nên dây đi liền từ trang này sang trang kia. */
 export function RopeCanvas() {
+  return READING_PATHS.has(usePathname()) ? null : <Ropes />;
+}
+
+function Ropes() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
