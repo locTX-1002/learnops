@@ -300,7 +300,7 @@ export function PdfRoadmapImport() {
               <div className={styles.weekHead}>
                 <input
                   type="text"
-                  maxLength={120}
+                  maxLength={100}
                   aria-label={`${t("pdfImport.weekLabel")} ${wIdx + 1}`}
                   value={week.title}
                   onChange={(e) => {
