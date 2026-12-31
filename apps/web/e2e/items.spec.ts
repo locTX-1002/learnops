@@ -169,9 +169,9 @@ test("BR-30 link tài liệu: tự thêm https, từ chối javascript, để tr
 
 test("đổi trạng thái, đổi tên; xóa thì về lộ trình và còn nút Hoàn tác", async ({ page }) => {
   const server = await openItem(page);
-  const status = page.getByRole("combobox", { name: "Trạng thái" });
-  await status.selectOption({ label: "Đang làm" });
-  await expect(status).toHaveValue("in_progress");
+  const status = page.getByRole("group", { name: "Trạng thái" });
+  await status.getByRole("button", { name: "Đang làm" }).click();
+  await expect(status.getByRole("button", { name: "Đang làm" })).toHaveAttribute("aria-pressed", "true");
   const menu = (name: string) => page.getByRole("button", { name: `Thao tác với ${name}` }).click();
   await menu("Quan hệ một-nhiều");
   await page.getByRole("button", { name: "Đổi tên" }).click();
