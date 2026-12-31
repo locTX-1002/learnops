@@ -31,6 +31,12 @@ const LoadLesson = dynamic(() => import("./load-lesson").then((module) => module
 const LoadResults = dynamic(() => import("./load-lesson").then((module) => module.LoadResults));
 const PromptLab = dynamic(() => import("@/features/bug-hunt/prompt-lab-game").then((module) => module.PromptLabLesson), { ssr: false });
 const PromptLabResults = dynamic(() => import("@/features/bug-hunt/prompt-lab-game").then((module) => module.PromptLabResults));
+const MinimalPairs = dynamic(() => import("./minimal-pairs-game").then((module) => module.MinimalPairsLesson), { ssr: false });
+const MinimalPairsResults = dynamic(() => import("./minimal-pairs-game").then((module) => module.MinimalPairsResults));
+const KanaMatch = dynamic(() => import("./kana-match-game").then((module) => module.KanaMatchLesson), { ssr: false });
+const KanaMatchResults = dynamic(() => import("./kana-match-game").then((module) => module.KanaMatchResults));
+const ToneSandhi = dynamic(() => import("./tone-sandhi-game").then((module) => module.ToneSandhiLesson), { ssr: false });
+const ToneSandhiResults = dynamic(() => import("./tone-sandhi-game").then((module) => module.ToneSandhiResults));
 
 /** opensItself: vào bài là mở sẵn. Trò tính giờ thì phải chờ bấm, để đồng hồ không chạy khi bạn còn đang đọc. */
 const GAMES = {
@@ -40,6 +46,9 @@ const GAMES = {
   "http-microscope": { title: "play.http", invite: "play.httpInvite", Game: HttpLesson, Results: HttpResults, opensItself: false },
   "load-balancer": { title: "play.load", invite: "play.loadInvite", Game: LoadLesson, Results: LoadResults, opensItself: false },
   "prompt-lab": { title: "play.promptLab", invite: "play.promptLabInvite", Game: PromptLab, Results: PromptLabResults, opensItself: false },
+  "minimal-pairs": { title: "play.minimalPairs", invite: "play.minimalPairsInvite", Game: MinimalPairs, Results: MinimalPairsResults, opensItself: false },
+  "kana-match": { title: "play.kanaMatch", invite: "play.kanaMatchInvite", Game: KanaMatch, Results: KanaMatchResults, opensItself: false },
+  "tone-sandhi": { title: "play.toneSandhi", invite: "play.toneSandhiInvite", Game: ToneSandhi, Results: ToneSandhiResults, opensItself: false },
 } as const satisfies Record<PlayKey, object>;
 
 interface LessonPlayProps {
