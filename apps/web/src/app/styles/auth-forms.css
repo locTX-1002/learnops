@@ -1,5 +1,5 @@
 /* Đăng nhập, đăng ký */
-.public main:not(:has(.story)) {
+.public main:not(:has(.story, .film-story)) {
   display: grid;
   align-content: center;
   min-height: 100dvh;

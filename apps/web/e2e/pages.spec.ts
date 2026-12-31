@@ -62,46 +62,55 @@ test("lỗi đang hiện cũng đổi theo ngôn ngữ", async ({ page }) => {
   await expect(page.getByText("Wrong email or password.")).toBeVisible();
 });
 
-test("dây 3D vẽ được và đi liền từ trang giới thiệu sang đăng ký", async ({ page, browserName }) => {
+test("phim 3D vẽ được trên trang giới thiệu và chuyển sang cảnh dây ở trang đăng ký", async ({ page, browserName }) => {
   test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
   await allowSoftwareWebGl(page);
   await page.goto("/");
-  const ropes = page.locator("canvas.ropes");
-  await expect(ropes).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
-  await expect(ropes).toHaveAttribute("data-scene", "landing");
-  await ropes.evaluate((canvas) => (canvas.dataset.same = "yes"));
+  const film = page.locator("canvas.film-canvas");
+  await expect(film).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
+  await expect(film).toHaveAttribute("data-scene", "landing");
 
-  await page.getByRole("link", { name: "Tạo tài khoản" }).first().click();
+  await page.evaluate(() => {
+    const story = document.querySelector<HTMLElement>("[data-film-story]")!;
+    scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
+  });
+  await page.getByRole("link", { name: "Bắt đầu" }).click();
   await expect(page).toHaveURL(/\/signup$/);
-  await expect(ropes).toHaveAttribute("data-scene", "coil");
-  await expect(ropes).toHaveAttribute("data-same", "yes");
+  await expect(page.locator("canvas.ropes")).toHaveAttribute("data-scene", "coil", { timeout: 15_000 });
 });
 
-test("trang giới thiệu: chưa đăng nhập có hai nút cạnh nhau, còn phiên thì mời học tiếp", async ({ page }) => {
+test("trang giới thiệu: chưa đăng nhập có Bắt đầu và Đăng nhập ở cảnh cuối, còn phiên thì mời Học tiếp", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: "Tạo tài khoản" }).first()).toBeVisible();
-  await main.getByRole("link", { name: "Đăng nhập" }).first().click();
-  await expect(page).toHaveURL(/\/login$/);
+  await page.evaluate(() => {
+    const story = document.querySelector<HTMLElement>("[data-film-story]")!;
+    scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
+  });
+  await expect(main.getByRole("link", { name: "Bắt đầu" })).toHaveAttribute("href", "/signup");
+  await expect(main.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute("href", "/login");
 
   await fakeSession(page);
   await page.goto("/");
-  await expect(main.getByRole("link", { name: "Học tiếp" }).first()).toHaveAttribute("href", "/dashboard");
+  await page.evaluate(() => {
+    const story = document.querySelector<HTMLElement>("[data-film-story]")!;
+    scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
+  });
+  await expect(main.getByRole("link", { name: "Học tiếp" })).toHaveAttribute("href", "/dashboard");
   await expect(page.getByRole("link", { name: "Đăng nhập" })).toHaveCount(0);
 });
 
-test("cuộn trang giới thiệu lần lượt hiện bốn cảnh", async ({ page, browserName }) => {
+test("cuộn trang giới thiệu lần lượt hiện bốn cảnh phim", async ({ page, browserName }) => {
   test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
   await allowSoftwareWebGl(page);
   await page.goto("/");
-  await expect(page.locator("canvas.ropes")).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
+  await expect(page.locator("canvas.film-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
   for (const [progress, title] of [
-    [0.31, "Kéo thẳng ra, lỗi nào cũng đọc được."],
-    [0.64, "Mỗi tuần là một ga."],
-    [1, "Gỡ từng sợi, bện thành nghề."],
+    [0.36, "Rẽ mây là thấy đường ray."],
+    [0.67, "Đoàn tàu rẽ sương lao tới."],
+    [1, "Bắt đầu hành trình."],
   ] as const) {
     await page.evaluate((p) => {
-      const story = document.querySelector<HTMLElement>("[data-rope-story]")!;
+      const story = document.querySelector<HTMLElement>("[data-film-story]")!;
       scrollTo({ top: (story.offsetHeight - innerHeight) * p, behavior: "instant" });
     }, progress);
     await expect(page.getByRole("heading", { name: title })).toBeVisible({ timeout: 15_000 });
@@ -109,16 +118,14 @@ test("cuộn trang giới thiệu lần lượt hiện bốn cảnh", async ({ p
   }
 });
 
-test("không có WebGL: trang vẫn đọc đủ bốn khối chữ và các phần giới thiệu, nút dừng chuyển động ẩn đi", async ({ page }) => {
+test("không có WebGL: trang vẫn đọc đủ bốn cảnh phim, nút dừng chuyển động ẩn đi", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-ropes", "off", { timeout: 20_000 });
   for (const heading of await page.getByRole("heading").all()) await expect(heading).toBeVisible();
-  // 4 cảnh dây + 2 tiêu đề phần Preview/Tracks + 6 tiêu đề toa lộ trình = 12 semantic headings.
-  await expect(page.getByRole("heading")).toHaveCount(12);
-  // Không còn gì chuyển động nên không để lại nút vô dụng.
+  await expect(page.getByRole("heading")).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Dừng chuyển động" })).toBeHidden();
 });
 

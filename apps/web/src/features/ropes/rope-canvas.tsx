@@ -5,8 +5,8 @@ import { useEffect, useRef } from "react";
 import { canAffordRopes, whenIdle } from "./rope-budget";
 import { ropeBus, type RopeScene } from "./rope-bus";
 
-/** Trang chỉ để đọc: không có cảnh dây nào chừa chỗ cho chữ, nên không vẽ dây. */
-const READING_PATHS = new Set(["/privacy"]);
+/** Trang không dùng cảnh dây: trang chỉ để đọc và trang giới thiệu đã có phim 3D riêng. */
+const READING_PATHS = new Set(["/privacy", "/"]);
 
 /** Một canvas cho các trang công khai có cảnh dây, nên dây đi liền từ trang này sang trang kia. */
 export function RopeCanvas() {
