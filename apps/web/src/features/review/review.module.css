@@ -18,7 +18,6 @@
   --rv-easy-ink: #1b3187;
   display: grid;
   gap: 1.25rem;
-  max-width: 48rem;
   margin-inline: auto;
   min-width: 0;
 }
@@ -85,22 +84,6 @@
     --rv-easy-line: light-dark(#2946b8, #8fb0ff);
     --rv-easy-ink: light-dark(#1b3187, #d8e4ff);
   }
-}
-
-.header {
-  display: grid;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
-.header h1 {
-  font-size: clamp(1.85rem, 4vw, 2.6rem);
-  overflow-wrap: anywhere;
-}
-
-.intro {
-  color: var(--ink-soft);
-  font-size: 0.98rem;
 }
 
 .stats {

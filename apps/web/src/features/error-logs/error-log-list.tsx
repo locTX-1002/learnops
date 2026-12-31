@@ -8,10 +8,11 @@ import { useApiData } from "@/features/api/use-api-data";
 import { usePagedList } from "@/features/api/use-paged-list";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { SceneHead } from "@/features/shell/scene-head";
 import { ItemFilter } from "@/features/records/item-filter";
 import { NotebookTabs } from "@/features/records/notebook-tabs";
 import { RecordTime } from "@/features/records/record-time";
-import { RecordsIntro } from "@/features/records/records-intro";
+import { RecordsExample } from "@/features/records/records-intro";
 import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { useUndo } from "@/features/undo/undo-provider";
@@ -48,18 +49,15 @@ export function ErrorLogList() {
   return (
     <div className="records">
       <title>{t("errorLogs.pageTitle")}</title>
-      <NotebookTabs current="error-logs" />
-      <div className="records-head">
+      <SceneHead scene="notebook">
+        <NotebookTabs current="error-logs" />
         <h1>{t("errorLogs.heading")}</h1>
+        <p>{t("errorLogs.intro")}</p>
         <Link className="button" href={NEW_PATH}>
           {t("errorLogs.add")}
         </Link>
-      </div>
-      <RecordsIntro
-        intro="errorLogs.intro"
-        example="errorLogs.example"
-        showExample={items?.length === 0 && query === ""}
-      />
+      </SceneHead>
+      {items?.length === 0 && query === "" && <RecordsExample example="errorLogs.example" />}
       <div className="records-tools">
         <SearchBox label={t("errorLogs.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
         <ItemFilter

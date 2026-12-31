@@ -8,6 +8,7 @@ import { useListPlace } from "@/features/api/list-place";
 import { usePagedList } from "@/features/api/use-paged-list";
 import { problemKey, problemParams, type Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { SceneHead } from "@/features/shell/scene-head";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { ConfirmDialog } from "@/features/shell/confirm-dialog";
 import { useUndo } from "@/features/undo/undo-provider";
@@ -103,8 +104,10 @@ export function TrashList() {
   return (
     <div className="records">
       <title>{t("trash.pageTitle")}</title>
-      <h1>{t("trash.heading")}</h1>
-      <p className="trash-rule">{t("trash.rule")}</p>
+      <SceneHead scene="account">
+        <h1>{t("trash.heading")}</h1>
+        <p>{t("trash.rule")}</p>
+      </SceneHead>
       <div className="tags" role="group" aria-label={t("trash.filter")}>
         {[null, ...TYPES].map((choice) => (
           <button

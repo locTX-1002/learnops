@@ -1,14 +1,12 @@
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import type { MessageKey } from "@/i18n";
 
-/** Lời giới thiệu ở đầu trang. Chưa có bản ghi nào thì kèm ví dụ, để biết nên viết gì. */
-export function RecordsIntro({ intro, example, showExample }: { intro: MessageKey; example: MessageKey; showExample: boolean }) {
+/** Ví dụ hiện khi chưa có bản ghi nào, để biết nên viết gì. */
+export function RecordsExample({ example }: { example: MessageKey }) {
   const { t } = usePreferences();
   return (
     <div className="records-intro">
-      <p>{t(intro)}</p>
-      {showExample && (
-        <figure>
+      <figure>
           <figcaption>{t("records.example")}</figcaption>
           <dl>
             {t(example)
@@ -21,8 +19,7 @@ export function RecordsIntro({ intro, example, showExample }: { intro: MessageKe
                 </div>
               ))}
           </dl>
-        </figure>
-      )}
+      </figure>
     </div>
   );
 }

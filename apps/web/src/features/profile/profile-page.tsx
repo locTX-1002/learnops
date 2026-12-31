@@ -8,6 +8,7 @@ import type { Problem, SignedInUser } from "@/features/auth/auth-client";
 import type { DashboardData } from "@/features/dashboard/dashboard-data";
 import { TrainDepot3D } from "@/features/depot/train-depot";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { SceneHead } from "@/features/shell/scene-head";
 import { emitUserDisplayName } from "@/features/shell/user-avatar-event";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
@@ -59,7 +60,9 @@ export function ProfilePage() {
   return (
     <div className={styles.profile}>
       <title>{t("profile.pageTitle")}</title>
-      <h1>{t("profile.heading")}</h1>
+      <SceneHead scene="account">
+        <h1>{t("profile.heading")}</h1>
+      </SceneHead>
       {problem && <ProblemMessage problem={problem} onReload={() => void load()} />}
       {!me && !problem && <ProfileSkeleton label={t("settings.loading")} />}
       {me && (

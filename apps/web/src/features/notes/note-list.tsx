@@ -7,10 +7,11 @@ import { useListPlace } from "@/features/api/list-place";
 import { usePagedList } from "@/features/api/use-paged-list";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { SceneHead } from "@/features/shell/scene-head";
 import { ItemFilter } from "@/features/records/item-filter";
 import { NotebookTabs } from "@/features/records/notebook-tabs";
 import { RecordTime } from "@/features/records/record-time";
-import { RecordsIntro } from "@/features/records/records-intro";
+import { RecordsExample } from "@/features/records/records-intro";
 import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { NotesListSkeleton } from "@/features/shell/page-skeleton";
@@ -19,6 +20,16 @@ import { noteDraftKey, type NoteSummary } from "./note-data";
 import { NoteImportButton } from "./note-import-button";
 import styles from "./note-io.module.css";
 import { useCreateNote } from "./use-create-note";
+
+/** Đoạn trích là chữ thô của ghi chú, nên bỏ ký hiệu định dạng để đọc như câu bình thường. */
+export function plainExcerpt(markdown: string) {
+  return markdown
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/(^|\s)(?:#{1,6}|[-*+>])(?=\s)/g, "$1")
+    .replace(/\*\*|`+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 export function NoteList() {
   const { t } = usePreferences();
@@ -54,25 +65,22 @@ export function NoteList() {
   return (
     <div className="records">
       <title>{t("notes.pageTitle")}</title>
-      <NotebookTabs current="notes" />
-      <div className="records-head">
+      <SceneHead scene="notebook">
+        <NotebookTabs current="notes" />
         <h1>{t("notes.heading")}</h1>
+        <p>{t("notes.intro")}</p>
         <div className={styles.headActions}>
-          <NoteImportButton itemId={itemId} onError={setImportError} />
           {newNote}
+          <NoteImportButton itemId={itemId} onError={setImportError} />
         </div>
-      </div>
+      </SceneHead>
       {importError && (
         <p role="alert" className={styles.ioError}>
           {importError}
         </p>
       )}
       {createProblem && <ProblemMessage problem={createProblem} />}
-      <RecordsIntro
-        intro="notes.intro"
-        example="notes.example"
-        showExample={items?.length === 0 && !filtered}
-      />
+      {items?.length === 0 && !filtered && <RecordsExample example="notes.example" />}
       <div className="records-tools">
         <SearchBox label={t("notes.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
         <ItemFilter
@@ -90,7 +98,7 @@ export function NoteList() {
               <Link href={`/notes/${note.id}`} data-untitled={!note.hasTitle}>
                 {note.displayTitle || t("notes.blank")}
               </Link>
-              {note.excerpt && <p>{note.excerpt}</p>}
+              {note.excerpt && <p>{plainExcerpt(note.excerpt)}</p>}
               <p className="note">
                 {unsaved.has(noteDraftKey(note.id)) && <strong>{t("notes.hasDraft")}</strong>}
                 {note.itemTitle && <span>{note.itemTitle}</span>}

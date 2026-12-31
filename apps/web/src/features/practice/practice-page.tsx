@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApiData } from "@/features/api/use-api-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { SceneHead } from "@/features/shell/scene-head";
 import type { RoadmapSummary } from "@/features/roadmaps/roadmap-data";
 import { emitReviewDueCount } from "@/features/shell/review-due-event";
 import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
@@ -15,7 +16,9 @@ export function PracticePage() {
   const { locale } = usePreferences();
   return (
     <div className={styles.page}>
-      <h1>{practiceText(locale, "heading")}</h1>
+      <SceneHead scene="practice">
+        <h1>{practiceText(locale, "heading")}</h1>
+      </SceneHead>
       <DueCards />
       <PracticeList />
     </div>

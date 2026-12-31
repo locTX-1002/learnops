@@ -71,12 +71,6 @@
   font: 700 0.95rem/1 "Barlow Condensed", "Be Vietnam Pro", sans-serif;
   content: attr(data-initial);
 }
-.trash-rule {
-  margin: 0.6rem 0 1.4rem;
-}
-.trash-rule ~ .tags {
-  margin-bottom: 1.4rem;
-}
 .trash-done:focus {
   outline: none;
 }
@@ -131,8 +125,10 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  margin-top: 1.5rem;
   padding: 1.35rem 1.5rem;
+}
+.settings section + * {
+  margin-top: 1.5rem;
 }
 @media (max-width: 899px) {
   .settings section {
