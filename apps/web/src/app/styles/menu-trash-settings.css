@@ -1,4 +1,4 @@
-.app-header .actions-list {
+:is(.app-header, .site-header) .actions-list {
   top: calc(100% + 0.5rem);
   width: min(16.5rem, calc(100vw - 2.5rem));
   min-width: 13rem;
@@ -7,13 +7,13 @@
   overflow-y: auto;
   box-shadow: var(--shadow-sm);
 }
-.app-header .actions-list .menu-group,
-.app-header .actions-list .controls {
+:is(.app-header, .site-header) .actions-list .menu-group,
+:is(.app-header, .site-header) .actions-list .controls {
   display: grid;
   gap: 0;
   border-top: 1px solid var(--line);
 }
-.app-header .actions-list :is(a, button) {
+:is(.app-header, .site-header) .actions-list :is(a, button) {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.6rem 0.7rem;
@@ -23,18 +23,18 @@
   text-decoration: none;
   white-space: normal;
 }
-.app-header .actions-list [aria-current] {
+:is(.app-header, .site-header) .actions-list [aria-current] {
   color: var(--accent);
 }
 /* Đăng xuất tách khỏi các mục khác để nhìn là thấy và khó bấm nhầm. */
-.app-header .actions-list .menu-logout {
+:is(.app-header, .site-header) .actions-list .menu-logout {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   border-top: 1px solid var(--line);
   border-radius: 0 0 6px 6px;
 }
-.app-header .menu-logout .nav-icon {
+:is(.app-header, .site-header) .menu-logout .nav-icon {
   display: block;
   flex: none;
   width: 1.3rem;
@@ -43,7 +43,7 @@
   stroke: currentColor;
   stroke-width: 2;
 }
-.app-header .actions > button {
+:is(.app-header, .site-header) .actions > button {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
