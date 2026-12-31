@@ -293,7 +293,10 @@ async function dragSvgLocator(
   from: ReturnType<Page["locator"]>,
   to: ReturnType<Page["locator"]>,
 ) {
-  await from.scrollIntoViewIfNeeded();
+  await from.evaluate((el) => {
+    const svg = el.closest("svg") ?? el;
+    svg.scrollIntoView({ block: "center", inline: "center" });
+  });
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);

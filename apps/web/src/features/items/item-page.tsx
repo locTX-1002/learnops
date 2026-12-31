@@ -137,18 +137,26 @@ export function ItemPage({ id }: { id: string }) {
           </div>
         )}
         <div className="lesson-tools">
-          <select
-            aria-label={t("item.status")}
-            aria-describedby={locked ? "week-locked" : undefined}
-            value={item.status}
-            onChange={(event) => void update({ status: event.target.value })}
-          >
-            {STATUSES.map(([status, label]) => (
-              <option key={status} value={status} disabled={locked && status === "done"}>
-                {t(label)}
-              </option>
-            ))}
-          </select>
+          <div className="status-pills" role="group" aria-label={t("item.status")} aria-describedby={locked ? "week-locked" : undefined}>
+            {STATUSES.map(([status, label]) => {
+              const active = item.status === status;
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  className="status-pill"
+                  data-status={status}
+                  aria-pressed={active}
+                  disabled={locked && status === "done"}
+                  onClick={() => {
+                    if (!active) void update({ status });
+                  }}
+                >
+                  {t(label)}
+                </button>
+              );
+            })}
+          </div>
           <FocusTimer />
         </div>
         {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}

@@ -56,9 +56,16 @@ test("luyện nói: báo rõ khi trình duyệt thiếu SpeechRecognition, thi�
     Object.defineProperty(window, "SpeechRecognition", { value: undefined, configurable: true });
     Object.defineProperty(window, "webkitSpeechRecognition", { value: undefined, configurable: true });
     Object.defineProperty(window, "MediaRecorder", { value: undefined, configurable: true });
-    if (window.speechSynthesis) {
-      window.speechSynthesis.getVoices = () => [];
-    }
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        getVoices: () => [],
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        speak: () => {},
+        cancel: () => {},
+      },
+    });
   });
   await fakeSession(page);
   await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
@@ -73,6 +80,17 @@ test("luyện nói: báo rõ khi trình duyệt thiếu SpeechRecognition, thi�
 
 test("luyện nói: báo rõ khi bị từ chối quyền microphone", async ({ page }) => {
   await page.addInitScript(() => {
+    if (typeof window.MediaRecorder === "undefined") {
+      Object.defineProperty(window, "MediaRecorder", {
+        configurable: true,
+        value: class FakeMediaRecorder {
+          static isTypeSupported = () => true;
+          state = "inactive";
+          start() {}
+          stop() {}
+        },
+      });
+    }
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: {

@@ -19,6 +19,7 @@ describe("command palette destinations and preference commands", () => {
       "/trash",
       "/practice/bug-hunt",
       "/practice/speaking",
+      "/practice/writing",
       "/practice/http-microscope",
       "/practice/load-balancer",
     ]) {
