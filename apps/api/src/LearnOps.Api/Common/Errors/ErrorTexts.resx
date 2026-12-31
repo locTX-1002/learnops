@@ -228,6 +228,9 @@
   <data name="today.timezone_invalid" xml:space="preserve">
     <value>Múi giờ IANA không hợp lệ.</value>
   </data>
+  <data name="dashboard.days_invalid" xml:space="preserve">
+    <value>days phải là số nguyên.</value>
+  </data>
   <data name="accounts.display_name_length" xml:space="preserve">
     <value>Tên hiển thị từ 1 đến {0} ký tự.</value>
   </data>

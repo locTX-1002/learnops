@@ -228,6 +228,9 @@
   <data name="today.timezone_invalid" xml:space="preserve">
     <value>Invalid IANA timezone.</value>
   </data>
+  <data name="dashboard.days_invalid" xml:space="preserve">
+    <value>days must be an integer.</value>
+  </data>
   <data name="accounts.display_name_length" xml:space="preserve">
     <value>Display name must be between 1 and {0} characters.</value>
   </data>

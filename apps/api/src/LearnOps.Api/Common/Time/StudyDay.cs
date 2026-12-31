@@ -42,22 +42,25 @@ public static class StudyDay
         return true;
     }
 
-    public static StudyDayWindow GetStudyDayWindow(DateTimeOffset utcNow, TimeZoneInfo zone, string ianaId)
+    public static DateOnly GetStudyDate(DateTimeOffset utc, TimeZoneInfo zone)
     {
-        var now = utcNow.ToUniversalTime();
-        var localNow = TimeZoneInfo.ConvertTime(now, zone);
+        var localNow = TimeZoneInfo.ConvertTime(utc.ToUniversalTime(), zone);
         var localDate = DateOnly.FromDateTime(localNow.DateTime);
-        var studyDate = localNow.TimeOfDay < TimeSpan.FromHours(DayStartHour)
+        return localNow.TimeOfDay < TimeSpan.FromHours(DayStartHour)
             ? localDate.AddDays(-1)
             : localDate;
+    }
 
+    public static StudyDayWindow GetStudyDayWindow(DateTimeOffset utcNow, TimeZoneInfo zone, string ianaId)
+    {
+        var studyDate = GetStudyDate(utcNow, zone);
         var startUtc = ResolveLocalDayStartUtc(studyDate, zone);
         var endUtc = ResolveLocalDayStartUtc(studyDate.AddDays(1), zone);
 
         return new StudyDayWindow(studyDate, ianaId, startUtc, endUtc);
     }
 
-    private static DateTimeOffset ResolveLocalDayStartUtc(DateOnly date, TimeZoneInfo zone)
+    public static DateTimeOffset ResolveLocalDayStartUtc(DateOnly date, TimeZoneInfo zone)
     {
         var local = new DateTime(date.Year, date.Month, date.Day, DayStartHour, 0, 0, DateTimeKind.Unspecified);
 
