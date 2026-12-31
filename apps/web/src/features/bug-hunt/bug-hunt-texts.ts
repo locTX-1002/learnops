@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n";
 export const BUG_HUNT_TEXTS = {
   vi: {
     pageTitle: "Tìm dòng lỗi trong 2 phút, LearnOps",
-    backDashboard: "Về Tổng quan",
+    backDashboard: "Về Luyện tập",
     heading: "Tìm dòng lỗi trong 2 phút",
     subtitle: "Chạm đúng dòng gây lỗi trong đoạn code ngắn, sau đó chọn cách sửa hợp lý nhất.",
     caseLabel: "Câu",
@@ -27,7 +27,7 @@ export const BUG_HUNT_TEXTS = {
   },
   en: {
     pageTitle: "2-minute bug hunt, LearnOps",
-    backDashboard: "Back to Dashboard",
+    backDashboard: "Back to Practice",
     heading: "2-minute bug hunt",
     subtitle: "Tap the buggy line in each short snippet, then pick the cleanest fix.",
     caseLabel: "Case",

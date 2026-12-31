@@ -508,7 +508,7 @@ export function SpeakingPractice() {
 
   return (
     <div className={styles.page}>
-      <Link href="/dashboard" className={styles.back}>
+      <Link href="/practice" className={styles.back}>
         {tx("back")}
       </Link>
 

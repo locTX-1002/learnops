@@ -2,7 +2,7 @@ import type { Locale } from "@/i18n";
 
 export const SPEAKING_TEXTS = {
   vi: {
-    back: "Về trang tổng quan",
+    back: "Về Luyện tập",
     title: "Luyện nói và nhại âm",
     subtitle: "Nghe câu mẫu thật, tự ghi âm cục bộ để so sánh ngữ điệu, rồi kiểm tra lại phát âm ngay trên trình duyệt.",
     privacyBadge: "Ghi âm chỉ lưu tạm trong trình duyệt, không tải lên máy chủ.",
@@ -58,7 +58,7 @@ export const SPEAKING_TEXTS = {
     shortcutNav: "Alt+← / Alt+→ đổi câu",
   },
   en: {
-    back: "Back to dashboard",
+    back: "Back to Practice",
     title: "Speaking and shadowing practice",
     subtitle: "Listen to real everyday sentences, record locally in your browser to compare rhythm, and optionally check your transcript.",
     privacyBadge: "Recordings stay only in your browser memory and are never uploaded.",

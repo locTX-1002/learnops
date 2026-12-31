@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n";
 export const WRITING_TEXTS = {
   vi: {
     pageTitle: "Bảng tập viết chữ Hán & Kana | LearnOps",
-    backDashboard: "Về tổng quan",
+    backDashboard: "Về Luyện tập",
     heading: "Bảng tập viết chữ Hán & Kana",
     subtitle: "Luyện tay trên ô điền tự (田) bằng chuột hoặc cảm ứng, hoàn toàn ngoại tuyến.",
     deckGroupLabel: "Chọn bộ chữ",
@@ -44,7 +44,7 @@ export const WRITING_TEXTS = {
   },
   en: {
     pageTitle: "Hanzi & Kana Stroke Pad | LearnOps",
-    backDashboard: "Back to dashboard",
+    backDashboard: "Back to Practice",
     heading: "Hanzi & Kana Stroke Pad",
     subtitle: "Practice on a Tian Zi Ge (田) grid with mouse, stylus, or touch, 100% offline.",
     deckGroupLabel: "Choose character deck",

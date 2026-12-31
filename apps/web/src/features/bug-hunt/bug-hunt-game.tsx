@@ -128,7 +128,7 @@ export function BugHuntGame({
     <Page className={styles.page}>
       {!inLesson && <title>{bugHuntText(locale, "pageTitle")}</title>}
       {!inLesson && (
-        <Link className={styles.back} href="/dashboard">
+        <Link className={styles.back} href="/practice">
           {bugHuntText(locale, "backDashboard")}
         </Link>
       )}

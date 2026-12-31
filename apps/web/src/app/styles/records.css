@@ -337,3 +337,24 @@
     white-space: pre-wrap;
   }
 }
+.notebook-tabs {
+  display: flex;
+  gap: 1.6rem;
+  margin-bottom: 1.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.notebook-tabs a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+.notebook-tabs a:hover {
+  color: var(--ink);
+}
+.notebook-tabs a[aria-current] {
+  box-shadow: 0 2px 0 var(--accent);
+  color: var(--ink);
+}

@@ -8,6 +8,7 @@ import { usePagedList } from "@/features/api/use-paged-list";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ItemFilter } from "@/features/records/item-filter";
+import { NotebookTabs } from "@/features/records/notebook-tabs";
 import { RecordTime } from "@/features/records/record-time";
 import { RecordsIntro } from "@/features/records/records-intro";
 import { SearchBox } from "@/features/records/search-box";
@@ -53,6 +54,7 @@ export function NoteList() {
   return (
     <div className="records">
       <title>{t("notes.pageTitle")}</title>
+      <NotebookTabs current="notes" />
       <div className="records-head">
         <h1>{t("notes.heading")}</h1>
         <div className={styles.headActions}>

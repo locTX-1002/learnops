@@ -157,7 +157,7 @@ export const en: Record<MessageKey, string> = {
   "error.goHome": "Go to the home page",
 
   "dashboard.pageTitle": "Dashboard, LearnOps",
-  "dashboard.heading": "Overview",
+  "dashboard.heading": "Today",
   "dashboard.title": "Hi {name}",
   "dashboard.errors7": "Errors logged in the last 7 days: {count}.",
   "dashboard.reviewDue": "Cards to review: {count}",
@@ -221,12 +221,11 @@ export const en: Record<MessageKey, string> = {
 
   "nav.main": "Main pages",
   "nav.account": "Account",
-  "nav.dashboard": "Overview",
+  "nav.dashboard": "Today",
   "nav.roadmaps": "Courses",
-  "nav.review": "Review",
+  "nav.practice": "Practice",
   "nav.reviewDue": "{count} due",
-  "nav.notes": "Notes",
-  "nav.error-logs": "Errors",
+  "nav.notebook": "Notebook",
 
   "shortcuts.title": "Keyboard shortcuts",
   "shortcuts.close": "Close keyboard shortcuts",

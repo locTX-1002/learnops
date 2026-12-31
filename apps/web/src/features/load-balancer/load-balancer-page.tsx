@@ -334,7 +334,7 @@ export function LoadBalancerPage({
             </button>
           )}
           {!inLesson && (
-            <Link href="/dashboard" className={styles.secondaryBtn}>
+            <Link href="/practice" className={styles.secondaryBtn}>
               {tx("backToDashboard")}
             </Link>
           )}

@@ -2,7 +2,7 @@ import type { Locale } from "@/i18n";
 
 export const TYPING_TEXTS = {
   vi: {
-    back: "← Về tổng quan",
+    back: "Về Luyện tập",
     title: "Luyện gõ đa ngôn ngữ",
     subtitle: "Gõ Pinyin tự lên dấu, gõ Romaji ra Kana tức thì và nghe chép chính tả tiếng Anh bắt lỗi đuôi -ed / -s ngay trên trình duyệt, không cần cài IME.",
     privacyBadge: "Hoạt động offline, không lưu âm thanh",
@@ -48,7 +48,7 @@ export const TYPING_TEXTS = {
     dictHideAnswer: "Ẩn câu mẫu",
   },
   en: {
-    back: "← Back to dashboard",
+    back: "Back to Practice",
     title: "Multi-language typing practice",
     subtitle: "Type numbered Pinyin, convert Romaji to Kana live, and catch dropped -ed / -s endings in English dictation with zero IME setup.",
     privacyBadge: "Runs locally in your browser",

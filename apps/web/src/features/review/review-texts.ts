@@ -48,7 +48,7 @@ export const REVIEW_TEXTS = {
     summaryReviewed: "Bạn đã chấm {count} thẻ trong lượt này.",
     summaryRetried: "Có {count} câu thử nhớ lại ngay trong lượt.",
     nextTurn: "Ôn thêm 5 câu",
-    backDashboard: "Về Tổng quan",
+    backDashboard: "Về Hôm nay",
     emptyTitle: "Chưa có thẻ nào cần ôn lúc này",
     emptyBody: "Ghi thêm lỗi đã sửa, hoàn thành bài học hoặc soạn câu hỏi từ ghi chú để thẻ xuất hiện ở đây.",
     emptyCapTitle: "Đã hết thẻ đến hạn hôm nay",

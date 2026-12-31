@@ -347,7 +347,7 @@ export function WritingPad() {
   return (
     <article className={styles.page}>
       <title>{writingText(locale, "pageTitle")}</title>
-      <Link className={styles.back} href="/dashboard">
+      <Link className={styles.back} href="/practice">
         {writingText(locale, "backDashboard")}
       </Link>
 
