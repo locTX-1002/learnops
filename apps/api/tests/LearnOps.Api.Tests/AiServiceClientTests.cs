@@ -61,6 +61,20 @@ public sealed class AiServiceClientTests
         Assert.Equal(sse.Replace("event: usage\ndata: {\"input_tokens\":30,\"output_tokens\":12}\n\n", ""), Encoding.UTF8.GetString(target.ToArray()));
     }
 
+    [Fact]
+    public async Task So_token_bi_hong_thi_van_chuyen_het_cau_tra_loi_va_tru_theo_uoc_luong()
+    {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(
+            "data: {\"delta\":\"abc\"}\n\nevent: usage\ndata: {hỏng\n\ndata: [DONE]\n\n"));
+        using var target = new MemoryStream();
+        var relay = new AiChatRelay();
+
+        await relay.CopyAsync(source, target, Ct);
+
+        Assert.Equal(105, relay.TokensToCharge(estimatedInput: 100));
+        Assert.Equal("data: {\"delta\":\"abc\"}\n\ndata: [DONE]\n\n", Encoding.UTF8.GetString(target.ToArray()));
+    }
+
     private static HttpAiServiceClient Client(HttpStatusCode status, string body) => new(
         new HttpClient(new StubHandler(status, body)),
         new AiOptions { ServiceUrl = "http://ai.test", InternalApiKey = "khoa-thu" });
