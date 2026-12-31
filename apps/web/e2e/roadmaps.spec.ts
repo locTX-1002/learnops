@@ -602,6 +602,39 @@ test.describe("cảnh 3D", () => {
     await expect(page.getByRole("button", { name: "Lên tàu" })).toBeVisible();
   });
 
+  test("chọn tàu thì đèn chiếu cả lộ trình; chỉ vào một tuần trên sàn hiện bài của tuần đó", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await allowSoftwareWebGl(page);
+    await openYard(page);
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    const trains = page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button");
+    await trains.filter({ hasText: "DevOps" }).click();
+    await expect(canvas).toHaveAttribute("data-lit", "2");
+
+    const lessons = page.locator(".ticket-week").getByRole("link");
+    const { width, height } = (await canvas.boundingBox())!;
+    const lane = width > 899 ? (width - 428) / 2 : width / 2;
+    await expect(async () => {
+      for (let y = height * 0.8; y > height * 0.3 && (await lessons.count()) === 0; y -= 14) {
+        await canvas.click({ position: { x: lane, y }, force: true });
+      }
+      await expect(lessons).toHaveCount(1, { timeout: 500 });
+    }).toPass({ timeout: 20_000 });
+    await expect(lessons).toHaveText("Kết thúc 2");
+    await expect(page.getByRole("button", { name: "Tuần 2: Kết thúc" })).toHaveAttribute("aria-pressed", "true");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+
+    if (width <= 899) return;
+    await page.getByRole("button", { name: "Tàu sau" }).click();
+    await expect(page.locator(".ticket").getByRole("heading", { level: 3 })).toHaveText("AI Engineer");
+    await expect(lessons).toHaveCount(0);
+    await page.getByRole("button", { name: "Xem cả ga" }).click();
+    await expect(canvas).toHaveAttribute("data-lit", "0");
+    await expect(trains.filter({ hasText: "AI Engineer" })).toBeFocused();
+  });
+
   test("trang lộ trình có dải hành trình ở trên, danh sách tuần vẫn đủ; axe sạch", async ({ page }) => {
     await allowSoftwareWebGl(page);
     await fakeRoadmap(page, twoWeeks());
