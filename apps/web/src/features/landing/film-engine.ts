@@ -6,6 +6,7 @@ import {
   Color,
   DirectionalLight,
   FogExp2,
+  PCFSoftShadowMap,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -14,17 +15,21 @@ import {
 } from "three";
 import {
   createCloudSea,
+  createMistRush,
   createMorningBirds,
+  createMountainRanges,
   createSunriseRig,
 } from "./film-atmosphere";
 import {
   createCinemaTrain,
   createDawnStation,
   createDustMotes,
+  createKnowledgeCards,
   createRailwayCorridor,
   createSkyBackdrop,
   disposeSceneTree,
 } from "./film-stage";
+import { createFilmTextures, disposeFilmTextures } from "./film-textures";
 
 const STILL_STOPS = [0, 0.36, 0.67, 1] as const;
 
@@ -67,44 +72,65 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.18;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
 
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio);
 
   const scene = new Scene();
   const fogColor = new Color("#50343e");
-  const fog = new FogExp2(fogColor.getHex(), 0.0095);
+  const fog = new FogExp2(fogColor.getHex(), 0.0088);
   scene.fog = fog;
   scene.background = fogColor;
 
   const camera = new PerspectiveCamera(40, 16 / 9, 0.2, 420);
 
-  // Build modular real-time 3D film actors.
+  // Build modular procedural PBR textures & real-time 3D film actors.
+  const textures = createFilmTextures(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const sky = createSkyBackdrop();
   const sunrise = createSunriseRig();
+  const mountains = createMountainRanges();
   const clouds = createCloudSea();
+  const mistRush = createMistRush();
   const birds = createMorningBirds();
-  const corridor = createRailwayCorridor();
-  const train = createCinemaTrain();
-  const station = createDawnStation();
+  const knowledgeCards = createKnowledgeCards(textures);
+  const corridor = createRailwayCorridor(textures);
+  const train = createCinemaTrain(textures);
+  const station = createDawnStation(textures);
   const dust = createDustMotes();
 
-  // Cinematic 3-point sunrise lighting rig.
+  // Cinematic 3-point sunrise lighting rig with soft directional key shadow map.
   const ambient = new AmbientLight("#a98896", 0.85);
-  const keyLight = new DirectionalLight("#ffd296", 2.15);
-  keyLight.position.set(10, 16, -24);
-  const rimLight = new DirectionalLight("#8ca4e8", 1.1);
+  const keyLight = new DirectionalLight("#ffd296", 2.25);
+  keyLight.position.set(12, 18, -18);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.04;
+  Object.assign(keyLight.shadow.camera, {
+    left: -26,
+    right: 26,
+    top: 26,
+    bottom: -26,
+    near: 2,
+    far: 120,
+  });
+  const rimLight = new DirectionalLight("#8ca4e8", 1.15);
   rimLight.position.set(-14, 9, 14);
-  const dawnLight = new DirectionalLight("#ffaa55", 1.9);
+  const dawnLight = new DirectionalLight("#ffaa55", 1.95);
   dawnLight.position.set(0, 8, -80);
 
   scene.add(
     sky.mesh,
     sunrise.group,
+    mountains.group,
     clouds.group,
+    mistRush.group,
     birds.group,
+    knowledgeCards.group,
     ambient,
     keyLight,
     rimLight,
@@ -156,6 +182,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   const barFillEl = storyEl.querySelector<HTMLElement>("[data-film-progress]");
   const tickEls = Array.from(storyEl.querySelectorAll<HTMLButtonElement>("[data-film-tick]"));
   const cueEl = storyEl.querySelector<HTMLElement>("[data-film-cue]");
+  const cutFlashEl = storyEl.querySelector<HTMLElement>("[data-film-cut]");
 
   function readScrollTarget() {
     const travel = Math.max(1, storyEl.offsetHeight - window.innerHeight);
@@ -189,6 +216,17 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
 
     if (barFillEl) {
       barFillEl.style.transform = `scaleX(${Math.max(0.02, p).toFixed(4)})`;
+    }
+
+    if (cutFlashEl) {
+      let flash = 0;
+      if (!still) {
+        for (const cut of [0.22, 0.52, 0.82]) {
+          const dist = Math.abs(p - cut);
+          if (dist < 0.045) flash = Math.max(flash, 1 - dist / 0.045);
+        }
+      }
+      cutFlashEl.style.opacity = (flash * flash * 0.34).toFixed(3);
     }
 
     const nextShot = p < 0.22 ? 0 : p < 0.52 ? 1 : p < 0.82 ? 2 : 3;
@@ -231,6 +269,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     const morningFactor = seg(p, 0.25, 0.65);
     const stationFactor = seg(p, 0.72, 0.98);
     const trainActive = p > 0.22;
+    const speedFactor = seg(p, 0.28, 0.45) * (1 - seg(p, 0.72, 0.92));
 
     // Continuous 3D train emergence: glows in distance at Shot 2, breaks out of clouds at Shot 3, parks at Shot 4.
     const trainZ =
@@ -246,14 +285,22 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     train.headlightBeam.uniforms.uOpacity.value =
       lerp(0.32, 0.56, toTrainHero) * lerp(1, 0.35, stationFactor) * seg(p, 0.24, 0.48);
     train.headLight.intensity = lerp(22, 46, toTrainHero) * lerp(1, 0.4, stationFactor) * seg(p, 0.24, 0.48);
-    train.updateSteam(dt, trainActive, still);
+    const flareAmp = lerp(0.35, 0.92, toTrainHero) * lerp(1, 0.28, stationFactor) * seg(p, 0.24, 0.48);
+    train.flareSprite.material.opacity = flareAmp;
+    const flareScale = lerp(4.6, 8.6, toTrainHero);
+    train.flareSprite.scale.set(flareScale, flareScale * 0.2, 1);
+    train.updateVfx(dt, trainActive, speedFactor, still);
 
-    // Update living 3D atmosphere & viaduct actors.
+    // Update living 3D atmosphere, domain knowledge cards & dynamic viaduct actors.
     sunrise.update(clockTime, still, p, lerp(1.0, 0.62, stationFactor * 0.5));
+    mountains.update(morningFactor, stationFactor);
     clouds.update(clockTime, still, partClouds, morningFactor);
+    mistRush.update(dt, still, seg(p, 0.28, 0.56) * (1 - seg(p, 0.68, 0.82)));
     birds.update(clockTime, still, lerp(0.95, 0.35, toTrainHero) + stationFactor * 0.65);
+    knowledgeCards.update(clockTime, still, seg(p, 0.14, 0.36), seg(p, 0.46, 0.62));
     corridor.setVisibility(railAlpha, stationFactor);
     corridor.updatePulses(clockTime, still);
+    corridor.updateSignals(trainZ, clockTime, still);
     station.setGlow(seg(p, 0.68, 0.88));
     dust.update(dt, still, stationFactor);
 
@@ -301,30 +348,37 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
       p0.set(-1.6, 7.6, 20.5);
       p1.set(-4.8, 2.75, 12.2);
       p2.set(5.1, 1.4, 5.4);
-      p3.set(14.5, 12.2, 26.5);
+      p3.set(14.5, 13.8, 28.5);
       t0.set(0, 3.6, -58);
       t1.set(0, 0.85, -38);
       t2.set(-0.2, 1.35, Math.min(trainZ + 1.1, 1.2));
-      t3.set(-1.8, 2.35, -16.5);
+      t3.set(-1.8, 4.4, -16.5);
     }
 
     camPos.copy(p0).lerp(p1, toTrackReveal).lerp(p2, toTrainHero).lerp(p3, toStationCrane);
     camTarget.copy(t0).lerp(t1, toTrackReveal).lerp(t2, toTrainHero).lerp(t3, toStationCrane);
 
-    // Living camera float + subtle mouse parallax sway (paused when reduced-motion is active).
+    // Living camera float + subtle mouse parallax sway + train pass-by rail micro-rumble (paused when still).
+    const passPunch = seg(p, 0.55, 0.64) * (1 - seg(p, 0.64, 0.74));
     if (!still) {
       const sway = isPortrait ? 0 : 0.45;
-      camPos.x += pointer.x * sway + Math.sin(clockTime * 0.34) * 0.14;
-      camPos.y += pointer.y * sway * 0.4 + Math.sin(clockTime * 0.52) * 0.09;
+      const rumble = passPunch * 0.024;
+      camPos.x += pointer.x * sway + Math.sin(clockTime * 0.34) * 0.14 + Math.sin(clockTime * 37) * rumble;
+      camPos.y += pointer.y * sway * 0.4 + Math.sin(clockTime * 0.52) * 0.09 + Math.cos(clockTime * 43) * rumble;
     }
 
     camera.position.copy(camPos);
     sky.mesh.position.copy(camPos);
     camera.lookAt(camTarget);
+    if (!still) {
+      const diveBank = seg(p, 0.2, 0.38) * (1 - seg(p, 0.44, 0.62));
+      camera.rotation.z += diveBank * -0.026;
+    }
     const fov =
       (isPortrait ? 45 : 40) +
       toTrackReveal * 4 +
-      toTrainHero * (isPortrait ? 5 : 6) -
+      toTrainHero * (isPortrait ? 5 : 6) +
+      passPunch * 3.8 -
       toStationCrane * 5;
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = fov;
@@ -394,6 +448,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     abort.abort();
     mo.disconnect();
     if (rafId) cancelAnimationFrame(rafId);
+    disposeFilmTextures(textures);
     disposeSceneTree(scene);
     renderer.dispose();
   };

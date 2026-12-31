@@ -29,6 +29,7 @@ import {
 } from "three";
 import { buildTrain } from "@/features/journey/journey-train";
 import { puffTexture } from "@/features/journey/puff-texture";
+import type { FilmTextureBundle } from "./film-textures";
 
 export const STRAND_COUNT = 4;
 export const STRAND_SEGMENTS = 144;
@@ -432,14 +433,106 @@ export function createKnotStrands(): StrandRig {
   return { group, strands, coreLight, update };
 }
 
-/** Endless steel rails, wooden sleepers, ballast bed, and golden signal masts. */
+/** Six floating 3D Knowledge Cards that drift across Shot 1 and align into viaduct signposts in Shot 2. */
+export interface KnowledgeCardActor {
+  group: Group;
+  update: (time: number, still: boolean, alignFactor: number, fadeOut: number) => void;
+}
+
+export function createKnowledgeCards(textures: FilmTextureBundle): KnowledgeCardActor {
+  const group = new Group();
+  const cardGeo = new PlaneGeometry(3.4, 1.98);
+  const frameGeo = new BoxGeometry(3.52, 2.1, 0.06);
+  const frameMat = new MeshStandardMaterial({
+    color: "#22262e",
+    emissive: "#f5b800",
+    emissiveIntensity: 0.25,
+    metalness: 0.75,
+    roughness: 0.3,
+    transparent: true,
+    opacity: 0.9,
+  });
+
+  const openPositions: readonly [number, number, number, number][] = [
+    [-12.2, 10.6, -7, 0.28],
+    [12.4, 10.8, -9, -0.28],
+    [-14.6, 6.2, -16, 0.22],
+    [14.4, 6.6, -18, -0.22],
+    [-11.2, 2.8, -26, 0.16],
+    [11.4, 3.0, -28, -0.16],
+  ];
+  const alignedPositions: readonly [number, number, number, number][] = [
+    [-8.2, 3.6, -12, 0.34],
+    [8.2, 3.6, -12, -0.34],
+    [-8.6, 3.6, -26, 0.28],
+    [8.6, 3.6, -26, -0.28],
+    [-8.8, 3.6, -40, 0.24],
+    [8.8, 3.6, -40, -0.24],
+  ];
+
+  const cards = textures.knowledgeCards.map((tex, idx) => {
+    const root = new Group();
+    const mat = new MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.92,
+      side: DoubleSide,
+    });
+    const face = new Mesh(cardGeo, mat);
+    face.position.z = 0.04;
+    const frame = new Mesh(frameGeo, frameMat);
+    root.add(frame, face);
+    root.renderOrder = 1;
+    group.add(root);
+    return {
+      root,
+      mat,
+      open: openPositions[idx]!,
+      aligned: alignedPositions[idx]!,
+      phase: idx * 1.13,
+    };
+  });
+
+  function update(time: number, still: boolean, alignFactor: number, fadeOut: number) {
+    const align = smoothstep(alignFactor);
+    const vis = clamp01(1 - fadeOut);
+    frameMat.opacity = vis * 0.85;
+    group.visible = vis > 0.02;
+    if (!group.visible) return;
+    const t = still ? 0 : time;
+    for (const card of cards) {
+      const bob = Math.sin(t * 0.85 + card.phase) * 0.35 * (1 - align * 0.65);
+      card.root.position.set(
+        lerp(card.open[0], card.aligned[0], align),
+        lerp(card.open[1], card.aligned[1], align) + bob,
+        lerp(card.open[2], card.aligned[2], align),
+      );
+      card.root.rotation.y =
+        lerp(card.open[3], card.aligned[3], align) + (still ? 0 : Math.sin(t * 0.55 + card.phase) * 0.05);
+      card.root.rotation.x = still ? 0 : Math.cos(t * 0.48 + card.phase) * 0.03 * (1 - align);
+      card.mat.opacity = vis * lerp(0.88, 0.96, align);
+    }
+  }
+
+  return { group, update };
+}
+
+/** Endless steel rails, wooden sleepers, ballast bed, Knowledge Gates, and dynamic signal masts. */
 export interface RailwayCorridor {
   group: Group;
   setVisibility: (alpha: number, dawnFactor: number) => void;
   updatePulses: (time: number, still: boolean) => void;
+  updateSignals: (trainZ: number, time: number, still: boolean) => void;
 }
 
-export function createRailwayCorridor(): RailwayCorridor {
+interface DynamicSignal {
+  z: number;
+  mat: MeshBasicMaterial;
+  baseColor: Color;
+  passedColor: Color;
+}
+
+export function createRailwayCorridor(textures: FilmTextureBundle): RailwayCorridor {
   const group = new Group();
   const length = RAIL_START_Z - RAIL_END_Z;
   const centerZ = (RAIL_START_Z + RAIL_END_Z) / 2;
@@ -475,25 +568,48 @@ export function createRailwayCorridor(): RailwayCorridor {
   ground.position.set(0, -4.6, -28);
   group.add(ground);
 
-  // Elevated 3D viaduct bridge deck apron soaring above the cloud canyon.
-  const ballastMat = new MeshStandardMaterial({
-    color: "#25262d",
-    roughness: 0.88,
-    metalness: 0.14,
+  // Elevated 3D concrete viaduct bridge deck soaring above the cloud canyon (PBR concrete).
+  const deckMat = new MeshStandardMaterial({
+    map: textures.concrete.map,
+    bumpMap: textures.concrete.bumpMap,
+    bumpScale: 0.05,
+    roughnessMap: textures.concrete.roughnessMap,
+    roughness: 0.92,
+    metalness: 0.08,
     transparent: true,
     opacity: 0,
   });
-  const ballast = new Mesh(new BoxGeometry(5.8, 0.34, length), ballastMat);
+  const ballast = new Mesh(new BoxGeometry(5.8, 0.34, length), deckMat);
   ballast.position.set(0, -0.28, centerZ);
+  ballast.receiveShadow = true;
   group.add(ballast);
 
-  // Rhythmic receding viaduct support piers plunging down into the rolling clouds.
+  // Crushed gravel ballast bed directly beneath the sleepers.
+  const gravelMat = new MeshStandardMaterial({
+    map: textures.ballast.map,
+    bumpMap: textures.ballast.bumpMap,
+    bumpScale: 0.08,
+    roughnessMap: textures.ballast.roughnessMap,
+    roughness: 0.98,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0,
+  });
+  const gravel = new Mesh(new BoxGeometry(3.5, 0.08, length), gravelMat);
+  gravel.position.set(0, -0.1, centerZ);
+  gravel.receiveShadow = true;
+  group.add(gravel);
+
+  // Rhythmic receding viaduct concrete support piers plunging down into the rolling clouds.
   const pierSpacing = 14;
   const pierCount = Math.floor(length / pierSpacing);
   const pierMat = new MeshStandardMaterial({
-    color: "#2d2a32",
-    roughness: 0.78,
-    metalness: 0.18,
+    map: textures.concrete.map,
+    bumpMap: textures.concrete.bumpMap,
+    bumpScale: 0.06,
+    roughnessMap: textures.concrete.roughnessMap,
+    roughness: 0.88,
+    metalness: 0.1,
     transparent: true,
     opacity: 0,
   });
@@ -505,7 +621,40 @@ export function createRailwayCorridor(): RailwayCorridor {
     piers.setMatrixAt(i, pierDummy.matrix);
   }
   piers.instanceMatrix.needsUpdate = true;
+  piers.castShadow = true;
+  piers.receiveShadow = true;
   group.add(piers);
+
+  // Sleek viaduct steel side safety railings.
+  const railingMat = new MeshStandardMaterial({
+    map: textures.brushedSteel.map,
+    roughnessMap: textures.brushedSteel.roughnessMap,
+    color: "#808b99",
+    roughness: 0.36,
+    metalness: 0.85,
+    transparent: true,
+    opacity: 0,
+  });
+  const railPostGeo = new BoxGeometry(0.08, 0.85, 0.08);
+  const railPostCount = Math.floor(length / 5) * 2;
+  const railPosts = new InstancedMesh(railPostGeo, railingMat, railPostCount);
+  let rpi = 0;
+  for (let z = RAIL_START_Z; z > RAIL_END_Z && rpi + 1 < railPostCount; z -= 5) {
+    for (const side of [-1, 1]) {
+      pierDummy.position.set(side * 2.75, 0.32, z);
+      pierDummy.updateMatrix();
+      railPosts.setMatrixAt(rpi++, pierDummy.matrix);
+    }
+  }
+  railPosts.instanceMatrix.needsUpdate = true;
+  group.add(railPosts);
+  for (const side of [-1, 1]) {
+    const topBar = new Mesh(new BoxGeometry(0.07, 0.07, length), railingMat);
+    topBar.position.set(side * 2.75, 0.72, centerZ);
+    const midBar = new Mesh(new BoxGeometry(0.04, 0.04, length), railingMat);
+    midBar.position.set(side * 2.75, 0.36, centerZ);
+    group.add(topBar, midBar);
+  }
 
   // 4 signature luminous chromatic guide rails running straight into the sunrise.
   const chromaticMats = STRAND_COLORS.map(
@@ -548,39 +697,47 @@ export function createRailwayCorridor(): RailwayCorridor {
 
   // Twin brushed steel rail heads directly underneath the train wheels.
   const railMat = new MeshStandardMaterial({
-    color: "#cad4dc",
-    roughness: 0.22,
-    metalness: 0.9,
+    map: textures.brushedSteel.map,
+    roughnessMap: textures.brushedSteel.roughnessMap,
+    color: "#dce5ee",
+    roughness: 0.2,
+    metalness: 0.92,
     transparent: true,
     opacity: 0,
   });
   for (const x of [-RAIL_HALF_GAUGE, RAIL_HALF_GAUGE]) {
-    const rail = new Mesh(new BoxGeometry(0.11, 0.16, length), railMat);
-    rail.position.set(x, -0.02, centerZ);
+    const rail = new Mesh(new BoxGeometry(0.12, 0.16, length), railMat);
+    rail.position.set(x, -0.01, centerZ);
+    rail.castShadow = true;
+    rail.receiveShadow = true;
     group.add(rail);
   }
 
-  // Instanced wooden sleepers running the full corridor.
+  // Instanced grained oak wooden sleepers running the full corridor.
   const sleeperSpacing = 1.15;
   const sleeperCount = Math.floor(length / sleeperSpacing);
   const sleeperMat = new MeshStandardMaterial({
-    color: "#2b241d",
-    roughness: 0.86,
-    metalness: 0.05,
+    map: textures.oakSleeper.map,
+    bumpMap: textures.oakSleeper.bumpMap,
+    bumpScale: 0.05,
+    roughness: 0.84,
+    metalness: 0.08,
     transparent: true,
     opacity: 0,
   });
   const sleepers = new InstancedMesh(new BoxGeometry(2.9, 0.1, 0.28), sleeperMat, sleeperCount);
   const dummy = new Object3D();
   for (let i = 0; i < sleeperCount; i++) {
-    dummy.position.set(0, -0.1, RAIL_START_Z - i * sleeperSpacing);
+    dummy.position.set(0, -0.08, RAIL_START_Z - i * sleeperSpacing);
     dummy.updateMatrix();
     sleepers.setMatrixAt(i, dummy.matrix);
   }
   sleepers.instanceMatrix.needsUpdate = true;
+  sleepers.castShadow = true;
+  sleepers.receiveShadow = true;
   group.add(sleepers);
 
-  // Trackside golden/teal signal masts for thrilling depth parallax in Shot 3.
+  // Trackside dynamic signal masts that switch amber -> emerald green as the train sweeps past!
   const mastMat = new MeshStandardMaterial({
     color: "#22262b",
     roughness: 0.45,
@@ -588,20 +745,13 @@ export function createRailwayCorridor(): RailwayCorridor {
     transparent: true,
     opacity: 0,
   });
-  const goldLampMat = new MeshBasicMaterial({
-    color: "#ffd155",
-    transparent: true,
-    opacity: 0,
-  });
-  const tealLampMat = new MeshBasicMaterial({
-    color: "#4fe0c5",
-    transparent: true,
-    opacity: 0,
-  });
   const mastGeo = new CylinderGeometry(0.06, 0.09, 4.6, 8);
   const armGeo = new BoxGeometry(0.95, 0.09, 0.09);
   const headGeo = new BoxGeometry(0.32, 0.68, 0.22);
-  const lampGeo = new SphereGeometry(0.09, 10, 8);
+  const lampGeo = new SphereGeometry(0.11, 10, 8);
+  const dynamicSignals: DynamicSignal[] = [];
+  const amberHex = new Color("#ffd155");
+  const emeraldHex = new Color("#34e89e");
 
   const mastPositions: number[] = [];
   // Skip corridor zone near the Shot 3 low-angle camera so no pole blocks the hero lens.
@@ -611,25 +761,80 @@ export function createRailwayCorridor(): RailwayCorridor {
     const x = side * 3.8;
     const mast = new Mesh(mastGeo, mastMat);
     mast.position.set(x, 2.0, z);
+    mast.castShadow = true;
     const arm = new Mesh(armGeo, mastMat);
     arm.position.set(x - side * 0.44, 4.15, z);
     const head = new Mesh(headGeo, mastMat);
     head.position.set(x - side * 0.85, 4.05, z);
-    const lamp = new Mesh(lampGeo, idx % 3 === 0 ? tealLampMat : goldLampMat);
+    const lampMat = new MeshBasicMaterial({
+      color: amberHex.clone(),
+      transparent: true,
+      opacity: 0,
+    });
+    const lamp = new Mesh(lampGeo, lampMat);
     lamp.position.set(x - side * 0.85, 4.12, z + 0.14);
     group.add(mast, arm, head, lamp);
+    dynamicSignals.push({ z, mat: lampMat, baseColor: amberHex, passedColor: emeraldHex });
   });
+
+  // 4 Arched LearnOps Knowledge Signal Gates spanning the viaduct.
+  const gateZs = [-16, -44, -76, -108] as const;
+  const gateMatList: MeshBasicMaterial[] = [];
+  const gateSignGeo = new PlaneGeometry(4.8, 1.2);
+  gateZs.forEach((z, i) => {
+    const signTex = textures.gateSigns[i];
+    if (!signTex) return;
+    const archGroup = new Group();
+    for (const side of [-1, 1]) {
+      const col = new Mesh(new BoxGeometry(0.28, 6.2, 0.34), mastMat);
+      col.position.set(side * 3.35, 3.0, z);
+      col.castShadow = true;
+      archGroup.add(col);
+    }
+    const beam = new Mesh(new BoxGeometry(7.0, 0.36, 0.42), mastMat);
+    beam.position.set(0, 6.0, z);
+    archGroup.add(beam);
+
+    const signMat = new MeshBasicMaterial({
+      map: signTex,
+      transparent: true,
+      opacity: 0,
+      side: DoubleSide,
+    });
+    gateMatList.push(signMat);
+    const signBoard = new Mesh(gateSignGeo, signMat);
+    signBoard.position.set(0, 6.65, z + 0.24);
+    archGroup.add(signBoard);
+
+    for (const side of [-2.4, 2.4]) {
+      const gLampMat = new MeshBasicMaterial({
+        color: amberHex.clone(),
+        transparent: true,
+        opacity: 0,
+      });
+      const gLamp = new Mesh(lampGeo, gLampMat);
+      gLamp.position.set(side, 6.0, z + 0.28);
+      archGroup.add(gLamp);
+      dynamicSignals.push({ z, mat: gLampMat, baseColor: amberHex, passedColor: emeraldHex });
+    }
+    group.add(archGroup);
+  });
+
+  let corridorAlpha = 0;
 
   function setVisibility(alpha: number, dawnFactor: number) {
     const a = clamp01(alpha);
+    corridorAlpha = a;
     groundMat.opacity = a * 0.52;
-    ballastMat.opacity = a;
+    deckMat.opacity = a;
+    gravelMat.opacity = a;
     pierMat.opacity = a;
+    railingMat.opacity = a;
     railMat.opacity = a;
     sleeperMat.opacity = a;
     mastMat.opacity = a;
-    goldLampMat.opacity = a;
-    tealLampMat.opacity = a;
+    for (const sig of dynamicSignals) sig.mat.opacity = a;
+    for (const gm of gateMatList) gm.opacity = a * 0.94;
     chromaticMats.forEach((m) => {
       m.opacity = a * lerp(0.95, 0.72, dawnFactor);
     });
@@ -650,8 +855,18 @@ export function createRailwayCorridor(): RailwayCorridor {
     }
   }
 
+  function updateSignals(trainZ: number, time: number, still: boolean) {
+    if (!group.visible) return;
+    const pulse = still ? 1 : 0.85 + Math.sin(time * 5.2) * 0.15;
+    for (const sig of dynamicSignals) {
+      const passed = trainZ > sig.z - 2;
+      sig.mat.color.copy(passed ? sig.passedColor : sig.baseColor);
+      sig.mat.opacity = corridorAlpha * (passed ? 1.0 : pulse * 0.88);
+    }
+  }
+
   setVisibility(0, 0);
-  return { group, setVisibility, updatePulses };
+  return { group, setVisibility, updatePulses, updateSignals };
 }
 
 /** Hero 3D locomotive & carriages adapted from LearnOps `journey-train.ts`. */
@@ -659,7 +874,8 @@ export interface CinemaTrain {
   group: Group;
   headlightBeam: VolumetricBeam;
   headLight: PointLight;
-  updateSteam: (dt: number, active: boolean, still: boolean) => void;
+  flareSprite: Sprite;
+  updateVfx: (dt: number, active: boolean, speedFactor: number, still: boolean) => void;
   setVisibleAlpha: (on: boolean) => void;
 }
 
@@ -670,9 +886,20 @@ interface Puff {
   vx: number;
   vy: number;
   vz: number;
+  tier: "core" | "outer";
 }
 
-export function createCinemaTrain(): CinemaTrain {
+interface Spark {
+  sprite: Sprite;
+  age: number;
+  life: number;
+  side: -1 | 1;
+  vx: number;
+  vy: number;
+  vz: number;
+}
+
+export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
   const group = new Group();
   const scale = 0.56;
   const cars = buildTrain(
@@ -690,6 +917,7 @@ export function createCinemaTrain(): CinemaTrain {
   const windowGlowMat = new MeshBasicMaterial({ color: "#ffd15c" });
   const tailGlowMat = new MeshBasicMaterial({ color: "#ff5a76" });
   const windowStripGeo = new BoxGeometry(0.09, 0.48, 1.95);
+  const badgeGeo = new PlaneGeometry(3.2, 1.2);
   const underGlowMat = new MeshBasicMaterial({
     color: "#f5b800",
     transparent: true,
@@ -701,6 +929,12 @@ export function createCinemaTrain(): CinemaTrain {
     const carLen = car.length;
     const rawLen = carLen / scale;
     car.group.position.set(0, -0.02, cursorZ - carLen / 2);
+    car.group.traverse((child) => {
+      if ((child as Mesh).isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
 
     // Glowing amber carriage window bays along both sides (unscaled car coordinates).
     const winStart = idx === 0 ? 4.2 : rawLen / 2 - 2.0;
@@ -712,6 +946,18 @@ export function createCinemaTrain(): CinemaTrain {
         const win = new Mesh(windowStripGeo, windowGlowMat);
         win.position.set(side * 1.66, 2.34, z);
         car.group.add(win);
+      }
+    }
+
+    // Illuminated LearnOps track badge mounted on both sides of every car!
+    const badgeTex = textures.carBadges[idx % textures.carBadges.length];
+    if (badgeTex) {
+      const badgeMat = new MeshBasicMaterial({ map: badgeTex, transparent: true, opacity: 0.96 });
+      for (const side of [-1, 1]) {
+        const plaque = new Mesh(badgeGeo, badgeMat);
+        plaque.position.set(side * 1.72, 1.38, idx === 0 ? -1.4 : 0);
+        plaque.rotation.y = side === 1 ? Math.PI / 2 : -Math.PI / 2;
+        car.group.add(plaque);
       }
     }
 
@@ -740,6 +986,20 @@ export function createCinemaTrain(): CinemaTrain {
   centerLamp.position.set(0, 1.04, -0.05);
   group.add(centerLamp);
 
+  // Anamorphic horizontal cinema lens flare streaking across the locomotive nose.
+  const flareMat = new SpriteMaterial({
+    map: textures.anamorphicFlare,
+    transparent: true,
+    opacity: 0.72,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  const flareSprite = new Sprite(flareMat);
+  flareSprite.position.set(0, 1.05, 0.25);
+  flareSprite.scale.set(6.4, 1.4, 1);
+  flareSprite.renderOrder = 5;
+  group.add(flareSprite);
+
   // Real volumetric golden headlamp cone slicing forward through the mist along +Z!
   const headlightBeam = createVolumetricCone(6.2, 34, "#ffdb70", 1.75);
   headlightBeam.mesh.rotation.x = -Math.PI / 2;
@@ -752,30 +1012,59 @@ export function createCinemaTrain(): CinemaTrain {
   headLight.position.set(0, 1.5, 4.2);
   group.add(headLight);
 
-  // Soft pooled steam sprites venting from the locomotive roof.
+  // 2-layer dynamic steam exhaust (tight bright inner core + wide curling outer plumes).
   const tex = puffTexture();
-  const puffs: Puff[] = Array.from({ length: 18 }, (_, i) => {
+  const puffs: Puff[] = Array.from({ length: 24 }, (_, i) => {
+    const tier: "core" | "outer" = i < 10 ? "core" : "outer";
     const mat = new SpriteMaterial({
       map: tex,
-      color: "#d9d0be",
+      color: tier === "core" ? "#fff4dc" : "#c7bec0",
       transparent: true,
       opacity: 0,
       depthWrite: false,
     });
     const sprite = new Sprite(mat);
     group.add(sprite);
-    const life = 1.6 + (i % 5) * 0.25;
+    const life = tier === "core" ? 0.9 + (i % 4) * 0.14 : 2.1 + (i % 5) * 0.25;
     return {
       sprite,
-      age: (i / 18) * life,
+      age: (i / 24) * life,
       life,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: 0.9 + Math.random() * 0.55,
-      vz: -2.6 - Math.random() * 1.4,
+      vx: (Math.sin(i * 3.7) * 0.5) * (tier === "core" ? 0.2 : 0.65),
+      vy: tier === "core" ? 1.15 : 0.72 + (i % 3) * 0.24,
+      vz: tier === "core" ? -2.2 : -3.4 - (i % 4) * 0.55,
+      tier,
     };
   });
 
-  function updateSteam(dt: number, active: boolean, still: boolean) {
+  // 24 pooled golden wheel/rail spark sprites streaming behind the front bogies at speed.
+  const sparks: Spark[] = Array.from({ length: 24 }, (_, i) => {
+    const mat = new SpriteMaterial({
+      map: textures.spark,
+      color: i % 3 === 0 ? "#fff5c2" : "#ffba42",
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+    const sprite = new Sprite(mat);
+    sprite.renderOrder = 4;
+    group.add(sprite);
+    const life = 0.36 + (i % 5) * 0.08;
+    const side: -1 | 1 = i % 2 === 0 ? -1 : 1;
+    return {
+      sprite,
+      age: (i / 24) * life,
+      life,
+      side,
+      vx: side * (0.45 + (i % 4) * 0.22),
+      vy: 0.7 + (i % 3) * 0.35,
+      vz: -5.5 - (i % 5) * 1.4,
+    };
+  });
+
+  function updateVfx(dt: number, active: boolean, speedFactor: number, still: boolean) {
+    const spd = clamp01(speedFactor);
     for (const p of puffs) {
       if (!active) {
         p.sprite.material.opacity = 0;
@@ -784,14 +1073,34 @@ export function createCinemaTrain(): CinemaTrain {
       if (!still) p.age += dt;
       if (p.age >= p.life) p.age -= p.life;
       const k = p.age / p.life;
+      const swirl = Math.sin(k * 6.2 + p.life * 3) * (p.tier === "outer" ? 0.42 : 0.08);
       p.sprite.position.set(
-        p.vx * p.age * 1.3,
-        2.15 + p.vy * p.age,
-        -2.8 + p.vz * p.age,
+        p.vx * p.age + swirl,
+        2.1 + p.vy * p.age,
+        -2.7 + p.vz * p.age * (0.7 + spd * 0.6),
       );
-      const scale = 0.55 + k * 2.4;
+      const scale = p.tier === "core" ? 0.45 + k * 1.3 : 0.8 + k * 3.1;
       p.sprite.scale.set(scale, scale, 1);
-      p.sprite.material.opacity = still ? 0.14 * (1 - k) : Math.sin(k * Math.PI) * 0.2;
+      const maxOp = p.tier === "core" ? 0.28 : 0.17;
+      p.sprite.material.opacity = still ? maxOp * 0.65 * (1 - k) : Math.sin(k * Math.PI) * maxOp;
+    }
+
+    for (const s of sparks) {
+      if (!active || spd < 0.15) {
+        s.sprite.material.opacity = 0;
+        continue;
+      }
+      if (!still) s.age += dt;
+      if (s.age >= s.life) s.age -= s.life;
+      const k = s.age / s.life;
+      s.sprite.position.set(
+        s.side * 0.92 + s.vx * s.age,
+        0.16 + Math.max(0, s.vy * s.age - 1.8 * s.age * s.age),
+        -1.5 + s.vz * s.age,
+      );
+      const sc = 0.22 * (1 - k * 0.6);
+      s.sprite.scale.set(sc * 1.6, sc, 1);
+      s.sprite.material.opacity = still ? 0 : (1 - k) * spd * 0.9;
     }
   }
 
@@ -799,22 +1108,44 @@ export function createCinemaTrain(): CinemaTrain {
     group.visible = on;
   }
 
-  return { group, headlightBeam, headLight, updateSteam, setVisibleAlpha };
+  return { group, headlightBeam, headLight, flareSprite, updateVfx, setVisibleAlpha };
 }
 
-/** Architectural Dawn Station Finale: cantilevered warm canopy, glowing beacons, platform lights. */
+/** Architectural Dawn Station Finale: cantilevered steel trusses, LED board, 90-day Heatmap Wall & volumetric cones. */
 export interface DawnStation {
   group: Group;
   setGlow: (amount: number) => void;
 }
 
-export function createDawnStation(): DawnStation {
+export function createDawnStation(textures: FilmTextureBundle): DawnStation {
   const group = new Group();
 
-  const deckMat = new MeshStandardMaterial({ color: "#211f1c", roughness: 0.65, metalness: 0.22 });
+  const deckMat = new MeshStandardMaterial({
+    map: textures.concrete.map,
+    bumpMap: textures.concrete.bumpMap,
+    bumpScale: 0.04,
+    roughnessMap: textures.concrete.roughnessMap,
+    color: "#363332",
+    roughness: 0.72,
+    metalness: 0.14,
+  });
   const edgeMat = new MeshBasicMaterial({ color: "#f5b800", transparent: true, opacity: 0.85 });
   const roofMat = new MeshStandardMaterial({ color: "#15171b", roughness: 0.42, metalness: 0.72 });
-  const steelMat = new MeshStandardMaterial({ color: "#2f333a", roughness: 0.38, metalness: 0.8 });
+  const steelMat = new MeshStandardMaterial({
+    map: textures.brushedSteel.map,
+    roughnessMap: textures.brushedSteel.roughnessMap,
+    color: "#4a515b",
+    roughness: 0.34,
+    metalness: 0.86,
+  });
+  const glassMat = new MeshStandardMaterial({
+    color: "#a7cde0",
+    transparent: true,
+    opacity: 0.24,
+    roughness: 0.08,
+    metalness: 0.4,
+    side: DoubleSide,
+  });
   const lightBarMat = new MeshBasicMaterial({ color: "#ffd875", transparent: true, opacity: 0.95 });
 
   // Main station platform on the left side (-X) running parallel to the parked train.
@@ -822,6 +1153,7 @@ export function createDawnStation(): DawnStation {
   const platLength = 46;
   const platform = new Mesh(new BoxGeometry(7.2, 0.92, platLength), deckMat);
   platform.position.set(-5.6, 0.16, stationZ);
+  platform.receiveShadow = true;
   group.add(platform);
 
   // Crisp glowing signal-gold safety edge stripe along the train-facing platform curb.
@@ -833,26 +1165,51 @@ export function createDawnStation(): DawnStation {
   const canopy = new Mesh(new BoxGeometry(7.6, 0.26, platLength - 6), roofMat);
   canopy.position.set(-5.4, 5.2, stationZ);
   canopy.rotation.z = 0.05;
+  canopy.castShadow = true;
+  canopy.receiveShadow = true;
   group.add(canopy);
 
-  // Glowing golden strip light tucked beneath the canopy lip.
+  // Glowing golden strip lights tucked beneath the canopy lips.
   const underLight = new Mesh(new BoxGeometry(0.28, 0.12, platLength - 7), lightBarMat);
   underLight.position.set(-2.35, 4.98, stationZ);
-  group.add(underLight);
-
   const rearUnderLight = new Mesh(new BoxGeometry(0.28, 0.12, platLength - 7), lightBarMat);
   rearUnderLight.position.set(-7.9, 4.78, stationZ);
-  group.add(rearUnderLight);
+  group.add(underLight, rearUnderLight);
 
-  // Sleek steel support pillars + warm station bollards.
+  // Tempered glass safety balustrade along the outer rear platform edge.
+  const glassWall = new Mesh(new PlaneGeometry(platLength - 4, 1.35), glassMat);
+  glassWall.position.set(-9.0, 1.28, stationZ);
+  glassWall.rotation.y = Math.PI / 2;
+  const topRail = new Mesh(new BoxGeometry(0.1, 0.08, platLength - 4), steelMat);
+  topRail.position.set(-9.0, 1.98, stationZ);
+  group.add(glassWall, topRail);
+
+  // Sleek steel support pillars, diagonal roof trusses, waiting benches, and warm bollards.
   const pillarGeo = new BoxGeometry(0.32, 4.6, 0.32);
+  const trussGeo = new BoxGeometry(3.8, 0.14, 0.16);
+  const benchGeo = new BoxGeometry(0.75, 0.42, 2.2);
   const bollardGeo = new CylinderGeometry(0.09, 0.11, 1.05, 10);
   const bollardCapGeo = new SphereGeometry(0.11, 10, 8);
   for (let i = 0; i < 6; i++) {
     const z = stationZ - 17 + i * 6.8;
     const pillar = new Mesh(pillarGeo, steelMat);
     pillar.position.set(-5.8, 2.85, z);
+    pillar.castShadow = true;
     group.add(pillar);
+
+    const truss = new Mesh(trussGeo, steelMat);
+    truss.position.set(-4.1, 4.25, z);
+    truss.rotation.z = 0.44;
+    truss.castShadow = true;
+    group.add(truss);
+
+    if (i % 2 === 1) {
+      const bench = new Mesh(benchGeo, roofMat);
+      bench.position.set(-6.9, 0.84, z);
+      bench.castShadow = true;
+      bench.receiveShadow = true;
+      group.add(bench);
+    }
 
     const bollard = new Mesh(bollardGeo, steelMat);
     bollard.position.set(-3.1, 1.12, z);
@@ -861,9 +1218,34 @@ export function createDawnStation(): DawnStation {
     group.add(bollard, cap);
   }
 
+  // Suspended crisp LED Departure Board ("LEARNOPS EXPRESS | 6 TRACKS · 127 LESSONS | FSRS-5 LIVE").
+  const ledBoardMat = new MeshBasicMaterial({ map: textures.ledBoard, side: DoubleSide });
+  const ledFrame = new Mesh(new BoxGeometry(7.2, 1.9, 0.24), roofMat);
+  ledFrame.position.set(-5.3, 6.25, -4.5);
+  const ledFace = new Mesh(new PlaneGeometry(6.9, 1.72), ledBoardMat);
+  ledFace.position.set(-5.3, 6.25, -4.36);
+  group.add(ledFrame, ledFace);
+
+  // Glowing 90-Day Activity Heatmap wall mounted along the station interior back bay.
+  const heatmapMat = new MeshBasicMaterial({ map: textures.heatmapWall, side: DoubleSide });
+  const heatmapPanel = new Mesh(new PlaneGeometry(8.4, 3.15), heatmapMat);
+  heatmapPanel.position.set(-8.86, 2.95, -18);
+  heatmapPanel.rotation.y = Math.PI / 2;
+  group.add(heatmapPanel);
+
+  // Three soft volumetric overhead canopy light cones.
+  const cones = [-8, -18, -28].map((cz) => {
+    const cone = createVolumetricCone(2.9, 4.7, "#ffd97d", 2.2);
+    cone.mesh.position.set(-4.2, 4.95, cz);
+    cone.uniforms.uOpacity.value = 0;
+    group.add(cone.mesh);
+    return cone;
+  });
+
   // Opposite secondary passenger platform strip on right (+X) for balanced wide crane composition.
   const rightPlat = new Mesh(new BoxGeometry(4.2, 0.86, 36), deckMat);
   rightPlat.position.set(4.1, 0.13, stationZ - 2);
+  rightPlat.receiveShadow = true;
   const rightStripe = new Mesh(new BoxGeometry(0.14, 0.07, 35), edgeMat);
   rightStripe.position.set(2.12, 0.58, stationZ - 2);
   group.add(rightPlat, rightStripe);
@@ -881,6 +1263,7 @@ export function createDawnStation(): DawnStation {
     warmPoolB.intensity = 46 * a;
     edgeMat.opacity = 0.25 + 0.7 * a;
     lightBarMat.opacity = 0.2 + 0.8 * a;
+    for (const cone of cones) cone.uniforms.uOpacity.value = 0.14 * a;
     group.visible = a > 0.02;
   }
 
@@ -966,7 +1349,7 @@ export function disposeSceneTree(root: Object3D) {
       if (!m || seenMats.has(m)) continue;
       seenMats.add(m);
       const anyMat = m as unknown as Record<string, unknown>;
-      for (const key of ["map", "emissiveMap", "alphaMap", "roughnessMap", "metalnessMap", "normalMap"]) {
+      for (const key of ["map", "bumpMap", "emissiveMap", "alphaMap", "roughnessMap", "metalnessMap", "normalMap"]) {
         const tex = anyMat[key];
         if (tex instanceof CanvasTexture && !seenTex.has(tex)) {
           seenTex.add(tex);

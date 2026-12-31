@@ -73,6 +73,30 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
   }, []);
 
   const shotLabels = t("landing.filmShotLabels").split("|");
+  const openStats = t("landing.filmOpenStats").split("|");
+  const shot2Chips = t("landing.filmShot2Chips").split("|");
+  const shot3Chips = t("landing.filmShot3Chips").split("|");
+  const shot4Chips = t("landing.filmShot4Chips").split("|");
+  const loopSteps = [
+    { num: "01", title: t("landing.scStep1Title"), desc: t("landing.scStep1Desc") },
+    { num: "02", title: t("landing.scStep2Title"), desc: t("landing.scStep2Desc") },
+    { num: "03", title: t("landing.scStep3Title"), desc: t("landing.scStep3Desc") },
+    { num: "04", title: t("landing.scStep4Title"), desc: t("landing.scStep4Desc") },
+  ];
+  const tracks = [
+    { color: "0", name: t("landing.scTrackDotnetName"), meta: t("landing.scTrackDotnetMeta"), desc: t("landing.scTrackDotnetDesc") },
+    { color: "1", name: t("landing.scTrackDevopsName"), meta: t("landing.scTrackDevopsMeta"), desc: t("landing.scTrackDevopsDesc") },
+    { color: "2", name: t("landing.scTrackAiName"), meta: t("landing.scTrackAiMeta"), desc: t("landing.scTrackAiDesc") },
+    { color: "3", name: t("landing.scTrackZhName"), meta: t("landing.scTrackZhMeta"), desc: t("landing.scTrackZhDesc") },
+    { color: "4", name: t("landing.scTrackEnName"), meta: t("landing.scTrackEnMeta"), desc: t("landing.scTrackEnDesc") },
+    { color: "5", name: t("landing.scTrackJaName"), meta: t("landing.scTrackJaMeta"), desc: t("landing.scTrackJaDesc") },
+  ];
+  const pillars = [
+    { title: t("landing.scPillar1Title"), desc: t("landing.scPillar1Desc") },
+    { title: t("landing.scPillar2Title"), desc: t("landing.scPillar2Desc") },
+    { title: t("landing.scPillar3Title"), desc: t("landing.scPillar3Desc") },
+    { title: t("landing.scPillar4Title"), desc: t("landing.scPillar4Desc") },
+  ];
 
   return (
     <div data-page className="film-page">
@@ -89,28 +113,67 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
           />
 
           <div className="film-scrim" aria-hidden="true" />
+          <div className="film-cut-flash" data-film-cut aria-hidden="true" />
           <div className="film-bar film-bar-top" aria-hidden="true" />
           <div className="film-bar film-bar-bottom" aria-hidden="true" />
 
-          {/* Shot 1: Macro Dark Studio Opening */}
+          {/* Shot 1: Product Opening over Dawn Clouds + Floating 3D Knowledge Cards */}
           <section className="film-shot film-shot-open" data-film-shot="0">
             <h1 className="film-wordmark">LearnOps</h1>
             <p className="film-subtitle">{t("landing.filmSubtitle")}</p>
+            <div className="film-chips" aria-label={t("landing.filmHighlightsLabel")}>
+              {openStats.map((chip) => (
+                <span key={chip} className="film-chip">
+                  {chip}
+                </span>
+              ))}
+            </div>
           </section>
 
-          {/* Shot 2: Slow-Mo Pull-Back & Untangle */}
+          {/* Shot 2: Structured Roadmaps + AI PDF Import */}
           <section className="film-shot film-shot-caption" data-film-shot="1">
-            <h2 className="film-line">{t("landing.filmShot2Title")}</h2>
+            <div className="film-caption-card">
+              <span className="film-eyebrow">{t("landing.filmShot2Eyebrow")}</span>
+              <h2 className="film-line">{t("landing.filmShot2Title")}</h2>
+              <p className="film-desc">{t("landing.filmShot2Desc")}</p>
+              <div className="film-chips">
+                {shot2Chips.map((chip) => (
+                  <span key={chip} className="film-chip">
+                    {chip}
+                  </span>
+                ))}
+              </div>
+            </div>
           </section>
 
-          {/* Shot 3: Low-Angle 3D Train Hero Shot */}
+          {/* Shot 3: 6-Track Train + Interactive Mini-Games & Practice Labs */}
           <section className="film-shot film-shot-caption" data-film-shot="2">
-            <h2 className="film-line">{t("landing.filmShot3Title")}</h2>
+            <div className="film-caption-card">
+              <span className="film-eyebrow">{t("landing.filmShot3Eyebrow")}</span>
+              <h2 className="film-line">{t("landing.filmShot3Title")}</h2>
+              <p className="film-desc">{t("landing.filmShot3Desc")}</p>
+              <div className="film-chips">
+                {shot3Chips.map((chip) => (
+                  <span key={chip} className="film-chip">
+                    {chip}
+                  </span>
+                ))}
+              </div>
+            </div>
           </section>
 
-          {/* Shot 4: Dawn Crane Finale */}
+          {/* Shot 4: Dawn Station Finale (FSRS-5 Review, 90-day Heatmap & 3D Depot) */}
           <section className="film-shot film-shot-finale" data-film-shot="3">
+            <span className="film-eyebrow">{t("landing.filmShot4Eyebrow")}</span>
             <h2 className="film-finale-title">{t("landing.filmShot4Title")}</h2>
+            <p className="film-desc film-desc-center">{t("landing.filmShot4Desc")}</p>
+            <div className="film-chips film-chips-center">
+              {shot4Chips.map((chip) => (
+                <span key={chip} className="film-chip">
+                  {chip}
+                </span>
+              ))}
+            </div>
             <FilmActions signedIn={signedIn} />
           </section>
 
@@ -149,6 +212,66 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
           </nav>
         </div>
       </div>
+
+      {/* Concise System Overview Showcase below the 4-shot 3D film */}
+      <section className="film-showcase" aria-labelledby="showcase-heading">
+        <div className="sc-inner">
+          <header className="sc-head">
+            <span className="film-eyebrow">{t("landing.scEyebrow")}</span>
+            <h2 id="showcase-heading" className="sc-heading">
+              {t("landing.scHeading")}
+            </h2>
+            <p className="sc-lead">{t("landing.scLead")}</p>
+          </header>
+
+          <div className="sc-loop" aria-label={t("landing.scLoopLabel")}>
+            {loopSteps.map((step) => (
+              <article key={step.num} className="sc-step">
+                <span className="sc-step-num">{step.num}</span>
+                <h3 className="sc-step-title">{step.title}</h3>
+                <p className="sc-step-desc">{step.desc}</p>
+              </article>
+            ))}
+          </div>
+
+          <div className="sc-block">
+            <h3 className="sc-subhead">{t("landing.scTracksHeading")}</h3>
+            <div className="sc-tracks">
+              {tracks.map((track) => (
+                <article key={track.name} className="sc-track" data-track={track.color}>
+                  <div className="sc-track-top">
+                    <strong className="sc-track-name">{track.name}</strong>
+                    <span className="sc-track-meta">{track.meta}</span>
+                  </div>
+                  <p className="sc-track-desc">{track.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="sc-block">
+            <h3 className="sc-subhead">{t("landing.scPillarsHeading")}</h3>
+            <div className="sc-pillars">
+              {pillars.map((pillar) => (
+                <article key={pillar.title} className="sc-pillar">
+                  <h4 className="sc-pillar-title">{pillar.title}</h4>
+                  <p className="sc-pillar-desc">{pillar.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="sc-cta-band">
+            <div>
+              <h3 className="sc-cta-title">{t("landing.scCtaTitle")}</h3>
+              <p className="sc-cta-desc">{t("landing.scCtaDesc")}</p>
+            </div>
+            <SceneLink className="film-cta" href={signedIn ? "/dashboard" : "/signup"}>
+              {t(signedIn ? "landing.scCtaSignedIn" : "landing.scCtaSignedOut")}
+            </SceneLink>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

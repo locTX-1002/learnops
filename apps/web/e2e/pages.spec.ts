@@ -124,8 +124,10 @@ test("không có WebGL: trang vẫn đọc đủ bốn cảnh phim, nút dừng 
   });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-ropes", "off", { timeout: 20_000 });
-  for (const heading of await page.getByRole("heading").all()) await expect(heading).toBeVisible();
-  await expect(page.getByRole("heading")).toHaveCount(4);
+  const filmHeadings = page.locator("[data-film-story]").getByRole("heading");
+  for (const heading of await filmHeadings.all()) await expect(heading).toBeVisible();
+  await expect(filmHeadings).toHaveCount(4);
+  await expect(page.locator(".film-showcase").getByRole("heading", { level: 2 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Dừng chuyển động" })).toBeHidden();
 });
 
