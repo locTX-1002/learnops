@@ -20,7 +20,7 @@ const ARRIVE_SECONDS = 5;
 const ARRIVE_DISTANCE = 26;
 
 const DAY = { sky: "#b9dbe0", sun: 3.4, ambient: 2.1, lamp: 0.4 };
-const NIGHT = { sky: "#101f31", sun: 0.5, ambient: 0.7, lamp: 4 };
+const NIGHT = { sky: "#101f31", sun: 0.25, ambient: 0.3, lamp: 4 };
 
 export class CarriageScene implements StageScene {
   readonly scene = new Scene();
@@ -54,6 +54,9 @@ export class CarriageScene implements StageScene {
     this.sun.intensity = mood.sun;
     this.ambient.intensity = mood.ambient;
     this.lamps.emissiveIntensity = mood.lamp;
+    // Tờ bài ban đêm màu tối, nên phòng phải tối hơn nữa thì mắt mới ở lại với chữ.
+    if (night) this.scene.environmentIntensity = 0.08;
+    this.painted.color.set(night ? "#6d7683" : "#ffffff");
   }
 
   resize(width: number, height: number) {

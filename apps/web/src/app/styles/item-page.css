@@ -9,6 +9,7 @@
 }
 @media (min-width: 1200px) {
   .lesson .journey-sheet:has([data-lesson-toc]):not(:has([data-playing])) {
+    justify-self: center;
     width: min(64rem, calc(100vw - 3rem));
   }
   .item-page:has([data-lesson-toc]):not(:has([data-playing])) {

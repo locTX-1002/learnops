@@ -54,6 +54,17 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
   const { t } = usePreferences();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const storyRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const showcaseRef = useRef<HTMLElement>(null);
+
+  // Hết đoạn phim thì chữ của trang chạy dưới thanh đầu trang, nên thanh phải có nền đặc.
+  useEffect(() => {
+    const watching = new IntersectionObserver(([entry]) => {
+      pageRef.current?.toggleAttribute("data-past-film", entry!.isIntersecting || entry!.boundingClientRect.top < 0);
+    });
+    watching.observe(showcaseRef.current!);
+    return () => watching.disconnect();
+  }, []);
 
   useEffect(() => {
     let stop: (() => void) | undefined;
@@ -109,7 +120,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
   ];
 
   return (
-    <div data-page className="film-page">
+    <div ref={pageRef} data-page className="film-page">
       <title>{t("landing.title")}</title>
       <meta name="description" content={t("landing.description")} />
 
@@ -225,7 +236,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
       </div>
 
       {/* Concise System Overview Showcase below the 4-shot 3D film */}
-      <section className="film-showcase" aria-labelledby="showcase-heading" onPointerMove={aimHeadlight}>
+      <section ref={showcaseRef} className="film-showcase" aria-labelledby="showcase-heading" onPointerMove={aimHeadlight}>
         <div className="sc-inner">
           <header className="sc-head">
             <h2 id="showcase-heading" className="sc-heading">
