@@ -333,6 +333,8 @@ export const vi = {
   "roadmap.syncDone": "Đã cập nhật {count} bài học từ khóa mẫu (giữ nguyên tiến độ).",
   "roadmap.syncUpToDate": "Nội dung các bài học đã là bản mới nhất.",
   "roadmap.syncFailed": "Chưa thể cập nhật nội dung. Vui lòng thử lại.",
+  "item.syncBannerText": "Bài học này có bản cập nhật mới từ khóa mẫu. Tiến độ học vẫn được giữ nguyên.",
+  "item.syncDismiss": "Ẩn thông báo cập nhật",
   "roadmap.up": "Chuyển lên",
   "roadmap.down": "Chuyển xuống",
   "roadmap.delete": "Xóa",
