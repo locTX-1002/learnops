@@ -21,7 +21,7 @@ export function startYard({ canvas, state, onSelect, onWeek, onLost, ...options 
       scene: world.scene,
       camera: world.camera,
       resize: (width, height) => world.resize(width, height),
-      setNight: (night) => world.setNight(night),
+      setNight: () => world.setNight(),
       frame(now, still) {
         const isMoving = world.frame(now, still);
         canvas.dataset.lit = String(world.lit);

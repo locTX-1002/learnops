@@ -109,7 +109,7 @@ export function YardStage({
       onKeyDown={leaveOnEscape}
     >
       <div className="journey-stage">
-        {drawn && <canvas key={colors} ref={canvasRef} className="journey-canvas" aria-hidden="true" />}
+        {drawn && <canvas key={colors} ref={canvasRef} className="journey-canvas" data-night aria-hidden="true" />}
         <div ref={labelsRef} className="yard-labels" role="group" aria-label={t("templates.trains")}>
           {courses.map((course, index) => (
             <button
