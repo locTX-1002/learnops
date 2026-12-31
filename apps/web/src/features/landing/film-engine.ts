@@ -13,6 +13,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { createFramePace } from "@/features/shell/frame-pace";
 import {
   createCloudSea,
   createMistRush,
@@ -81,6 +82,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
 
   const pixelRatio = soft ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio);
+  const pace = createFramePace();
 
   const scene = new Scene();
   const fogColor = new Color("#50343e");
@@ -176,6 +178,10 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   let clockTime = 0;
   let lastNow = 0;
   let rafId = 0;
+  let restTimer = 0;
+  /** When the running loop asked for its next frame. 0 marks a one-off frame, which says nothing about speed. */
+  let askedAt = 0;
+  let sharpnessChanged = false;
   let activeShot = -1;
   let still = reduced.matches || root.dataset.motion === "off";
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -243,7 +249,8 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     }
   }
 
-  function renderFrame(dt: number) {
+  /** `dt` moves the scene and is capped so nothing leaps. `elapsed` is the real gap, so slow machines still reach the scroll position at once. */
+  function renderFrame(dt: number, elapsed: number) {
     targetScroll = readScrollTarget();
     if (still) {
       scrollProgress = STILL_STOPS.reduce((best, s) =>
@@ -252,7 +259,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
       pointer.x = 0;
       pointer.y = 0;
     } else {
-      const k = 1 - Math.pow(soft ? 0.55 : 0.84, dt * 60);
+      const k = 1 - Math.pow(soft ? 0.55 : 0.84, elapsed * 60);
       scrollProgress += (targetScroll - scrollProgress) * k;
       if (Math.abs(targetScroll - scrollProgress) < 0.0005) scrollProgress = targetScroll;
       pointer.x += (pointer.tx - pointer.x) * 0.06;
@@ -396,15 +403,38 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
 
   function tick(now: number) {
     rafId = 0;
-    const dt = Math.min(0.05, lastNow ? (now - lastNow) / 1000 : 1 / 60);
+    const elapsed = lastNow ? (now - lastNow) / 1000 : 1 / 60;
+    const dt = Math.min(0.05, elapsed);
     lastNow = now;
-    renderFrame(dt);
-    if (!still && !document.hidden) schedule();
+    // Resizing clears the canvas, so do it right before drawing to avoid a blank frame.
+    if (sharpnessChanged) {
+      sharpnessChanged = false;
+      renderer.setPixelRatio(pixelRatio * pace.sharpness);
+    }
+    renderFrame(dt, elapsed);
+    if (still || document.hidden) return;
+    if (askedAt && pace.measure(performance.now() - askedAt)) sharpnessChanged = true;
+    if (pace.rest) restTimer = window.setTimeout(askNextFrame, pace.rest);
+    else askNextFrame();
+  }
+
+  function askNextFrame() {
+    restTimer = 0;
+    askedAt = performance.now();
+    rafId = requestAnimationFrame(tick);
   }
 
   function schedule() {
-    if (rafId || document.hidden) return;
+    if (rafId || restTimer || document.hidden) return;
+    askedAt = 0;
     rafId = requestAnimationFrame(tick);
+  }
+
+  function cancelFrame() {
+    cancelAnimationFrame(rafId);
+    clearTimeout(restTimer);
+    rafId = 0;
+    restTimer = 0;
   }
 
   function onScroll() {
@@ -419,9 +449,8 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   }
 
   function onVisibility() {
-    if (document.hidden && rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
+    if (document.hidden) {
+      cancelFrame();
       lastNow = 0;
     } else if (!document.hidden) {
       schedule();
@@ -450,7 +479,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
   return () => {
     abort.abort();
     mo.disconnect();
-    if (rafId) cancelAnimationFrame(rafId);
+    cancelFrame();
     disposeEnv();
     disposeFilmTextures(textures);
     disposeSceneTree(scene);
