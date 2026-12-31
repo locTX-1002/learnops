@@ -1,0 +1,54 @@
+# Chấm điểm Core Web Vitals, Accessibility, Best Practices và SEO bằng Lighthouse CI.
+# Chạy thủ công hoặc định kỳ hàng tuần để không làm chậm luồng PR thường ngày.
+name: audit-lighthouse
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL gốc để đo (mặc định production web)"
+        required: false
+        default: "https://learnops-web.onrender.com"
+  schedule:
+    - cron: "0 2 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-lighthouse
+  cancel-in-progress: false
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Cài @lhci/cli
+        run: npm install --no-save @lhci/cli@0.15.x
+
+      - name: Chạy Lighthouse CI
+        env:
+          TARGET: ${{ inputs.base_url || 'https://learnops-web.onrender.com' }}
+        run: |
+          npx lhci autorun \
+            --config=apps/web/lighthouserc.json \
+            --collect.url="${TARGET}/" \
+            --collect.url="${TARGET}/login" \
+            --collect.url="${TARGET}/signup" \
+            --collect.url="${TARGET}/privacy"
+
+      - name: Lưu báo cáo HTML/JSON
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: .lighthouseci
+          retention-days: 14
