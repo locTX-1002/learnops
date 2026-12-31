@@ -81,21 +81,82 @@ function zoneMap(from: number, to: number, isNose: boolean, size: number): Uint8
   return zones;
 }
 
-function paint(from: number, to: number, isNose: boolean, colors: TrainColors, size: number): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext("2d")!;
-  const image = context.createImageData(size, size);
+interface PaintedMaps {
+  map: CanvasTexture;
+  roughnessMap: CanvasTexture;
+  metalnessMap: CanvasTexture;
+}
+
+function paintMaps(from: number, to: number, isNose: boolean, colors: TrainColors, size: number): PaintedMaps {
+  const safeSize = Math.max(128, Math.min(512, size));
+  const cMap = document.createElement("canvas");
+  const cRough = document.createElement("canvas");
+  const cMetal = document.createElement("canvas");
+  cMap.width = cMap.height = safeSize;
+  cRough.width = cRough.height = safeSize;
+  cMetal.width = cMetal.height = safeSize;
+
+  const ctxM = cMap.getContext("2d")!;
+  const ctxR = cRough.getContext("2d")!;
+  const ctxMt = cMetal.getContext("2d")!;
+
+  const imgM = ctxM.createImageData(safeSize, safeSize);
+  const imgR = ctxR.createImageData(safeSize, safeSize);
+  const imgMt = ctxMt.createImageData(safeSize, safeSize);
+
   const palette = zoneColors(colors).map((hex) => parseInt(hex.slice(1), 16));
-  zoneMap(from, to, isNose, size).forEach((zone, i) => {
+  const roughByZone = [30, 140, 42, 168, 56, 98]; // Glass glossy, stripe crisp, body satin.
+  const metalByZone = [110, 48, 86, 52, 208, 42]; // Metallic accent stripe & glossy windows.
+
+  zoneMap(from, to, isNose, safeSize).forEach((zone, i) => {
     const color = palette[zone]!;
-    image.data.set([color >> 16, (color >> 8) & 255, color & 255, 255], i * 4);
+    let r = color >> 16;
+    let g = (color >> 8) & 255;
+    let b = color & 255;
+
+    const px = i % safeSize;
+    const py = Math.floor(i / safeSize);
+
+    // Subtle crisp architectural panel seams on the car body & roof vent ribs.
+    if (zone === Zone.Body && px % Math.floor(safeSize / 6) === 0) {
+      r = Math.max(0, r - 22);
+      g = Math.max(0, g - 22);
+      b = Math.max(0, b - 22);
+    } else if (zone === Zone.Roof && px % 16 < 3) {
+      r = Math.max(0, r - 18);
+      g = Math.max(0, g - 18);
+      b = Math.max(0, b - 18);
+    } else if (zone === Zone.Window) {
+      // Subtle vertical warm interior window gradient so cars read rich instead of flat gray.
+      const tint = (py % 24) < 10 ? 18 : -8;
+      r = Math.min(255, Math.max(0, r + tint));
+      g = Math.min(255, Math.max(0, g + tint));
+      b = Math.min(255, Math.max(0, b + Math.floor(tint * 0.6)));
+    }
+
+    const o = i * 4;
+    imgM.data.set([r, g, b, 255], o);
+    const rv = roughByZone[zone] ?? 100;
+    const mv = metalByZone[zone] ?? 40;
+    imgR.data.set([rv, rv, rv, 255], o);
+    imgMt.data.set([mv, mv, mv, 255], o);
   });
-  context.putImageData(image, 0, 0);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+
+  ctxM.putImageData(imgM, 0, 0);
+  ctxR.putImageData(imgR, 0, 0);
+  ctxMt.putImageData(imgMt, 0, 0);
+
+  const map = new CanvasTexture(cMap);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 8;
+
+  const roughnessMap = new CanvasTexture(cRough);
+  roughnessMap.anisotropy = 8;
+
+  const metalnessMap = new CanvasTexture(cMetal);
+  metalnessMap.anisotropy = 8;
+
+  return { map, roughnessMap, metalnessMap };
 }
 
 function shell(from: number, to: number, steps: number, material: MeshStandardMaterial): Mesh {
@@ -135,7 +196,7 @@ function chassis(length: number, hasGangway: boolean): Mesh {
   }
   mesh.box([2.1, 0.45, length * 0.34], "#3a4245", [0, 0.6, 0]);
   if (hasGangway) mesh.block([2.3, 2.3, 0.9], "#23282a", [0, 2, -length / 2 - 0.2]);
-  return mesh.build(new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+  return mesh.build(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.62 }));
 }
 
 /** Toa sàn chở hàng, gốc tọa độ ở giữa toa. */
@@ -151,9 +212,17 @@ function flatbed(color: string): Mesh {
 export const CARGO_CAR = 1;
 
 /** Đầu tàu và ba toa. Gốc tọa độ nằm giữa từng toa để toa bám theo đường cong. */
-export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize = 256, hasFlatbed = false): TrainCar[] {
-  const skin = (from: number, to: number, isNose: boolean) =>
-    new MeshStandardMaterial({ map: paint(from, to, isNose, colors, textureSize), roughness: 0.35, metalness: 0.1 });
+export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize = 512, hasFlatbed = false): TrainCar[] {
+  const skin = (from: number, to: number, isNose: boolean) => {
+    const maps = paintMaps(from, to, isNose, colors, textureSize);
+    return new MeshStandardMaterial({
+      map: maps.map,
+      roughnessMap: maps.roughnessMap,
+      metalnessMap: maps.metalnessMap,
+      roughness: 1,
+      metalness: 1,
+    });
+  };
   const noseSkin = skin(0, NOSE, true);
   const bodySkin = skin(NOSE, CAR, false);
   return Array.from({ length: CARS }, (_, index) => {
