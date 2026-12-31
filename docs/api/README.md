@@ -173,6 +173,7 @@ Dữ liệu gộp cho trang đầu tiên sau khi đăng nhập.
 |---|---|---|---|---|
 | 15 | `GET /api/dashboard` | `GetDashboard` | [Mục tuần hiện tại, % từng lộ trình, số lỗi 7 ngày](tong-quan/tong-quan.md) | Đã viết |
 | 71 | `GET /api/today` | `GetToday` | [Ba việc hôm nay và tiến độ mục tiêu ngày theo múi giờ người học](tong-quan/hom-nay.md) | Đã viết |
+| 76 | `GET /api/dashboard/activity` | `GetDashboardActivity` | Bản đồ hoạt động học tập và chuỗi ngày liên tiếp (`days` 7–180, mặc định 90; `tz` IANA, mặc định `Asia/Ho_Chi_Minh`) | Đã viết |
 
 ### Lộ trình
 

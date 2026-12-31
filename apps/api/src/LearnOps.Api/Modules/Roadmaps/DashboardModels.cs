@@ -49,3 +49,20 @@ public sealed record DashboardWeekResponse(
     int? Percent,
     int DoneCount,
     int TotalCount);
+
+public sealed record DashboardActivityResponse(
+    string TimeZone,
+    string StartDate,
+    string EndDate,
+    int TotalActions,
+    int ActiveDays,
+    int CurrentStreak,
+    int LongestStreak,
+    IReadOnlyList<DashboardActivityDayResponse> Days);
+
+public sealed record DashboardActivityDayResponse(
+    string Date,
+    int Count,
+    int Lessons,
+    int Reviews,
+    int Plays);
