@@ -249,7 +249,8 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     }
   }
 
-  function renderFrame(dt: number) {
+  /** `dt` moves the scene and is capped so nothing leaps. `elapsed` is the real gap, so slow machines still reach the scroll position at once. */
+  function renderFrame(dt: number, elapsed: number) {
     targetScroll = readScrollTarget();
     if (still) {
       scrollProgress = STILL_STOPS.reduce((best, s) =>
@@ -258,7 +259,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
       pointer.x = 0;
       pointer.y = 0;
     } else {
-      const k = 1 - Math.pow(soft ? 0.55 : 0.84, dt * 60);
+      const k = 1 - Math.pow(soft ? 0.55 : 0.84, elapsed * 60);
       scrollProgress += (targetScroll - scrollProgress) * k;
       if (Math.abs(targetScroll - scrollProgress) < 0.0005) scrollProgress = targetScroll;
       pointer.x += (pointer.tx - pointer.x) * 0.06;
@@ -402,14 +403,15 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
 
   function tick(now: number) {
     rafId = 0;
-    const dt = Math.min(0.05, lastNow ? (now - lastNow) / 1000 : 1 / 60);
+    const elapsed = lastNow ? (now - lastNow) / 1000 : 1 / 60;
+    const dt = Math.min(0.05, elapsed);
     lastNow = now;
     // Resizing clears the canvas, so do it right before drawing to avoid a blank frame.
     if (sharpnessChanged) {
       sharpnessChanged = false;
       renderer.setPixelRatio(pixelRatio * pace.sharpness);
     }
-    renderFrame(dt);
+    renderFrame(dt, elapsed);
     if (still || document.hidden) return;
     if (askedAt && pace.measure(performance.now() - askedAt)) sharpnessChanged = true;
     if (pace.rest) restTimer = window.setTimeout(askNextFrame, pace.rest);
