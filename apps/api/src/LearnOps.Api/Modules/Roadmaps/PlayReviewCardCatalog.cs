@@ -481,11 +481,11 @@ public sealed class PlayReviewCardCatalog
 
             ["sql-optimizer:add-fk-index"] = new(
                 new PlayReviewCardText(
-                    "Truy vấn lọc theo orders.user_id chạy Seq Scan chậm 840ms. Cách tối ưu trực tiếp nhất là gì?",
-                    "Tạo B-Tree index trên cột khóa ngoại orders(user_id) để Postgres chuyển sang Index Scan (thường xuống dưới 15ms)."),
+                    "Truy vấn lọc theo orders.user_id phải đọc cả bảng (Seq Scan) nên rất chậm. Bạn sửa trực tiếp bằng cách nào?",
+                    "Tạo index B-Tree trên cột khóa ngoại orders(user_id). Khi chỉ cần ít dòng trong bảng lớn, Postgres thường chuyển sang Index Scan và không phải đọc cả bảng."),
                 new PlayReviewCardText(
-                    "Filtering by orders.user_id triggers a slow 840ms Seq Scan. What fixes it directly?",
-                    "Add a B-Tree index on the foreign key column orders(user_id) so Postgres uses an Index Scan.")),
+                    "Filtering by orders.user_id reads the whole table (Seq Scan) and is slow. What fixes it directly?",
+                    "Add a B-Tree index on the foreign key column orders(user_id). When only a few rows of a large table match, Postgres usually switches to an Index Scan instead of reading the whole table.")),
             ["sql-optimizer:fix-n-plus-one-include"] = new(
                 new PlayReviewCardText(
                     "Vòng lặp EF Core gọi query chi tiết 100 lần cho 100 dòng (lỗi N+1). Nên sửa thế nào?",
