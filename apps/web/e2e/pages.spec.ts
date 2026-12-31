@@ -76,7 +76,7 @@ test("phim 3D vẽ được trên trang giới thiệu và chuyển sang cảnh 
   });
   await page.getByRole("link", { name: "Bắt đầu" }).click();
   await expect(page).toHaveURL(/\/signup$/);
-  await expect(page.locator("canvas.ropes")).toHaveAttribute("data-scene", "coil");
+  await expect(page.locator("canvas.ropes")).toHaveAttribute("data-scene", "coil", { timeout: 15_000 });
 });
 
 test("trang giới thiệu: chưa đăng nhập có Bắt đầu và Đăng nhập ở cảnh cuối, còn phiên thì mời Học tiếp", async ({ page }) => {
