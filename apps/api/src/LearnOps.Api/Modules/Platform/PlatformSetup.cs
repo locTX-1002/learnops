@@ -42,6 +42,9 @@ public static class PlatformSetup
             options.Provider = configuration["EMAIL_PROVIDER"] ?? "";
             options.From = configuration["EMAIL_FROM"] ?? "";
             options.ResendApiKey = configuration["RESEND_API_KEY"] ?? "";
+            options.GmailClientId = configuration["GMAIL_CLIENT_ID"] ?? "";
+            options.GmailClientSecret = configuration["GMAIL_CLIENT_SECRET"] ?? "";
+            options.GmailRefreshToken = configuration["GMAIL_REFRESH_TOKEN"] ?? "";
             options.SmtpHost = configuration["SMTP_HOST"] ?? "";
             options.SmtpPort = int.TryParse(configuration["SMTP_PORT"], CultureInfo.InvariantCulture, out var port) ? port : 0;
             options.SmtpSecurity = configuration["SMTP_SECURITY"] ?? "";
@@ -55,9 +58,12 @@ public static class PlatformSetup
         services.TryAddSingleton<IEmailSender>(provider =>
         {
             var options = provider.GetRequiredService<IOptions<EmailOptions>>();
-            return options.Value.Provider == EmailOptions.Resend
-                ? new ResendEmailSender(CreateResendClient(), options)
-                : provider.GetRequiredService<SmtpEmailSender>();
+            return options.Value.Provider switch
+            {
+                EmailOptions.Resend => new ResendEmailSender(CreateClient(ResendEmailSender.BaseAddress), options),
+                EmailOptions.Gmail => new GmailEmailSender(CreateClient(), options, provider.GetRequiredService<TimeProvider>()),
+                _ => provider.GetRequiredService<SmtpEmailSender>(),
+            };
         });
 
         services.AddSingleton(provider =>
@@ -76,8 +82,8 @@ public static class PlatformSetup
     }
 
     // Client sống cùng tiến trình; đổi kết nối định kỳ để theo kịp khi nhà cung cấp đổi địa chỉ IP.
-    private static HttpClient CreateResendClient() =>
-        new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }) { BaseAddress = ResendEmailSender.BaseAddress };
+    private static HttpClient CreateClient(Uri? baseAddress = null) =>
+        new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }) { BaseAddress = baseAddress };
 
     private sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
     {
