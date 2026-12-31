@@ -443,6 +443,7 @@
   stroke-width: 1.5;
 }
 .post [data-part="mark"] {
+  pointer-events: none;
   fill: none;
   stroke: var(--on-action);
   stroke-width: 2;
