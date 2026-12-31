@@ -143,15 +143,6 @@ export function AppHeader() {
             <Link href="/review" aria-current={section === "review" ? "page" : undefined}>
               {searchText(locale, "actReview")}
             </Link>
-            <Link href="/practice/bug-hunt" aria-current={pathname === "/practice/bug-hunt" ? "page" : undefined}>
-              {searchText(locale, "actBugHunt")}
-            </Link>
-            <Link href="/practice/load-balancer" aria-current={pathname === "/practice/load-balancer" ? "page" : undefined}>
-              {searchText(locale, "actLoadBalancer")}
-            </Link>
-            <Link href="/practice/http-microscope" aria-current={pathname === "/practice/http-microscope" ? "page" : undefined}>
-              {searchText(locale, "actHttpMicroscope")}
-            </Link>
           </div>
           <DisplayControls signedIn />
           <button type="button" className="menu-logout" onClick={askThenLogout}>

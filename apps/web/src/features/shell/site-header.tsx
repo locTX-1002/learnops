@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { saveToAccount } from "@/features/preferences/save-to-account";
+import { ActionsMenu } from "@/features/roadmaps/actions-menu";
+import { NavIcon } from "./nav-icon";
 import { SceneLink } from "./scene-link";
+import { useLogout } from "./use-logout";
 
 export function DisplayControls({ signedIn }: { signedIn: boolean }) {
   const { t, locale, isDark, setLocale, setTheme } = usePreferences();
@@ -35,6 +39,7 @@ export function DisplayControls({ signedIn }: { signedIn: boolean }) {
 export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   const { t } = usePreferences();
   const pathname = usePathname();
+  const [askThenLogout, logoutNotice] = useLogout();
   return (
     <header className="site-header">
       <a className="skip" href="#main">
@@ -45,10 +50,21 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
       </SceneLink>
       <div className="site-tools">
         <DisplayControls signedIn={signedIn} />
-        {pathname === "/" && (
-          <SceneLink href={signedIn ? "/dashboard" : "/login"}>{t(signedIn ? "landing.continue" : "nav.login")}</SceneLink>
-        )}
+        {pathname === "/" &&
+          (signedIn ? (
+            <ActionsMenu id="menu-public-account" label={t("nav.account")} text={t("nav.account")}>
+              <SceneLink href="/dashboard">{t("landing.continue")}</SceneLink>
+              <Link href="/profile">{t("profile.heading")}</Link>
+              <button type="button" className="menu-logout" onClick={askThenLogout}>
+                <NavIcon page="logout" />
+                {t("dashboard.logout")}
+              </button>
+            </ActionsMenu>
+          ) : (
+            <SceneLink href="/login">{t("nav.login")}</SceneLink>
+          ))}
       </div>
+      {logoutNotice}
     </header>
   );
 }

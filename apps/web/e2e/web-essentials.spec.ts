@@ -63,15 +63,23 @@ test("chân trang app, menu tài khoản có Ôn tập & 3 bài thực hành, v�
     expect(navBox && linkBox && linkBox.y + linkBox.height <= navBox.y + 1).toBeTruthy();
   }
 
-  // Menu Tài khoản có lối vào Ôn tập và 3 phòng thực hành.
+  // Menu Tài khoản giữ gọn cho mọi người học (không hiện các phòng lab IT gây rối mắt).
   await page.getByRole("button", { name: "Tài khoản" }).click();
   const menu = page.locator(".app-header .actions-list");
   const menuBox = await menu.boundingBox();
   expect(menuBox && menuBox.x >= 8 && menuBox.x + menuBox.width <= vw - 4).toBeTruthy();
   await expect(menu.getByRole("link", { name: "Ôn tập thẻ" })).toHaveAttribute("href", "/review");
-  await expect(menu.getByRole("link", { name: "Tìm dòng lỗi trong 2 phút" })).toHaveAttribute("href", "/practice/bug-hunt");
-  await expect(menu.getByRole("link", { name: /Điều độ ga tàu HTTP/i })).toHaveAttribute("href", "/practice/load-balancer");
-  await expect(menu.getByRole("link", { name: "Kính hiển vi HTTP và Auth" })).toHaveAttribute("href", "/practice/http-microscope");
+  await expect(menu.getByRole("link", { name: "Tìm dòng lỗi trong 2 phút" })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: /Điều độ ga tàu HTTP/i })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "Kính hiển vi HTTP và Auth" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  // Các phòng thực hành IT vẫn mở nhanh qua Ctrl+K.
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog");
+  await expect(palette.getByText("Tìm dòng lỗi trong 2 phút")).toBeVisible();
+  await expect(palette.getByText(/Điều độ ga tàu HTTP/i)).toBeVisible();
+  await expect(palette.getByText("Kính hiển vi HTTP và Auth")).toBeVisible();
   await page.keyboard.press("Escape");
 
   // Báo ngoại tuyến dùng chung vùng role="status".
