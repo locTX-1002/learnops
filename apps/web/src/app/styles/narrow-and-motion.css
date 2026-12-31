@@ -176,19 +176,6 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  @supports (view-transition-name: none) {
-    @view-transition {
-      navigation: auto;
-    }
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      animation-duration: 0.18s;
-      animation-timing-function: var(--ease);
-    }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -207,11 +194,6 @@
   animation-duration: 0s !important;
   animation-delay: 0s !important;
   transition-duration: 0s !important;
-}
-[data-motion="off"] ::view-transition-group(*),
-[data-motion="off"] ::view-transition-old(*),
-[data-motion="off"] ::view-transition-new(*) {
-  animation: none !important;
 }
 [data-motion="off"] .roadmap-loading {
   background: var(--surface);
