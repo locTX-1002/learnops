@@ -107,7 +107,7 @@ test("BR-43 mô tả tự lưu khi rời ô mà ô vẫn mở; bấm Xong chỉ 
   await expect.poll(() => server.item.descriptionMd).toBe("**Khóa ngoại**");
   await expect(box).toBeVisible();
   await box.fill("## Khóa ngoại");
-  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await page.locator("[data-lesson-body]").getByRole("button", { name: "Xong", exact: true }).click();
   await expect(box).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Khóa ngoại" })).toBeVisible();
   expect(server.patches).toEqual([{ descriptionMd: "**Khóa ngoại**" }, { descriptionMd: "## Khóa ngoại" }]);
@@ -119,10 +119,10 @@ test("lưu mô tả hỏng thì ô còn mở, chữ còn nguyên, bấm Xong l�
   await page.getByRole("button", { name: "Thêm mô tả" }).click();
   const box = page.getByRole("textbox", { name: "Mô tả" });
   await box.fill("Đừng mất");
-  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await page.locator("[data-lesson-body]").getByRole("button", { name: "Xong", exact: true }).click();
   await expect(page.getByText("Chưa kết nối được máy chủ")).toBeVisible();
   await expect(box).toHaveValue("Đừng mất");
-  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await page.locator("[data-lesson-body]").getByRole("button", { name: "Xong", exact: true }).click();
   await expect(box).toHaveCount(0);
   expect(server.item.descriptionMd).toBe("Đừng mất");
 });
@@ -145,7 +145,7 @@ test("mô tả quá 10.000 ký tự thì báo và không gửi", async ({ page }
   const server = await openItem(page);
   await page.getByRole("button", { name: "Thêm mô tả" }).click();
   await page.getByRole("textbox", { name: "Mô tả" }).fill("x".repeat(10_001));
-  await page.getByRole("button", { name: "Xong", exact: true }).click();
+  await page.locator("[data-lesson-body]").getByRole("button", { name: "Xong", exact: true }).click();
   await expect(page.getByText("Mô tả dài 10001 ký tự, tối đa 10.000.")).toBeVisible();
   expect(server.patches).toEqual([]);
 });
@@ -169,9 +169,9 @@ test("BR-30 link tài liệu: tự thêm https, từ chối javascript, để tr
 
 test("đổi trạng thái, đổi tên; xóa thì về lộ trình và còn nút Hoàn tác", async ({ page }) => {
   const server = await openItem(page);
-  const status = page.getByRole("combobox", { name: "Trạng thái" });
-  await status.selectOption({ label: "Đang làm" });
-  await expect(status).toHaveValue("in_progress");
+  const status = page.getByRole("group", { name: "Trạng thái" });
+  await status.getByRole("button", { name: "Đang làm" }).click();
+  await expect(status.getByRole("button", { name: "Đang làm" })).toHaveAttribute("aria-pressed", "true");
   const menu = (name: string) => page.getByRole("button", { name: `Thao tác với ${name}` }).click();
   await menu("Quan hệ một-nhiều");
   await page.getByRole("button", { name: "Đổi tên" }).click();
