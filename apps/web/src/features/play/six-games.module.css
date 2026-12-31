@@ -356,6 +356,74 @@
   font-weight: 600;
 }
 
+.arcadeHero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  padding: clamp(1.35rem, 3vw, 2rem);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(245, 184, 0, 0.36);
+  background: linear-gradient(145deg, #171a1d 0%, #0e1114 100%);
+  color: #f8f5ee;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), var(--shadow-md);
+}
+
+.arcadeHeroBody {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 38rem;
+}
+
+.arcadeHeroBody h1 {
+  margin: 0;
+  color: #f8f5ee;
+  font-size: clamp(1.85rem, 3.6vw, 2.65rem);
+}
+
+.arcadeEyebrow {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #f5b800;
+}
+
+.arcadeHeroLead {
+  margin: 0;
+  color: #c8cec8;
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+
+.arcadeHeroStats {
+  display: flex;
+  gap: 1.5rem;
+  padding-left: 1.5rem;
+  border-left: 1px dashed rgba(245, 184, 0, 0.36);
+}
+
+.arcadeHeroStats > div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.arcadeHeroStats span {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #a9b2ac;
+}
+
+.arcadeHeroStats strong {
+  font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  font-size: 2.1rem;
+  line-height: 1;
+  color: #ffc93d;
+}
+
 .arcadeGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
@@ -364,17 +432,57 @@
 
 .arcadeCard {
   display: grid;
-  gap: 0.55rem;
-  padding: 1.1rem;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 1.2rem;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-subtle);
+  border-top: 3px solid #d99b00;
   background: var(--surface);
-  transition: transform 0.16s ease, border-color 0.16s ease;
+  box-shadow: var(--specular-top), var(--shadow-sm);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease;
+}
+
+.arcadeCard[data-cat="engineering"] {
+  border-top-color: #2c62c9;
 }
 
 .arcadeCard:hover {
   transform: translateY(-2px);
   border-color: var(--accent);
+  box-shadow: var(--specular-top), var(--shadow-md);
+}
+
+.arcadeCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.arcadeEmblem {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(245, 184, 0, 0.14);
+  color: light-dark(#9a6b00, #ffc93d);
+}
+
+.arcadeEmblem[data-cat="engineering"] {
+  background: rgba(44, 98, 201, 0.14);
+  color: light-dark(#1e4ca3, #8fb0ff);
+}
+
+.arcadeEmblem svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .arcadeTag {
@@ -382,10 +490,10 @@
   padding: 0.18rem 0.58rem;
   border-radius: 999px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  font-size: 0.76rem;
+  border: 1px solid var(--line-subtle);
+  font-size: 0.74rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--ink-soft);
 }
 
 .filterRow {
@@ -410,4 +518,14 @@
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
+}
+
+@media (max-width: 560px) {
+  .arcadeHeroStats {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px dashed rgba(245, 184, 0, 0.3);
+    padding-top: 0.85rem;
+    width: 100%;
+  }
 }

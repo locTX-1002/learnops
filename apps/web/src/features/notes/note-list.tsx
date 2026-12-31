@@ -71,6 +71,7 @@ export function NoteList() {
         example="notes.example"
         showExample={items?.length === 0 && !filtered}
       />
+      <p className="records-tip">{t("notes.aiTip")}</p>
       <div className="records-tools">
         <SearchBox label={t("notes.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
         <ItemFilter

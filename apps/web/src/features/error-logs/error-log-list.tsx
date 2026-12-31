@@ -58,6 +58,7 @@ export function ErrorLogList() {
         example="errorLogs.example"
         showExample={items?.length === 0 && query === ""}
       />
+      <p className="records-tip">{t("errorLogs.fsrsTip")}</p>
       <div className="records-tools">
         <SearchBox label={t("errorLogs.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
         <ItemFilter

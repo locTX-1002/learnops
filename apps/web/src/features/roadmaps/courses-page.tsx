@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApiData } from "@/features/api/use-api-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { PracticeStrip } from "@/features/shell/practice-strip";
 import { useUndo } from "@/features/undo/undo-provider";
 import { CreateRoadmap } from "./create-roadmap";
 import { MyCourses } from "./my-courses";
@@ -12,7 +13,7 @@ import type { RoadmapSummary, RoadmapTemplate } from "./roadmap-data";
 import { Station } from "./station";
 import { useCourseActions } from "./use-course-actions";
 
-/** Mọi khóa ở một nơi: sân ga, khóa của bạn, bảng giờ, tự tạo (FR-18). */
+/** Mọi khóa ở một nơi: sân ga, khóa của bạn, công cụ AI & thực hành, bảng giờ, tự tạo (FR-18). */
 export function CoursesPage() {
   const { t } = usePreferences();
   const router = useRouter();
@@ -58,6 +59,7 @@ export function CoursesPage() {
         </Station>
       )}
       {!templates && mineList}
+      <PracticeStrip />
       {roadmaps && (
         <section className="own-roadmap" aria-labelledby="new-roadmap-title">
           <h2 id="new-roadmap-title">{t("roadmaps.newTitle")}</h2>

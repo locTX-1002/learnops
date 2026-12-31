@@ -39,6 +39,59 @@ const GAMES_META: readonly {
   { id: "ci-domino", category: "engineering", titleVi: "Chuỗi CI Domino", titleEn: "CI Pipeline Domino", descVi: "Xếp đúng thứ tự lint, test, build, scan và deploy.", descEn: "Order safe fail-fast CI/CD stages before deploy.", tagVi: "DevOps · CI", tagEn: "DevOps · CI" },
 ];
 
+function GameEmblem({ id }: { id: ArcadeGameId }) {
+  switch (id) {
+    case "stroke-race":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+          <path d="M13 6l5 5" />
+        </svg>
+      );
+    case "shadowing-beat":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12v-1a8 8 0 0 1 16 0v1" />
+          <rect x="3" y="12" width="4" height="7" rx="1.5" />
+          <rect x="17" y="12" width="4" height="7" rx="1.5" />
+        </svg>
+      );
+    case "sentence-switchyard":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="7" width="8" height="8" rx="2" />
+          <rect x="14" y="7" width="8" height="8" rx="2" />
+          <path d="M10 11h4M5 17h14" />
+        </svg>
+      );
+    case "git-conflict":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="6" cy="6" r="2.5" />
+          <circle cx="6" cy="18" r="2.5" />
+          <circle cx="18" cy="12" r="2.5" />
+          <path d="M6 8.5v7M8.5 6.5c4 0 5.5 2 7 3.5M8.5 17.5c4 0 5.5-2 7-3.5" />
+        </svg>
+      );
+    case "sql-optimizer":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="12" cy="6" rx="7" ry="3" />
+          <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+          <path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+        </svg>
+      );
+    case "ci-domino":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="5" height="16" rx="1.5" />
+          <rect x="10" y="7" width="5" height="13" rx="1.5" transform="rotate(-8 10 7)" />
+          <rect x="17" y="10" width="4.5" height="10" rx="1.5" transform="rotate(-14 17 10)" />
+        </svg>
+      );
+  }
+}
+
 export function GamesArcade() {
   const { locale } = usePreferences();
   const [filter, setFilter] = useState<Filter>("all");
@@ -71,13 +124,28 @@ export function GamesArcade() {
     <div className={styles.shell}>
       <Link href="/dashboard">{locale === "vi" ? "← Về tổng quan" : "← Back to dashboard"}</Link>
 
-      <header>
-        <h1>{locale === "vi" ? "Sảnh trò chơi đường tàu" : "Rail Arcade"}</h1>
-        <p className={styles.prompt}>
-          {locale === "vi"
-            ? "Chọn nhanh 6 mini-game thực hành mới cho cả ngoại ngữ lẫn kỹ thuật phần mềm."
-            : "Jump straight into 6 new hands-on mini-games for languages and engineering."}
-        </p>
+      <header className={styles.arcadeHero}>
+        <div className={styles.arcadeHeroBody}>
+          <span className={styles.arcadeEyebrow}>
+            {locale === "vi" ? "LEARNOPS RAIL ARCADE" : "LEARNOPS RAIL ARCADE"}
+          </span>
+          <h1>{locale === "vi" ? "Sảnh trò chơi đường tàu" : "Rail Arcade"}</h1>
+          <p className={styles.arcadeHeroLead}>
+            {locale === "vi"
+              ? "Chọn nhanh 6 mini-game thực hành mới cho cả ngoại ngữ lẫn kỹ thuật phần mềm."
+              : "Jump straight into 6 new hands-on mini-games for languages and engineering."}
+          </p>
+        </div>
+        <div className={styles.arcadeHeroStats} aria-hidden="true">
+          <div>
+            <span>{locale === "vi" ? "TRÒ CHƠI" : "GAMES"}</span>
+            <strong>6</strong>
+          </div>
+          <div>
+            <span>{locale === "vi" ? "CHỦ ĐỀ" : "TRACKS"}</span>
+            <strong>2</strong>
+          </div>
+        </div>
       </header>
 
       <div className={styles.filterRow} role="group" aria-label={locale === "vi" ? "Lọc trò chơi" : "Filter games"}>
@@ -123,8 +191,13 @@ export function GamesArcade() {
 
       <div className={styles.arcadeGrid}>
         {visible.map((g) => (
-          <article key={g.id} className={styles.arcadeCard}>
-            <span className={styles.arcadeTag}>{locale === "vi" ? g.tagVi : g.tagEn}</span>
+          <article key={g.id} className={styles.arcadeCard} data-cat={g.category}>
+            <div className={styles.arcadeCardHead}>
+              <span className={styles.arcadeEmblem} data-cat={g.category}>
+                <GameEmblem id={g.id} />
+              </span>
+              <span className={styles.arcadeTag}>{locale === "vi" ? g.tagVi : g.tagEn}</span>
+            </div>
             <h2 className={styles.title}>{locale === "vi" ? g.titleVi : g.titleEn}</h2>
             <p className={styles.prompt}>{locale === "vi" ? g.descVi : g.descEn}</p>
             <button

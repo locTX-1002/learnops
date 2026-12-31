@@ -7,12 +7,17 @@
   --bay-5: #c2577d;
   --bay-line: #e2a93b;
   margin-top: 1.8rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-subtle);
   border-top: 4px solid var(--action);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  padding: 1.05rem 1.2rem;
-  box-shadow: var(--shadow-sm);
+  padding: 1.15rem 1.3rem;
+  box-shadow: var(--specular-top), var(--shadow-sm);
+  transition: box-shadow 0.22s ease, border-color 0.2s ease;
+}
+.section:hover {
+  box-shadow: var(--specular-top), var(--shadow-md);
+  border-color: var(--action);
 }
 
 .head {
