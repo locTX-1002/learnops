@@ -57,7 +57,7 @@ export const REVIEW_TEXTS = {
     guideHeading: "Thẻ ôn được tạo từ đâu?",
     guideNotesBadge: "Ghi chú + AI",
     guideNotesTitle: "Sinh câu hỏi tự động từ ghi chú",
-    guideNotesDesc: "Mở một ghi chú bài học rồi bấm Tạo câu hỏi bằng AI để đưa thẻ vào hàng đợi ôn.",
+    guideNotesDesc: "Mở một ghi chú bài học rồi bấm Tạo câu hỏi bằng AI để đưa thẻ vào danh sách ôn.",
     guideErrorBadge: "Nhật ký lỗi",
     guideErrorTitle: "Biến lỗi đã sửa thành thẻ nhớ",
     guideErrorDesc: "Ghi đủ Hiện tượng, Nguyên nhân và Cách sửa để không lặp lại lỗi cũ.",
