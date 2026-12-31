@@ -7,6 +7,7 @@ import { usePreferences } from "@/features/preferences/preferences-provider";
 import { firstLessonNumber, previewHref, type CourseCategory } from "./course-data";
 import styles from "./courses-board.module.css";
 import { CreateRoadmap } from "./create-roadmap";
+import { ProblemMessage } from "./problem-message";
 import type { RoadmapSummary, RoadmapTemplate } from "./roadmap-data";
 import { plainText } from "./search-text";
 import type { useCourseActions } from "./use-course-actions";
@@ -21,11 +22,13 @@ export function CourseCatalogBoard({
   roadmaps,
   loading,
   actions,
+  onBoardStart,
 }: {
   templates: RoadmapTemplate[] | undefined;
   roadmaps: RoadmapSummary[] | undefined;
   loading: boolean;
   actions: ReturnType<typeof useCourseActions>;
+  onBoardStart?: (templateId: string) => void;
 }) {
   const { t } = usePreferences();
   const router = useRouter();
@@ -33,6 +36,7 @@ export function CourseCatalogBoard({
   const [category, setCategory] = useState<"all" | CourseCategory>("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
+  const hasEnrolled = (roadmaps?.length ?? 0) > 0;
   const enrolledTemplateIds = new Set(
     (roadmaps ?? []).map((item) => item.templateId).filter((id): id is string => Boolean(id)),
   );
@@ -47,12 +51,13 @@ export function CourseCatalogBoard({
     return catOk && textOk;
   });
   const isCategoryFiltered = showTools && category !== "all";
+  const isFiltering = showTools && (Boolean(query) || isCategoryFiltered);
 
   return (
     <section className={styles.catalog} aria-labelledby="catalog-heading">
       <div className={styles.catalogHead}>
         <div>
-          <h2 id="catalog-heading">{t("courses.otherCatalog")}</h2>
+          <h2 id="catalog-heading">{t(hasEnrolled ? "courses.otherCatalog" : "courses.allCatalog")}</h2>
           <p>{t("courses.catalogHint")}</p>
         </div>
         {showTools && (
@@ -86,13 +91,13 @@ export function CourseCatalogBoard({
         )}
       </div>
 
-      <div className={styles.flapHousing}>
-        <div className={styles.rivetRow} aria-hidden="true">
-          <span className={styles.rivetDot} />
-          <span role="status">{loading ? t("roadmap.loading") : t("templates.found", { count: found.length })}</span>
-          <span className={styles.rivetDot} />
-        </div>
+      {isFiltering && (
+        <p className={styles.filterCount} role="status">
+          {t("templates.found", { count: found.length })}
+        </p>
+      )}
 
+      <div className={styles.flapHousing}>
         {loading && (
           <ul className={styles.flapList} aria-hidden="true">
             {[0, 1, 2].map((index) => (
@@ -111,6 +116,9 @@ export function CourseCatalogBoard({
           <ul className={styles.flapList}>
             {found.map((tpl) => {
               const isOpen = openId === tpl.id;
+              const scope = `board:${tpl.id}`;
+              const isBoarding = actions.boarding && actions.activeTarget === scope;
+              const showError = Boolean(actions.problem && actions.problemTarget === scope);
               return (
                 <li key={tpl.id} className={styles.flapItem} data-open={isOpen}>
                   <button
@@ -130,16 +138,7 @@ export function CourseCatalogBoard({
                     </span>
                     <span className={styles.flapAudience}>{tpl.description}</span>
                     <span className={styles.flapChevron} aria-hidden="true">
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M4 6l4 4 4-4" />
                       </svg>
                     </span>
@@ -155,7 +154,7 @@ export function CourseCatalogBoard({
                                 <summary>{t("courses.next", { position: weekIdx + 1, name: week.name })}</summary>
                                 <ul className={styles.routeLessons}>
                                   {week.items.map((lesson, itemIdx) => (
-                                    <li key={lesson.title}>
+                                    <li key={`${itemIdx}-${lesson.title}`}>
                                       <Link href={previewHref(tpl.id, firstLessonNumber(tpl, weekIdx) + itemIdx)}>
                                         {lesson.title}
                                       </Link>
@@ -177,13 +176,29 @@ export function CourseCatalogBoard({
                         )}
                         <button
                           type="button"
-                          className={styles.startBtn}
-                          aria-busy={actions.boarding}
+                          className={`${styles.startBtn} ${styles.stableBtn}`}
+                          aria-busy={isBoarding}
                           aria-disabled={actions.busy}
-                          onClick={() => void actions.board(tpl.id)}
+                          onClick={() => {
+                            onBoardStart?.(tpl.id);
+                            void actions.board(tpl.id, scope);
+                          }}
                         >
-                          {t("courses.startCourse")}
+                          <span className={styles.btnSizer} aria-hidden="true">
+                            {t("courses.startCourse")}
+                          </span>
+                          <span className={styles.btnSizer} aria-hidden="true">
+                            {t("courses.preparingCourse")}
+                          </span>
+                          <span className={styles.btnLabel}>
+                            {t(isBoarding ? "courses.preparingCourse" : "courses.startCourse")}
+                          </span>
                         </button>
+                        {showError && actions.problem && (
+                          <div className={styles.inlineAlert}>
+                            <ProblemMessage problem={actions.problem} />
+                          </div>
+                        )}
                         <Link className={styles.previewLink} href={previewHref(tpl.id, 1)}>
                           {t("courses.preview")}
                         </Link>

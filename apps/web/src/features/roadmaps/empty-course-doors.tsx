@@ -5,15 +5,20 @@ import { useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { firstLessonNumber, previewHref, type CourseCategory } from "./course-data";
 import styles from "./courses-empty.module.css";
+import { ProblemMessage } from "./problem-message";
 import type { RoadmapTemplate } from "./roadmap-data";
 import type { useCourseActions } from "./use-course-actions";
 
-const DOORS: { category: CourseCategory; labelKey: "courses.programming" | "courses.languages"; descKey: "courses.programmingDesc" | "courses.languagesDesc" }[] = [
+const DOORS: {
+  category: CourseCategory;
+  labelKey: "courses.programming" | "courses.languages";
+  descKey: "courses.programmingDesc" | "courses.languagesDesc";
+}[] = [
   { category: "programming", labelKey: "courses.programming", descKey: "courses.programmingDesc" },
   { category: "languages", labelKey: "courses.languages", descKey: "courses.languagesDesc" },
 ];
 
-/** Trạng thái chưa có khóa: hỏi thẳng người học muốn theo hướng nào và mở xem trước lộ trình đầu tiên. */
+/** Trạng thái chưa có khóa: hỏi thẳng người học muốn theo hướng nào và nêu rõ khóa khởi đầu. */
 export function EmptyCourseDoors({
   templates,
   actions,
@@ -24,6 +29,9 @@ export function EmptyCourseDoors({
   const { t } = usePreferences();
   const [choice, setChoice] = useState<CourseCategory | null>(null);
   const picked = choice ? templates.find((item) => item.category === choice) : undefined;
+  const scope = picked ? `doors:${picked.id}` : null;
+  const isBoarding = Boolean(scope && actions.boarding && actions.activeTarget === scope);
+  const showError = Boolean(scope && actions.problem && actions.problemTarget === scope);
 
   return (
     <div className={styles.emptyDoorsPanel}>
@@ -35,7 +43,10 @@ export function EmptyCourseDoors({
         {DOORS.map(({ category, labelKey, descKey }) => {
           const starter = templates.find((item) => item.category === category);
           const subtitle = starter
-            ? `${starter.title}, ${t("templates.size", { weeks: starter.weekCount, items: starter.itemCount })}`
+            ? t("courses.startWith", {
+                title: starter.title,
+                size: t("templates.size", { weeks: starter.weekCount, items: starter.itemCount }),
+              })
             : t(descKey);
           return (
             <button
@@ -57,7 +68,7 @@ export function EmptyCourseDoors({
 
       {choice && !picked && <p className={styles.starterDesc}>{t("courses.noStarterCourse")}</p>}
 
-      {picked && (
+      {picked && scope && (
         <div className={styles.starterPreview}>
           <div>
             <h3>{picked.title}</h3>
@@ -72,7 +83,7 @@ export function EmptyCourseDoors({
                     <summary>{t("courses.next", { position: weekIdx + 1, name: week.name })}</summary>
                     <ul>
                       {week.items.map((lesson, itemIdx) => (
-                        <li key={lesson.title}>
+                        <li key={`${itemIdx}-${lesson.title}`}>
                           <Link href={previewHref(picked.id, firstLessonNumber(picked, weekIdx) + itemIdx)}>
                             {lesson.title}
                           </Link>
@@ -87,13 +98,26 @@ export function EmptyCourseDoors({
           <div className={styles.starterActions}>
             <button
               type="button"
-              className="button"
-              aria-busy={actions.boarding}
+              className={`button ${styles.stableBtn}`}
+              aria-busy={isBoarding}
               aria-disabled={actions.busy}
-              onClick={() => void actions.board(picked.id)}
+              onClick={() => void actions.board(picked.id, scope)}
             >
-              {t("courses.startCourse")}
+              <span className={styles.btnSizer} aria-hidden="true">
+                {t("courses.startCourse")}
+              </span>
+              <span className={styles.btnSizer} aria-hidden="true">
+                {t("courses.preparingCourse")}
+              </span>
+              <span className={styles.btnLabel}>
+                {t(isBoarding ? "courses.preparingCourse" : "courses.startCourse")}
+              </span>
             </button>
+            {showError && actions.problem && (
+              <div className={styles.inlineAlert}>
+                <ProblemMessage problem={actions.problem} />
+              </div>
+            )}
             <Link className="quiet" href={previewHref(picked.id, 1)}>
               {t("courses.preview")}
             </Link>

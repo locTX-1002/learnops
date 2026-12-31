@@ -4,7 +4,6 @@
   --ticket-rim: inset -1px 1px 0 rgba(255, 232, 168, 0.65), inset 0 -1px 0 rgba(27, 29, 28, 0.08);
   --ticket-shadow: -4px 8px 16px rgba(15, 20, 22, 0.16), -14px 26px 46px rgba(15, 20, 22, 0.22);
   --grain-opacity: 0.038;
-  --notch-top: #1b1f22;
 }
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme="light"])) .page {
@@ -13,7 +12,6 @@
     --ticket-rim: inset -1px 1px 0 rgba(255, 214, 120, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
     --ticket-shadow: -6px 10px 20px rgba(0, 0, 0, 0.48), -16px 30px 56px rgba(0, 0, 0, 0.56);
     --grain-opacity: 0.055;
-    --notch-top: #121518;
   }
 }
 :global([data-theme="dark"]) .page {
@@ -22,20 +20,35 @@
   --ticket-rim: inset -1px 1px 0 rgba(255, 214, 120, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
   --ticket-shadow: -6px 10px 20px rgba(0, 0, 0, 0.48), -16px 30px 56px rgba(0, 0, 0, 0.56);
   --grain-opacity: 0.055;
-  --notch-top: #121518;
 }
 
+.stationHead {
+  padding-block: 0.35rem 0.6rem;
+  color: #f4f5f0;
+}
 .heroBand {
-  color-scheme: dark; position: relative; isolation: isolate; min-height: 15.5rem;
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  min-height: 15.5rem;
   margin-top: calc(-1 * clamp(1rem, 4vh, 3rem));
   padding-block: clamp(1.2rem, 3vw, 2.2rem) clamp(6.6rem, 11vw, 8.6rem);
   color: #f4f5f0;
 }
-.heroBand::before, .heroBand::after {
-  content: ""; position: absolute; inset-block: 0; left: 50%; width: 100vw;
-  translate: -50% 0; pointer-events: none;
+.heroBand::before,
+.heroBand::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  translate: -50% 0;
+  pointer-events: none;
 }
-.heroBand::before { z-index: -2; background: #0d1318 url("../shell/scenes/practice.webp") 62% 52% / cover no-repeat; }
+.heroBand::before {
+  z-index: -2;
+  background: #0d1318 url("../shell/scenes/practice.webp") 62% 52% / cover no-repeat;
+}
 .heroBand::after {
   z-index: -1;
   background:
@@ -44,29 +57,69 @@
 }
 .heroTitle {
   font-family: "Be Vietnam Pro", system-ui, sans-serif;
-  font-size: clamp(2.1rem, 5vw, 3.45rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05;
+  font-size: clamp(1.85rem, 3.6vw, 2.55rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
   text-shadow: -2px 4px 18px rgba(0, 0, 0, 0.55);
 }
-.heroSlot { position: relative; z-index: 2; margin-top: clamp(-5.9rem, -9vw, -4.8rem); }
-.notice { margin-top: 1rem; }
+.heroSlot {
+  position: relative;
+  z-index: 2;
+  margin-top: clamp(-5.9rem, -9vw, -4.8rem);
+}
+.notice {
+  margin-top: 1rem;
+}
 
-.paperGrain { position: relative; overflow: visible; }
+.paperGrain {
+  position: relative;
+  overflow: visible;
+}
 .paperGrain::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; opacity: var(--grain-opacity);
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--grain-opacity);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
 }
-.paperGrain > * { position: relative; z-index: 1; }
+.paperGrain > * {
+  position: relative;
+  z-index: 1;
+}
 
 .activeTicket {
-  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(13rem, 0.85fr);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16.75rem, 1fr);
   background: linear-gradient(255deg, var(--ticket-paper) 0%, var(--ticket-paper-2) 100%);
-  color: var(--ink); border-radius: 8px 3px 3px 8px;
-  box-shadow: var(--ticket-rim), var(--ticket-shadow); border: 1px solid var(--line-subtle);
+  color: var(--ink);
+  border-radius: 8px 4px 4px 8px;
+  box-shadow: var(--ticket-rim), var(--ticket-shadow);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
-.sweepWrap { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 3; }
+.sweepWrap {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
 .headlightSweep {
-  position: absolute; inset: 0; opacity: 0; transform: translateX(115%);
-  background: linear-gradient(108deg, rgba(255, 224, 130, 0) 20%, rgba(255, 232, 160, 0.34) 48%, rgba(255, 245, 210, 0.54) 52%, rgba(255, 224, 130, 0) 76%);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateX(115%);
+  background: linear-gradient(
+    108deg,
+    rgba(255, 224, 130, 0) 20%,
+    rgba(255, 232, 160, 0.34) 48%,
+    rgba(255, 245, 210, 0.54) 52%,
+    rgba(255, 224, 130, 0) 76%
+  );
   animation: sweepLight 680ms var(--ease) 120ms forwards;
 }
 @keyframes sweepLight {
@@ -77,115 +130,424 @@
 }
 
 .ticketBody {
-  padding: clamp(1.35rem, 3.2vw, 2.25rem) clamp(1.25rem, 3.4vw, 2.5rem);
-  display: grid; gap: 0.95rem; align-content: center;
+  padding: clamp(1.1rem, 2.2vw, 1.65rem) clamp(1rem, 2.2vw, 1.55rem);
+  display: grid;
+  gap: 0.85rem;
+  align-content: center;
 }
-.ticketHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.ticketHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
 .ticketTitle {
   font-family: "Be Vietnam Pro", system-ui, sans-serif;
-  font-size: clamp(1.85rem, 3.6vw, 2.7rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08;
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
   overflow-wrap: anywhere;
 }
-.ticketTitle a { text-decoration: none; }
-.ticketTitle a:hover { text-decoration: underline; text-underline-offset: 4px; }
-
-.progressLine { display: grid; gap: 0.5rem; max-width: 30rem; }
-.progressLine p { color: var(--ink-soft); font-size: 0.98rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.railProgress {
-  appearance: none; width: 100%; height: 6px; border: 0; border-radius: 3px;
-  background: var(--line-subtle); overflow: hidden;
+.ticketTitle a {
+  text-decoration: none;
 }
-.railProgress::-webkit-progress-bar { background: var(--line-subtle); border-radius: 3px; }
-.railProgress::-webkit-progress-value { background: var(--good); border-radius: 3px; }
-.railProgress::-moz-progress-bar { background: var(--good); border-radius: 3px; }
-.activeTicket[data-status="paused"] .railProgress::-webkit-progress-value { background: var(--line); }
-.activeTicket[data-status="paused"] .railProgress::-moz-progress-bar { background: var(--line); }
+.ticketTitle a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 
-.ticketCtaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding-top: 0.2rem; }
+.progressLine {
+  display: grid;
+  gap: 0.45rem;
+}
+.progressHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.progressHead p {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.progressPct {
+  font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.railProgress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line-subtle);
+  overflow: hidden;
+}
+.railProgress::-webkit-progress-bar {
+  background: var(--line-subtle);
+  border-radius: 3px;
+}
+.railProgress::-webkit-progress-value {
+  background: var(--good);
+  border-radius: 3px;
+}
+.railProgress::-moz-progress-bar {
+  background: var(--good);
+  border-radius: 3px;
+}
+.activeTicket[data-status="paused"] .railProgress::-webkit-progress-value {
+  background: var(--line);
+}
+.activeTicket[data-status="paused"] .railProgress::-moz-progress-bar {
+  background: var(--line);
+}
+
+.templateInfo {
+  display: grid;
+  gap: 0.45rem;
+}
+.templateDesc {
+  color: var(--ink);
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+.templateMeta {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ticketNudge {
+  font-size: 0.88rem;
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem;
+}
+
+.ticketCtaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.9rem;
+  padding-top: 0.1rem;
+}
 .btnPrimary {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
-  padding: 0.7rem 1.35rem; border: 0; border-radius: var(--radius);
-  background: var(--action); color: var(--on-action); font-weight: 700; font-size: 0.98rem;
-  line-height: 1.25; text-align: center; text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.65rem 1.2rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 700;
+  font-size: 0.96rem;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
   box-shadow: -2px 3px 8px rgba(27, 29, 28, 0.14);
   transition: transform 180ms var(--ease), opacity 180ms var(--ease);
 }
-.btnPrimary:hover { opacity: 0.92; transform: translateY(-1px); }
-.btnPrimary:active { transform: translateY(1px) scale(0.99); }
-.btnPrimary[aria-disabled="true"] { background: var(--line); color: var(--ink); cursor: not-allowed; transform: none; }
-.btnQuiet {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-  padding: 0.45rem 0.65rem; border-radius: var(--radius-sm); color: var(--ink);
-  font-weight: 600; font-size: 0.94rem; text-decoration: underline; text-underline-offset: 4px;
+.btnPrimary:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+.btnPrimary:active {
+  transform: translateY(1px) scale(0.99);
+}
+.btnPrimary[aria-disabled="true"] {
+  background: var(--line);
+  color: var(--ink);
+  cursor: not-allowed;
+  transform: none;
+}
+.stableBtn {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+.btnSizer,
+.btnLabel {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.btnSizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+.btnQuietInline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.4rem 0.25rem;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
   text-decoration-color: var(--line);
 }
-.btnQuiet:hover { text-decoration-color: var(--ink); opacity: 0.85; }
+.btnQuietInline:hover {
+  text-decoration-color: var(--ink);
+}
+.btnQuiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  justify-self: start;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line);
+}
+.btnQuiet:hover {
+  text-decoration-color: var(--ink);
+  opacity: 0.85;
+}
+.inlineAlert {
+  margin-top: 0.1rem;
+}
+.inlineAlert :global(.form-message) {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid var(--bad);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: light-dark(rgba(168, 31, 18, 0.08), rgba(255, 110, 96, 0.14));
+  color: var(--bad);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
 
 .ticketStub {
-  position: relative; padding: clamp(1.35rem, 3vw, 2rem) clamp(1.3rem, 2.8vw, 1.85rem);
+  position: relative;
+  padding: clamp(1rem, 2vw, 1.3rem) clamp(1rem, 2vw, 1.25rem);
   background: linear-gradient(245deg, rgba(255, 226, 152, 0.16) 0%, rgba(27, 29, 28, 0.03) 100%);
-  display: grid; align-content: space-between; gap: 1.2rem; border-left: 1.5px dashed var(--line);
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  gap: 0.65rem;
+  border-left: 1.5px dashed var(--line);
 }
-.ticketStub::before, .ticketStub::after {
-  content: ""; position: absolute; left: -10px; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--ground); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.22); z-index: 4;
+.ticketStub::before,
+.ticketStub::after {
+  display: none;
 }
-.ticketStub::before { top: -9px; background: var(--notch-top); box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.5); }
-.ticketStub::after { bottom: -9px; }
-.stubMeta { display: grid; gap: 0.6rem; }
-.stubNum { font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif; font-size: 2.35rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.stubSub { font-size: 0.9rem; color: var(--ink-soft); padding-top: 0.65rem; border-top: 1px solid var(--line-subtle); font-variant-numeric: tabular-nums; }
+.stubFallback {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .serratedRight {
-  position: absolute; top: 0; right: -1px; bottom: 0; width: 7px; pointer-events: none; z-index: 2;
-  background-image: radial-gradient(circle at 7px 6px, var(--ground) 3.4px, transparent 3.5px);
-  background-size: 7px 12px;
+  display: none;
 }
 
-.otherEnrolled { position: relative; z-index: 1; margin-top: 0.85rem; }
-.otherList { display: grid; border-top: 1px solid var(--line-subtle); }
+/* Hàng khóa đang học khác: cuống vé thấp cùng chất giấy. */
+.activeTicket:has([aria-expanded="true"]),
+.otherRow:has([aria-expanded="true"]) {
+  position: relative;
+  z-index: 10;
+}
+.otherEnrolled {
+  position: relative;
+  z-index: 1;
+  margin-top: 1.15rem;
+}
+.otherList {
+  display: grid;
+  gap: 0.65rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .otherRow {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 0.45rem 1rem; padding: 0.65rem 0.25rem; border-bottom: 1px solid var(--line-subtle);
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1.05rem 0.9rem 1.3rem;
+  background: linear-gradient(255deg, var(--ticket-paper) 0%, var(--ticket-paper-2) 100%);
+  color: var(--ink);
+  border: 1px solid var(--line-subtle);
+  border-left: 5px solid var(--action);
+  border-radius: 6px;
+  box-shadow: var(--ticket-rim), -2px 4px 12px rgba(15, 20, 22, 0.1);
 }
-.otherInfo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.9rem; min-width: 0; flex: 1 1 auto; }
-.otherTitle { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.otherTitle a { display: inline-flex; align-items: center; min-height: 36px; text-decoration: none; }
-.otherTitle a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.otherMeta { font-size: 0.92rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.otherRow[data-status="paused"] .otherMeta { font-style: italic; }
-.otherActions { display: flex; align-items: center; gap: 0.25rem; flex: none; }
+.otherRow[data-status="paused"] {
+  border-left-color: var(--line);
+}
+.otherRow[data-status="done"] {
+  border-left-color: var(--good);
+}
+.otherMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.otherInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.15rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.otherTitle {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.otherTitle a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  text-decoration: none;
+}
+.otherTitle a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.otherMeta {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.otherRow[data-status="paused"] .otherMeta {
+  font-style: italic;
+}
+.otherActions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}
 .otherContinue {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0.45rem 0.8rem;
-  border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
-  color: var(--ink); font-size: 0.9rem; font-weight: 600; text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
 }
-.otherContinue:hover { border-color: var(--accent); }
-.otherContinue[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
+.otherContinue:hover {
+  border-color: var(--accent);
+}
+.otherContinue[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 
-.ownRoadmap { margin-top: clamp(2.5rem, 5vw, 3.75rem); padding-top: 1.75rem; border-top: 1px solid var(--line-subtle); display: grid; gap: 0.9rem; }
-.ownRoadmap h2 { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-size: clamp(1.35rem, 2.4vw, 1.7rem); font-weight: 800; letter-spacing: -0.03em; }
-.ownRoadmap :global(.auth-form) { max-width: 28rem; }
-.importLink { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.ownRoadmap {
+  margin-top: clamp(2.5rem, 5vw, 3.75rem);
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--line-subtle);
+  display: grid;
+  gap: 0.9rem;
+}
+.ownRoadmap h2 {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.ownRoadmap :global(.auth-form) {
+  max-width: 28rem;
+}
+.importLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  justify-self: start;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 
-@media (max-width: 720px) {
-  .heroBand { min-height: 11.2rem; padding-block: 0.9rem 4.3rem; }
-  .heroTitle { font-size: 1.95rem; }
-  .heroSlot { margin-top: -3.2rem; }
-  .activeTicket { grid-template-columns: 1fr; border-radius: 8px; }
-  .ticketBody { padding: 1.05rem 1rem 0.9rem; gap: 0.72rem; }
-  .ticketTitle { font-size: 1.65rem; }
-  .ticketCtaRow, .ticketCtaRow .btnPrimary { width: 100%; }
-  .ticketStub {
-    border-left: 0; border-top: 1.5px dashed var(--line); padding: 0.65rem 1rem;
-    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+@media (max-width: 899px) {
+  .stationHead {
+    padding-block: 0.2rem 0.35rem;
   }
-  .ticketStub::before, .ticketStub::after, .serratedRight { display: none; }
-  .stubMeta { display: flex; align-items: baseline; gap: 0.55rem; }
-  .stubNum { font-size: 1.5rem; }
-  .stubSub { border-top: 0; padding-top: 0; }
-  .otherInfo { flex-direction: column; gap: 0.05rem; }
-  .otherTitle a { min-height: 28px; }
-  .otherMeta { font-size: 0.86rem; }
+  .heroBand {
+    min-height: 11.2rem;
+    padding-block: 0.9rem 4.3rem;
+  }
+  .heroTitle {
+    font-size: 1.6rem;
+  }
+  .heroSlot {
+    margin-top: -3.2rem;
+  }
+  .activeTicket {
+    grid-template-columns: 1fr;
+    border-radius: 8px;
+  }
+  .ticketBody {
+    padding: 0.9rem 0.95rem 0.75rem;
+    gap: 0.6rem;
+  }
+  .ticketTitle {
+    font-size: 1.45rem;
+  }
+  .ticketCtaRow,
+  .ticketCtaRow .btnPrimary {
+    width: 100%;
+  }
+  .ticketStub {
+    border-left: 0;
+    border-top: 1.5px dashed var(--line);
+    padding: 0.7rem 0.95rem 0.6rem;
+    gap: 0.4rem;
+  }
+  .ticketStub::before,
+  .ticketStub::after,
+  .serratedRight {
+    display: none;
+  }
+  .otherMain {
+    flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
+  }
+  .otherInfo {
+    flex-direction: column;
+    gap: 0.05rem;
+  }
+  .otherTitle a {
+    min-height: 28px;
+  }
+  .otherMeta {
+    font-size: 0.88rem;
+  }
 }
-@media (prefers-reduced-motion: reduce) { .headlightSweep { display: none; } }
-:global([data-motion="off"]) .headlightSweep { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .headlightSweep {
+    display: none;
+  }
+}
+:global([data-motion="off"]) .headlightSweep {
+  display: none;
+}

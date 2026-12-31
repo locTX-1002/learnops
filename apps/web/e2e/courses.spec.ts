@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test } from "./support";
+import { allowSoftwareWebGl, expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, problem, test } from "./support";
 
 /** Sáu khóa mẫu như thật; mỗi khóa hai tuần, mỗi tuần một bài. */
 const templates = [
@@ -26,11 +26,23 @@ interface Course {
   status: string;
   nextStep: object | null;
 }
-const course = (id: string, templateId: string, title: string, percent: number, status = "studying"): Course => ({
-  id, templateId, title, percent, status,
-  doneCount: Math.round((percent / 100) * 2),
-  totalCount: 2,
-  nextStep: status === "done" ? null : { type: "item", id: `bai-${id}`, title: `Bài của ${title}`, weekPosition: 1 },
+const course = (
+  id: string,
+  templateId: string,
+  title: string,
+  doneCount: number,
+  totalCount: number,
+  status = "studying",
+  weekPosition = 1,
+): Course => ({
+  id,
+  templateId,
+  title,
+  percent: totalCount === 0 ? 0 : Math.floor((100 * doneCount) / totalCount),
+  doneCount,
+  totalCount,
+  status,
+  nextStep: status === "done" ? null : { type: "item", id: `bai-${id}`, title: `Bài của ${title}`, weekPosition },
 });
 
 const lesson = (id: string, roadmapId: string, title: string) => ({
@@ -61,7 +73,7 @@ async function fakeCourses(page: Page, courses: Course[], aiEnabled = false) {
     }
     if (path === "roadmaps/from-template") {
       const { templateId } = route.request().postDataJSON() as { templateId: string };
-      server.courses.unshift(course("moi", templateId, "Khóa mới", 0));
+      server.courses.unshift(course("moi", templateId, "Khóa mới", 0, 2));
       return route.fulfill({ status: 201, json: { id: "moi" } });
     }
     const found = server.courses.find((entry) => entry.id === id || `bai-${entry.id}` === id);
@@ -80,12 +92,14 @@ async function fakeCourses(page: Page, courses: Course[], aiEnabled = false) {
 }
 
 const three = () => [
-  course("a", "fullstack-dotnet", "Fullstack .NET", 40),
-  course("b", "japanese", "Tiếng Nhật", 20),
-  course("c", "devops", "DevOps", 10),
+  course("a", "fullstack-dotnet", "Fullstack .NET", 4, 29, "studying", 2),
+  course("b", "japanese", "Tiếng Nhật", 2, 10),
+  course("c", "devops", "DevOps", 1, 10),
 ];
 const catalog = (page: Page) => page.getByRole("region", { name: "Các khóa học khác" });
+const allCatalog = (page: Page) => page.getByRole("region", { name: "Tất cả khóa học" });
 const catalogRows = (page: Page) => catalog(page).locator("ul > li > button[aria-expanded]");
+const allCatalogRows = (page: Page) => allCatalog(page).locator("ul > li > button[aria-expanded]");
 const primaryTicket = (page: Page) => page.getByRole("article", { name: "Khóa đang học chính" });
 const otherRow = (page: Page, title: string) =>
   page.getByRole("region", { name: "Các khóa đang học khác" }).locator("li").filter({ has: page.getByRole("heading", { name: title }) });
@@ -94,17 +108,21 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`TC-225 ${colorScheme}: một chạm từ Ghi chú tới Khóa học, đủ trạng thái, không lặp khóa đang học`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await fakeCourses(page, [
-      course("a", "fullstack-dotnet", "Fullstack .NET", 40),
-      course("b", "japanese", "Tiếng Nhật", 20, "paused"),
-      course("c", "devops", "DevOps", 100, "done"),
+      course("a", "fullstack-dotnet", "Fullstack .NET", 4, 29, "studying", 2),
+      course("b", "japanese", "Tiếng Nhật", 2, 10, "paused"),
+      course("c", "devops", "DevOps", 10, 10, "done"),
     ]);
     await page.goto("/notes");
     const nav = page.getByRole("navigation", { name: "Trang chính" });
     await expect(nav.getByRole("link")).toHaveText(["Hôm nay", "Khóa học", "Luyện tập", "Sổ tay"]);
     await nav.getByRole("link", { name: "Khóa học" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Khóa học");
-    await expect(primaryTicket(page)).toContainText("Fullstack .NET");
-    await expect(primaryTicket(page)).toContainText("Tuần 1/10 · Đang học 40%");
+    const ticket = primaryTicket(page);
+    await expect(ticket).toContainText("Fullstack .NET");
+    await expect(ticket).toContainText("Tuần 2/10 · 4/29 bài xong");
+    // Phần trăm tiến độ chỉ xuất hiện đúng một lần trên tờ vé.
+    const ticketText = await ticket.innerText();
+    expect((ticketText.match(/13%/g) ?? []).length).toBe(1);
     await expect(otherRow(page, "Tiếng Nhật")).toContainText("Tạm dừng ở 20%");
     await expect(otherRow(page, "DevOps")).toContainText("Đã xong");
     // Khóa đã đăng ký không lặp lại trong "Các khóa học khác".
@@ -121,27 +139,30 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("TC-226 tìm và lọc chỉ hiện khi có từ 6 khóa chưa học; lọc theo môn và tìm không dấu hoạt động đúng", async ({ page }) => {
   await fakeCourses(page, []);
   await page.goto("/roadmaps");
-  await expect(catalogRows(page)).toHaveCount(6);
+  // Chưa học khóa nào thì tiêu đề bảng là "Tất cả khóa học".
+  await expect(allCatalogRows(page)).toHaveCount(6);
   await page.getByRole("button", { name: "Ngoại ngữ", exact: true }).click();
-  await expect(catalogRows(page)).toHaveCount(3);
-  await expect(catalogRows(page).nth(0)).toContainText("Tiếng Anh");
-  await expect(catalogRows(page).nth(1)).toContainText("Tiếng Trung");
-  await expect(catalogRows(page).nth(2)).toContainText("Tiếng Nhật");
+  await expect(allCatalogRows(page)).toHaveCount(3);
+  await expect(allCatalogRows(page).nth(0)).toContainText("Tiếng Anh");
+  await expect(allCatalogRows(page).nth(1)).toContainText("Tiếng Trung");
+  await expect(allCatalogRows(page).nth(2)).toContainText("Tiếng Nhật");
   await page.getByRole("searchbox", { name: "Tìm khóa học" }).fill("tieng nhat");
-  await expect(catalogRows(page)).toHaveCount(1);
-  await expect(catalogRows(page).first()).toContainText("Tiếng Nhật");
+  await expect(allCatalogRows(page)).toHaveCount(1);
+  await expect(allCatalogRows(page).first()).toContainText("Tiếng Nhật");
   await page.getByRole("searchbox", { name: "Tìm khóa học" }).fill("khongco");
   await expect(page.getByText("Không có khóa nào khớp với bộ lọc này.")).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole("button", { name: "Bỏ lọc" }).click();
-  await expect(catalogRows(page)).toHaveCount(6);
+  await expect(allCatalogRows(page)).toHaveCount(6);
 
   // Ít hơn 6 khóa chưa học thì ẩn ô tìm và nút lọc môn.
-  await fakeCourses(page, [course("a", "fullstack-dotnet", "Fullstack .NET", 40)]);
+  await fakeCourses(page, [course("a", "fullstack-dotnet", "Fullstack .NET", 4, 29, "studying", 2)]);
   await page.goto("/roadmaps");
   await expect(catalogRows(page)).toHaveCount(5);
   await expect(page.getByRole("searchbox", { name: "Tìm khóa học" })).toHaveCount(0);
   await expect(catalog(page).getByRole("group", { name: "Lọc theo môn học" })).toHaveCount(0);
+  // Chỉ có một khóa đang học thì ẩn vùng "Các khóa đang học khác".
+  await expect(page.getByRole("region", { name: "Các khóa đang học khác" })).toHaveCount(0);
 });
 
 test("mở hàng bảng khóa học bằng bàn phím và đóng lại được", async ({ page }) => {
@@ -207,7 +228,7 @@ test("bấm lần nữa khi máy chủ đã trả lời nhưng trang chưa kịp
 });
 
 test("TC-230 đổi khóa từ bài học: hai chạm tới bài nên học tiếp; bàn phím mở được, Esc trả con trỏ về nút", async ({ page }) => {
-  await fakeCourses(page, [...three(), course("d", "english", "Tiếng Anh", 5, "paused")]);
+  await fakeCourses(page, [...three(), course("d", "english", "Tiếng Anh", 1, 20, "paused")]);
   await page.goto("/items/bai-a");
   const button = page.getByRole("button", { name: "Đổi khóa" });
   await button.press("Enter");
@@ -278,8 +299,8 @@ test("TC-233 xem thử: đọc được bài và link, không có ô tích, khô
     });
   });
   await page.goto("/roadmaps");
-  await catalogRows(page).filter({ hasText: "Fullstack .NET" }).click();
-  await catalog(page).getByRole("link", { name: "Xem thử bài đầu" }).click();
+  await allCatalogRows(page).filter({ hasText: "Fullstack .NET" }).click();
+  await allCatalog(page).getByRole("link", { name: "Xem thử bài đầu" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bài thử 1");
   await expect(page.getByText("Đọc xong.")).toBeVisible();
   await expect(page.getByText("Đáp án mẫu.")).toBeHidden();
@@ -298,7 +319,7 @@ test("TC-233 xem thử: đọc được bài và link, không có ô tích, khô
 });
 
 test("TC-234 Tổng quan nhiều khóa và nhắc khi bắt đầu khóa thứ tư", async ({ page }) => {
-  const server = await fakeCourses(page, [...three(), course("d", "english", "Tiếng Anh", 100, "done")]);
+  const server = await fakeCourses(page, [...three(), course("d", "english", "Tiếng Anh", 10, 10, "done")]);
   await page.goto("/dashboard");
   await expect(page.locator("section.roadmap")).toHaveCount(1);
   await expect(page.locator("section.roadmap").getByRole("heading", { level: 2 })).toHaveText("Fullstack .NET");
@@ -320,30 +341,131 @@ test("TC-234 Tổng quan nhiều khóa và nhắc khi bắt đầu khóa thứ t
 });
 
 test("mọi khóa đang tạm dừng: Tổng quan mời học lại, không mời tạo lộ trình đầu tiên", async ({ page }) => {
-  await fakeCourses(page, [course("a", "devops", "DevOps", 30, "paused")]);
+  await fakeCourses(page, [course("a", "devops", "DevOps", 3, 10, "paused")]);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Mọi khóa đang tạm dừng" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tạo lộ trình đầu tiên" })).toHaveCount(0);
   await expectNoAxeViolations(page);
 });
 
-test("360x780: nút học tiếp nằm gọn trong màn đầu; chưa có khóa hiện hai cửa Lập trình và Ngoại ngữ", async ({ page }) => {
+test("lỗi 503 khi bắt đầu khóa: báo lỗi ngay dưới nút trong màn hình và bấm lại được", async ({ page }) => {
+  await fakeCourses(page, three());
+  let calls = 0;
+  await page.route("**/bff/api/roadmaps/from-template", (route) => {
+    calls += 1;
+    return calls === 1
+      ? route.fulfill({ status: 503, json: problem(503, "api_unavailable").body })
+      : route.fulfill({ status: 201, json: { id: "moi" } });
+  });
+  await page.goto("/roadmaps");
+  await catalogRows(page).filter({ hasText: "AI Engineer" }).click();
+  const startBtn = catalog(page).getByRole("button", { name: "Bắt đầu khóa này" });
+  await startBtn.scrollIntoViewIfNeeded();
+  const before = (await startBtn.boundingBox())!;
+  await startBtn.click();
+  const alert = catalog(page).getByRole("alert");
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("Chưa kết nối được máy chủ.");
+  const after = (await startBtn.boundingBox())!;
+  const alertBox = (await alert.boundingBox())!;
+  const vh = page.viewportSize()!.height;
+  // Nút không bị đẩy đi chỗ khác, câu báo nằm ngay dưới nút và trong màn hình.
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(2);
+  expect(alertBox.y).toBeGreaterThanOrEqual(after.y + after.height - 2);
+  expect(alertBox.y - (after.y + after.height)).toBeLessThan(60);
+  expect(alertBox.y).toBeGreaterThanOrEqual(0);
+  expect(alertBox.y + alertBox.height).toBeLessThanOrEqual(vh);
+  await startBtn.click();
+  await expect(page).toHaveURL(/\/roadmaps\/moi$/);
+  expect(calls).toBe(2);
+});
+
+test("API chậm 3 giây khi bắt đầu khóa: nút đổi chữ không đổi rộng, vé và bảng vẫn hiện", async ({ page }) => {
+  await fakeCourses(page, three());
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/bff/api/roadmaps/from-template", async (route) => {
+    await gate;
+    await route.fulfill({ status: 201, json: { id: "moi" } });
+  });
+  await page.goto("/roadmaps");
+  await catalogRows(page).filter({ hasText: "AI Engineer" }).click();
+  const startBtn = catalog(page).getByRole("button", { name: /Bắt đầu khóa này|Đang chuẩn bị khóa/ });
+  // Chờ hoạt ảnh mở vé (unfoldTicket 480ms rotateX) xong để đo đúng chiều rộng thật.
+  await startBtn.evaluate((el) =>
+    Promise.allSettled((el.closest("[id^=panel-]")?.getAnimations() ?? []).map((a) => a.finished)),
+  );
+  const widthBefore = (await startBtn.boundingBox())!.width;
+  await startBtn.click();
+  await expect(startBtn).toHaveAttribute("aria-busy", "true");
+  await expect(startBtn).toContainText("Đang chuẩn bị khóa...");
+  const widthDuring = (await startBtn.boundingBox())!.width;
+  expect(Math.abs(widthDuring - widthBefore)).toBeLessThanOrEqual(1);
+  // Không có màn tối trống: tờ vé và bảng khóa học vẫn nhìn thấy.
+  await expect(primaryTicket(page)).toBeVisible();
+  await expect(catalog(page)).toBeVisible();
+  await page.waitForTimeout(3000);
+  await expect(startBtn).toHaveAttribute("aria-busy", "true");
+  release();
+  await expect(page).toHaveURL(/\/roadmaps\/moi$/);
+});
+
+test("chọn tàu khác thì vé đổi sang khóa đó", async ({ page }) => {
+  await fakeCourses(page, three());
+  await page.goto("/roadmaps");
+  const ticket = primaryTicket(page);
+  await expect(ticket).toContainText("Fullstack .NET");
+  await expect(ticket.getByRole("link", { name: /Học tiếp:/ })).toBeVisible();
+
+  // Chọn tàu khóa chưa học -> vé hiện "Bắt đầu khóa này" và "Xem thử bài đầu".
+  await page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button", { name: /AI Engineer/ }).click();
+  await expect(ticket).toContainText("AI Engineer");
+  await expect(ticket.getByRole("button", { name: "Bắt đầu khóa này" })).toBeVisible();
+  await expect(ticket.getByRole("link", { name: "Xem thử bài đầu" })).toHaveAttribute("href", "/roadmaps/preview/ai-engineer/1");
+
+  // Chọn lại tàu đang học -> vé đổi về "Học tiếp".
+  await page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button", { name: /Tiếng Nhật/ }).click();
+  await expect(ticket).toContainText("Tiếng Nhật");
+  await expect(ticket.getByRole("link", { name: "Học tiếp: Bài của Tiếng Nhật" })).toBeVisible();
+});
+
+test("360x780: đáy nút Học tiếp nằm trên thanh menu đáy ít nhất 16px; chưa có khóa hiện hai cửa rõ khóa khởi đầu", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await fakeCourses(page, three());
   await page.goto("/roadmaps");
   const cta = primaryTicket(page).getByRole("link", { name: /Học tiếp:/ });
+  const nav = page.getByRole("navigation", { name: "Trang chính" });
   await expect(cta).toBeVisible();
+  await expect(nav).toBeVisible();
   const box = (await cta.boundingBox())!;
+  const navBox = (await nav.boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(720);
+  expect(box.y + box.height).toBeLessThanOrEqual(navBox.y - 16);
   await expectNoSidewaysScroll(page);
 
   await fakeCourses(page, []);
   await page.goto("/roadmaps");
   await expect(page.getByRole("heading", { name: "Bạn muốn học gì?" })).toBeVisible();
-  await page.getByRole("group", { name: "Chọn hướng học" }).getByRole("button", { name: /Lập trình/ }).click();
+  const progDoor = page.getByRole("group", { name: "Chọn hướng học" }).getByRole("button", { name: /Lập trình/ });
+  await expect(progDoor).toContainText("Bắt đầu với Fullstack .NET");
+  await progDoor.click();
   await expect(page.getByRole("button", { name: "Bắt đầu khóa này" })).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
+});
+
+test("360x780 có WebGL: đáy nút Học tiếp vẫn nằm trên thanh menu đáy ít nhất 16px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await allowSoftwareWebGl(page);
+  await fakeCourses(page, three());
+  await page.goto("/roadmaps");
+  await expect(page.locator("canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+  const cta = primaryTicket(page).getByRole("link", { name: /Học tiếp:/ });
+  const nav = page.getByRole("navigation", { name: "Trang chính" });
+  const box = (await cta.boundingBox())!;
+  const navBox = (await nav.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(navBox.y - 16);
   await expectNoSidewaysScroll(page);
 });
 

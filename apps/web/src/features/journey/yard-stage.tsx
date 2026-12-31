@@ -49,6 +49,7 @@ export function YardStage({
   const labelsRef = useRef<HTMLDivElement>(null);
   const ticketRef = useRef<HTMLDivElement>(null);
   const running = useRef<ReturnType<typeof startYard>>(undefined);
+  const wasDeparting = useRef(false);
   const selected = Math.max(0, courses.findIndex((course) => course.id === selectedId));
   const state = { selected, isFocused, week, weeks: courses[selected]?.weeks ?? [] };
   const latest = useRef({ state, courses, onSelect, onWeek, onUnavailable });
@@ -61,6 +62,8 @@ export function YardStage({
 
   useEffect(() => {
     if (departing) running.current?.depart();
+    else if (wasDeparting.current) running.current?.resetDepart();
+    wasDeparting.current = departing;
   }, [departing]);
 
   useEffect(() => {
@@ -103,13 +106,17 @@ export function YardStage({
 
   return (
     <div
-      className={drawn ? "journey yard" : "yard yard-plain"}
+      className={drawn ? "journey yard" : "journey yard yard-plain"}
       data-departing={departing}
       data-focused={isClose}
       onKeyDown={leaveOnEscape}
     >
       <div className="journey-stage">
-        {drawn && <canvas key={colors} ref={canvasRef} className="journey-canvas" data-night aria-hidden="true" />}
+        {drawn ? (
+          <canvas key={colors} ref={canvasRef} className="journey-canvas" data-night aria-hidden="true" />
+        ) : (
+          <div className="yard-static-backdrop" aria-hidden="true" />
+        )}
         <div ref={labelsRef} className="yard-labels" role="group" aria-label={t("templates.trains")}>
           {courses.map((course, index) => (
             <button
@@ -145,7 +152,6 @@ export function YardStage({
       <div ref={ticketRef} className="journey-sheet" data-color={courses[selected]?.color}>
         {children}
       </div>
-      <div className="yard-smoke" aria-hidden="true" />
     </div>
   );
 }

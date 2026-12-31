@@ -226,6 +226,14 @@ export class YardScene implements StageScene {
     this.departedAt = now;
   }
 
+  /** Đưa đoàn tàu về lại sân ga nếu lệnh bắt đầu khóa lỗi. */
+  resetDepart() {
+    this.departedAt = -1;
+    this.trains.forEach((train) => {
+      train.group.position.z = train.glow * 1.1;
+    });
+  }
+
   /** Tàu nằm dưới con trỏ, hoặc -1. Tọa độ tính theo điểm ảnh trên canvas. */
   pick(x: number, y: number): number {
     const ray = this.rayAt(x, y);

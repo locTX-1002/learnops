@@ -586,8 +586,82 @@ test("bảng khóa học: bắt đầu khóa hỏng thì báo và bấm lại đ
   expect(calls).toBe(2);
 });
 
+/** Bảy khóa mẫu: năm khóa đỗ trong sân ga 3D, chọn tàu nào thì tờ vé đổi theo. */
+async function openYard(page: Page) {
+  await fakeRoadmap(page, twoWeeks());
+  const titles = ["Fullstack .NET", "DevOps", "AI Engineer", "Tiếng Anh", "Tiếng Trung", "Tiếng Nhật", "Đồ họa"];
+  await page.route("**/bff/api/roadmap-templates", (route) =>
+    route.fulfill({
+      json: {
+        items: titles.map((title, i) => ({
+          id: `k${i + 1}`,
+          title,
+          description: `Giới thiệu khóa số ${i + 1}.`,
+          category: "programming",
+          level: "beginner",
+          weekCount: 2,
+          itemCount: 2,
+          weeks: ["Mở đầu", "Kết thúc"].map((name) => ({ name, items: [{ title: `${name} ${i + 1}`, resourceUrl: null }] })),
+        })),
+      },
+    }),
+  );
+  await page.goto("/roadmaps/templates");
+  await expect(page).toHaveURL(/\/roadmaps$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Khóa học" })).toBeVisible();
+}
+
 test.describe("cảnh 3D", () => {
   test.skip(({ browserName }) => browserName !== "chromium" && Boolean(process.env.CI), "Máy CI không có card đồ họa: vẽ bằng CPU quá chậm");
+
+  test("sân ga vẽ đoàn tàu, bấm tên tàu thì vé đổi; mất WebGL vẫn bắt đầu khóa được", async ({ page }) => {
+    await allowSoftwareWebGl(page);
+    await openYard(page);
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    await page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button", { name: /DevOps/ }).click();
+    await expect(page.getByRole("article", { name: "Khóa đang học chính" }).getByRole("heading", { level: 2 })).toHaveText("DevOps");
+    await canvas.evaluate((element) => element.dispatchEvent(new Event("webglcontextlost")));
+    await expect(canvas).toHaveCount(0);
+    await expect(page.locator(".yard-static-backdrop")).toBeVisible();
+    await expect(page.getByRole("article", { name: "Khóa đang học chính" }).getByRole("button", { name: "Bắt đầu khóa này" })).toBeVisible();
+  });
+
+  test("chọn tàu thì đèn chiếu cả lộ trình; chỉ vào một tuần trên sàn hiện bài của tuần đó", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await allowSoftwareWebGl(page);
+    await openYard(page);
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
+    const trains = page.getByRole("group", { name: "Các đoàn tàu" }).getByRole("button");
+    await trains.filter({ hasText: "DevOps" }).click();
+    await expect(canvas).toHaveAttribute("data-lit", "2");
+
+    const lessons = page.locator(".ticket-week").getByRole("link");
+    const { width, height } = (await canvas.boundingBox())!;
+    const ticketBox = await page.locator(".journey-sheet").boundingBox();
+    const lane = width > 899 && ticketBox ? ticketBox.x / 2 : width / 2;
+    await expect(async () => {
+      for (let y = height * 0.85; y > height * 0.25 && (await lessons.count()) === 0; y -= 14) {
+        await canvas.click({ position: { x: lane, y }, force: true });
+      }
+      await expect(lessons).toHaveCount(1, { timeout: 500 });
+    }).toPass({ timeout: 20_000 });
+    await expect(lessons).toHaveText("Kết thúc 2");
+    await expect(page.getByRole("button", { name: "Tuần 2: Kết thúc" })).toHaveAttribute("aria-pressed", "true");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+
+    if (width <= 899) return;
+    await page.getByRole("button", { name: "Tàu sau" }).click();
+    await expect(page.getByRole("article", { name: "Khóa đang học chính" }).getByRole("heading", { level: 2 })).toHaveText("AI Engineer");
+    await expect(lessons).toHaveCount(0);
+    await page.getByRole("button", { name: "Xem cả ga" }).click();
+    await expect(canvas).toHaveAttribute("data-lit", "0");
+    await expect(trains.filter({ hasText: "AI Engineer" })).toBeFocused();
+  });
 
   test("trang lộ trình có dải hành trình ở trên, danh sách tuần vẫn đủ; axe sạch", async ({ page }) => {
     await allowSoftwareWebGl(page);

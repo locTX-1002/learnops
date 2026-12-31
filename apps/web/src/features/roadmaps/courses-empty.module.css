@@ -86,9 +86,14 @@
   display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0;
   text-decoration: underline; text-underline-offset: 4px;
 }
-.starterNudge {
-  font-size: 0.9rem; color: var(--ink); background: var(--accent-soft);
-  border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; max-width: 18rem;
+.stableBtn { display: inline-grid; align-items: center; justify-items: center; }
+.btnSizer, .btnLabel { grid-area: 1 / 1; white-space: nowrap; }
+.btnSizer { visibility: hidden; pointer-events: none; }
+.inlineAlert :global(.form-message) {
+  margin: 0; padding: 0.55rem 0.75rem;
+  border-left: 3px solid var(--bad); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: light-dark(rgba(168, 31, 18, 0.08), rgba(255, 110, 96, 0.14));
+  color: var(--bad); font-size: 0.9rem; font-weight: 600;
 }
 
 .errorPanel {

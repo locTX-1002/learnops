@@ -17,9 +17,10 @@ import { OtherEnrolledCourses } from "./other-enrolled-courses";
 import { PrimaryCourseTicket } from "./primary-course-ticket";
 import { ProblemMessage } from "./problem-message";
 import type { RoadmapSummary, RoadmapTemplate } from "./roadmap-data";
+import { Station } from "./station";
 import { useCourseActions } from "./use-course-actions";
 
-/** Trang Khóa học: cảnh ga đêm, vé khóa chính, hàng khóa đang học khác, bảng lật chữ các khóa chưa học. */
+/** Trang Khóa học: sân ga 3D liền mạch với tờ vé, hàng khóa đang học khác và bảng lật chữ. */
 export function CoursesPage() {
   const { t, locale } = usePreferences();
   const router = useRouter();
@@ -28,6 +29,9 @@ export function CoursesPage() {
   const all = useApiData<{ items: RoadmapTemplate[] }>("roadmap-templates");
   const actions = useCourseActions(() => void mine.load());
   const [primaryId, setPrimaryId] = useState<string | null>(null);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [calledId, setCalledId] = useState<string | null>(null);
+  const [week, setWeek] = useState(-1);
   const [pdfImportEnabled, setPdfImportEnabled] = useState(false);
 
   useEffect(() => {
@@ -67,6 +71,8 @@ export function CoursesPage() {
   const primaryTemplate = primary?.templateId
     ? templates?.find((tpl) => tpl.id === primary.templateId)
     : undefined;
+  const studyingCount = (roadmaps ?? []).filter((item) => item.status === "studying").length;
+  const showYard = Boolean(!showFullError && roadmaps && templates && roadmaps.length > 0 && templates.length > 0);
 
   function reloadAll() {
     void mine.load();
@@ -76,44 +82,61 @@ export function CoursesPage() {
   return (
     <div className={styles.page}>
       <title>{t("roadmaps.pageTitle")}</title>
-      <header className={styles.heroBand} data-scene="practice">
-        <h1 className={styles.heroTitle}>{t("roadmaps.heading")}</h1>
-      </header>
 
-      <section className={styles.heroSlot} aria-label={t("courses.mine")}>
-        {isInitialLoading && (
-          <div className={emptyStyles.skeletonTicket} role="status" aria-busy="true">
-            <span className="visually-hidden">{t("roadmap.loading")}</span>
-            <span className={`${emptyStyles.skelBar} ${emptyStyles.skelTitle}`} aria-hidden="true" />
-            <span className={`${emptyStyles.skelBar} ${emptyStyles.skelLine}`} aria-hidden="true" />
-            <span className={`${emptyStyles.skelBar} ${emptyStyles.skelRail}`} aria-hidden="true" />
-            <span className={`${emptyStyles.skelBar} ${emptyStyles.skelBtn}`} aria-hidden="true" />
-          </div>
-        )}
+      {showYard && roadmaps && templates ? (
+        <Station
+          templates={templates}
+          roadmaps={roadmaps}
+          primary={primary}
+          chosenId={chosenId}
+          calledId={calledId}
+          onChoose={(templateId) => setChosenId(templateId)}
+          actions={actions}
+        />
+      ) : (
+        <>
+          <header className={styles.heroBand} data-scene="practice">
+            <h1 className={styles.heroTitle}>{t("roadmaps.heading")}</h1>
+          </header>
 
-        {showFullError && loadProblem && (
-          <div className={emptyStyles.errorPanel} role="alert">
-            <h2>{t(problemKey(loadProblem), problemParams(loadProblem, locale, t("error.later")))}</h2>
-            <button type="button" className="button" onClick={reloadAll}>
-              {t("dashboard.retry")}
-            </button>
-          </div>
-        )}
+          <section className={styles.heroSlot} aria-label={t("courses.mine")}>
+            {isInitialLoading && (
+              <div className={emptyStyles.skeletonTicket} role="status" aria-busy="true">
+                <span className="visually-hidden">{t("roadmap.loading")}</span>
+                <span className={`${emptyStyles.skelBar} ${emptyStyles.skelTitle}`} aria-hidden="true" />
+                <span className={`${emptyStyles.skelBar} ${emptyStyles.skelLine}`} aria-hidden="true" />
+                <span className={`${emptyStyles.skelBar} ${emptyStyles.skelRail}`} aria-hidden="true" />
+                <span className={`${emptyStyles.skelBar} ${emptyStyles.skelBtn}`} aria-hidden="true" />
+              </div>
+            )}
 
-        {!showFullError && roadmaps && templates && roadmaps.length === 0 && (
-          <EmptyCourseDoors templates={templates} actions={actions} />
-        )}
+            {showFullError && loadProblem && (
+              <div className={emptyStyles.errorPanel} role="alert">
+                <h2>{t(problemKey(loadProblem), problemParams(loadProblem, locale, t("error.later")))}</h2>
+                <button type="button" className="button" onClick={reloadAll}>
+                  {t("dashboard.retry")}
+                </button>
+              </div>
+            )}
 
-        {!showFullError && primary && (
-          <PrimaryCourseTicket roadmap={primary} template={primaryTemplate} actions={actions} />
-        )}
-      </section>
+            {!showFullError && roadmaps && templates && roadmaps.length === 0 && (
+              <EmptyCourseDoors templates={templates} actions={actions} />
+            )}
 
-      {actions.problem && (
-        <div className={styles.notice}>
-          <ProblemMessage problem={actions.problem} />
-        </div>
+            {!showFullError && primary && (
+              <PrimaryCourseTicket
+                roadmap={primary}
+                template={primaryTemplate}
+                studyingCount={studyingCount}
+                week={week}
+                onWeek={setWeek}
+                actions={actions}
+              />
+            )}
+          </section>
+        </>
       )}
+
       {loadProblem && !showFullError && (
         <div className={styles.notice}>
           <ProblemMessage problem={loadProblem} onReload={reloadAll} />
@@ -126,6 +149,8 @@ export function CoursesPage() {
           actions={actions}
           onSelectPrimary={(id) => {
             setPrimaryId(id);
+            const picked = roadmaps?.find((item) => item.id === id);
+            if (picked?.templateId) setChosenId(picked.templateId);
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         />
@@ -137,6 +162,10 @@ export function CoursesPage() {
           roadmaps={roadmaps}
           loading={!templates && !all.problem}
           actions={actions}
+          onBoardStart={(templateId) => {
+            setCalledId(templateId);
+            setChosenId(templateId);
+          }}
         />
       )}
 
