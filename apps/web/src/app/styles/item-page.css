@@ -71,12 +71,50 @@
   gap: 0.4rem;
   margin-top: 0.8rem;
 }
-.lesson-tools > select {
-  width: auto;
-  min-height: 2.75rem;
-  margin: 0;
-  padding-left: 0.6rem;
-  font-size: 0.9rem;
+.status-pills {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+}
+.status-pill {
+  min-height: 2.35rem;
+  padding: 0 0.78rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.16s var(--ease),
+    color 0.16s var(--ease);
+}
+.status-pill:hover:not(:disabled):not([aria-pressed="true"]) {
+  color: var(--ink);
+  background: var(--surface);
+}
+.status-pill[aria-pressed="true"][data-status="todo"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.status-pill[aria-pressed="true"][data-status="in_progress"] {
+  background: var(--action);
+  color: var(--on-action);
+}
+.status-pill[aria-pressed="true"][data-status="done"] {
+  background: var(--ok);
+  color: var(--surface);
+}
+.status-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .item-page .lesson-tools > section {
   margin: 0;

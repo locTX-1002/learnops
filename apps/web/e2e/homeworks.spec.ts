@@ -191,12 +191,14 @@ test("tuần sau đóng ở trang lộ trình và trang bài học; nộp bài x
 
   await page.goto("/items/i2");
   await expect(page.getByText("Tuần này chưa mở")).toBeVisible();
-  await expect(page.getByRole("option", { name: "Xong" })).toBeDisabled();
-  await expect(page.getByRole("option", { name: "Đang làm" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: /^Xong/ })).toHaveCount(0);
+  const statusGroup = page.getByRole("group", { name: "Trạng thái" });
+  await expect(statusGroup.getByRole("button", { name: "Xong" })).toBeDisabled();
+  await expect(statusGroup.getByRole("button", { name: "Đang làm" })).toBeEnabled();
+  await expect(page.locator("button.button", { hasText: /^Xong/ })).toHaveCount(0);
   await expectNoAxeViolations(page);
   await page.getByRole("link", { name: "Mở bài tập đó" }).click();
-  await expect(page).toHaveURL(/\/homeworks\/h1$/);
+  await page.waitForURL(/\/homeworks\/h1$/, { waitUntil: "load" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   server.homework.submittedAt = "2026-12-28T08:00:00Z";
   await page.goto("/roadmaps/r1");

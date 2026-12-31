@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -115,33 +116,55 @@ public sealed partial class RoadmapTemplateCatalog
     /// </summary>
     public string? ResolvePlayKey(string? templateId, string itemTitle)
     {
-        if (string.IsNullOrWhiteSpace(templateId) || string.IsNullOrWhiteSpace(itemTitle))
+        if (string.IsNullOrWhiteSpace(itemTitle))
         {
             return null;
         }
 
-        var trimmed = itemTitle.Trim();
+        var trimmed = itemTitle.Trim().Normalize(NormalizationForm.FormC);
+        string? candidate = null;
+        var hasTemplateId = !string.IsNullOrWhiteSpace(templateId);
+
         foreach (var langMap in _byId.Values)
         {
-            if (!langMap.TryGetValue(templateId, out var template))
-            {
-                continue;
-            }
+            var templates = hasTemplateId
+                ? (langMap.TryGetValue(templateId!, out var matched) ? [matched] : [])
+                : langMap.Values;
 
-            foreach (var week in template.Weeks)
+            foreach (var template in templates)
             {
-                foreach (var item in week.Items)
+                foreach (var week in template.Weeks)
                 {
-                    if (item.PlayKey is not null
-                        && string.Equals(item.Title.Trim(), trimmed, StringComparison.OrdinalIgnoreCase))
+                    foreach (var item in week.Items)
                     {
-                        return item.PlayKey;
+                        if (item.PlayKey is null)
+                        {
+                            continue;
+                        }
+
+                        var candidateTitle = item.Title.Trim().Normalize(NormalizationForm.FormC);
+                        if (!string.Equals(candidateTitle, trimmed, StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        if (hasTemplateId)
+                        {
+                            return item.PlayKey;
+                        }
+
+                        if (candidate is not null && !string.Equals(candidate, item.PlayKey, StringComparison.Ordinal))
+                        {
+                            return null;
+                        }
+
+                        candidate = item.PlayKey;
                     }
                 }
             }
         }
 
-        return null;
+        return candidate;
     }
 
     private static List<RoadmapTemplateResponse>? ParseAndValidateLanguage(
