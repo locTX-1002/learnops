@@ -595,7 +595,8 @@ test.describe("các bước của bài học", () => {
     await expect(page.getByRole("button", { name: "Dừng ghi âm" })).toBeVisible();
     await page.getByRole("link", { name: "Về lộ trình" }).click();
     await expect(page).toHaveURL(/\/roadmaps\/r1$/);
-    expect(await mic(page)).toEqual({ opened: 2, stopped: 2 });
+    // Địa chỉ đổi trước khi trang cũ được gỡ, nên phải chờ micro tắt.
+    await expect.poll(() => mic(page)).toEqual({ opened: 2, stopped: 2 });
   });
 
   test("cho phép micro sau khi đã đổi cách luyện thì micro tắt ngay", async ({ page }) => {
