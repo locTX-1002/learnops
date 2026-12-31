@@ -388,6 +388,7 @@ export const vi = {
   "play.finish": "Xong bài",
   "play.homework": "Làm bài tập đang chờ",
   "item.loading": "Đang tải bài học",
+  "item.toc": "Nội dung bài",
   "item.showDetails": "Xem cách làm",
   "item.hideDetails": "Thu gọn",
   "item.mainResource": "Tài liệu chính:",

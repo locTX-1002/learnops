@@ -196,7 +196,8 @@
   }
 }
 [data-motion="off"] *,
-[data-motion="off"] ::before {
+[data-motion="off"] ::before,
+[data-motion="off"] ::after {
   animation-duration: 0s !important;
   animation-delay: 0s !important;
   transition-duration: 0s !important;

@@ -58,15 +58,22 @@ export async function callApi<T>(
   }
   const data: unknown = response.status === 204 ? {} : await response.json().catch(() => null);
   if (response.ok && data !== null) {
-    if (
-      path === "me" &&
-      typeof data === "object" &&
-      data !== null &&
-      "status" in data &&
-      (data as { status?: unknown }).status === "pending_deletion"
-    ) {
-      const deletionDueAt = (data as { deletionDueAt?: string | null }).deletionDueAt ?? null;
-      window.dispatchEvent(new CustomEvent(PENDING_DELETION_EVENT, { detail: { deletionDueAt } }));
+    if (path === "me" && typeof data === "object" && data !== null) {
+      if ("displayName" in data && typeof (data as { displayName?: unknown }).displayName === "string") {
+        const name = (data as { displayName: string }).displayName.trim();
+        if (name) {
+          try {
+            window.sessionStorage.setItem("learnops:user-display-name", name);
+          } catch {
+            // Ignore private-browsing storage limits.
+          }
+          window.dispatchEvent(new CustomEvent<string>("learnops:user-profile", { detail: name }));
+        }
+      }
+      if ("status" in data && (data as { status?: unknown }).status === "pending_deletion") {
+        const deletionDueAt = (data as { deletionDueAt?: string | null }).deletionDueAt ?? null;
+        window.dispatchEvent(new CustomEvent(PENDING_DELETION_EVENT, { detail: { deletionDueAt } }));
+      }
     }
     return { ok: true, data: data as T };
   }

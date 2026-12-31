@@ -1,0 +1,253 @@
+.bone {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(100deg, var(--surface) 22%, var(--paper) 46%, var(--surface) 70%);
+  background-size: 220% 100%;
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+    background: var(--surface);
+  }
+}
+
+:global([data-motion="off"]) .bone {
+  animation: none;
+  background: var(--surface);
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 1.25rem;
+}
+
+/* Profile skeleton matching .profile (max-width: 54rem) */
+.profile {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 54rem;
+}
+
+.titleLg {
+  width: min(16rem, 62%);
+  height: 2.6rem;
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.ticketMain {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1.4rem;
+}
+
+.avatar {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+}
+
+.ticketText {
+  display: grid;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.lineLg {
+  width: min(14rem, 75%);
+  height: 1.65rem;
+}
+
+.lineMd {
+  width: min(18rem, 88%);
+  height: 0.95rem;
+}
+
+.lineSm {
+  width: min(10rem, 55%);
+  height: 0.85rem;
+}
+
+.stub {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+  border-left: 2px dashed var(--line);
+  padding: 1.2rem 1.6rem;
+}
+
+.statBox {
+  width: 4.25rem;
+  height: 3.1rem;
+}
+
+.sectionTitle {
+  width: 11rem;
+  height: 1.45rem;
+  margin-bottom: 0.7rem;
+}
+
+.courseList {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.courseRow {
+  height: 4.4rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.heatmap {
+  height: 9.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+@media (max-width: 38rem) {
+  .ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stub {
+    border-top: 2px dashed var(--line);
+    border-left: 0;
+  }
+  .avatar {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+}
+
+/* Roadmap detail skeleton matching .roadmap */
+.roadmap {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.placeRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pill {
+  width: 7.5rem;
+  height: 2.25rem;
+  border-radius: 999px;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.trackBand {
+  height: 5.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.editorGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr);
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  margin-top: 0.25rem;
+}
+
+.weekLinks {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+}
+
+.weekList {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.weekBlock {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.checkRow {
+  height: 2rem;
+}
+
+@media (max-width: 899px) {
+  .editorGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .weekLinks {
+    display: none;
+  }
+}
+
+/* Notes list skeleton matching .records (max-width: 48rem) */
+.notes {
+  display: grid;
+  gap: 1.15rem;
+  max-width: 48rem;
+}
+
+.notesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.buttonBox {
+  width: 8.5rem;
+  height: 2.75rem;
+  border-radius: var(--radius);
+}
+
+.searchBox {
+  height: 2.75rem;
+  border-radius: var(--radius);
+}
+
+.noteRows {
+  display: grid;
+  gap: 0;
+  margin-top: 0.5rem;
+}
+
+.noteRow {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}

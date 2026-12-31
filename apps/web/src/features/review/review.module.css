@@ -235,6 +235,18 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+  animation: card-spring-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes card-spring-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .cardRetry {
@@ -341,6 +353,18 @@
   min-width: 0;
   padding-top: 1rem;
   border-top: 2px dashed var(--line);
+  animation: answer-reveal 0.22s var(--ease) backwards;
+}
+
+@keyframes answer-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .answerSection:focus {
@@ -410,11 +434,19 @@
   background: var(--surface);
   color: var(--ink);
   text-align: center;
-  transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.14s var(--ease),
+    box-shadow 0.18s var(--ease);
+}
+
+.rateBtn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-xs);
 }
 
 .rateBtn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.96);
 }
 
 .rateBtn:disabled {
@@ -481,6 +513,39 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+}
+
+.summaryCard {
+  position: relative;
+  overflow: hidden;
+  border-top: 5px solid var(--action);
+  animation: card-spring-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.summaryCard::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, color-mix(in srgb, var(--action) 28%, transparent) 50%, transparent 75%);
+  transform: translateX(-120%);
+  pointer-events: none;
+  content: "";
+  animation: gold-glint 0.9s var(--ease) 0.12s forwards;
+}
+
+@keyframes gold-glint {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summaryCard::after {
+    display: none;
+  }
+}
+
+:global([data-motion="off"]) .summaryCard::after {
+  display: none;
 }
 
 .stateCard h2 {

@@ -6,6 +6,7 @@ import { postAuth } from "@/features/auth/auth-client";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ConfirmDialog } from "./confirm-dialog";
+import { clearCachedDisplayName } from "./user-avatar-event";
 
 /** Trả về lệnh đăng xuất và phần hỏi lại, báo lỗi đi kèm. Nơi gọi đặt phần đó ngoài menu, vì menu đóng là ẩn hết bên trong. */
 export function useLogout(): [askThenLogout: () => void, notice: ReactNode] {
@@ -52,6 +53,7 @@ export function useLogout(): [askThenLogout: () => void, notice: ReactNode] {
       return;
     }
     // Chỉ xóa nháp khi đã đăng xuất thật: đăng xuất hỏng thì người dùng còn ở lại và còn cần nháp.
+    clearCachedDisplayName();
     await drafts.discardAll();
     router.replace("/login");
   }

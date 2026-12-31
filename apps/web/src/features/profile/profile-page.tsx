@@ -9,6 +9,7 @@ import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { DisplayNameForm } from "@/features/settings/display-name-form";
 import { SettingsFold } from "@/features/settings/settings-fold";
+import { ProfileSkeleton } from "@/features/shell/page-skeleton";
 import { useLogout } from "@/features/shell/use-logout";
 import { StudyHeatmap } from "@/features/study/study-heatmap";
 import styles from "./profile.module.css";
@@ -44,11 +45,7 @@ export function ProfilePage() {
       <title>{t("profile.pageTitle")}</title>
       <h1>{t("profile.heading")}</h1>
       {problem && <ProblemMessage problem={problem} onReload={() => void load()} />}
-      {!me && !problem && (
-        <div className="roadmap-loading" role="status">
-          <span className="visually-hidden">{t("settings.loading")}</span>
-        </div>
-      )}
+      {!me && !problem && <ProfileSkeleton label={t("settings.loading")} />}
       {me && (
         <section className={styles.ticket} aria-label={t("profile.ticket")}>
           <div className={styles.holder}>

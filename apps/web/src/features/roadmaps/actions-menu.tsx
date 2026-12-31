@@ -7,6 +7,7 @@ export function ActionsMenu({
   id,
   label,
   text,
+  avatarInitial,
   onOpen,
   children,
 }: {
@@ -14,6 +15,8 @@ export function ActionsMenu({
   label: string;
   /** Chữ hiện trên nút thay cho ba chấm. */
   text?: string;
+  /** Chữ cái đầu vẽ bằng CSS ::before để không lệch tên nút (WCAG 2.5.3). */
+  avatarInitial?: string | null;
   onOpen?: () => void;
   children: ReactNode;
 }) {
@@ -58,6 +61,7 @@ export function ActionsMenu({
         aria-label={label}
         aria-expanded={open}
         aria-controls={listId}
+        data-initial={avatarInitial || undefined}
         onClick={() => {
           setOpen(!open);
           if (!open) onOpen?.();

@@ -445,7 +445,7 @@
   .lesson-plain:has([data-playing]) {
     margin-inline: calc(50% - 50vw + clamp(1rem, 2vw, 1.75rem) + 2rem);
   }
-  .item-page:has([data-playing]) > :not([data-playing]) {
+  .item-page:has([data-playing]) > .item-main > :not([data-playing]) {
     max-width: 48rem;
     margin-inline: auto;
   }

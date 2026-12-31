@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { CommandPalette } from "@/features/search/command-palette";
@@ -13,8 +13,14 @@ import { REVIEW_DUE_EVENT } from "./review-due-event";
 import { ShortcutsHelp } from "./shortcuts-help";
 import { DisplayControls } from "./site-header";
 import { useLogout } from "./use-logout";
+import { emitUserDisplayName, pickAvatarInitial, readCachedDisplayName, USER_PROFILE_EVENT } from "./user-avatar-event";
 
 const NAV_PAGES = ["dashboard", "roadmaps", "review", "notes", "error-logs"] as const;
+
+const subscribeDisplayName = (onStoreChange: () => void) => {
+  window.addEventListener(USER_PROFILE_EVENT, onStoreChange);
+  return () => window.removeEventListener(USER_PROFILE_EVENT, onStoreChange);
+};
 
 export function AppHeader() {
   const { t, locale } = usePreferences();
@@ -23,6 +29,8 @@ export function AppHeader() {
   const section = /^\/(items|homeworks)\//.test(pathname) ? "roadmaps" : pathname.split("/")[1];
   const [askThenLogout, logoutNotice] = useLogout();
   const [dueCount, setDueCount] = useState(0);
+  const displayName = useSyncExternalStore(subscribeDisplayName, readCachedDisplayName, () => null);
+  const fetchedMeRef = useRef(false);
   const localeRef = useRef(locale);
 
   useEffect(() => {
@@ -65,6 +73,33 @@ export function AppHeader() {
     return () => controller.abort();
   }, [pathname]);
 
+  useEffect(() => {
+    if (displayName || fetchedMeRef.current) return;
+    // Dashboard, Profile, and Settings already fetch /me and broadcast USER_PROFILE_EVENT.
+    if (pathname === "/dashboard" || pathname === "/profile" || pathname === "/settings") return;
+    fetchedMeRef.current = true;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/bff/api/me", {
+          headers: { "accept-language": localeRef.current },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const body: unknown = await response.json().catch(() => null);
+        if (controller.signal.aborted || typeof body !== "object" || body === null) return;
+        const name = (body as { displayName?: unknown }).displayName;
+        if (typeof name === "string" && name.trim()) {
+          emitUserDisplayName(name);
+        }
+      } catch {
+        // Silent best-effort avatar initial; never block navigation or show error banner.
+      }
+    })();
+    return () => controller.abort();
+  }, [displayName, pathname]);
+
+  const avatarInitial = pickAvatarInitial(displayName, locale);
   const badgeText = dueCount > 99 ? "99+" : String(dueCount);
 
   return (
@@ -94,7 +129,7 @@ export function AppHeader() {
       </nav>
       <div className="site-tools">
         <CommandPalette />
-        <ActionsMenu id="menu-account" label={t("nav.account")} text={t("nav.account")}>
+        <ActionsMenu id="menu-account" label={t("nav.account")} text={t("nav.account")} avatarInitial={avatarInitial}>
           <Link href="/profile" aria-current={section === "profile" ? "page" : undefined}>
             {t("profile.heading")}
           </Link>

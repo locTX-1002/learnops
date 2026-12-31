@@ -1,7 +1,9 @@
 import type { Locale } from "@/i18n";
 import { searchText } from "./search-texts";
 
-export type SearchGroup = "actions" | "roadmaps" | "notes" | "errors";
+export type SearchGroup = "actions" | "commands" | "roadmaps" | "notes" | "errors";
+
+export type SearchCommand = "toggle-theme" | "toggle-locale";
 
 export interface SearchHit {
   id: string;
@@ -9,6 +11,7 @@ export interface SearchHit {
   title: string;
   subtitle?: string;
   href: string;
+  command?: SearchCommand;
 }
 
 /** Chuẩn hóa tiếng Việt không dấu để gõ "lo trinh" vẫn khớp "Lộ trình". */
@@ -30,6 +33,7 @@ export function buildQuickActions(locale: Locale): SearchHit[] {
     { id: "act-notes", group: "actions", title: searchText(locale, "actNotes"), href: "/notes" },
     { id: "act-errors", group: "actions", title: searchText(locale, "actErrorLogs"), href: "/error-logs" },
     { id: "act-new-error", group: "actions", title: searchText(locale, "actNewError"), href: "/error-logs/new" },
+    { id: "act-import-pdf", group: "actions", title: searchText(locale, "actImportPdf"), href: "/roadmaps/import-pdf" },
     { id: "act-load-balancer", group: "actions", title: searchText(locale, "actLoadBalancer"), href: "/practice/load-balancer" },
     { id: "act-bug-hunt", group: "actions", title: searchText(locale, "actBugHunt"), href: "/practice/bug-hunt" },
     { id: "act-trash", group: "actions", title: searchText(locale, "actTrash"), href: "/trash" },
@@ -40,6 +44,27 @@ export function buildQuickActions(locale: Locale): SearchHit[] {
       group: "actions",
       title: searchText(locale, "actHttpMicroscope"),
       href: "/practice/http-microscope",
+    },
+  ];
+}
+
+export function buildPreferenceCommands(locale: Locale, isDark: boolean): SearchHit[] {
+  return [
+    {
+      id: "cmd-toggle-theme",
+      group: "commands",
+      title: searchText(locale, isDark ? "cmdThemeLight" : "cmdThemeDark"),
+      subtitle: searchText(locale, "cmdThemeSub"),
+      href: "",
+      command: "toggle-theme",
+    },
+    {
+      id: "cmd-toggle-locale",
+      group: "commands",
+      title: searchText(locale, locale === "vi" ? "cmdLangEn" : "cmdLangVi"),
+      subtitle: searchText(locale, "cmdLangSub"),
+      href: "",
+      command: "toggle-locale",
     },
   ];
 }

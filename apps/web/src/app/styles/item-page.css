@@ -1,8 +1,34 @@
 .item-page {
   max-width: 48rem;
 }
-.item-page > p:first-of-type {
+.item-main {
+  min-width: 0;
+}
+.item-main > p:first-of-type {
   margin-bottom: 1rem;
+}
+@media (min-width: 1200px) {
+  .lesson .journey-sheet:has([data-lesson-toc]):not(:has([data-playing])) {
+    width: min(64rem, calc(100vw - 3rem));
+  }
+  .item-page:has([data-lesson-toc]):not(:has([data-playing])) {
+    display: grid;
+    grid-template-columns: minmax(0, 48rem) 13.5rem;
+    gap: 0 2.25rem;
+    max-width: 63.75rem;
+  }
+  .item-page:has([data-lesson-toc]):not(:has([data-playing])) > .item-main {
+    grid-column: 1;
+  }
+  .item-page:has([data-lesson-toc]):not(:has([data-playing])) > [data-lesson-toc] {
+    grid-column: 2;
+  }
+  .item-page:has([data-playing]) > [data-lesson-toc] {
+    display: none;
+  }
+}
+.item-page [data-lesson-body] .markdown :is(h3, h4) {
+  scroll-margin-top: 1.5rem;
 }
 .item-page section {
   margin-top: 1.6rem;

@@ -9,6 +9,7 @@ import { TrackLine } from "@/features/dashboard/track-line";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { JourneyMap } from "@/features/journey/journey-map";
 import { canAffordRopes } from "@/features/ropes/rope-budget";
+import { RoadmapDetailSkeleton } from "@/features/shell/page-skeleton";
 import { downloadMarkdown, roadmapToMarkdown, safeFilename } from "@/features/study/export-markdown";
 import { studyText } from "@/features/study/study-texts";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
@@ -166,9 +167,7 @@ export function RoadmapEditor({ id }: { id: string }) {
         <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
       </>
     ) : (
-      <div className="roadmap-loading" role="status">
-        <span className="visually-hidden">{t("roadmap.loading")}</span>
-      </div>
+      <RoadmapDetailSkeleton label={t("roadmap.loading")} />
     );
   }
 
