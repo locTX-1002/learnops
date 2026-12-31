@@ -148,13 +148,13 @@ function paintMaps(from: number, to: number, isNose: boolean, colors: TrainColor
 
   const map = new CanvasTexture(cMap);
   map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 4;
 
   const roughnessMap = new CanvasTexture(cRough);
-  roughnessMap.anisotropy = 8;
+  roughnessMap.anisotropy = 4;
 
   const metalnessMap = new CanvasTexture(cMetal);
-  metalnessMap.anisotropy = 8;
+  metalnessMap.anisotropy = 4;
 
   return { map, roughnessMap, metalnessMap };
 }
@@ -212,7 +212,7 @@ function flatbed(color: string): Mesh {
 export const CARGO_CAR = 1;
 
 /** Đầu tàu và ba toa. Gốc tọa độ nằm giữa từng toa để toa bám theo đường cong. */
-export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize = 512, hasFlatbed = false): TrainCar[] {
+export function buildTrain(colors: TrainColors, scale = MAP_SCALE, textureSize = 256, hasFlatbed = false): TrainCar[] {
   const skin = (from: number, to: number, isNose: boolean) => {
     const maps = paintMaps(from, to, isNose, colors, textureSize);
     return new MeshStandardMaterial({

@@ -308,8 +308,8 @@ class DepotScene implements StageScene {
       }
     });
 
-    // Keep animating ambient steam/halo/signal pulse cleanly when motion is enabled.
-    if (!still) return true;
+    // Keep animating subtle ambient steam/halo/signal pulse cleanly only while active or complete bays exist.
+    if (!still && this.bays.some((b) => b.isActive || b.isComplete)) return true;
     return moving;
   }
 
