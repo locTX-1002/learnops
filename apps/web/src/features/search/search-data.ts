@@ -38,6 +38,7 @@ export function buildQuickActions(locale: Locale): SearchHit[] {
     { id: "act-bug-hunt", group: "actions", title: searchText(locale, "actBugHunt"), href: "/practice/bug-hunt" },
     { id: "act-speaking", group: "actions", title: searchText(locale, "actSpeaking"), href: "/practice/speaking" },
     { id: "act-writing", group: "actions", title: searchText(locale, "actWriting"), href: "/practice/writing" },
+    { id: "act-games", group: "actions", title: searchText(locale, "actGames"), href: "/practice/games" },
     { id: "act-trash", group: "actions", title: searchText(locale, "actTrash"), href: "/trash" },
     { id: "act-profile", group: "actions", title: searchText(locale, "actProfile"), href: "/profile" },
     { id: "act-settings", group: "actions", title: searchText(locale, "actSettings"), href: "/settings" },
