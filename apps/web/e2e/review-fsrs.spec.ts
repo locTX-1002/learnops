@@ -439,3 +439,40 @@ test("màn hình 360px: thấy ngay thẻ đầu tiên không cần cuộn, số
   await expectNoSidewaysScroll(page);
   await expectNoAxeViolations(page);
 });
+
+test("lưu kết quả lỗi thì nút chấm đứng yên, bấm lại đúng chỗ cũ vẫn là Nhớ", async ({ page }) => {
+  await setupReviewMocks(page, { cards: [CARD_1] });
+  const ratings: number[] = [];
+  await page.route("**/bff/api/review/grade*", (route) => {
+    ratings.push((route.request().postDataJSON() as { rating: number }).rating);
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      json: { title: "api_unavailable", status: 503, code: "api_unavailable" },
+    });
+  });
+  await page.goto("/review");
+  await page.getByRole("button", { name: "Hiện đáp án" }).click();
+  const good = page.getByRole("button", { name: /Nhớ/ });
+  await good.scrollIntoViewIfNeeded();
+  await good.click();
+  const before = (await good.boundingBox())!;
+  await expect(page.getByText("Chưa lưu được kết quả")).toBeVisible();
+  const after = (await good.boundingBox())!;
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+  await page.mouse.click(before.x + before.width / 2, before.y + before.height / 2);
+  await expect.poll(() => ratings).toEqual([3, 3]);
+});
+
+for (const [width, height] of [[1280, 800], [360, 780]] as const) {
+  test(`${width}px: ô trả lời và nút Hiện đáp án nằm trong màn đầu`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await setupReviewMocks(page, { cards: [CARD_1] });
+    await page.goto("/review");
+    await expect(page.getByLabel("Câu trả lời của bạn")).toBeInViewport({ ratio: 1 });
+    const reveal = (await page.getByRole("button", { name: "Hiện đáp án" }).boundingBox())!;
+    const menu = await page.getByRole("navigation").last().boundingBox();
+    const bottom = width < 600 && menu ? menu.y : height;
+    expect(reveal.y + reveal.height).toBeLessThanOrEqual(bottom);
+  });
+}
