@@ -738,7 +738,7 @@
 [data-ropes="off"] .film-bar,
 [data-ropes="off"] .film-cue,
 [data-ropes="off"] .film-rail,
-[data-ropes="off"] .motion-toggle {
+[data-ropes="off"] .public:has(.film-page) .motion-toggle {
   display: none;
 }
 
@@ -784,7 +784,7 @@
   .film-bar,
   .film-cue,
   .film-rail,
-  .motion-toggle {
+  .public:has(.film-page) .motion-toggle {
     display: none;
   }
   .film-story {
