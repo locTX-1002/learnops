@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { GamesArcade } from "@/features/play/games-arcade";
-import { readPreferences } from "@/features/preferences/request-preferences";
+import { redirect } from "next/navigation";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { locale } = await readPreferences();
-  return {
-    title: `${locale === "vi" ? "Sảnh trò chơi đường tàu" : "Rail Arcade"} | LearnOps`,
-  };
-}
-
-export default function GamesArcadePage() {
-  return <GamesArcade />;
+/** Sảnh trò chơi cũ đã gộp vào trang Luyện tập; giữ đường dẫn cho link đã lưu. */
+export default function GamesPage() {
+  redirect("/practice");
 }

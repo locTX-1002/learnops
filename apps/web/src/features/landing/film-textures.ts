@@ -290,7 +290,7 @@ interface CardSpec {
 }
 
 const KNOWLEDGE_CARD_SPECS: readonly CardSpec[] = [
-  { code: "PDF -> ROADMAP", label: "AI Curriculum", accent: "#f5b800", sub: "Upload & structure" },
+  { code: "WEEK BY WEEK", label: "Roadmaps", accent: "#f5b800", sub: "6 ready-made courses" },
   { code: "SQL · ERD", label: "Fullstack .NET", accent: "#ffaa3b", sub: "29 lessons · API + DB" },
   { code: "CI/CD · K8S", label: "DevOps Track", accent: "#4ca8ff", sub: "28 lessons · Infra" },
   { code: "PROMPT LAB", label: "AI Engineer", accent: "#ff6b8b", sub: "25 lessons · Safety" },

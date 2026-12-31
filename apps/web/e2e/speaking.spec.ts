@@ -7,7 +7,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 
     await page.goto("/practice/speaking");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Luyện nói và nhại âm");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Luyện nói");
     await expect(page.getByText("Ghi âm chỉ lưu tạm trong trình duyệt, không tải lên máy chủ.")).toBeVisible();
     await expect(page.getByText("Câu 1/6")).toBeVisible();
     await expectNoSidewaysScroll(page);
@@ -106,17 +106,17 @@ test("luyện nói: báo rõ khi bị từ chối quyền microphone", async ({ 
   await expect(page.getByText(/Chưa được cấp quyền microphone/)).toBeVisible();
 });
 
-test("tìm nhanh Ctrl+K có lối tắt tới Luyện nói và nhại âm", async ({ page }) => {
+test("tìm nhanh Ctrl+K có lối tắt tới Luyện nói", async ({ page }) => {
   await fakeSession(page);
   await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 
   await page.goto("/practice/speaking");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Luyện nói và nhại âm");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Luyện nói");
   const box = page.getByRole("combobox");
   await expect(async () => {
     if (!(await box.isVisible())) await page.keyboard.press("Control+k");
     await expect(box).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   await box.fill("shadowing");
-  await expect(page.getByRole("option", { name: /Luyện nói và nhại âm/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Luyện nói/ })).toBeVisible();
 });

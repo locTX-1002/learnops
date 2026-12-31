@@ -7,7 +7,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 
     await page.goto("/practice/bug-hunt");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tìm dòng lỗi trong 2 phút");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tìm dòng lỗi");
     await expect(page.getByText("Câu 1/5")).toBeVisible();
     await expectNoSidewaysScroll(page);
     await expectNoAxeViolations(page);
@@ -92,12 +92,12 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("tìm nhanh Ctrl+K có lối tắt tới Tìm dòng lỗi trong 2 phút", async ({ page }) => {
+test("tìm nhanh Ctrl+K có lối tắt tới Tìm dòng lỗi", async ({ page }) => {
   await fakeSession(page);
   await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 
   await page.goto("/practice/bug-hunt");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tìm dòng lỗi trong 2 phút");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tìm dòng lỗi");
   // Tiêu đề có sẵn từ máy chủ, còn phím tắt chỉ gắn sau khi trang hydrate xong: bấm lại tới khi ô tìm mở.
   const box = page.getByRole("combobox");
   await expect(async () => {
@@ -105,5 +105,5 @@ test("tìm nhanh Ctrl+K có lối tắt tới Tìm dòng lỗi trong 2 phút", a
     await expect(box).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   await box.fill("dong loi");
-  await expect(page.getByRole("option", { name: /Tìm dòng lỗi trong 2 phút/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Tìm dòng lỗi/ })).toBeVisible();
 });

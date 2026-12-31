@@ -5,12 +5,11 @@ import { SEARCH_TEXTS } from "@/features/search/search-texts";
 import { pickAvatarInitial } from "@/features/shell/user-avatar-event";
 
 describe("command palette destinations and preference commands", () => {
-  it("indexes all core LearnOps destinations including Import PDF", () => {
+  it("indexes all core LearnOps destinations", () => {
     const hrefs = new Set(buildQuickActions("vi").map((item) => item.href));
     for (const route of [
       "/dashboard",
       "/roadmaps",
-      "/roadmaps/import-pdf",
       "/review",
       "/notes",
       "/error-logs",
@@ -21,7 +20,7 @@ describe("command palette destinations and preference commands", () => {
       "/practice/speaking",
       "/practice/writing",
       "/practice/typing",
-      "/practice/games",
+      "/practice",
       "/practice/http-microscope",
       "/practice/load-balancer",
     ]) {
@@ -29,15 +28,15 @@ describe("command palette destinations and preference commands", () => {
     }
   });
 
-  it("matches Import PDF query in Vietnamese and English without breaking roadmap search", () => {
-    expect(filterHits(buildQuickActions("vi"), "pdf").map((hit) => hit.href)).toEqual(["/roadmaps/import-pdf"]);
-    expect(filterHits(buildQuickActions("en"), "import pdf").map((hit) => hit.href)).toEqual(["/roadmaps/import-pdf"]);
+  it("hides PDF import while no AI server exists and matches queries in both languages", () => {
+    expect(filterHits(buildQuickActions("vi"), "pdf")).toEqual([]);
+    expect(filterHits(buildQuickActions("en"), "import pdf")).toEqual([]);
     expect(filterHits(buildQuickActions("vi"), "lo trinh").map((hit) => hit.href)).toEqual(["/roadmaps"]);
     expect(filterHits(buildQuickActions("vi"), "luyen noi").map((hit) => hit.href)).toEqual(["/practice/speaking"]);
     expect(filterHits(buildQuickActions("en"), "shadowing").map((hit) => hit.href)).toEqual(["/practice/speaking"]);
     expect(filterHits(buildQuickActions("vi"), "luyen go").map((hit) => hit.href)).toEqual(["/practice/typing"]);
     expect(filterHits(buildQuickActions("en"), "pinyin").map((hit) => hit.href)).toEqual(["/practice/typing"]);
-    expect(filterHits(buildQuickActions("en"), "arcade").map((hit) => hit.href)).toEqual(["/practice/games"]);
+    expect(filterHits(buildQuickActions("en"), "arcade").map((hit) => hit.href)).toEqual(["/practice"]);
   });
 
   it("builds theme and language commands matching current preferences", () => {

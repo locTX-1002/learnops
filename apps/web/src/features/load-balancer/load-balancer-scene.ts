@@ -1,3 +1,4 @@
+import { createFramePace } from "@/features/shell/frame-pace";
 import {
   ACESFilmicToneMapping,
   BoxGeometry,
@@ -810,6 +811,10 @@ export function startLoadBalancerScene(
   let lastTime = performance.now();
   let animTime = 0;
   let rafId = 0;
+  let restTimer = 0;
+  /** Lúc xin khung kế tiếp trong vòng vẽ liên tục. Bằng 0 là khung lẻ, không dùng để đo máy. */
+  let askedAt = 0;
+  const pace = createFramePace();
   let stopped = false;
 
   const abort = new AbortController();
@@ -849,9 +854,23 @@ export function startLoadBalancerScene(
   };
 
   const requestDraw = () => {
-    if (stopped || document.hidden || rafId !== 0) return;
+    if (stopped || document.hidden || rafId !== 0 || restTimer !== 0) return;
     lastTime = performance.now();
+    askedAt = 0;
     rafId = requestAnimationFrame(renderFrame);
+  };
+
+  const askNextFrame = () => {
+    restTimer = 0;
+    askedAt = performance.now();
+    rafId = requestAnimationFrame(renderFrame);
+  };
+
+  const cancelDraw = () => {
+    cancelAnimationFrame(rafId);
+    clearTimeout(restTimer);
+    rafId = 0;
+    restTimer = 0;
   };
 
   const setHovered = (prop: PropId | null) => {
@@ -893,7 +912,7 @@ export function startLoadBalancerScene(
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (width === 0 || height === 0) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * pace.sharpness);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // Lùi camera sớm ở khung dọc/hẹp để thấy trọn 4 thiết bị tương tác.
@@ -912,8 +931,7 @@ export function startLoadBalancerScene(
   const handleVisibility = () => {
     // Dừng hẳn vòng vẽ khi tab bị ẩn để không tốn pin và CPU.
     if (document.hidden) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
+      cancelDraw();
     } else {
       requestDraw();
     }
@@ -1288,7 +1306,11 @@ export function startLoadBalancerScene(
       animatingPulse;
 
     if (!still && !document.hidden && (activePhase || propsSettling)) {
-      rafId = requestAnimationFrame(renderFrame);
+      const frameMs = performance.now() - askedAt;
+      if (askedAt !== 0 && pace.measure(frameMs)) resize();
+      if (rafId !== 0) return;
+      if (pace.rest === 0) askNextFrame();
+      else restTimer = window.setTimeout(askNextFrame, pace.rest);
     }
   }
 
@@ -1305,8 +1327,7 @@ export function startLoadBalancerScene(
     },
     stop() {
       stopped = true;
-      cancelAnimationFrame(rafId);
-      rafId = 0;
+      cancelDraw();
       abort.abort();
       observer.disconnect();
       resizer.disconnect();
