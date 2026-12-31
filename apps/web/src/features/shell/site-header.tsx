@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { postAuth } from "@/features/auth/auth-client";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { DraftBox } from "@/features/drafts/draft-box";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { saveToAccount } from "@/features/preferences/save-to-account";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { NavIcon } from "./nav-icon";
 import { SceneLink } from "./scene-link";
-import { clearCachedDisplayName } from "./user-avatar-event";
+import { useLogout } from "./use-logout";
 
 export function DisplayControls({ signedIn }: { signedIn: boolean }) {
   const { t, locale, isDark, setLocale, setTheme } = usePreferences();
@@ -38,45 +38,26 @@ export function DisplayControls({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-/** Public pages sit outside DraftsProvider, so logout calls postAuth directly without useDrafts. */
+/** Trang công khai nằm ngoài DraftsProvider nên tự mở hộp nháp: đăng xuất ở đây cũng phải lưu nốt rồi xóa nháp (BR-43). */
 function PublicAccountMenu() {
   const { t, locale } = usePreferences();
-  const router = useRouter();
-  const leaving = useRef(false);
-  const [failed, setFailed] = useState(false);
-
-  async function logout() {
-    if (leaving.current) return;
-    leaving.current = true;
-    setFailed(false);
-    try {
-      const result = await postAuth("logout", {}, locale);
-      if (!result.ok) {
-        setFailed(true);
-        return;
-      }
-      clearCachedDisplayName();
-      router.replace("/login");
-    } finally {
-      leaving.current = false;
-    }
-  }
+  const [drafts] = useState(() => new DraftBox());
+  const [logout, logoutNotice] = useLogout(drafts);
+  useEffect(() => {
+    drafts.speak(locale);
+  }, [drafts, locale]);
 
   return (
     <>
       <ActionsMenu id="menu-public-account" label={t("nav.account")} text={t("nav.account")}>
         <SceneLink href="/dashboard">{t("landing.continue")}</SceneLink>
         <Link href="/profile">{t("profile.heading")}</Link>
-        <button type="button" className="menu-logout" onClick={() => void logout()}>
+        <button type="button" className="menu-logout" onClick={logout}>
           <NavIcon page="logout" />
           {t("dashboard.logout")}
         </button>
       </ActionsMenu>
-      {failed && (
-        <p role="status" className="visually-hidden">
-          {t("error.api_unavailable")}
-        </p>
-      )}
+      {logoutNotice}
     </>
   );
 }

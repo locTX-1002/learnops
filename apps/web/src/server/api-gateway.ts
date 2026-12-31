@@ -34,6 +34,8 @@ export const OPEN_RESOURCES = new Set([
 ]);
 /** Hai lệnh xác thực cần đăng nhập và chỉ trả 204, không trả token, nên đi qua cổng chung được. */
 const OPEN_AUTH_COMMANDS = new Set(["auth/password/change", "auth/reauthenticate"]);
+/** Chat, tạo lộ trình và tải dữ liệu có cổng riêng với giới hạn riêng, không được đi vòng qua cổng chung. */
+const OPEN_AI_PATHS = new Set(["ai/status", "ai/settings"]);
 const SAFE_SEGMENT = /^[A-Za-z0-9-]+$/;
 /** Nội dung tối đa 200 KB (TC-172), nhưng JSON có thể phình tới 6 lần vì ký tự phải thoát. API vẫn đếm lại đúng 200 KB. */
 const MAX_BODY_BYTES = 6 * 204_800 + 16 * 1024;
@@ -42,7 +44,7 @@ const MAX_BODY_BYTES = 6 * 204_800 + 16 * 1024;
 export async function forwardToApi(request: Request, segments: string[], runtime: BffRuntime): Promise<Response> {
   const resource = segments[0] ?? "";
   const isOpen =
-    OPEN_RESOURCES.has(resource) || (request.method === "POST" && OPEN_AUTH_COMMANDS.has(segments.join("/")));
+    (OPEN_RESOURCES.has(resource) && !hasOwnGateway(segments)) || (request.method === "POST" && OPEN_AUTH_COMMANDS.has(segments.join("/")));
   const ctx = buildContext(request, runtime, `api/${isOpen ? resource : "unknown"}`, false);
   const refuse = (status: number, code: BffErrorCode) =>
     createBffProblemResponse({ status, code, language: ctx.language, traceId: ctx.traceId });
@@ -87,6 +89,11 @@ export async function forwardToApi(request: Request, segments: string[], runtime
   } catch {
     return unavailableResponse(runtime, ctx, "session_store");
   }
+}
+
+function hasOwnGateway(segments: string[]): boolean {
+  const path = segments.join("/").toLowerCase();
+  return path === "me/export" || (segments[0] === "ai" && !OPEN_AI_PATHS.has(path));
 }
 
 function isUnauthenticated({ status, text }: ApiTextResponse): boolean {

@@ -1206,6 +1206,24 @@ public sealed class SessionTests(DatabaseFixture database) : IAsyncLifetime
         return await service.CreateAsync(userId, userAgent, ip, Ct);
     }
 
+    [Fact]
+    public async Task BR40_lam_moi_phien_thieu_IP_thi_tu_choi_va_token_cu_van_dung_duoc()
+    {
+        _clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        var tokens = await CreateSessionAsync(user.Id, "LearnOpsBrowser/1.0", IPAddress.Parse("203.0.113.10"));
+
+        using (var noIp = _api.CreateClient())
+        {
+            noIp.DefaultRequestHeaders.Add(InternalKeyMiddleware.KeyHeader, ApiFactory.CurrentKey);
+            using var refused = await PostRefreshAsync(noIp, tokens.RefreshToken);
+            await ProblemAssert.IsAsync(refused, HttpStatusCode.InternalServerError, "internal_error");
+        }
+
+        using var client = CreateBffClient();
+        await RefreshOkAsync(client, tokens.RefreshToken);
+    }
+
     private async Task ExpireQueuedOutboxForUserAsync(Guid userId)
     {
         // Đánh dấu Expired để test khác dùng chung DB không gửi nhầm cảnh báo TokenReuseAlert của test này.
