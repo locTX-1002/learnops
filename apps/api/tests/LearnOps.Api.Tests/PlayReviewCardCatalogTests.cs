@@ -102,7 +102,7 @@ public sealed class PlayReviewCardCatalogTests
         var vi = new CultureInfo("vi");
         var en = new CultureInfo("en");
 
-        Assert.Equal(9, PlayPolicy.Keys.Count);
+        Assert.Equal(15, PlayPolicy.Keys.Count);
         Assert.Equal(["ship-sheep", "live-leave", "bat-bet", "light-right", "think-sink", "full-fool"], PlayPolicy.QuestionKeysByPlay[PlayPolicy.MinimalPairs]);
         Assert.Equal(["shi-tsu", "so-n", "nu-me", "ne-re", "a-o", "ka-ga"], PlayPolicy.QuestionKeysByPlay[PlayPolicy.KanaMatch]);
         Assert.Equal(["ni-hao", "bu-dui", "yi-ge", "yi-tian", "hen-hao"], PlayPolicy.QuestionKeysByPlay[PlayPolicy.ToneSandhi]);
@@ -119,6 +119,47 @@ public sealed class PlayReviewCardCatalogTests
                 Assert.False(string.IsNullOrWhiteSpace(viText.Answer));
                 Assert.False(string.IsNullOrWhiteSpace(enText.Prompt));
                 Assert.False(string.IsNullOrWhiteSpace(enText.Answer));
+                Assert.NotEqual(viText.Prompt, enText.Prompt);
+                Assert.NotEqual(viText.Answer, enText.Answer);
+            }
+        }
+    }
+
+    [Fact]
+    public void Bang_chu_mac_dinh_du_song_ngu_cho_6_man_choi_moi()
+    {
+        var services = new ServiceCollection();
+        services.AddRoadmapsModule();
+        using var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IStartupValidator>().Validate();
+
+        var catalog = provider.GetRequiredService<PlayReviewCardCatalog>();
+        var vi = new CultureInfo("vi");
+        var en = new CultureInfo("en");
+
+        var newPlays = new[]
+        {
+            PlayPolicy.StrokeRace,
+            PlayPolicy.ShadowingBeat,
+            PlayPolicy.SentenceSwitchyard,
+            PlayPolicy.GitConflict,
+            PlayPolicy.SqlOptimizer,
+            PlayPolicy.CiDomino,
+        };
+
+        foreach (var playKey in newPlays)
+        {
+            Assert.Contains(playKey, PlayPolicy.Keys);
+            Assert.NotEmpty(PlayPolicy.QuestionKeysByPlay[playKey]);
+            foreach (var key in PlayPolicy.QuestionKeysByPlay[playKey])
+            {
+                var sourceKey = $"{playKey}:{key}";
+                Assert.True(catalog.TryGet(sourceKey, vi, out var viText), sourceKey);
+                Assert.True(catalog.TryGet(sourceKey, en, out var enText), sourceKey);
+                Assert.False(string.IsNullOrWhiteSpace(viText.Prompt), sourceKey);
+                Assert.False(string.IsNullOrWhiteSpace(viText.Answer), sourceKey);
+                Assert.False(string.IsNullOrWhiteSpace(enText.Prompt), sourceKey);
+                Assert.False(string.IsNullOrWhiteSpace(enText.Answer), sourceKey);
                 Assert.NotEqual(viText.Prompt, enText.Prompt);
                 Assert.NotEqual(viText.Answer, enText.Answer);
             }

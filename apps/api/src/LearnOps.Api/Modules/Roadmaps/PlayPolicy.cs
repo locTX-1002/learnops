@@ -22,6 +22,12 @@ public static partial class PlayPolicy
     public const string MinimalPairs = "minimal-pairs";
     public const string KanaMatch = "kana-match";
     public const string ToneSandhi = "tone-sandhi";
+    public const string StrokeRace = "stroke-race";
+    public const string ShadowingBeat = "shadowing-beat";
+    public const string SentenceSwitchyard = "sentence-switchyard";
+    public const string GitConflict = "git-conflict";
+    public const string SqlOptimizer = "sql-optimizer";
+    public const string CiDomino = "ci-domino";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -37,6 +43,12 @@ public static partial class PlayPolicy
         MinimalPairs,
         KanaMatch,
         ToneSandhi,
+        StrokeRace,
+        ShadowingBeat,
+        SentenceSwitchyard,
+        GitConflict,
+        SqlOptimizer,
+        CiDomino,
     ];
 
     /// <summary>Các mã câu đã chốt của từng màn chơi; màn chưa code giao diện để rỗng tới khi chốt mã câu.</summary>
@@ -52,6 +64,12 @@ public static partial class PlayPolicy
             [MinimalPairs] = ["ship-sheep", "live-leave", "bat-bet", "light-right", "think-sink", "full-fool"],
             [KanaMatch] = ["shi-tsu", "so-n", "nu-me", "ne-re", "a-o", "ka-ga"],
             [ToneSandhi] = ["ni-hao", "bu-dui", "yi-ge", "yi-tian", "hen-hao"],
+            [StrokeRace] = ["hanzi-ri", "hanzi-ben", "hanzi-shui", "kana-shi", "kana-tsu", "kana-so"],
+            [ShadowingBeat] = ["daily-morning", "daily-commute", "daily-standup", "daily-coffee", "daily-wrap"],
+            [SentenceSwitchyard] = ["ja-intro-wa", "ja-cafe-de", "ja-book-wo", "zh-today-study", "en-train-leaves"],
+            [GitConflict] = ["config-port-merge", "migration-order", "auth-middleware-keep-both", "env-secret-strip"],
+            [SqlOptimizer] = ["add-fk-index", "fix-n-plus-one-include", "use-as-no-tracking", "sargable-date-range"],
+            [CiDomino] = ["stage-lint-first", "stage-test-before-build", "stage-scan-before-deploy", "stage-fail-fast-gate"],
         };
 
     public static IReadOnlyList<PlayResult>? ParseResults(IReadOnlyList<PlayResultRequest?>? results)
