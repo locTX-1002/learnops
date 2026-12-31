@@ -649,7 +649,8 @@ test.describe("cảnh 3D", () => {
     const stations = await page.locator(".journey-labels > span").count();
     await page.getByLabel("Tên tuần mới").fill("Tuần thêm");
     await page.getByRole("button", { name: "Thêm tuần" }).click();
-    await expect(page.locator(".journey-labels > span")).toHaveCount(stations + 1);
+    // Máy CI vẽ 3D bằng CPU: tên tuần mới chỉ hiện sau khi khung hình đang vẽ xong.
+    await expect(page.locator(".journey-labels > span")).toHaveCount(stations + 1, { timeout: 30_000 });
     await expect(page.locator(".journey-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 30_000 });
   });
 
