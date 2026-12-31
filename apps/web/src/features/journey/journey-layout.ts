@@ -48,7 +48,11 @@ const ROWS_IN_VIEW = 3;
 /** Các ga camera nhìn tới. Màn hẹp chỉ thấy ga trước và ga sau; màn rộng thấy tối đa ba hàng quanh ga đang học. */
 export function stationsInView(count: number, columns: number, current: number, isNarrow: boolean): number[] {
   const all = Array.from({ length: count }, (_, index) => index);
-  if (isNarrow) return all.filter((index) => Math.abs(index - current) <= 1);
+  if (isNarrow) {
+    // Lấy trọn hàng của ga trước và ga sau: ga cùng hàng đằng nào cũng lọt vào khung nên phải có nhãn.
+    const [from, to] = [current - 1, current + 1].map((index) => Math.floor(Math.min(count - 1, Math.max(0, index)) / columns));
+    return all.filter((index) => Math.floor(index / columns) >= from! && Math.floor(index / columns) <= to!);
+  }
   const lastRow = Math.ceil(count / columns) - 1;
   const firstShown = Math.max(0, Math.min(Math.floor(current / columns) - 1, lastRow - ROWS_IN_VIEW + 1));
   return all.filter((index) => {

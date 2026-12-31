@@ -121,18 +121,18 @@ const DAY_THEME = {
 };
 
 const NIGHT_THEME = {
-  sky: "#17191a",
-  fog: "#1d2021",
-  sun: 1.05,
+  sky: "#16222d",
+  fog: "#1b2a36",
+  sun: 2.2,
   sunColor: "#ffe9b8",
-  ambientSky: "#6f7a75",
-  ambientGround: "#232627",
-  ambient: 0.96,
-  ground: "#262b2c",
-  plinth: "#363c3e",
-  ballast: "#2a2e30",
-  sleeper: "#3f322a",
-  rail: "#a7b1ac",
+  ambientSky: "#a9c1d6",
+  ambientGround: "#3a4650",
+  ambient: 1.9,
+  ground: "#2f424f",
+  plinth: "#4a5f6e",
+  ballast: "#4a5a66",
+  sleeper: "#7a5c46",
+  rail: "#d5dee3",
   lampGlow: 3.1,
 };
 

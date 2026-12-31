@@ -34,7 +34,7 @@ describe("đường tàu của lộ trình", () => {
     // Ga cuối: hàng cuối thiếu ga nhưng vẫn thấy đủ ba hàng.
     expect(stationsInView(31, 4, 30, false)).toEqual(Array.from({ length: 11 }, (_, i) => i + 20));
     expect(stationsInView(31, 2, 0, true)).toEqual([0, 1]);
-    expect(stationsInView(31, 2, 5, true)).toEqual([4, 5, 6]);
+    expect(stationsInView(31, 2, 5, true)).toEqual([4, 5, 6, 7]);
   });
 
   it("chỉ trúng ga nào thì ra ga đó, chỉ ra bãi cỏ thì không có ga", () => {

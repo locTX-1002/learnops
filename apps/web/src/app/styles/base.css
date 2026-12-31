@@ -200,9 +200,9 @@ main {
   border-radius: var(--radius);
   background: var(--action);
   color: var(--on-action);
-  padding: 1.05em 1.4em;
+  padding: 0.925em 1.4em;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.25;
   text-align: center;
   text-decoration: none;
   white-space: nowrap;

@@ -173,6 +173,9 @@ export function RoadmapEditor({ id }: { id: string }) {
 
   const rope = toRope(roadmap.weeks);
   const editing = editChoice ?? roadmap.totalCount === 0;
+  const nextItem = roadmap.weeks
+    .find((week) => week.id === rope.currentWeekId)
+    ?.items.find((item) => item.status !== "done");
   return (
     <div
       className="roadmap"
@@ -236,6 +239,11 @@ export function RoadmapEditor({ id }: { id: string }) {
           }}
           onCancel={() => setRenaming(false)}
         />
+      )}
+      {nextItem && !editing && (
+        <Link className="button roadmap-continue" href={`/items/${nextItem.id}`}>
+          {t(roadmap.doneCount === 0 ? "roadmap.firstLesson" : "roadmap.continueLesson", { title: nextItem.title })}
+        </Link>
       )}
       {roadmap.weeks.length > 0 &&
         (drawn ? (
