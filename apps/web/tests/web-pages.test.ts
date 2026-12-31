@@ -170,6 +170,7 @@ describe("CSP", () => {
     const policy = buildContentSecurityPolicy({ nonce: "abc", isDev: false, isHttps: true });
     expect(policy).not.toContain("unsafe");
     expect(policy).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic'");
+    expect(policy).toContain("media-src 'self' blob:");
     expect(policy).toContain("frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com;");
     expect(policy).not.toContain("youtube.com;");
     expect(policy).not.toContain("i.ytimg.com");

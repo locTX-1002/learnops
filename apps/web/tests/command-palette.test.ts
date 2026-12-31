@@ -18,6 +18,7 @@ describe("command palette destinations and preference commands", () => {
       "/settings",
       "/trash",
       "/practice/bug-hunt",
+      "/practice/speaking",
       "/practice/http-microscope",
       "/practice/load-balancer",
     ]) {
@@ -29,6 +30,8 @@ describe("command palette destinations and preference commands", () => {
     expect(filterHits(buildQuickActions("vi"), "pdf").map((hit) => hit.href)).toEqual(["/roadmaps/import-pdf"]);
     expect(filterHits(buildQuickActions("en"), "import pdf").map((hit) => hit.href)).toEqual(["/roadmaps/import-pdf"]);
     expect(filterHits(buildQuickActions("vi"), "lo trinh").map((hit) => hit.href)).toEqual(["/roadmaps"]);
+    expect(filterHits(buildQuickActions("vi"), "luyen noi").map((hit) => hit.href)).toEqual(["/practice/speaking"]);
+    expect(filterHits(buildQuickActions("en"), "shadowing").map((hit) => hit.href)).toEqual(["/practice/speaking"]);
   });
 
   it("builds theme and language commands matching current preferences", () => {
