@@ -9,21 +9,21 @@ test("typing suite runs Pinyin, Kana, and English Dictation diff flows cleanly",
   await expectNoSidewaysScroll(page);
   await expectNoAxeViolations(page);
 
-  // Tab 1: Pinyin Rail Typer
-  await page.getByLabel("Ô nhập Pinyin").fill("ni3 hao3");
+  // Tab 1: pinyin
+  await page.getByRole("textbox", { name: "Gõ pinyin" }).fill("ni3 hao3");
   await expect(page.getByText("nǐ hǎo")).toBeVisible();
   await page.getByRole("button", { name: /你好/ }).click();
-  await expect(page.getByText(/Chính xác!/)).toBeVisible();
+  await expect(page.getByText(/chọn đúng chữ Hán/)).toBeVisible();
 
-  // Tab 2: Kana Typing Express
-  await page.getByRole("tab", { name: /Kana Typing Express/ }).click();
-  await page.getByLabel("Ô nhập Romaji").fill("kitte");
-  await expect(page.getByText(/Chuẩn xác!/)).toBeVisible();
+  // Tab 2: kana
+  await page.getByRole("tab", { name: "Gõ kana" }).click();
+  await page.getByRole("textbox", { name: "Gõ romaji" }).fill("kitte");
+  await expect(page.getByText(/khớp từng chữ kana/)).toBeVisible();
 
-  // Tab 3: English Dictation & Diff
-  await page.getByRole("tab", { name: /English Dictation/ }).click();
-  await page.getByLabel("Ô gõ câu nghe được").fill("She check both ticket before the train arrive.");
-  await page.getByRole("button", { name: /Kiểm tra/ }).click();
-  await expect(page.getByText(/Phát hiện nuốt đuôi/)).toBeVisible();
+  // Tab 3: nghe chép tiếng Anh
+  await page.getByRole("tab", { name: "Nghe chép tiếng Anh" }).click();
+  await page.getByRole("textbox", { name: "Câu bạn nghe được" }).fill("She check both ticket before the train arrive.");
+  await page.getByRole("button", { name: "Kiểm tra" }).click();
+  await expect(page.getByText(/gõ thiếu đuôi/)).toBeVisible();
   await expectNoAxeViolations(page);
 });

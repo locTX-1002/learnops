@@ -214,7 +214,7 @@ export function TypingPractice() {
               className={styles.secondaryBtn}
               onClick={() => play(pinyinDrill.hanzi, "zh-CN", SPEECH_RATE.slow)}
             >
-              {tx("listenBtn")} (zh-CN)
+              {tx("listenBtn")}
             </button>
           </div>
 
