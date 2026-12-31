@@ -35,7 +35,7 @@ jobs:
           # Checkout của PR là commit merge thử: cha thứ nhất là base, nên HEAD^1..HEAD là đúng phần PR đổi.
           if git diff --name-only HEAD^1 HEAD | grep -qE '^(docs/|README\.md$|CLAUDE\.md$|scripts/(doi-chieu-kien-truc|kiem-tai-lieu|kiem-api|kiem-tc|kiem-noi-dung)\.py$|apps/api/tests/.*Tests\.cs$|apps/api/src/|scripts/kiem-erd/|scripts/so-do/|\.github/workflows/ci-docs\.yml$)'; then echo "run=true"; else echo "run=false"; fi >> "$GITHUB_OUTPUT"
 
-  doi-chieu:
+  docs-check:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
@@ -80,3 +80,18 @@ jobs:
           npm audit signatures
           npm audit --audit-level=high
           node kiem-erd.mjs --strict ../../docs/erd.dbml ../../docs/erd-kiem-them.sql
+
+  # Check bắt buộc của ruleset: job changes hỏng thì docs-check bị bỏ qua, chỉ job này mới báo đỏ.
+  docs-checks-passed:
+    needs: [changes, docs-check]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done
