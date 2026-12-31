@@ -1,37 +1,79 @@
 import { startStage } from "./stage";
-import { YardScene, type YardOptions } from "./yard-scene";
+import { YardScene, type YardOptions, type YardState } from "./yard-scene";
 
 export interface YardRunnerOptions extends YardOptions {
   canvas: HTMLCanvasElement;
-  selected: number;
+  state: YardState;
   onSelect: (index: number) => void;
+  onWeek: (week: number) => void;
   onLost: () => void;
 }
 
-export function startYard({ canvas, selected, onSelect, onLost, ...options }: YardRunnerOptions) {
+/** Kéo quá mức này (px) thì là kéo sàn, không phải bấm. */
+const DRAG_FROM = 6;
+
+export function startYard({ canvas, state, onSelect, onWeek, onLost, ...options }: YardRunnerOptions) {
   const world = new YardScene(options);
-  world.select(selected);
-  const stage = startStage(canvas, world, onLost);
-  const hover = (index: number) => {
-    world.hover(index);
-    canvas.dataset.over = String(index >= 0);
+  world.show(state);
+  const stage = startStage(
+    canvas,
+    {
+      scene: world.scene,
+      camera: world.camera,
+      resize: (width, height) => world.resize(width, height),
+      setNight: (night) => world.setNight(night),
+      frame(now, still) {
+        const isMoving = world.frame(now, still);
+        canvas.dataset.lit = String(world.lit);
+        return isMoving;
+      },
+    },
+    onLost,
+  );
+  const { signal } = stage;
+  let dragged = 0;
+
+  const hover = (train: number, week = -1) => {
+    world.hover(train);
+    world.pointWeek(week);
+    canvas.dataset.over = String(train >= 0 || week >= 0);
     stage.redraw();
   };
-  const pick = (event: PointerEvent | MouseEvent) => world.pick(event.offsetX, event.offsetY);
-  canvas.addEventListener("pointermove", (event) => hover(pick(event)), { signal: stage.signal });
-  canvas.addEventListener("pointerleave", () => hover(-1), { signal: stage.signal });
+  const at = ({ offsetX, offsetY }: MouseEvent) => {
+    const week = world.pickWeek(offsetX, offsetY);
+    return { week, train: week >= 0 ? -1 : world.pick(offsetX, offsetY) };
+  };
+  canvas.addEventListener("pointerdown", () => (dragged = 0), { signal });
+  canvas.addEventListener(
+    "pointermove",
+    (event) => {
+      // Ngón tay vuốt dọc là cuộn trang, nên chỉ chuột mới kéo sàn.
+      if (event.pointerType === "mouse" && event.buttons === 1) {
+        dragged += Math.abs(event.movementY);
+        world.slideBy(event.movementY);
+        stage.redraw();
+        return;
+      }
+      const { train, week } = at(event);
+      hover(train, week);
+    },
+    { signal },
+  );
+  canvas.addEventListener("pointerleave", () => hover(-1), { signal });
   canvas.addEventListener(
     "click",
     (event) => {
-      const index = pick(event);
-      if (index >= 0) onSelect(index);
+      if (dragged > DRAG_FROM) return;
+      const { train, week } = at(event);
+      if (week >= 0) onWeek(week);
+      else if (train >= 0) onSelect(train);
     },
-    { signal: stage.signal },
+    { signal },
   );
   return {
-    hover,
-    select(index: number) {
-      world.select(index);
+    hover: (train: number) => hover(train),
+    show(next: YardState) {
+      world.show(next);
       stage.redraw();
     },
     depart() {

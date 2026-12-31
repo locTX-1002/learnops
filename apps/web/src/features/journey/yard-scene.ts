@@ -1,7 +1,6 @@
 import {
   AdditiveBlending,
   Box3,
-  BoxGeometry,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -28,12 +27,19 @@ import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { MeshBuilder } from "./journey-mesh";
 import { buildTrain, type TrainColors } from "./journey-train";
 import { stackLabels } from "./label-fit";
-import type { StageScene } from "./stage";
 import { puffTexture } from "./puff-texture";
+import type { RouteWeek } from "./route-layout";
+import type { StageScene } from "./stage";
 import { createContactShadowTexture, microGrainBump } from "./stage-env";
+import { ROUTE_SIZE, YardRoute } from "./yard-route";
 
 const TRACK_GAP = 7.6;
-const TRACK_LENGTH = 110;
+const TRACK_LENGTH = 118;
+/** Đầu ray phía người xem. Sân ga dài hơn mũi tàu để có chỗ cho luồng đèn. */
+const TRACK_END = 20;
+/** Luồng đèn bắt đầu ngay trước mũi tàu đang chọn. */
+const NOSE = 1.2;
+const DARK = new Color("#0a1216");
 const PUFFS = 26;
 const PUFF_SECONDS = 1.7;
 /** Nửa bề ngang tàu cộng một khoảng trống. */
@@ -42,8 +48,10 @@ const EDGE = 2.6;
 const LABEL_HALF = 40;
 /** Hẹp hơn mức này thì camera chỉ nhìn tàu đang chọn. */
 const NARROW = 600;
+/** Dải nút chuyển tàu nằm đè lên đáy cảnh khi tờ vé đứng cạnh, tính bằng px. */
+const BUTTON_STRIP = 72;
 
-const DAY = { sky: "#f0d6ad", sun: 3.5, sunColor: "#ffe4be", ambient: 1.85, cityNear: "#7898a8", cityFar: "#b6cad2", lamp: 0 };
+const DAY = { sky: "#ebd3b0", sun: 3.5, sunColor: "#ffe4be", ambient: 1.85, cityNear: "#7898a8", cityFar: "#b6cad2", lamp: 0 };
 const NIGHT = { sky: "#0d1b2a", sun: 0.9, sunColor: "#9db8e8", ambient: 0.72, cityNear: "#1b3042", cityFar: "#142434", lamp: 4.5 };
 
 interface YardTrain {
@@ -52,7 +60,6 @@ interface YardTrain {
   lights: MeshStandardMaterial;
   beamGround: MeshBasicMaterial;
   beamAdditive: MeshBasicMaterial;
-  railGlow: MeshBasicMaterial;
   /** 0 đến 1, tiến dần tới trạng thái đang chọn hoặc đang rê chuột. */
   glow: number;
   steam: number;
@@ -87,6 +94,22 @@ function beamTexture(): CanvasTexture {
   return new CanvasTexture(canvas);
 }
 
+/** Chỗ đứng và điểm nhìn của camera. */
+interface Pose {
+  position: Vector3;
+  target: Vector3;
+}
+
+export interface YardState {
+  selected: number;
+  /** Đang đứng trước mũi tàu xem lộ trình, hay đang nhìn cả ga. */
+  isFocused: boolean;
+  /** Tuần đang mở, -1 là chưa mở tuần nào. */
+  week: number;
+  /** Các tuần của tàu đang chọn. */
+  weeks: readonly RouteWeek[];
+}
+
 export interface YardOptions {
   colors: readonly TrainColors[];
   /** Nút tên tàu, đặt ngay dưới mũi tàu ở màn rộng. */
@@ -112,8 +135,16 @@ export class YardScene implements StageScene {
   private readonly skyDome = new Sky();
   private readonly sunVec = new Vector3();
   private readonly puffs: Sprite[];
-  private readonly view = new Vector3();
+  private readonly route = new YardRoute(this.scene);
+  private readonly view: Pose = { position: new Vector3(), target: new Vector3() };
+  private mood = DAY;
   private nightMode = false;
+  /** 0 là nhà ga sáng bình thường, 1 là tối hẳn để nổi luồng đèn. */
+  private dim = 0;
+  /** Đã kéo sàn đi bao xa. */
+  private slide = 0;
+  private isFocused = false;
+  private shown = "";
   private selected = 0;
   private hovered = -1;
   private steaming = -1;
@@ -138,8 +169,41 @@ export class YardScene implements StageScene {
     this.scene.add(this.skyDome, this.sun, this.ambient, this.headPool);
   }
 
-  select(index: number) {
-    this.selected = index;
+  show({ selected, isFocused, week, weeks }: YardState) {
+    // Trang vẽ lại thì gọi vào đây nhiều lần, nên chỉ chiếu lại khi đổi tàu, đổi tiến độ hoặc vừa lại gần.
+    const next = JSON.stringify([selected, weeks]);
+    if (next !== this.shown || (isFocused && !this.isFocused)) {
+      this.route.show(weeks, this.trackX(selected), NOSE);
+      this.slide = 0;
+    }
+    this.shown = next;
+    this.selected = selected;
+    this.isFocused = isFocused;
+    this.route.choose(week);
+  }
+
+  /** Số tuần đèn đã chiếu tới. */
+  get lit(): number {
+    return this.isLit ? this.route.lit : 0;
+  }
+
+  /** Màn hẹp chỉ vừa một tàu, nên luôn đứng trước mũi tàu. */
+  private get isLit(): boolean {
+    return this.isFocused || this.free < NARROW;
+  }
+
+  /** Tuần nằm dưới con trỏ, hoặc -1. */
+  pickWeek(x: number, y: number): number {
+    return this.isLit ? this.route.pick(this.rayAt(x, y)) : -1;
+  }
+
+  pointWeek(week: number) {
+    this.route.point(week);
+  }
+
+  /** Kéo sàn theo tay để xem tuần gần hoặc xa hơn. */
+  slideBy(pixels: number) {
+    if (this.isLit) this.slide = Math.max(-3, Math.min(6, this.slide - pixels * 0.03));
   }
 
   hover(index: number) {
@@ -153,9 +217,7 @@ export class YardScene implements StageScene {
 
   /** Tàu nằm dưới con trỏ, hoặc -1. Tọa độ tính theo điểm ảnh trên canvas. */
   pick(x: number, y: number): number {
-    const { width, height } = this.size;
-    const ray = new Raycaster();
-    ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), this.camera);
+    const ray = this.rayAt(x, y);
     let best = -1;
     let nearest = Infinity;
     this.trains.forEach(({ bounds }, index) => {
@@ -165,9 +227,16 @@ export class YardScene implements StageScene {
     return best;
   }
 
+  private rayAt(x: number, y: number): Raycaster {
+    const { width, height } = this.size;
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), this.camera);
+    return ray;
+  }
+
   setNight(night: boolean) {
     this.nightMode = night;
-    const mood = night ? NIGHT : DAY;
+    this.mood = night ? NIGHT : DAY;
     const uniforms = this.skyDome.material.uniforms;
     if (uniforms) {
       uniforms["turbidity"].value = night ? 8.0 : 5.5;
@@ -179,14 +248,21 @@ export class YardScene implements StageScene {
       this.sunVec.setFromSphericalCoords(1, phi, theta);
       uniforms["sunPosition"].value.copy(this.sunVec);
     }
-    this.scene.background = new Color(mood.sky);
-    this.scene.fog = new Fog(night ? 0x0d1b2a : 0xebd3b0, night ? 46 : 52, night ? 145 : 165);
-    this.sun.intensity = mood.sun;
-    this.sun.color.set(mood.sunColor);
-    this.ambient.intensity = mood.ambient;
-    this.cityNear.color.set(mood.cityNear);
-    this.cityFar.color.set(mood.cityFar);
-    this.lamps.emissiveIntensity = mood.lamp;
+    this.sun.color.set(this.mood.sunColor);
+    this.lamps.emissiveIntensity = this.mood.lamp;
+    this.applyLight();
+  }
+
+  /** Nhà ga tối dần khi đèn tàu chiếu lộ trình. */
+  private applyLight() {
+    const sky = new Color(this.mood.sky).lerp(DARK, this.dim * 0.8);
+    this.scene.background = sky;
+    this.scene.fog = new Fog(sky, this.nightMode ? 46 : 52, this.nightMode ? 145 : 165);
+    this.skyDome.visible = this.dim < 0.08;
+    this.sun.intensity = this.mood.sun * (1 - 0.84 * this.dim);
+    this.ambient.intensity = this.mood.ambient * (1 - 0.7 * this.dim);
+    this.cityNear.color.set(this.mood.cityNear).lerp(DARK, this.dim * 0.72);
+    this.cityFar.color.set(this.mood.cityFar).lerp(DARK, this.dim * 0.78);
   }
 
   resize(width: number, height: number) {
@@ -197,8 +273,10 @@ export class YardScene implements StageScene {
     this.free = beforeTicket > width / 3 ? beforeTicket : width;
     this.camera.aspect = this.free / height;
     this.camera.setViewOffset(this.free, height, 0, 0, width, height);
-    this.view.copy(this.wantedView());
     if (this.free >= NARROW) this.fit = this.fitAll();
+    const { position, target } = this.wantedView();
+    this.view.position.copy(position);
+    this.view.target.copy(target);
     this.aim();
   }
 
@@ -217,28 +295,32 @@ export class YardScene implements StageScene {
       train.glow = approach(train.glow, index === this.selected ? 1 : index === this.hovered ? 0.72 : 0);
       train.steam = approach(train.steam, index === this.hovered && !still ? 1 : 0);
       train.lights.emissiveIntensity = 0.5 + train.glow * 6.5;
-      train.beamGround.opacity = train.glow * (this.nightMode ? 0.45 : 0.78);
-      train.beamAdditive.opacity = train.glow * (this.nightMode ? 0.92 : 0.52);
-      train.railGlow.opacity = train.glow * 0.92;
-      train.group.position.z = train.glow * 1.15;
+      const yardFade = 1 - this.dim;
+      train.beamGround.opacity = train.glow * (this.nightMode ? 0.45 : 0.78) * yardFade;
+      train.beamAdditive.opacity = train.glow * (this.nightMode ? 0.92 : 0.52) * yardFade;
+      train.group.position.z = train.glow * 1.1;
       if (train.steam > 0) this.steaming = index;
     });
     const activeTrain = this.trains[this.selected];
     if (activeTrain) {
       this.headPool.position.set(activeTrain.x, 1.55, activeTrain.group.position.z + 3.8);
-      this.headPool.intensity = (this.nightMode ? 36 : 22) * activeTrain.glow;
+      this.headPool.intensity = (this.nightMode ? 36 : 22) * activeTrain.glow * (1 - this.dim * 0.5);
     }
     const wanted = this.wantedView();
-    this.view.set(
-      approach(this.view.x, wanted.x),
-      approach(this.view.y, wanted.y),
-      approach(this.view.z, wanted.z),
-    );
+    for (const part of ["position", "target"] as const) {
+      const [nowPos, goal] = [this.view[part], wanted[part]];
+      nowPos.set(approach(nowPos.x, goal.x), approach(nowPos.y, goal.y), approach(nowPos.z, goal.z));
+    }
+    this.dim = approach(this.dim, this.isLit ? 1 : 0);
+    this.applyLight();
+    let light = this.dim;
     if (this.departedAt >= 0 && !still) {
       const seconds = (now - this.departedAt) / 1000;
       this.trains[this.selected]!.group.position.z += 22 * seconds * seconds;
+      light *= Math.max(0, 1 - seconds * 2);
       moving ||= seconds < 1.6;
     }
+    if (this.route.frame(step, light, still)) moving = true;
     this.aim();
     this.drawPuffs(now);
     return moving || (this.hovered >= 0 && !still);
@@ -248,15 +330,26 @@ export class YardScene implements StageScene {
     return (index - (this.options.colors.length - 1) / 2) * TRACK_GAP;
   }
 
-  private wantedView() {
-    if (this.free < NARROW) return new Vector3(this.trackX(this.selected), 0, 0);
-    return new Vector3(this.trackX(this.selected) * 0.12, 0, 0);
+  private wantedView(): Pose {
+    const x = this.trackX(this.selected);
+    if (!this.isLit) return this.yardPose(x * 0.12, this.fit.back, this.fit.look);
+    // Đứng trước mũi tàu nhìn xuống, lùi vừa đủ để luồng đèn lọt trọn bề ngang.
+    const slope = Math.tan((this.camera.fov * Math.PI) / 360);
+    const strip = this.free < this.size.width ? Math.min(0.3, BUTTON_STRIP / this.size.height) : 0;
+    const back = Math.max(26.5 / (1 - strip), (ROUTE_SIZE.wide * 0.6) / (slope * (this.free / this.size.height)));
+    // Nhìn lệch về phía xa để cả lộ trình nằm trên dải nút, chữ tuần cuối không bị che.
+    const target = new Vector3(x, 0.6, NOSE + 5.4 + this.slide + (strip * back * slope) / 0.7);
+    return { position: target.clone().add(new Vector3(back * 0.05, back * 0.7, back * 0.71)), target };
   }
 
   /** Nhìn chếch từ bên trái để thấy cả mũi lẫn thân tàu. */
-  private place(x: number, back: number, height: number, look: number, lookHeight: number) {
-    this.camera.position.set(x - back * 0.5, height, back * 0.9);
-    this.camera.lookAt(x + look, lookHeight, -5);
+  private yardPose(x: number, back: number, look: number): Pose {
+    return { position: new Vector3(x - back * 0.5, back * 0.27, back * 0.9), target: new Vector3(x + look, 0.6, -5) };
+  }
+
+  private place({ position, target }: Pose) {
+    this.camera.position.copy(position);
+    this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
   }
 
@@ -268,7 +361,7 @@ export class YardScene implements StageScene {
     const right = ((this.free - LABEL_HALF) / this.size.width) * 2 - 1;
     for (let back = 24; back < 90; back += 1.5) {
       for (let look = -4; look <= 10; look += 0.5) {
-        this.place(0, back, back * 0.27, look, 0.6);
+        this.place(this.yardPose(0, back, look));
         if (project(-last - EDGE) > -0.98 && project(last + EDGE) < right) return { back, look };
       }
     }
@@ -276,10 +369,11 @@ export class YardScene implements StageScene {
   }
 
   private aim() {
-    const isNarrow = this.free < NARROW;
-    if (isNarrow) this.place(this.view.x, 25, 6, 1.5, 1.6);
-    else this.place(this.view.x, this.fit.back, this.fit.back * 0.27, this.fit.look, 0.6);
-    if (isNarrow) {
+    this.place(this.view);
+    // Lúc chiếu lộ trình, CSS xếp tên tàu thành một hàng ở mép trên để không đè lên luồng đèn.
+    const row = this.options.labels[0]?.parentElement;
+    if (row) row.dataset.row = String(this.isLit);
+    if (this.isLit) {
       for (const label of this.options.labels) label.style.transform = "";
       return;
     }
@@ -310,8 +404,7 @@ export class YardScene implements StageScene {
       lamp.position.set(side * 0.78, 1.32, -0.45);
       group.add(lamp);
     }
-
-    // Layer A (NormalBlending): rich warm amber headlight cone unmistakable even on bright daylight ballast.
+    // Chùm đèn 2 lớp: nền vàng ấm đọc rõ ban ngày + lõi cộng sáng ban đêm.
     const beamGround = new MeshBasicMaterial({
       map: this.beamMap,
       color: "#f5a800",
@@ -325,7 +418,6 @@ export class YardScene implements StageScene {
     poolGround.position.set(0, 0.24, 9.5);
     group.add(poolGround);
 
-    // Layer B (AdditiveBlending): luminous cinematic core glow in dark mode.
     const beamAdditive = new MeshBasicMaterial({
       map: this.beamMap,
       color: "#fff0b8",
@@ -339,20 +431,6 @@ export class YardScene implements StageScene {
     poolAdd.position.set(0, 0.34, 9.5);
     group.add(poolAdd);
 
-    // Twin illuminated route-path rail strips matching the train livery accent ahead of the nose.
-    const railGlow = new MeshBasicMaterial({
-      color: colors.line || "#ffcf56",
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
-    const railStripGeo = new BoxGeometry(0.18, 0.08, 14);
-    for (const side of [-0.75, 0.75]) {
-      const strip = new Mesh(railStripGeo, railGlow);
-      strip.position.set(side, -0.06, 6.8);
-      group.add(strip);
-    }
-
     // Contact AO shadow anchoring the locomotive firmly on the sleepers.
     const aoMat = new MeshBasicMaterial({ map: this.contactAoMap, transparent: true, opacity: 0.56, depthWrite: false });
     const ao = new Mesh(new PlaneGeometry(3.8, 28), aoMat);
@@ -363,7 +441,7 @@ export class YardScene implements StageScene {
     group.position.x = x;
     this.scene.add(group);
     const bounds = new Box3(new Vector3(x - 1.8, 0, -60), new Vector3(x + 1.8, 3.8, 1));
-    return { group, bounds, lights, beamGround, beamAdditive, railGlow, glow: 0, steam: 0, x };
+    return { group, bounds, lights, beamGround, beamAdditive, glow: 0, steam: 0, x };
   }
 
   private addPuffs(): Sprite[] {
@@ -397,13 +475,13 @@ export class YardScene implements StageScene {
     const count = this.options.colors.length;
     const mesh = new MeshBuilder();
     const lamps = new MeshBuilder();
-    const middle = 12 - TRACK_LENGTH / 2;
+    const middle = TRACK_END - TRACK_LENGTH / 2;
     mesh.box([200, 0.1, 160], "#cdb892", [0, -0.62, -40]);
     for (let i = 0; i < count; i++) {
       const x = this.trackX(i);
       mesh.box([3.6, 0.2, TRACK_LENGTH], "#8b7c67", [x, -0.5, middle]);
       for (const rail of [-0.75, 0.75]) mesh.box([0.12, 0.16, TRACK_LENGTH], "#c9ced0", [x + rail, -0.2, middle]);
-      for (let z = 12; z > 12 - TRACK_LENGTH; z -= 1.1) mesh.box([2.5, 0.12, 0.42], "#6d5d4b", [x, -0.36, z]);
+      for (let z = TRACK_END; z > TRACK_END - TRACK_LENGTH; z -= 1.1) mesh.box([2.5, 0.12, 0.42], "#6d5d4b", [x, -0.36, z]);
     }
     for (let i = 0; i <= count; i++) {
       const x = this.trackX(i) - TRACK_GAP / 2;

@@ -4,16 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApiData } from "@/features/api/use-api-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { PracticeStrip } from "@/features/shell/practice-strip";
 import { useUndo } from "@/features/undo/undo-provider";
 import { CreateRoadmap } from "./create-roadmap";
-import { PracticeStrip } from "@/features/shell/practice-strip";
 import { MyCourses } from "./my-courses";
 import { ProblemMessage } from "./problem-message";
 import type { RoadmapSummary, RoadmapTemplate } from "./roadmap-data";
 import { Station } from "./station";
 import { useCourseActions } from "./use-course-actions";
 
-/** Mọi khóa ở một nơi: khóa của bạn, sân ga, bảng giờ, tự tạo (FR-18). */
+/** Mọi khóa ở một nơi: sân ga, khóa của bạn, công cụ AI & thực hành, bảng giờ, tự tạo (FR-18). */
 export function CoursesPage() {
   const { t } = usePreferences();
   const router = useRouter();
@@ -24,6 +24,8 @@ export function CoursesPage() {
   const roadmaps = mine.data?.items;
   const templates = all.data?.items;
   const loadProblem = mine.problem ?? all.problem;
+
+  const mineList = roadmaps && roadmaps.length > 0 && <MyCourses roadmaps={roadmaps} actions={actions} />;
 
   return (
     <div className="courses">
@@ -51,9 +53,13 @@ export function CoursesPage() {
           <span className="visually-hidden">{t("roadmap.loading")}</span>
         </div>
       )}
-      {roadmaps && roadmaps.length > 0 && <MyCourses roadmaps={roadmaps} actions={actions} />}
+      {roadmaps && templates && (
+        <Station templates={templates} roadmaps={roadmaps} actions={actions}>
+          {mineList}
+        </Station>
+      )}
+      {!templates && mineList}
       <PracticeStrip />
-      {roadmaps && templates && <Station templates={templates} roadmaps={roadmaps} actions={actions} />}
       {roadmaps && (
         <section className="own-roadmap" aria-labelledby="new-roadmap-title">
           <h2 id="new-roadmap-title">{t("roadmaps.newTitle")}</h2>

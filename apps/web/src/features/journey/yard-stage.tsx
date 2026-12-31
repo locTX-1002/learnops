@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import type { RouteWeek } from "./route-layout";
 import { TRAIN_COLORS } from "./train-colors";
 import type { startYard } from "./yard-runner";
 
@@ -10,23 +11,35 @@ export interface YardCourse {
   title: string;
   note: string;
   color: number;
+  weeks: RouteWeek[];
 }
 
 /** Các tàu đang đỗ. Nút tên tàu luôn có, kể cả khi không vẽ được 3D, nên bàn phím dùng được như chuột. */
 export function YardStage({
   courses,
   selectedId,
+  week,
+  isFocused,
   departing,
   drawn,
   onSelect,
+  onWeek,
+  onLeave,
   onUnavailable,
   children,
 }: {
   courses: YardCourse[];
   selectedId: string;
+  /** Tuần đang mở, -1 là chưa mở tuần nào. */
+  week: number;
+  /** Đang xem đèn chiếu lộ trình của tàu đang chọn. */
+  isFocused: boolean;
   departing: boolean;
   drawn: boolean;
   onSelect: (id: string) => void;
+  onWeek: (week: number) => void;
+  /** Quay ra xem cả ga. */
+  onLeave: () => void;
   onUnavailable: () => void;
   /** Tờ vé của tàu đang chọn. */
   children: ReactNode;
@@ -37,13 +50,14 @@ export function YardStage({
   const ticketRef = useRef<HTMLDivElement>(null);
   const running = useRef<ReturnType<typeof startYard>>(undefined);
   const selected = Math.max(0, courses.findIndex((course) => course.id === selectedId));
-  const latest = useRef({ selected, courses, onSelect, onUnavailable });
+  const state = { selected, isFocused, week, weeks: courses[selected]?.weeks ?? [] };
+  const latest = useRef({ state, courses, onSelect, onWeek, onUnavailable });
   const colors = courses.map((course) => course.color).join();
 
   useEffect(() => {
-    latest.current = { selected, courses, onSelect, onUnavailable };
-    running.current?.select(selected);
-  }, [selected, courses, onSelect, onUnavailable]);
+    latest.current = { state, courses, onSelect, onWeek, onUnavailable };
+    running.current?.show(state);
+  });
 
   useEffect(() => {
     if (departing) running.current?.depart();
@@ -60,8 +74,9 @@ export function YardStage({
           labels: Array.from(labelsRef.current!.children) as HTMLElement[],
           ticket: ticketRef.current!,
           colors: colors.split(",").map((color) => TRAIN_COLORS[Number(color) % TRAIN_COLORS.length]!),
-          selected: latest.current.selected,
+          state: latest.current.state,
           onSelect: (index) => latest.current.onSelect(latest.current.courses[index]!.id),
+          onWeek: (index) => latest.current.onWeek(index),
           onLost: () => latest.current.onUnavailable(),
         });
       })
@@ -75,8 +90,24 @@ export function YardStage({
     };
   }, [drawn, colors]);
 
+  const isClose = drawn && isFocused;
+  const step = (by: number) => onSelect(courses[(selected + by + courses.length) % courses.length]!.id);
+  function leave() {
+    onLeave();
+    // Hàng nút này sắp biến mất, nên trả con trỏ về tên tàu.
+    (labelsRef.current?.children[selected] as HTMLElement | undefined)?.focus({ preventScroll: true });
+  }
+  function leaveOnEscape(event: KeyboardEvent) {
+    if (event.key === "Escape" && isClose) leave();
+  }
+
   return (
-    <div className={drawn ? "journey yard" : "yard yard-plain"} data-departing={departing}>
+    <div
+      className={drawn ? "journey yard" : "yard yard-plain"}
+      data-departing={departing}
+      data-focused={isClose}
+      onKeyDown={leaveOnEscape}
+    >
       <div className="journey-stage">
         {drawn && <canvas key={colors} ref={canvasRef} className="journey-canvas" aria-hidden="true" />}
         <div ref={labelsRef} className="yard-labels" role="group" aria-label={t("templates.trains")}>
@@ -97,6 +128,19 @@ export function YardStage({
             </button>
           ))}
         </div>
+        {isClose && (
+          <div className="yard-steps">
+            <button type="button" onClick={leave}>
+              {t("templates.wholeYard")}
+            </button>
+            <button type="button" onClick={() => step(-1)}>
+              {t("templates.previousTrain")}
+            </button>
+            <button type="button" onClick={() => step(1)}>
+              {t("templates.nextTrain")}
+            </button>
+          </div>
+        )}
       </div>
       <div ref={ticketRef} className="journey-sheet" data-color={courses[selected]?.color}>
         {children}
