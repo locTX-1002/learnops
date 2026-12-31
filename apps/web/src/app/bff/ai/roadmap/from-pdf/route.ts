@@ -10,6 +10,7 @@ import {
   type RequestContext,
 } from "@/server/bff-request";
 import { getBffRuntime } from "@/server/bff-runtime";
+import { FormTooLargeError, readFormWithin } from "@/server/limited-form";
 import { readSessionCookieFromHeader, serializeClearSessionCookie } from "@/server/session-cookie";
 import { ensureFreshSession, resolveSessionByCookie, type EnsureFreshSessionResult } from "@/server/session-refresh";
 
@@ -17,6 +18,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_PDF_BYTES = 15 * 1024 * 1024;
+/** Thêm chỗ cho phần khung multipart và các ô chữ đi kèm file. */
+const MAX_FORM_BYTES = MAX_PDF_BYTES + 64 * 1024;
 const PDF_TIMEOUT_MS = 90_000;
 
 export async function POST(request: Request): Promise<Response> {
@@ -33,8 +36,9 @@ export async function POST(request: Request): Promise<Response> {
 
   let formData: FormData;
   try {
-    formData = await request.formData();
-  } catch {
+    formData = await readFormWithin(request, MAX_FORM_BYTES);
+  } catch (error) {
+    if (error instanceof FormTooLargeError) return refuse(413, "payload_too_large");
     return refuse(400, "validation_failed");
   }
 

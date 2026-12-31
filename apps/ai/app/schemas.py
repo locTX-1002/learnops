@@ -45,7 +45,7 @@ class RoadmapDraftWeek(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     position: int = Field(ge=1, le=12)
-    title: str = Field(min_length=1, max_length=120)
+    title: str = Field(min_length=1, max_length=100)
     items: list[RoadmapDraftItem] = Field(min_length=1, max_length=8)
 
 

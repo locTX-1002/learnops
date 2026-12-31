@@ -280,6 +280,40 @@ public sealed class AiModuleTests(AiModuleTests.AiHost host) : IClassFixture<AiM
         Assert.Equal(1, detail.GetProperty("totalCount").GetInt32());
     }
 
+    [Theory]
+    [InlineData("week-too-long")]
+    [InlineData("week-null")]
+    [InlineData("item-null")]
+    [InlineData("week-nul-byte")]
+    [InlineData("item-nul-byte")]
+    [InlineData("description-nul-byte")]
+    public async Task Luu_ban_nhap_lo_trinh_sai_thi_bao_loi_nhap_chu_khong_loi_may_chu(string scenario)
+    {
+        host.Clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        using var client = NewClient(await CreateAccessTokenAsync(user.Id));
+
+        object? item = scenario switch
+        {
+            "item-null" => null,
+            "item-nul-byte" => new { title = "Bài\0 1", descriptionMd = "Mô tả" },
+            "description-nul-byte" => new { title = "Bài 1", descriptionMd = "Mô\0 tả" },
+            _ => new { title = "Bài 1", descriptionMd = "Mô tả" },
+        };
+        object? week = scenario switch
+        {
+            "week-null" => null,
+            "week-too-long" => new { title = new string('a', 101), items = new[] { item } },
+            "week-nul-byte" => new { title = "Tuần\0 1", items = new[] { item } },
+            _ => new { title = "Tuần 1", items = new[] { item } },
+        };
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/roadmaps/from-draft", new { title = "Lộ trình", weeks = new[] { week } }, Ct);
+
+        await ProblemAssert.IsAsync(response, HttpStatusCode.BadRequest, "validation_failed");
+    }
+
     [Fact]
     public async Task FR08_bam_hai_lan_cung_luc_chi_mot_lan_duoc_sinh_va_tru_han_muc_mot_lan()
     {
