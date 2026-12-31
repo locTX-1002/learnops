@@ -334,6 +334,208 @@ public sealed class PlayReviewCardCatalog
                 new PlayReviewCardText(
                     "很好 has base tones hěn hǎo (3 + 3). How do you pronounce it with tone sandhi?",
                     "Say hén hǎo (2 + 3). Rule: with two consecutive 3rd tones, the first (很) rises to a 2nd tone (hén).")),
+
+            ["stroke-race:hanzi-ri"] = new(
+                new PlayReviewCardText(
+                    "Chữ 日 (rì, mặt trời / ngày) viết đúng thứ tự nét thế nào?",
+                    "Nét sổ trái -> ngang gập móc phải -> nét ngang giữa -> nét ngang đóng đáy dưới (vào trước, đóng sau)."),
+                new PlayReviewCardText(
+                    "What is the stroke order for 日 (rì, sun / day)?",
+                    "Left vertical -> top-right corner down -> middle horizontal -> bottom closing horizontal (inside before closing).")),
+            ["stroke-race:hanzi-ben"] = new(
+                new PlayReviewCardText(
+                    "Chữ 本 (běn, gốc rễ / quyển) gồm những nét nào và viết từ đâu?",
+                    "Ngang trên -> sổ giữa -> phẩy trái -> mác phải -> nét ngang ngắn cắt phần dưới (phát triển từ chữ 木)."),
+                new PlayReviewCardText(
+                    "How do you write 本 (běn, root / book)?",
+                    "Top horizontal -> center vertical -> left sweep -> right sweep -> short bottom horizontal stroke across the stem.")),
+            ["stroke-race:hanzi-shui"] = new(
+                new PlayReviewCardText(
+                    "Quy tắc thứ tự nét khi viết chữ 水 (shuǐ, nước) là gì?",
+                    "Giữa trước, hai bên sau: viết nét sổ móc ở giữa trước, rồi mới tới cánh trái và hai nét bên phải."),
+                new PlayReviewCardText(
+                    "Which stroke-order rule governs 水 (shuǐ, water)?",
+                    "Center before sides: draw the center vertical hook first, then the left strokes, then the two right strokes.")),
+            ["stroke-race:kana-shi"] = new(
+                new PlayReviewCardText(
+                    "Làm sao phân biệt nét viết Katakana シ (shi) với ツ (tsu)?",
+                    "Trong シ (shi), hai nét ngắn xếp dọc bên trái và nét hất đi từ DƯỚI LÊN trên sang phải (như mặt cười nghiêng)."),
+                new PlayReviewCardText(
+                    "How do you distinguish Katakana シ (shi) from ツ (tsu) by stroke direction?",
+                    "In シ (shi), two short ticks stack vertically on the left and the long stroke sweeps UP from bottom-left to top-right.")),
+            ["stroke-race:kana-tsu"] = new(
+                new PlayReviewCardText(
+                    "Nét dài của Katakana ツ (tsu) kéo từ hướng nào?",
+                    "Hai nét ngắn nằm ngang ở phía trên, nét dài kéo từ TRÊN XUỐNG dưới về bên trái."),
+                new PlayReviewCardText(
+                    "Which way does the long stroke go in Katakana ツ (tsu)?",
+                    "Two short ticks sit side by side along the top, and the long stroke sweeps DOWN from top-right to bottom-left.")),
+            ["stroke-race:kana-so"] = new(
+                new PlayReviewCardText(
+                    "Cách viết Katakana ソ (so) khác ン (n) ở điểm nào?",
+                    "ソ (so) có nét ngắn đặt cao gần thẳng đứng và nét dài kéo từ TRÊN XUỐNG trái; còn ン (n) hất từ dưới lên phải."),
+                new PlayReviewCardText(
+                    "How does Katakana ソ (so) differ from ン (n)?",
+                    "ソ (so) places its short tick steeply at the top and sweeps the long stroke DOWN from top-right to left.")),
+
+            ["shadowing-beat:daily-morning"] = new(
+                new PlayReviewCardText(
+                    "Trong câu 'I wake up early every morning', những từ nào mang trọng âm nhịp (content words)?",
+                    "Nhấn mạnh wake, early, every, morning. Các từ chức năng nhỏ như I hay up đọc lướt nhanh hơn."),
+                new PlayReviewCardText(
+                    "In 'I wake up early every morning', which words carry the beat stress?",
+                    "Stress wake, early, every, and morning. Function words like I stay short and reduced.")),
+            ["shadowing-beat:daily-commute"] = new(
+                new PlayReviewCardText(
+                    "Câu 'I take the train to the office' nên giữ nhịp ngắt và nhấn âm ở đâu?",
+                    "Nhấn vào take, train, office. Các mạo từ 'the' và giới từ 'to' đọc nối nhẹ /ðə/ và /tə/."),
+                new PlayReviewCardText(
+                    "Where do the main rhythm beats fall in 'I take the train to the office'?",
+                    "Stress take, train, and office. Reduce 'the' and 'to' quickly between the main beats.")),
+            ["shadowing-beat:daily-standup"] = new(
+                new PlayReviewCardText(
+                    "Câu họp nhóm 'We shipped two updates before lunch' có trọng âm và đuôi âm nào cần chú ý?",
+                    "Nhấn shipped, two, updates, lunch. Bật rõ âm /t/ ở shipped và /s/ ở updates trước khi nối sang before."),
+                new PlayReviewCardText(
+                    "Which stressed beats and endings matter in 'We shipped two updates before lunch'?",
+                    "Stress shipped, two, updates, and lunch. Keep the /t/ in shipped and /s/ in updates crisp.")),
+            ["shadowing-beat:daily-coffee"] = new(
+                new PlayReviewCardText(
+                    "Trong câu 'She orders coffee on the way', từ nào cần nhấn mạnh và giữ âm đuôi?",
+                    "Nhấn orders, coffee, way. Giữ âm /z/ cuối trong orders khi đọc theo nhịp nói tự nhiên."),
+                new PlayReviewCardText(
+                    "Which beats stand out in 'She orders coffee on the way'?",
+                    "Stress orders, coffee, and way. Keep the final /z/ sound on orders clear.")),
+            ["shadowing-beat:daily-wrap"] = new(
+                new PlayReviewCardText(
+                    "Khi nói 'I saved my notes and closed the laptop', đọc các đuôi -ed thế nào cho tự nhiên?",
+                    "Nhấn saved, notes, closed, laptop. Đuôi saved và closed đều phát âm nhẹ /d/ rồi nối thẳng sang từ kế."),
+                new PlayReviewCardText(
+                    "How do the past endings sound in 'I saved my notes and closed the laptop'?",
+                    "Stress saved, notes, closed, and laptop. Both saved and closed end in a clean /d/ sound.")),
+
+            ["sentence-switchyard:ja-intro-wa"] = new(
+                new PlayReviewCardText(
+                    "Ghép câu tiếng Nhật 'Tôi là An': わたし, は, アン, です xếp thứ tự ra sao?",
+                    "わたし は アン です (Chủ ngữ + trợ từ chủ đề は + danh từ + です ở cuối câu)."),
+                new PlayReviewCardText(
+                    "Order the Japanese sentence 'I am An': わたし, は, アン, です.",
+                    "わたし は アン です (Topic + particle は + predicate + polite copula です at the end).")),
+            ["sentence-switchyard:ja-cafe-de"] = new(
+                new PlayReviewCardText(
+                    "Câu 'Uống cà phê ở quán': カフェ, で, コーヒー, を, のみます dùng trợ từ thế nào?",
+                    "カフェ で (nơi diễn ra hành động) -> コーヒー を (tân ngữ) -> のみます (động từ luôn đứng cuối)."),
+                new PlayReviewCardText(
+                    "Arrange 'Drink coffee at a cafe' in Japanese using で and を.",
+                    "カフェ で (location of action) + コーヒー を (direct object) + のみます (verb last).")),
+            ["sentence-switchyard:ja-book-wo"] = new(
+                new PlayReviewCardText(
+                    "Ghép câu 'Hôm nay tôi đọc sách': きょう, ほん, を, よみます đứng theo thứ tự nào?",
+                    "きょう ほん を よみます (Thời gian đặt đầu câu, tân ngữ đi kèm を, động từ よみます đặt cuối)."),
+                new PlayReviewCardText(
+                    "Order 'Today I read a book' in Japanese: きょう, ほん, を, よみます.",
+                    "きょう ほん を よみます (Time phrase first, object + を, verb よみます last).")),
+            ["sentence-switchyard:zh-today-study"] = new(
+                new PlayReviewCardText(
+                    "Trong tiếng Trung, câu 'Hôm nay tôi học tiếng Trung' sắp xếp từ chỉ thời gian ở đâu?",
+                    "我 今天 学习 中文 (hoặc 今天 我 学习 中文): thời gian luôn đứng trước động từ."),
+                new PlayReviewCardText(
+                    "Where does time go in Chinese 'Today I study Chinese'?",
+                    "我 今天 学习 中文 (or 今天 我 学习 中文): time expressions always precede the verb.")),
+            ["sentence-switchyard:en-train-leaves"] = new(
+                new PlayReviewCardText(
+                    "Sắp xếp câu tiếng Anh 'Chuyến tàu rời ga lúc 6 giờ': the train, leaves, the station, at six.",
+                    "The train leaves the station at six (Chủ ngữ + động từ chia -s + nơi chốn + thời gian)."),
+                new PlayReviewCardText(
+                    "Order 'The train leaves the station at six'.",
+                    "The train leaves the station at six (Subject + verb + object + time expression).")),
+
+            ["git-conflict:config-port-merge"] = new(
+                new PlayReviewCardText(
+                    "Khi giải quyết merge conflict trong file cấu hình có dấu <<<<<<<, =======, >>>>>>>, cần làm gì trước khi commit?",
+                    "Giữ đúng giá trị hợp nhất, XÓA sạch cả ba dòng marker conflict, chạy lại build/test rồi mới stage và commit."),
+                new PlayReviewCardText(
+                    "What must you do before committing a resolved merge conflict containing <<<<<<<, =======, >>>>>>>?",
+                    "Combine the intended config value, REMOVE all three conflict markers, re-run build/tests, then stage and commit.")),
+            ["git-conflict:migration-order"] = new(
+                new PlayReviewCardText(
+                    "Hai nhánh cùng thêm migration EF Core và đụng file ModelSnapshot.cs. Cách gỡ an toàn nhất là gì?",
+                    "Cập nhật main vào nhánh, xóa migration mới của nhánh mình, chạy lại dotnet ef migrations add để sinh snapshot nhất quán."),
+                new PlayReviewCardText(
+                    "Two branches added EF Core migrations and conflicted in ModelSnapshot.cs. What is the safest fix?",
+                    "Merge main into your branch, remove your branch's migration, and re-run dotnet ef migrations add so the snapshot matches cleanly.")),
+            ["git-conflict:auth-middleware-keep-both"] = new(
+                new PlayReviewCardText(
+                    "Nhánh chính thêm rate limiting, nhánh bạn thêm CSRF check cùng ở Program.cs. Chọn phía nào?",
+                    "Giữ CẢ HAI theo đúng thứ tự pipeline (Authentication -> Authorization -> RateLimiter/CSRF -> Endpoints), không bấm blindly accept theirs/ours."),
+                new PlayReviewCardText(
+                    "Main added rate limiting and your branch added CSRF check in Program.cs. Which side should you keep?",
+                    "Keep BOTH in the proper middleware order instead of blindly taking only ours or theirs.")),
+            ["git-conflict:env-secret-strip"] = new(
+                new PlayReviewCardText(
+                    "Phát hiện khóa API thật nằm trong phần incoming conflict của file appsettings.json. Xử lý sao?",
+                    "Loại bỏ secret khỏi file code, chuyển sang biến môi trường/secret manager và nhớ xoay (rotate) khóa đã từng commit."),
+                new PlayReviewCardText(
+                    "An incoming conflict block adds a real API key into appsettings.json. How should you resolve it?",
+                    "Strip the secret out, move it to environment variables or a secret store, and rotate the exposed key.")),
+
+            ["sql-optimizer:add-fk-index"] = new(
+                new PlayReviewCardText(
+                    "Truy vấn lọc theo orders.user_id chạy Seq Scan chậm 840ms. Cách tối ưu trực tiếp nhất là gì?",
+                    "Tạo B-Tree index trên cột khóa ngoại orders(user_id) để Postgres chuyển sang Index Scan (thường xuống dưới 15ms)."),
+                new PlayReviewCardText(
+                    "Filtering by orders.user_id triggers a slow 840ms Seq Scan. What fixes it directly?",
+                    "Add a B-Tree index on the foreign key column orders(user_id) so Postgres uses an Index Scan.")),
+            ["sql-optimizer:fix-n-plus-one-include"] = new(
+                new PlayReviewCardText(
+                    "Vòng lặp EF Core gọi query chi tiết 100 lần cho 100 dòng (lỗi N+1). Nên sửa thế nào?",
+                    "Dùng projection Select(...) hoặc Include(...) để tải dữ liệu trong đúng 1 truy vấn SQL thay vì query trong vòng lặp."),
+                new PlayReviewCardText(
+                    "An EF Core loop fires 100 child queries for 100 parent rows (N+1). How do you eliminate it?",
+                    "Use a Select(...) projection or Include(...) so all required data loads in one SQL round trip.")),
+            ["sql-optimizer:use-as-no-tracking"] = new(
+                new PlayReviewCardText(
+                    "Endpoint GET chỉ đọc 5.000 dòng nhưng tốn RAM và CPU theo dõi trạng thái EF Core. Nên thêm gì?",
+                    "Thêm .AsNoTracking() cho truy vấn chỉ đọc để bỏ change tracker overhead."),
+                new PlayReviewCardText(
+                    "A read-only GET endpoint loads 5,000 rows with unnecessary EF Core tracking overhead. What should you add?",
+                    "Chain .AsNoTracking() on read-only queries to skip change-tracker snapshots.")),
+            ["sql-optimizer:sargable-date-range"] = new(
+                new PlayReviewCardText(
+                    "Vì sao WHERE DATE(created_at) = '2026-12-31' không dùng được index trên created_at?",
+                    "Bọc cột trong hàm DATE(...) làm mất tính SARGable. Đổi thành khoảng >= '2026-12-31' AND < '2027-01-01'."),
+                new PlayReviewCardText(
+                    "Why can't Postgres use an index for WHERE DATE(created_at) = '2026-12-31'?",
+                    "Wrapping the indexed column in DATE(...) defeats the index. Rewrite as a range: >= '2026-12-31' AND < '2027-01-01'.")),
+
+            ["ci-domino:stage-lint-first"] = new(
+                new PlayReviewCardText(
+                    "Trong pipeline CI, vì sao nên đặt bước lint/typecheck TRƯỚC bước build nặng và deploy?",
+                    "Fail-fast: bắt lỗi cú pháp và kiểu dữ liệu chỉ trong vài giây thay vì chờ build image mất nhiều phút."),
+                new PlayReviewCardText(
+                    "Why should lint and typecheck run BEFORE heavy builds and deployment in CI?",
+                    "Fail-fast: catch syntax and type errors in seconds instead of wasting minutes building a broken image.")),
+            ["ci-domino:stage-test-before-build"] = new(
+                new PlayReviewCardText(
+                    "Thứ tự chuẩn của một CI pipeline an toàn gồm 5 bước là gì?",
+                    "lint -> test -> build -> security-scan -> deploy. Không bao giờ deploy trước khi test và scan xanh."),
+                new PlayReviewCardText(
+                    "What is the safe canonical order for a 5-stage CI pipeline?",
+                    "lint -> test -> build -> security-scan -> deploy. Never deploy before tests and scans pass.")),
+            ["ci-domino:stage-scan-before-deploy"] = new(
+                new PlayReviewCardText(
+                    "Nếu bước security-scan phát hiện secret hoặc lỗ hổng HIGH/CRITICAL, pipeline cần làm gì?",
+                    "Chặn đứng (fail) ngay trước bước deploy để không đẩy bản có rủi ro lên môi trường production."),
+                new PlayReviewCardText(
+                    "What should happen when security-scan flags a leaked secret or CRITICAL CVE?",
+                    "Stop the pipeline before deploy so vulnerable code never reaches production.")),
+            ["ci-domino:stage-fail-fast-gate"] = new(
+                new PlayReviewCardText(
+                    "Lợi ích của chốt chặn branch protection bắt buộc mọi CI check xanh trước khi merge là gì?",
+                    "Giữ nhánh main luôn chạy được, tránh đẩy lỗi dây chuyền sang toàn bộ nhóm và bản deploy tự động."),
+                new PlayReviewCardText(
+                    "Why enable branch protection requiring green CI checks before merging?",
+                    "It keeps main deployable and prevents broken commits from cascading across teammates and live deploys.")),
         };
 
     private readonly IReadOnlyDictionary<string, PlayReviewCardEntry> _entries;
