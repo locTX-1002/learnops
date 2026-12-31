@@ -6,10 +6,30 @@ const course = (id: string, title: string, doneCount: number, totalCount: number
   id, title, status: "studying", nextStep: null, percent: 0, doneCount, totalCount, currentWeek: null, weeks: [],
 });
 
-async function open(page: Page, roadmaps: object[]) {
+const ACTIVITY_90 = {
+  timeZone: "Asia/Ho_Chi_Minh",
+  startDate: "2026-10-03",
+  endDate: "2026-12-31",
+  totalActions: 12,
+  activeDays: 3,
+  currentStreak: 2,
+  longestStreak: 5,
+  days: [
+    { date: "2026-12-29", count: 3, lessons: 2, reviews: 1, plays: 0 },
+    { date: "2026-12-30", count: 4, lessons: 2, reviews: 1, plays: 1 },
+    { date: "2026-12-31", count: 5, lessons: 3, reviews: 2, plays: 0 },
+  ],
+};
+
+async function open(page: Page, roadmaps: object[], activityStatus = 200) {
   await fakeSession(page);
   await page.route("**/bff/api/me", (route) => route.fulfill({ json: ME }));
   await page.route("**/bff/api/dashboard", (route) => route.fulfill({ json: { roadmaps, errorLogsLast7Days: 0, studyActivity: null } }));
+  await page.route("**/bff/api/dashboard/activity*", (route) =>
+    activityStatus === 200
+      ? route.fulfill({ json: ACTIVITY_90 })
+      : route.fulfill({ status: activityStatus, json: { code: "api_unavailable" } }),
+  );
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Tài khoản" }).click();
   await page.getByRole("link", { name: "Hồ sơ của bạn" }).click();
@@ -26,11 +46,21 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(ticket).toContainText("Lên tàu từ tháng 12 năm 2026");
     await expect(ticket.getByRole("definition")).toHaveText(["2", "7"]);
     await expect(page.getByRole("link", { name: "Tiếng Trung" })).toHaveAttribute("href", "/roadmaps/r2");
-    await expect(page.getByRole("progressbar", { name: "Fullstack .NET" })).toHaveAttribute("value", "3");
+    await expect(page.getByRole("progressbar", { name: "Fullstack .NET" }).first()).toHaveAttribute("value", "3");
+    await expect(page.getByRole("heading", { name: "Nhà ga thành tích 3D" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nhịp học 90 ngày qua" })).toBeVisible();
+    await expect(page.locator("[data-date='2026-12-31']")).toBeVisible();
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
   });
 }
+
+test("API hoạt động 90 ngày lỗi thì báo trung thực, không vẽ ô giả", async ({ page }) => {
+  await open(page, [course("r1", "Fullstack .NET", 3, 40)], 500);
+  await expect(page.getByText("Chưa tải được lịch sử học 90 ngày. Bạn thử lại sau nhé.")).toBeVisible();
+  await expect(page.locator("[data-date]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
+});
 
 test("chưa có khóa nào thì hồ sơ mời chọn khóa; đổi tên xong vé đổi theo", async ({ page }) => {
   await open(page, []);

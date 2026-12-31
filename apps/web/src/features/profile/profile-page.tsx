@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityHeatmap } from "@/features/activity/activity-heatmap";
 import { callApi } from "@/features/api/api-client";
 import type { Problem, SignedInUser } from "@/features/auth/auth-client";
 import type { DashboardData } from "@/features/dashboard/dashboard-data";
+import { TrainDepot3D } from "@/features/depot/train-depot";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
+import { ropeColor } from "@/features/roadmaps/roadmap-data";
 import { DisplayNameForm } from "@/features/settings/display-name-form";
 import { SettingsFold } from "@/features/settings/settings-fold";
 import { ProfileSkeleton } from "@/features/shell/page-skeleton";
 import { useLogout } from "@/features/shell/use-logout";
-import { StudyHeatmap } from "@/features/study/study-heatmap";
 import styles from "./profile.module.css";
 
 /** Hồ sơ là vé hành khách: bạn là ai, đang đi những chuyến nào, học đều ra sao. */
@@ -37,6 +39,16 @@ export function ProfilePage() {
   }, [load]);
 
   const courses = study?.roadmaps ?? [];
+  const courseIds = courses.map((course) => course.id);
+  const depotCourses = courses.map((course) => ({
+    id: course.id,
+    title: course.title,
+    status: course.status,
+    percent: course.percent,
+    doneCount: course.doneCount,
+    totalCount: course.totalCount,
+    colorIndex: ropeColor(courseIds, course.id),
+  }));
   const lessonsDone = courses.reduce((sum, course) => sum + course.doneCount, 0);
   const joined = me && new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(me.createdAt));
 
@@ -91,7 +103,8 @@ export function ProfilePage() {
           </ul>
         </section>
       )}
-      {study?.studyActivity && <StudyHeatmap activity={study.studyActivity} />}
+      {study && <TrainDepot3D courses={depotCourses} />}
+      <ActivityHeatmap legacyActivity={study?.studyActivity ?? null} />
       {me && (
         <section aria-labelledby="profile-account">
           <h2 id="profile-account">{t("nav.account")}</h2>
