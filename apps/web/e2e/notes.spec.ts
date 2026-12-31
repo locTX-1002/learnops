@@ -522,3 +522,29 @@ test("TC-131 đăng xuất khi còn nháp thì hỏi; đồng ý thì xóa nháp
   expect(logouts).toBe(1);
   expect(await draftCount(page)).toBe(0);
 });
+
+test("TC-131 đăng xuất từ trang giới thiệu cũng hỏi về nháp còn dở và xóa nháp", async ({ page }) => {
+  const server = await fakeNotes(page, [{ title: "Docker", contentMd: "cũ" }]);
+  let logouts = 0;
+  await page.route("**/bff/auth/logout", (route) => {
+    logouts++;
+    return route.fulfill({ status: 204 });
+  });
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.goto("/notes/n1");
+  await expect(content(page)).toHaveValue("cũ");
+  server.down = problem(503, "api_unavailable");
+  await content(page).fill("nháp còn dở");
+  await saveStatus(page, "Chưa lưu được, sẽ thử lại");
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Tài khoản" }).click();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  const dialog = page.getByRole("dialog", { name: "Bạn còn 1 thay đổi chưa lưu. Vẫn đăng xuất chứ?" });
+  await expect(dialog).toBeVisible();
+  expect(logouts).toBe(0);
+  await dialog.getByRole("button", { name: "Đăng xuất" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(logouts).toBe(1);
+  expect(await draftCount(page)).toBe(0);
+});

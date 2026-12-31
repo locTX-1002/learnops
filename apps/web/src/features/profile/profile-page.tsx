@@ -7,6 +7,7 @@ import { callApi } from "@/features/api/api-client";
 import type { Problem, SignedInUser } from "@/features/auth/auth-client";
 import type { DashboardData } from "@/features/dashboard/dashboard-data";
 import { TrainDepot3D } from "@/features/depot/train-depot";
+import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { emitUserDisplayName } from "@/features/shell/user-avatar-event";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
@@ -21,7 +22,7 @@ import styles from "./profile.module.css";
 export function ProfilePage() {
   const { t, locale } = usePreferences();
   const localeRef = useRef(locale);
-  const [askThenLogout, logoutNotice] = useLogout();
+  const [askThenLogout, logoutNotice] = useLogout(useDrafts());
   const [me, setMe] = useState<SignedInUser | null>(null);
   const [study, setStudy] = useState<DashboardData | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
