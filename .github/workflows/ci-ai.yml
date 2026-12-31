@@ -10,8 +10,9 @@ on:
 permissions:
   contents: read
 
+# Trên main mỗi commit một nhóm riêng: nhiều PR merge liền nhau thì lần đang chờ không bị GitHub hủy, commit không đỏ oan.
 concurrency:
-  group: ci-ai-${{ github.ref }}
+  group: ci-ai-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
