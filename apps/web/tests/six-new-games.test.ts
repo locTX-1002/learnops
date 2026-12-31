@@ -62,6 +62,10 @@ describe("Six new interactive mini-games contract and engines", () => {
     for (const item of SWITCHYARD_ITEMS) {
       expect(isSwitchyardOrderCorrect(item.expectedOrder, item), item.key).toBe(true);
       expect(isSwitchyardOrderCorrect([...item.expectedOrder].reverse(), item), item.key).toBe(false);
+      for (const order of item.otherOrders ?? []) {
+        expect([...order].sort(), item.key).toEqual([...item.expectedOrder].sort());
+        expect(isSwitchyardOrderCorrect(order, item), item.key).toBe(true);
+      }
     }
     for (const item of CI_DOMINO_ITEMS) {
       expect(isCiOrderCorrect(item.expectedOrder, item), item.key).toBe(true);
