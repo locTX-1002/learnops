@@ -1,6 +1,8 @@
 /* Trong ứng dụng: nền yên, màu chỉ nằm trên dây của từng lộ trình. */
 .app-header {
+  box-sizing: border-box;
   display: flex;
+  width: 100%;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -27,20 +29,6 @@
 .dashboard-head p {
   margin-top: 0.6rem;
   color: var(--ink-soft);
-}
-/* Giữ sẵn một dòng cho lối vào ôn thẻ để Tổng quan không nhảy bố cục khi API trả về muộn. */
-.dashboard-review-slot {
-  display: flex;
-  align-items: center;
-  min-height: 1.75rem;
-  margin-top: 0.45rem;
-  font-variant-numeric: tabular-nums;
-}
-.dashboard-review-link {
-  color: var(--accent);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .roadmap-loading {
   min-height: 11rem;

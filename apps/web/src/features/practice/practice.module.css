@@ -197,12 +197,6 @@
 .gameNote {
   color: var(--ink-soft);
 }
-.game {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  padding: clamp(0.9rem, 2.4vw, 1.75rem);
-}
 
 @media (max-width: 52rem) {
   .list {

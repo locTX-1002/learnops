@@ -366,7 +366,7 @@ test("xóa mục rồi rời trang trước khi máy chủ trả lời: vẫn c�
   server.writeDelayMs = 1_500;
   await openActions(page, "Quan hệ");
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
-  await page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Ghi chú" }).click();
+  await page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Sổ tay" }).click();
   await expect(page).toHaveURL(/\/notes$/);
   await expect(page.getByRole("button", { name: "Hoàn tác" })).toBeVisible();
 });

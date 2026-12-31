@@ -73,7 +73,7 @@ export const SEARCH_TEXTS = {
     actSpeaking: "Speaking and shadowing practice",
     actWriting: "Hanzi & Kana stroke pad",
     actTyping: "Multi-language typing practice (Pinyin, Kana, Dictation)",
-    actGames: "Practice: all games",
+    actGames: "Practice: game arcade",
     actTrash: "Trash",
     actProfile: "Your profile",
     actSettings: "Settings",

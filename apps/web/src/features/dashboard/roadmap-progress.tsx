@@ -116,6 +116,7 @@ export function RoadmapProgress({
     return (
       <section className="roadmap" aria-labelledby={`roadmap-${roadmap.id}`}>
         <JourneyMap
+          alwaysNight
           weeks={weeks}
           currentWeekId={currentWeek?.id ?? null}
           color={color}

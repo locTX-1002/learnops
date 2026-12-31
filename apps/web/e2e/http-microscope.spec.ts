@@ -241,7 +241,7 @@ test("dọn dẹp WebGL khi vào/ra 3 lần và ngừng vẽ khi tab ẩn", asyn
 
   // Vào rồi rời trang 3 lần trong cùng một tab (SPA).
   for (let i = 0; i < 3; i++) {
-    await page.getByRole("link", { name: "Ghi chú" }).click();
+    await page.getByRole("link", { name: "Sổ tay" }).click();
     await page.waitForURL("**/notes");
     // Chờ React gỡ canvas khỏi DOM để cleanup Effect chắc chắn đã chạy.
     await expect(page.getByTestId("hm-canvas")).toHaveCount(0);

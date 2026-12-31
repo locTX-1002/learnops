@@ -7,13 +7,7 @@
   --hm-4: #8c5d00;
   --hm-cell: 24px;
   --hm-gap: 4px;
-  margin-top: 1.5rem;
-  border: 1px solid var(--line);
-  border-top: 4px solid var(--action);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 1.05rem 1.2rem;
-  box-shadow: var(--shadow-sm);
+  margin-top: 3.5rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -57,8 +51,7 @@
 }
 
 .head h2 {
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
+  font-size: 1.6rem;
 }
 
 .rangeLabel {
@@ -68,27 +61,21 @@
 }
 
 .metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
-  margin: 0 0 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.8rem 2.4rem;
+  margin: 0 0 1.6rem;
 }
 
 .metric {
   display: grid;
   gap: 0.1rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--line-subtle);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-  min-width: 0;
 }
 
 .metric dt {
   color: var(--ink-soft);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 0.9rem;
 }
 
 .metric dd {
@@ -98,6 +85,12 @@
   font-weight: 700;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
+}
+
+/* Chuỗi ngày đang giữ là con số người học quan tâm nhất. */
+.metric:first-child dd {
+  font-size: 4.4rem;
+  line-height: 0.9;
 }
 
 .metricUnit {
@@ -346,7 +339,33 @@ button.cell:focus-visible {
   }
 
   .metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-content: start;
+    max-width: 21rem;
+    margin: 0;
+  }
+
+  .metric:first-child {
+    flex-basis: 100%;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 3rem;
+  }
+
+  .card > * {
+    grid-column: 1 / -1;
+  }
+
+  .card > .metrics {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+
+  .card > .metrics ~ * {
+    grid-column: 2;
   }
 }
 

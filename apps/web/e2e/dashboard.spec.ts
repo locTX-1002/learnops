@@ -228,9 +228,9 @@ test("bấm menu thì chuyển trang ngay cả khi máy chủ web chưa kịp tr
   await page.waitForLoadState("networkidle");
   // Từ đây mọi lần xin khung trang đều treo, như lúc máy chủ đang bận.
   await page.route(/[?&]_rsc=/, () => {});
-  await page.getByRole("navigation").getByRole("link", { name: "Ghi chú" }).click();
+  await page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Sổ tay" }).click();
   await expect(page).toHaveURL(/\/notes$/);
-  await expect(page.getByRole("link", { name: "Ghi chú" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Sổ tay" })).toHaveAttribute("aria-current", "page");
 });
 
 const details = {

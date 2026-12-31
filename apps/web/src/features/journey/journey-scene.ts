@@ -30,6 +30,7 @@ import { MeshBuilder } from "./journey-mesh";
 import { landmarkFor } from "./journey-parts";
 import { buildTrain, CARGO_CAR, type TrainColors } from "./journey-train";
 import { puffTexture } from "./puff-texture";
+import { RouteLight } from "./route-light";
 import { buildScaffold, buildStation, DECK } from "./station-kit";
 import { addTrackBed } from "./track-bed";
 
@@ -51,7 +52,7 @@ interface Mood {
 }
 
 const DAY: Mood = { sky: "#b9d18a", sun: 3.7, sunColor: "#fff1d6", ambient: 1.55, lamp: 0 };
-const NIGHT: Mood = { sky: "#0d1b2a", sun: 1.2, sunColor: "#9db8e8", ambient: 0.8, lamp: 5 };
+const NIGHT: Mood = { sky: "#0d1b2a", sun: 0.85, sunColor: "#8fabe6", ambient: 0.5, lamp: 6 };
 
 /** Biển tên ga cuối. */
 function signFace(text: string, background: string, at: Vector3): Mesh {
@@ -99,6 +100,7 @@ export class JourneyScene {
   /** Màu đủ và màu nhạt của từng công trình. */
   private readonly tints: { full: BufferAttribute; pale: BufferAttribute }[] = [];
   private readonly train;
+  private readonly route: RouteLight;
   private readonly sun = new DirectionalLight();
   private readonly ambient = new HemisphereLight("#ffffff", "#8a9a6a");
   readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
@@ -123,6 +125,8 @@ export class JourneyScene {
     this.grove = new Land(this.scene, layout, (x, z) => this.distanceToTrack(x, z), this).grove;
     this.addStations(colors.body, finalLabel);
     this.addGlow();
+    this.route = new RouteLight(this.samples, this.length);
+    this.scene.add(this.route.mesh);
     this.addSun();
   }
 
@@ -134,7 +138,9 @@ export class JourneyScene {
     this.sun.color.set(mood.sunColor);
     this.ambient.intensity = mood.ambient;
     this.lamps.emissiveIntensity = mood.lamp;
+    this.ambient.color.set(night ? "#8fb0ee" : "#ffffff");
     this.glow.visible = night;
+    this.route.mesh.visible = night;
   }
 
   /** Tuần xong thì công trình đủ màu, tuần đang học thì đủ màu nhưng còn giàn giáo, tuần sau thì nhạt. */
@@ -149,6 +155,7 @@ export class JourneyScene {
   /** `at` là vị trí đầu tàu trên đường ray, 0 đến 1. */
   placeTrain(at: number) {
     let head = at + STOP_AHEAD / this.length;
+    this.route.shineFrom(head);
     for (const { group, length } of this.train) {
       const middle = head - length / 2 / this.length;
       group.visible = middle > 0.001;

@@ -15,7 +15,7 @@
   min-height: min(47rem, 100dvh - 4.5rem);
   margin: calc(-1 * clamp(1rem, 4vh, 3rem)) calc(50% - 50vw) 2.5rem;
   overflow: clip;
-  background: #10161b;
+  background: #0d1b2a;
   color: var(--ink);
 }
 .view {
@@ -26,7 +26,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #0d1318f2 0, #0d1318d9 34%, #0d131800 62%);
+  background: linear-gradient(#0d1b2a00 78%, #0d1b2a), linear-gradient(90deg, #0d1318e6 0, #0d1318c7 32%, #0d131800 60%);
 }
 .photo {
   object-fit: cover;
@@ -220,7 +220,7 @@
     height: 21rem;
   }
   .view::after {
-    background: linear-gradient(#10161b66 0, #10161b00 35%, #10161b 100%);
+    background: linear-gradient(#0d1b2a66 0, #0d1b2a00 35%, #0d1b2a 100%);
   }
   .content {
     gap: 1.1rem;

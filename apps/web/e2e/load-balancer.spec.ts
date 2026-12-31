@@ -297,7 +297,7 @@ test.describe("cảnh 3D", () => {
       await page.getByRole("button", { name: "Bắt đầu ca trực" }).click();
       await expect.poll(liveContexts).toBe(1);
 
-      await page.getByRole("navigation").getByRole("link", { name: "Ghi chú" }).click();
+      await page.getByRole("navigation", { name: "Trang chính" }).getByRole("link", { name: "Sổ tay" }).click();
       await expect(page).toHaveURL(/\/notes$/);
       await expect.poll(liveContexts).toBe(0);
       await expect.poll(activeRafs).toBe(0);
