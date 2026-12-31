@@ -25,10 +25,13 @@ import {
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
+  TorusGeometry,
   Vector3,
 } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { buildTrain } from "@/features/journey/journey-train";
 import { puffTexture } from "@/features/journey/puff-texture";
+import { createContactShadowTexture } from "@/features/journey/stage-env";
 import type { FilmTextureBundle } from "./film-textures";
 
 export const STRAND_COUNT = 4;
@@ -980,11 +983,44 @@ export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
     cursorZ -= carLen + 0.35;
   });
 
-  // Twin bright headlamps on the sculpted nose (pointing along +Z).
-  const lampLensMat = new MeshBasicMaterial({ color: "#fff3c2" });
-  const centerLamp = new Mesh(new SphereGeometry(0.18, 12, 10), lampLensMat);
-  centerLamp.position.set(0, 1.04, -0.05);
-  group.add(centerLamp);
+  // Twin sleek recessed horizontal LED headlight bars + golden brow trim (replaces round dot lamp).
+  const lampLensMat = new MeshBasicMaterial({ color: "#fff6d6" });
+  const headlampGeo = new RoundedBoxGeometry(0.42, 0.11, 0.08, 3, 0.04);
+  for (const sx of [-0.56, 0.56]) {
+    const bar = new Mesh(headlampGeo, lampLensMat);
+    bar.position.set(sx, 0.96, 0.04);
+    group.add(bar);
+  }
+  const browMat = new MeshBasicMaterial({ color: "#f5b800", transparent: true, opacity: 0.9 });
+  const brow = new Mesh(new BoxGeometry(1.16, 0.035, 0.05), browMat);
+  brow.position.set(0, 1.12, -0.02);
+  group.add(brow);
+
+  // Folded roof steel pantograph on car 0 roof for realistic electric high-speed rail silhouette.
+  const pantoMat = new MeshStandardMaterial({ color: "#7f8894", roughness: 0.34, metalness: 0.88 });
+  const pantoBase = new Mesh(new RoundedBoxGeometry(0.95, 0.08, 1.25, 2, 0.03), pantoMat);
+  pantoBase.position.set(0, 2.58, -4.2);
+  const strutGeo = new BoxGeometry(0.055, 0.58, 0.055);
+  for (const sx of [-0.28, 0.28]) {
+    const strutA = new Mesh(strutGeo, pantoMat);
+    strutA.position.set(sx, 2.84, -3.96);
+    strutA.rotation.x = 0.68;
+    const strutB = new Mesh(strutGeo, pantoMat);
+    strutB.position.set(sx, 2.84, -4.44);
+    strutB.rotation.x = -0.68;
+    group.add(strutA, strutB);
+  }
+  const shoe = new Mesh(new RoundedBoxGeometry(1.18, 0.05, 0.14, 2, 0.02), pantoMat);
+  shoe.position.set(0, 3.06, -4.2);
+  group.add(pantoBase, shoe);
+
+  // Soft elliptical contact AO shadow resting on the viaduct beneath the locomotive & lead cars.
+  const aoTex = createContactShadowTexture();
+  const aoMat = new MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0.62, depthWrite: false });
+  const aoPlane = new Mesh(new PlaneGeometry(3.8, 13.5), aoMat);
+  aoPlane.rotation.x = -Math.PI / 2;
+  aoPlane.position.set(0, 0.02, -5.2);
+  group.add(aoPlane);
 
   // Anamorphic horizontal cinema lens flare streaking across the locomotive nose.
   const flareMat = new SpriteMaterial({
@@ -1128,51 +1164,66 @@ export function createDawnStation(textures: FilmTextureBundle): DawnStation {
     color: "#363332",
     roughness: 0.72,
     metalness: 0.14,
+    transparent: true,
+    opacity: 0,
   });
-  const edgeMat = new MeshBasicMaterial({ color: "#f5b800", transparent: true, opacity: 0.85 });
-  const roofMat = new MeshStandardMaterial({ color: "#15171b", roughness: 0.42, metalness: 0.72 });
+  const edgeMat = new MeshBasicMaterial({ color: "#f5b800", transparent: true, opacity: 0 });
+  const roofMat = new MeshStandardMaterial({
+    color: "#15171b",
+    roughness: 0.36,
+    metalness: 0.78,
+    transparent: true,
+    opacity: 0,
+  });
   const steelMat = new MeshStandardMaterial({
     map: textures.brushedSteel.map,
     roughnessMap: textures.brushedSteel.roughnessMap,
-    color: "#4a515b",
-    roughness: 0.34,
-    metalness: 0.86,
+    color: "#5c6470",
+    roughness: 0.28,
+    metalness: 0.9,
+    transparent: true,
+    opacity: 0,
   });
   const glassMat = new MeshStandardMaterial({
     color: "#a7cde0",
     transparent: true,
-    opacity: 0.24,
+    opacity: 0,
     roughness: 0.08,
     metalness: 0.4,
     side: DoubleSide,
   });
-  const lightBarMat = new MeshBasicMaterial({ color: "#ffd875", transparent: true, opacity: 0.95 });
+  const lightBarMat = new MeshBasicMaterial({ color: "#ffd875", transparent: true, opacity: 0 });
 
-  // Main station platform on the left side (-X) running parallel to the parked train.
+  // Main beveled station platform on the left side (-X) running parallel to the parked train.
   const stationZ = -18;
   const platLength = 46;
-  const platform = new Mesh(new BoxGeometry(7.2, 0.92, platLength), deckMat);
+  const platform = new Mesh(new RoundedBoxGeometry(7.2, 0.92, platLength, 3, 0.12), deckMat);
   platform.position.set(-5.6, 0.16, stationZ);
   platform.receiveShadow = true;
   group.add(platform);
 
   // Crisp glowing signal-gold safety edge stripe along the train-facing platform curb.
-  const safetyStripe = new Mesh(new BoxGeometry(0.16, 0.08, platLength - 0.6), edgeMat);
+  const safetyStripe = new Mesh(new RoundedBoxGeometry(0.16, 0.07, platLength - 0.8, 2, 0.03), edgeMat);
   safetyStripe.position.set(-2.12, 0.64, stationZ);
   group.add(safetyStripe);
 
-  // Cantilevered architectural steel canopy sheltering the platform.
-  const canopy = new Mesh(new BoxGeometry(7.6, 0.26, platLength - 6), roofMat);
+  // Beveled cantilevered architectural steel canopy sheltering the platform.
+  const canopy = new Mesh(new RoundedBoxGeometry(7.8, 0.24, platLength - 6, 3, 0.08), roofMat);
   canopy.position.set(-5.4, 5.2, stationZ);
   canopy.rotation.z = 0.05;
   canopy.castShadow = true;
   canopy.receiveShadow = true;
   group.add(canopy);
 
+  // Dark brushed steel fascia trim framing the canopy rim.
+  const fascia = new Mesh(new RoundedBoxGeometry(0.14, 0.28, platLength - 6, 2, 0.04), steelMat);
+  fascia.position.set(-1.52, 5.38, stationZ);
+  group.add(fascia);
+
   // Glowing golden strip lights tucked beneath the canopy lips.
-  const underLight = new Mesh(new BoxGeometry(0.28, 0.12, platLength - 7), lightBarMat);
+  const underLight = new Mesh(new BoxGeometry(0.24, 0.1, platLength - 7), lightBarMat);
   underLight.position.set(-2.35, 4.98, stationZ);
-  const rearUnderLight = new Mesh(new BoxGeometry(0.28, 0.12, platLength - 7), lightBarMat);
+  const rearUnderLight = new Mesh(new BoxGeometry(0.24, 0.1, platLength - 7), lightBarMat);
   rearUnderLight.position.set(-7.9, 4.78, stationZ);
   group.add(underLight, rearUnderLight);
 
@@ -1180,28 +1231,25 @@ export function createDawnStation(textures: FilmTextureBundle): DawnStation {
   const glassWall = new Mesh(new PlaneGeometry(platLength - 4, 1.35), glassMat);
   glassWall.position.set(-9.0, 1.28, stationZ);
   glassWall.rotation.y = Math.PI / 2;
-  const topRail = new Mesh(new BoxGeometry(0.1, 0.08, platLength - 4), steelMat);
+  const topRail = new Mesh(new RoundedBoxGeometry(0.1, 0.08, platLength - 4, 2, 0.03), steelMat);
   topRail.position.set(-9.0, 1.98, stationZ);
   group.add(glassWall, topRail);
 
-  // Sleek steel support pillars, diagonal roof trusses, waiting benches, and warm bollards.
-  const pillarGeo = new BoxGeometry(0.32, 4.6, 0.32);
-  const trussGeo = new BoxGeometry(3.8, 0.14, 0.16);
-  const benchGeo = new BoxGeometry(0.75, 0.42, 2.2);
-  const bollardGeo = new CylinderGeometry(0.09, 0.11, 1.05, 10);
-  const bollardCapGeo = new SphereGeometry(0.11, 10, 8);
+  // Six curved architectural steel station arches anchored cleanly from rear deck columns up into the canopy.
+  const ribGeo = new TorusGeometry(3.2, 0.12, 10, 24, Math.PI * 0.56);
+  const rearColGeo = new RoundedBoxGeometry(0.26, 4.55, 0.26, 2, 0.05);
+  const benchGeo = new RoundedBoxGeometry(0.82, 0.42, 2.4, 3, 0.08);
+  const slotLightGeo = new BoxGeometry(0.14, 0.05, 1.2);
   for (let i = 0; i < 6; i++) {
     const z = stationZ - 17 + i * 6.8;
-    const pillar = new Mesh(pillarGeo, steelMat);
-    pillar.position.set(-5.8, 2.85, z);
-    pillar.castShadow = true;
-    group.add(pillar);
-
-    const truss = new Mesh(trussGeo, steelMat);
-    truss.position.set(-4.1, 4.25, z);
-    truss.rotation.z = 0.44;
-    truss.castShadow = true;
-    group.add(truss);
+    const col = new Mesh(rearColGeo, steelMat);
+    col.position.set(-8.35, 2.75, z);
+    col.castShadow = true;
+    const rib = new Mesh(ribGeo, steelMat);
+    rib.position.set(-5.35, 2.2, z);
+    rib.rotation.z = Math.PI * 0.44;
+    rib.castShadow = true;
+    group.add(col, rib);
 
     if (i % 2 === 1) {
       const bench = new Mesh(benchGeo, roofMat);
@@ -1211,23 +1259,21 @@ export function createDawnStation(textures: FilmTextureBundle): DawnStation {
       group.add(bench);
     }
 
-    const bollard = new Mesh(bollardGeo, steelMat);
-    bollard.position.set(-3.1, 1.12, z);
-    const cap = new Mesh(bollardCapGeo, lightBarMat);
-    cap.position.set(-3.1, 1.72, z);
-    group.add(bollard, cap);
+    const floorSlot = new Mesh(slotLightGeo, lightBarMat);
+    floorSlot.position.set(-2.95, 0.64, z);
+    group.add(floorSlot);
   }
 
-  // Suspended crisp LED Departure Board ("LEARNOPS EXPRESS | 6 TRACKS · 127 LESSONS | FSRS-5 LIVE").
-  const ledBoardMat = new MeshBasicMaterial({ map: textures.ledBoard, side: DoubleSide });
-  const ledFrame = new Mesh(new BoxGeometry(7.2, 1.9, 0.24), roofMat);
+  // Suspended beveled LED Departure Board ("LEARNOPS EXPRESS | 6 TRACKS · 127 LESSONS | FSRS-5 LIVE").
+  const ledBoardMat = new MeshBasicMaterial({ map: textures.ledBoard, side: DoubleSide, transparent: true, opacity: 0 });
+  const ledFrame = new Mesh(new RoundedBoxGeometry(7.3, 1.95, 0.24, 3, 0.08), roofMat);
   ledFrame.position.set(-5.3, 6.25, -4.5);
   const ledFace = new Mesh(new PlaneGeometry(6.9, 1.72), ledBoardMat);
   ledFace.position.set(-5.3, 6.25, -4.36);
   group.add(ledFrame, ledFace);
 
   // Glowing 90-Day Activity Heatmap wall mounted along the station interior back bay.
-  const heatmapMat = new MeshBasicMaterial({ map: textures.heatmapWall, side: DoubleSide });
+  const heatmapMat = new MeshBasicMaterial({ map: textures.heatmapWall, side: DoubleSide, transparent: true, opacity: 0 });
   const heatmapPanel = new Mesh(new PlaneGeometry(8.4, 3.15), heatmapMat);
   heatmapPanel.position.set(-8.86, 2.95, -18);
   heatmapPanel.rotation.y = Math.PI / 2;
@@ -1242,13 +1288,10 @@ export function createDawnStation(textures: FilmTextureBundle): DawnStation {
     return cone;
   });
 
-  // Opposite secondary passenger platform strip on right (+X) for balanced wide crane composition.
-  const rightPlat = new Mesh(new BoxGeometry(4.2, 0.86, 36), deckMat);
-  rightPlat.position.set(4.1, 0.13, stationZ - 2);
-  rightPlat.receiveShadow = true;
-  const rightStripe = new Mesh(new BoxGeometry(0.14, 0.07, 35), edgeMat);
-  rightStripe.position.set(2.12, 0.58, stationZ - 2);
-  group.add(rightPlat, rightStripe);
+  // Low-profile glowing golden rail-edge guide strip along +X so the sunrise horizon stays wide open.
+  const rightGuide = new Mesh(new BoxGeometry(0.14, 0.05, 42), edgeMat);
+  rightGuide.position.set(2.15, 0.04, stationZ - 2);
+  group.add(rightGuide);
 
   // Warm overhead station flood lights casting rich amber glow over train & canopy.
   const warmPoolA = new PointLight("#f5b800", 48, 42, 1.3);
@@ -1258,13 +1301,20 @@ export function createDawnStation(textures: FilmTextureBundle): DawnStation {
   group.add(warmPoolA, warmPoolB);
 
   function setGlow(amount: number) {
-    const a = clamp01(amount);
+    const a = smoothstep(clamp01(amount));
+    group.position.y = lerp(-1.8, 0, a);
     warmPoolA.intensity = 52 * a;
     warmPoolB.intensity = 46 * a;
-    edgeMat.opacity = 0.25 + 0.7 * a;
-    lightBarMat.opacity = 0.2 + 0.8 * a;
+    deckMat.opacity = a;
+    roofMat.opacity = a;
+    steelMat.opacity = a;
+    glassMat.opacity = 0.24 * a;
+    ledBoardMat.opacity = a;
+    heatmapMat.opacity = a;
+    edgeMat.opacity = 0.92 * a;
+    lightBarMat.opacity = 0.95 * a;
     for (const cone of cones) cone.uniforms.uOpacity.value = 0.14 * a;
-    group.visible = a > 0.02;
+    group.visible = amount > 0.005;
   }
 
   setGlow(0);

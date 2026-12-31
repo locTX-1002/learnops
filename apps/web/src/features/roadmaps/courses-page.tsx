@@ -11,7 +11,7 @@ import type { RoadmapSummary, RoadmapTemplate } from "./roadmap-data";
 import { Station } from "./station";
 import { useCourseActions } from "./use-course-actions";
 
-/** Mọi khóa ở một nơi: sân ga, khóa của bạn, bảng giờ, tự tạo (FR-18). */
+/** Mọi khóa ở một nơi: sân ga, khóa của bạn, công cụ AI & thực hành, bảng giờ, tự tạo (FR-18). */
 export function CoursesPage() {
   const { t } = usePreferences();
   const router = useRouter();
