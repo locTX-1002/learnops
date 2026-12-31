@@ -111,7 +111,7 @@ jobs:
           ! grep -qi "has the following vulnerable packages" vuln.txt
 
   # Ruleset nên bắt buộc check này: build-test trùng tên với job của ci-web, và bị bỏ qua cả khi job changes hỏng.
-  api-ok:
+  api-tests-passed:
     needs: [changes, build-test]
     if: always()
     runs-on: ubuntu-latest

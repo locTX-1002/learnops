@@ -128,7 +128,7 @@ jobs:
           retention-days: 7
 
   # Ruleset chỉ cần bắt buộc một check này. Job ma trận bị bỏ qua thì không có tên từng trình duyệt để bắt buộc.
-  web-ok:
+  web-tests-passed:
     needs: [changes, build-test, browser-test]
     if: always()
     runs-on: ubuntu-latest
