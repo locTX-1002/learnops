@@ -143,6 +143,9 @@ export function AppHeader() {
             <Link href="/review" aria-current={section === "review" ? "page" : undefined}>
               {searchText(locale, "actReview")}
             </Link>
+            <Link href="/">
+              {t("common.home")}
+            </Link>
           </div>
           <DisplayControls signedIn />
           <button type="button" className="menu-logout" onClick={askThenLogout}>
