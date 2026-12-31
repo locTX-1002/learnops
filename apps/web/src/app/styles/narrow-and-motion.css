@@ -167,7 +167,14 @@
   .public:not(:has(.ropes)) main {
     padding-top: 4rem;
   }
-  html:not([data-ropes="off"]) .public:has(.ropes) .motion-toggle {
+  .public:has(.ropes) main:not(:has(.story)) ~ .motion-toggle {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  html:not([data-ropes="off"]) .public:has(.ropes) main:has(.story) ~ .motion-toggle {
     position: relative;
     right: auto;
     bottom: auto;
