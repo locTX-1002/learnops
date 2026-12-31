@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { hasVoice, speakWord, stopSpeaking, watchVoices } from "./word-voice";
+import { hasVoice, SPEECH_RATE, speakUtterance, stopSpeaking, watchVoices, type SpeechRate } from "./word-voice";
+import { usePreferences } from "@/features/preferences/preferences-provider";
+import { writingText } from "@/features/writing/writing-texts";
 import styles from "./language-games.module.css";
 
 const WAVE_BARS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
@@ -31,13 +33,16 @@ export function useWordSpeech(lang: string, pulseMs = 950) {
   }, [clearPulse]);
 
   const speak = useCallback(
-    (text: string, overrideLang?: string) => {
+    (text: string, overrideLang?: string, rate: SpeechRate = SPEECH_RATE.slow) => {
       const targetLang = overrideLang ?? lang;
       clearPulse();
-      const started = speakWord(text, targetLang, () => {
-        clearPulse();
-        setSpeaking(false);
-        setSpeechFailed(true);
+      const started = speakUtterance(text, targetLang, {
+        rate,
+        onFail: () => {
+          clearPulse();
+          setSpeaking(false);
+          setSpeechFailed(true);
+        },
       });
       if (!started) {
         setSpeaking(false);
@@ -56,8 +61,21 @@ export function useWordSpeech(lang: string, pulseMs = 950) {
   );
 
   const resetFailure = useCallback(() => setSpeechFailed(false), []);
+  // Danh sách giọng nạp xong sau khi đã báo hỏng thì cho nghe lại.
+  useEffect(() => watchVoices(resetFailure), [resetFailure]);
 
   return { canSpeak: canSpeak && !speechFailed, speechFailed, isSpeaking, speak, resetFailure };
+}
+
+/** Báo khi máy không đọc được, để nút nghe không im lặng. */
+export function NoVoiceNotice({ canSpeak, className }: { canSpeak: boolean; className?: string }) {
+  const { locale } = usePreferences();
+  if (canSpeak) return null;
+  return (
+    <p className={className} role="status">
+      {writingText(locale, "listenUnavailable")}
+    </p>
+  );
 }
 
 export function GameHud({

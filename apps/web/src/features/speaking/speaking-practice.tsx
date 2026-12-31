@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { hasVoice, speakUtterance, stopSpeaking, watchVoices } from "@/features/play/word-voice";
+import { hasVoice, SPEECH_RATE, speakUtterance, stopSpeaking, watchVoices, type SpeechRate } from "@/features/play/word-voice";
 import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
@@ -15,8 +15,8 @@ import {
 } from "./speaking-data";
 import { speakingText } from "./speaking-texts";
 import styles from "./speaking.module.css";
+import { useVoiceRecorder } from "./use-voice-recorder";
 
-const MAX_RECORD_SECONDS = 60;
 const REPEAT_GAP_MS = 900;
 
 interface SpeechRecognitionAlternativeLike {
@@ -65,20 +65,7 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 }
 
 const subscribeNoop = () => () => {};
-const getRecorderSupported = () =>
-  typeof window !== "undefined" &&
-  typeof MediaRecorder !== "undefined" &&
-  typeof navigator !== "undefined" &&
-  typeof navigator.mediaDevices?.getUserMedia === "function";
 const getRecognitionSupported = () => getSpeechRecognitionCtor() !== null;
-
-function pickMimeType(): string | undefined {
-  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
-    return undefined;
-  }
-  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-  return candidates.find((type) => MediaRecorder.isTypeSupported(type));
-}
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -99,25 +86,24 @@ export function SpeakingPractice() {
     () => true,
   );
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [activeRate, setActiveRate] = useState<0.75 | 1>(1);
+  const [activeRate, setActiveRate] = useState<SpeechRate>(SPEECH_RATE.normal);
   const [repeatLine, setRepeatLine] = useState(false);
   const [repeatWaiting, setRepeatWaiting] = useState(false);
   const [speechFailed, setSpeechFailed] = useState(false);
   const repeatTimerRef = useRef<number | null>(null);
   const repeatLineRef = useRef(false);
-  const activeRateRef = useRef<0.75 | 1>(1);
+  const activeRateRef = useRef<SpeechRate>(SPEECH_RATE.normal);
 
-  // Local RAM-only recorder (MediaRecorder + Blob ObjectURL)
-  const recorderSupported = useSyncExternalStore(subscribeNoop, getRecorderSupported, () => true);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordSeconds, setRecordSeconds] = useState(0);
-  const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
-  const [recordError, setRecordError] = useState<"denied" | "failed" | "limit" | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const recordTimerRef = useRef<number | null>(null);
-  const recordingUrlRef = useRef<string | null>(null);
+  const {
+    isSupported: recorderSupported,
+    isRecording,
+    seconds: recordSeconds,
+    url: recordingUrl,
+    error: recordError,
+    start: startRecorder,
+    stop: stopRecording,
+    reset: clearRecording,
+  } = useVoiceRecorder();
 
   // Optional live transcript check (SpeechRecognition)
   const recognitionSupported = useSyncExternalStore(subscribeNoop, getRecognitionSupported, () => true);
@@ -140,10 +126,6 @@ export function SpeakingPractice() {
     activeRateRef.current = activeRate;
   }, [activeRate]);
 
-  useEffect(() => {
-    recordingUrlRef.current = recordingUrl;
-  }, [recordingUrl]);
-
   const clearRepeatTimer = useCallback(() => {
     if (repeatTimerRef.current !== null) {
       window.clearTimeout(repeatTimerRef.current);
@@ -161,43 +143,6 @@ export function SpeakingPractice() {
     },
     [clearRepeatTimer],
   );
-
-  const stopStreamTracks = useCallback(() => {
-    if (mediaStreamRef.current) {
-      for (const track of mediaStreamRef.current.getTracks()) {
-        track.stop();
-      }
-      mediaStreamRef.current = null;
-    }
-  }, []);
-
-  const clearRecordTimer = useCallback(() => {
-    if (recordTimerRef.current !== null) {
-      window.clearInterval(recordTimerRef.current);
-      recordTimerRef.current = null;
-    }
-  }, []);
-
-  const clearRecording = useCallback(() => {
-    if (recordingUrlRef.current) {
-      URL.revokeObjectURL(recordingUrlRef.current);
-      recordingUrlRef.current = null;
-    }
-    setRecordingUrl(null);
-    setRecordSeconds(0);
-    setRecordError(null);
-  }, []);
-
-  const stopRecording = useCallback(() => {
-    clearRecordTimer();
-    const recorder = mediaRecorderRef.current;
-    if (recorder && recorder.state !== "inactive") {
-      recorder.stop();
-    } else {
-      stopStreamTracks();
-      setIsRecording(false);
-    }
-  }, [clearRecordTimer, stopStreamTracks]);
 
   const stopRecognition = useCallback(() => {
     const recognition = recognitionRef.current;
@@ -217,51 +162,30 @@ export function SpeakingPractice() {
 
   const resetSessionMedia = useCallback(() => {
     stopAudio(true);
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.onstop = null;
-      mediaRecorderRef.current.stop();
-    }
-    mediaRecorderRef.current = null;
-    clearRecordTimer();
-    stopStreamTracks();
-    chunksRef.current = [];
-    setIsRecording(false);
     clearRecording();
     stopRecognition();
     finalTranscriptRef.current = "";
     setTranscript("");
     setRecognitionError(null);
     setSpeechFailed(false);
-  }, [clearRecordTimer, clearRecording, stopAudio, stopRecognition, stopStreamTracks]);
+  }, [clearRecording, stopAudio, stopRecognition]);
 
-  // Cleanup everything on unmount to guarantee zero ObjectURL / mic / timer leak.
+  // Rời trang thì tắt tiếng đọc và nhận diện giọng nói; phần ghi âm tự dọn trong useVoiceRecorder.
   useEffect(() => {
     return () => {
       stopAudio(true);
-      clearRecordTimer();
-      const recorder = mediaRecorderRef.current;
-      if (recorder && recorder.state !== "inactive") {
-        recorder.onstop = null;
-        recorder.stop();
-      }
-      mediaRecorderRef.current = null;
-      stopStreamTracks();
-      if (recordingUrlRef.current) {
-        URL.revokeObjectURL(recordingUrlRef.current);
-        recordingUrlRef.current = null;
-      }
       stopRecognition();
     };
-  }, [clearRecordTimer, stopAudio, stopRecognition, stopStreamTracks]);
+  }, [stopAudio, stopRecognition]);
 
   const playSentence = useCallback(
-    (rate: 0.75 | 1) => {
+    (rate: SpeechRate) => {
       clearRepeatTimer();
       setActiveRate(rate);
       activeRateRef.current = rate;
       setSpeechFailed(false);
 
-      const speakNow = (targetRate: 0.75 | 1) => {
+      const speakNow = (targetRate: SpeechRate) => {
         const started = speakUtterance(current.text, lang, {
           rate: targetRate,
           onEnd: () => {
@@ -310,79 +234,10 @@ export function SpeakingPractice() {
   }, [clearRepeatTimer]);
 
   const startRecording = useCallback(async () => {
-    if (!getRecorderSupported()) return;
     stopAudio(true);
     stopRecognition();
-    clearRecording();
-    setRecordError(null);
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaStreamRef.current = stream;
-      const mimeType = pickMimeType();
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-      chunksRef.current = [];
-
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          chunksRef.current.push(event.data);
-        }
-      };
-
-      recorder.onerror = () => {
-        clearRecordTimer();
-        stopStreamTracks();
-        setIsRecording(false);
-        setRecordError("failed");
-      };
-
-      recorder.onstop = () => {
-        clearRecordTimer();
-        stopStreamTracks();
-        mediaRecorderRef.current = null;
-        setIsRecording(false);
-        const blobType = recorder.mimeType || mimeType || "audio/webm";
-        const blob = new Blob(chunksRef.current, { type: blobType });
-        chunksRef.current = [];
-        if (blob.size > 0) {
-          if (recordingUrlRef.current) {
-            URL.revokeObjectURL(recordingUrlRef.current);
-          }
-          const url = URL.createObjectURL(blob);
-          recordingUrlRef.current = url;
-          setRecordingUrl(url);
-        }
-      };
-
-      recorder.start();
-      setIsRecording(true);
-      setRecordSeconds(0);
-
-      recordTimerRef.current = window.setInterval(() => {
-        setRecordSeconds((prev) => {
-          const next = prev + 1;
-          if (next >= MAX_RECORD_SECONDS) {
-            setRecordError("limit");
-            if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-              mediaRecorderRef.current.stop();
-            }
-            return MAX_RECORD_SECONDS;
-          }
-          return next;
-        });
-      }, 1000);
-    } catch (error) {
-      stopStreamTracks();
-      const name = error instanceof DOMException ? error.name : "";
-      if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "NotFoundError") {
-        setRecordError("denied");
-      } else {
-        setRecordError("failed");
-      }
-      setIsRecording(false);
-    }
-  }, [clearRecordTimer, clearRecording, stopAudio, stopRecognition, stopStreamTracks]);
+    await startRecorder();
+  }, [startRecorder, stopAudio, stopRecognition]);
 
   const startRecognition = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor();
@@ -467,11 +322,11 @@ export function SpeakingPractice() {
       if (key === "p") {
         event.preventDefault();
         if (isSpeaking || repeatWaiting) stopAudio(true);
-        else playSentence(1);
+        else playSentence(SPEECH_RATE.normal);
       } else if (key === "s") {
         event.preventDefault();
         if (isSpeaking || repeatWaiting) stopAudio(true);
-        else playSentence(0.75);
+        else playSentence(SPEECH_RATE.slow);
       } else if (key === "r" && recorderSupported) {
         event.preventDefault();
         if (isRecording) stopRecording();
@@ -605,14 +460,14 @@ export function SpeakingPractice() {
             {tx("step1Title")}
           </h2>
           <div className={styles.btnRow}>
-            <button type="button" className={styles.secondaryBtn} onClick={() => playSentence(0.75)}>
+            <button type="button" className={styles.secondaryBtn} onClick={() => playSentence(SPEECH_RATE.slow)}>
               <svg className={styles.btnIcon} viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 9v6h4l5 4V5L9 9H5z" />
                 <path d="M17.5 9.5a4 4 0 0 1 0 5" />
               </svg>
               {tx("playSlow")}
             </button>
-            <button type="button" className={styles.primaryBtn} onClick={() => playSentence(1)}>
+            <button type="button" className={styles.primaryBtn} onClick={() => playSentence(SPEECH_RATE.normal)}>
               <svg className={styles.btnIcon} viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 9v6h4l5 4V5L9 9H5z" />
                 <path d="M17.5 8a6 6 0 0 1 0 8" />
@@ -636,7 +491,7 @@ export function SpeakingPractice() {
           <div role="status">
             {isSpeaking && (
               <p className={styles.notice} data-tone="good">
-                {tx("speakingStatus").replace("{rate}", activeRate === 0.75 ? "0.75x" : "1.0x")}
+                {tx("speakingStatus").replace("{rate}", activeRate === SPEECH_RATE.slow ? "0.75x" : "1.0x")}
               </p>
             )}
             {!isSpeaking && repeatWaiting && (
