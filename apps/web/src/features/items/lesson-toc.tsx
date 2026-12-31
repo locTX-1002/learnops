@@ -23,7 +23,8 @@ export function slugifyHeading(text: string): string {
   return normalized || "section";
 }
 
-function prefersInstantScroll(): boolean {
+/** Người học đã tắt chuyển động, trong app hoặc trong hệ điều hành. */
+export function prefersInstantScroll(): boolean {
   if (typeof window === "undefined") return true;
   if (document.documentElement.dataset.motion === "off") return true;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;

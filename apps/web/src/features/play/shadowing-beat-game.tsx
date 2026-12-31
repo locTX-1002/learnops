@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { speakUtterance, stopSpeaking } from "./word-voice";
+import { NoVoiceNotice, useWordSpeech } from "./language-game-parts";
+import { SPEECH_RATE, stopSpeaking } from "./word-voice";
 import { ResultList } from "./result-list";
 import {
   buildOrderedResults,
@@ -31,7 +32,7 @@ export function ShadowingBeatLesson({
   const [results, setResults] = useState<PlayResult[] | null>(null);
 
   const item = SHADOWING_BEAT_ITEMS[index]!;
-  useEffect(() => () => stopSpeaking(), []);
+  const { canSpeak, speak } = useWordSpeech("en-US");
 
   const toggleWord = (wi: number) => {
     if (solved) return;
@@ -93,18 +94,20 @@ export function ShadowingBeatLesson({
           <button
             type="button"
             className={styles.secondaryBtn}
-            onClick={() => speakUtterance(item.sentence, "en-US", { rate: 0.75, onFail: () => {} })}
+            onClick={() => speak(item.sentence, "en-US", SPEECH_RATE.slow)}
           >
             {locale === "vi" ? "Nghe chậm 0.75x" : "Slow 0.75x"}
           </button>
           <button
             type="button"
             className={styles.primaryBtn}
-            onClick={() => speakUtterance(item.sentence, "en-US", { rate: 1, onFail: () => {} })}
+            onClick={() => speak(item.sentence, "en-US", SPEECH_RATE.normal)}
           >
             {locale === "vi" ? "Nghe thường 1.0x" : "Normal 1.0x"}
           </button>
         </div>
+
+        <NoVoiceNotice canSpeak={canSpeak} className={styles.notice} />
 
         <div className={styles.wordRow} role="group" aria-label={item.sentence}>
           {item.words.map((word, wi) => (
