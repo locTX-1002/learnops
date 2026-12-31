@@ -9,8 +9,9 @@ on:
 permissions:
   contents: read
 
+# Trên main mỗi commit một nhóm riêng: nhiều PR merge liền nhau thì lần đang chờ không bị GitHub hủy, commit không đỏ oan.
 concurrency:
-  group: audit-sonarcloud-${{ github.ref }}
+  group: audit-sonarcloud-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: false
 
 jobs:
