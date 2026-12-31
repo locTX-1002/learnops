@@ -40,7 +40,7 @@
   background: light-dark(#a9c274, #14232b);
 }
 /* Trang Hôm nay: cảnh ga và bản đồ là một đêm liền mạch, tàu bật đèn soi lộ trình. */
-.in-app:has(.dashboard) .app-header {
+.in-app:has(.dashboard, header[data-scene], .journey.yard) .app-header {
   color-scheme: dark;
   background: #0d1318;
   border-image: conic-gradient(#0d1318 0 0) fill 0 / 0 / 0 100vmax;

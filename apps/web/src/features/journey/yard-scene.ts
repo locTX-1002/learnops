@@ -7,7 +7,6 @@ import {
   Fog,
   Group,
   HemisphereLight,
-  MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -17,13 +16,13 @@ import {
   PointLight,
   Raycaster,
   Scene,
+  SRGBColorSpace,
   Sprite,
   SpriteMaterial,
   Vector2,
   Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { MeshBuilder } from "./journey-mesh";
 import { buildTrain, type TrainColors } from "./journey-train";
 import { stackLabels } from "./label-fit";
@@ -51,8 +50,23 @@ const NARROW = 600;
 /** Dải nút chuyển tàu nằm đè lên đáy cảnh khi tờ vé đứng cạnh, tính bằng px. */
 const BUTTON_STRIP = 72;
 
-const DAY = { sky: "#ebd3b0", sun: 3.5, sunColor: "#ffe4be", ambient: 1.85, cityNear: "#7898a8", cityFar: "#b6cad2", lamp: 0 };
-const NIGHT = { sky: "#0d1b2a", sun: 0.9, sunColor: "#9db8e8", ambient: 0.72, cityNear: "#1b3042", cityFar: "#142434", lamp: 4.5 };
+/** Sân ga lúc rạng đông, cùng giờ với cảnh ga ở trang Hôm nay. */
+const DAWN = { fog: "#3b3a4d", sun: 1.15, ambient: 1.1, cityNear: "#1d2a40", cityFar: "#6d5b74" };
+
+/** Trời xanh thẫm ngả dần sang hồng cam ở chân trời, đường chân trời nằm khoảng một phần ba khung hình. */
+function dawnSky(): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 256;
+  const pen = canvas.getContext("2d")!;
+  const shade = pen.createLinearGradient(0, 0, 0, 256);
+  for (const [stop, color] of [[0, "#22456b"], [0.12, "#6b6d92"], [0.24, "#d99a80"], [0.32, "#3b3a4d"]] as const) shade.addColorStop(stop, color);
+  pen.fillStyle = shade;
+  pen.fillRect(0, 0, 4, 256);
+  const sky = new CanvasTexture(canvas);
+  sky.colorSpace = SRGBColorSpace;
+  return sky;
+}
 
 interface YardTrain {
   group: Group;
@@ -123,22 +137,19 @@ export class YardScene implements StageScene {
   readonly camera = new PerspectiveCamera(32, 1, 0.5, 260);
   private fit = { back: 40, look: 3 };
   private readonly trains: YardTrain[];
-  private readonly sun = new DirectionalLight();
-  private readonly ambient = new HemisphereLight("#ffffff", "#a08c6c");
+  private readonly sun = new DirectionalLight("#a9bdf0");
+  private readonly ambient = new HemisphereLight("#8d9ddb", "#4a352c");
   private readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1, bumpMap: microGrainBump(), bumpScale: 0.024 });
   private readonly cityNear = new MeshBasicMaterial({ fog: false });
   private readonly cityFar = new MeshBasicMaterial({ fog: false });
-  private readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87" });
+  private readonly windows = new MeshBasicMaterial({ fog: false, color: "#ffd59a" });
+  private readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87", emissiveIntensity: 4.5 });
   private readonly headPool = new PointLight("#ffc94d", 26, 22, 1.35);
   private readonly beamMap = beamTexture();
   private readonly contactAoMap = createContactShadowTexture();
-  private readonly skyDome = new Sky();
-  private readonly sunVec = new Vector3();
   private readonly puffs: Sprite[];
   private readonly route = new YardRoute(this.scene);
   private readonly view: Pose = { position: new Vector3(), target: new Vector3() };
-  private mood = DAY;
-  private nightMode = false;
   /** 0 là nhà ga sáng bình thường, 1 là tối hẳn để nổi luồng đèn. */
   private dim = 0;
   /** Đã kéo sàn đi bao xa. */
@@ -165,8 +176,8 @@ export class YardScene implements StageScene {
     this.sun.shadow.normalBias = 0.1;
     Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 40, bottom: -40, near: 1, far: 130 });
     this.headPool.position.set(this.trackX(0), 1.6, 3.6);
-    this.skyDome.scale.setScalar(450);
-    this.scene.add(this.skyDome, this.sun, this.ambient, this.headPool);
+    this.scene.background = dawnSky();
+    this.scene.add(this.sun, this.ambient, this.headPool);
   }
 
   show({ selected, isFocused, week, weeks }: YardState) {
@@ -234,35 +245,20 @@ export class YardScene implements StageScene {
     return ray;
   }
 
-  setNight(night: boolean) {
-    this.nightMode = night;
-    this.mood = night ? NIGHT : DAY;
-    const uniforms = this.skyDome.material.uniforms;
-    if (uniforms) {
-      uniforms["turbidity"].value = night ? 8.0 : 5.5;
-      uniforms["rayleigh"].value = night ? 2.8 : 1.65;
-      uniforms["mieCoefficient"].value = night ? 0.006 : 0.005;
-      uniforms["mieDirectionalG"].value = night ? 0.84 : 0.82;
-      const phi = MathUtils.degToRad(90 - (night ? -7.5 : 16));
-      const theta = MathUtils.degToRad(night ? 152 : 148);
-      this.sunVec.setFromSphericalCoords(1, phi, theta);
-      uniforms["sunPosition"].value.copy(this.sunVec);
-    }
-    this.sun.color.set(this.mood.sunColor);
-    this.lamps.emissiveIntensity = this.mood.lamp;
+  /** Sân ga chỉ có một giờ trong ngày, nên nền sáng hay tối của trang không đổi cảnh. */
+  setNight() {
+    this.scene.environmentIntensity = 0.2;
     this.applyLight();
   }
 
   /** Nhà ga tối dần khi đèn tàu chiếu lộ trình. */
   private applyLight() {
-    const sky = new Color(this.mood.sky).lerp(DARK, this.dim * 0.8);
-    this.scene.background = sky;
-    this.scene.fog = new Fog(sky, this.nightMode ? 46 : 52, this.nightMode ? 145 : 165);
-    this.skyDome.visible = this.dim < 0.08;
-    this.sun.intensity = this.mood.sun * (1 - 0.84 * this.dim);
-    this.ambient.intensity = this.mood.ambient * (1 - 0.7 * this.dim);
-    this.cityNear.color.set(this.mood.cityNear).lerp(DARK, this.dim * 0.72);
-    this.cityFar.color.set(this.mood.cityFar).lerp(DARK, this.dim * 0.78);
+    this.scene.backgroundIntensity = 1 - 0.8 * this.dim;
+    this.scene.fog = new Fog(new Color(DAWN.fog).lerp(DARK, this.dim * 0.8), 40, 130);
+    this.sun.intensity = DAWN.sun * (1 - 0.7 * this.dim);
+    this.ambient.intensity = DAWN.ambient * (1 - 0.6 * this.dim);
+    this.cityNear.color.set(DAWN.cityNear).lerp(DARK, this.dim * 0.72);
+    this.cityFar.color.set(DAWN.cityFar).lerp(DARK, this.dim * 0.78);
   }
 
   resize(width: number, height: number) {
@@ -296,15 +292,15 @@ export class YardScene implements StageScene {
       train.steam = approach(train.steam, index === this.hovered && !still ? 1 : 0);
       train.lights.emissiveIntensity = 0.5 + train.glow * 6.5;
       const yardFade = 1 - this.dim;
-      train.beamGround.opacity = train.glow * (this.nightMode ? 0.45 : 0.78) * yardFade;
-      train.beamAdditive.opacity = train.glow * (this.nightMode ? 0.92 : 0.52) * yardFade;
+      train.beamGround.opacity = train.glow * 0.45 * yardFade;
+      train.beamAdditive.opacity = train.glow * 0.92 * yardFade;
       train.group.position.z = train.glow * 1.1;
       if (train.steam > 0) this.steaming = index;
     });
     const activeTrain = this.trains[this.selected];
     if (activeTrain) {
       this.headPool.position.set(activeTrain.x, 1.55, activeTrain.group.position.z + 3.8);
-      this.headPool.intensity = (this.nightMode ? 36 : 22) * activeTrain.glow * (1 - this.dim * 0.5);
+      this.headPool.intensity = 36 * activeTrain.glow * (1 - this.dim * 0.5);
     }
     const wanted = this.wantedView();
     for (const part of ["position", "target"] as const) {
@@ -476,23 +472,23 @@ export class YardScene implements StageScene {
     const mesh = new MeshBuilder();
     const lamps = new MeshBuilder();
     const middle = TRACK_END - TRACK_LENGTH / 2;
-    mesh.box([200, 0.1, 160], "#cdb892", [0, -0.62, -40]);
+    mesh.box([200, 0.1, 160], "#262b31", [0, -0.62, -40]);
     for (let i = 0; i < count; i++) {
       const x = this.trackX(i);
-      mesh.box([3.6, 0.2, TRACK_LENGTH], "#8b7c67", [x, -0.5, middle]);
+      mesh.box([3.6, 0.2, TRACK_LENGTH], "#4a4641", [x, -0.5, middle]);
       for (const rail of [-0.75, 0.75]) mesh.box([0.12, 0.16, TRACK_LENGTH], "#c9ced0", [x + rail, -0.2, middle]);
-      for (let z = TRACK_END; z > TRACK_END - TRACK_LENGTH; z -= 1.1) mesh.box([2.5, 0.12, 0.42], "#6d5d4b", [x, -0.36, z]);
+      for (let z = TRACK_END; z > TRACK_END - TRACK_LENGTH; z -= 1.1) mesh.box([2.5, 0.12, 0.42], "#6a645c", [x, -0.36, z]);
     }
     for (let i = 0; i <= count; i++) {
       const x = this.trackX(i) - TRACK_GAP / 2;
-      mesh.box([3.5, 1, TRACK_LENGTH], "#d4c7ac", [x, 0, middle]);
+      mesh.box([3.5, 1, TRACK_LENGTH], "#5b6269", [x, 0, middle]);
       for (const side of [-1, 1]) mesh.box([0.22, 0.04, TRACK_LENGTH], "#e2a93b", [x + side * 1.4, 0.52, middle]);
-      mesh.box([3.95, 0.16, 62], "#e8e6de", [x, 5.6, -44]);
+      mesh.box([3.95, 0.16, 62], "#3a414b", [x, 5.6, -44]);
       mesh.box([4.08, 0.14, 62.2], "#2f3742", [x, 5.5, -44]);
       for (let z = -14; z > -75; z -= 9) {
         mesh.box([0.22, 5.2, 0.22], "#39424f", [x, 3, z]);
-        lamps.ball(0.22, "#fff3da", [x, 5.3, z + 3]);
       }
+      for (const side of [-1, 1]) lamps.box([0.14, 0.06, 60], "#fff3da", [x + side * 0.9, 5.4, -44]);
     }
     const ground = mesh.build(this.painted);
     this.scene.add(ground, lamps.build(this.lamps));
@@ -501,10 +497,16 @@ export class YardScene implements StageScene {
   private addCity() {
     const nearMesh = new MeshBuilder();
     const farMesh = new MeshBuilder();
+    const windows = new MeshBuilder();
     for (let i = 0; i < 42; i++) {
       const tallNear = 7 + ((i * 7919) % 14);
       const wNear = 4 + ((i * 31) % 4);
       nearMesh.box([wNear, tallNear, 4.2], "#ffffff", [-112 + i * 5.6, tallNear / 2, -112 - ((i * 13) % 8)]);
+      for (let k = 0; k < 7; k++) {
+        const pick = (i * 97 + k * 53) % 29;
+        const height = 1.4 + ((pick * 3) % Math.floor(tallNear - 2));
+        windows.box([0.42, 0.55, 0.1], "#ffffff", [-112 + i * 5.6 - wNear / 2 + 0.7 + (pick % (wNear - 1)), height, -109.8 - ((i * 13) % 8)]);
+      }
       if (i % 2 === 0) {
         const tallFar = 14 + ((i * 5381) % 20);
         farMesh.box([6.5 + (i % 3) * 1.8, tallFar, 4], "#ffffff", [-122 + i * 6.4, tallFar / 2, -132 - ((i * 7) % 10)]);
@@ -514,6 +516,8 @@ export class YardScene implements StageScene {
     const far = farMesh.build(this.cityFar);
     near.castShadow = near.receiveShadow = false;
     far.castShadow = far.receiveShadow = false;
-    this.scene.add(far, near);
+    const lit = windows.build(this.windows);
+    lit.castShadow = lit.receiveShadow = false;
+    this.scene.add(far, near, lit);
   }
 }

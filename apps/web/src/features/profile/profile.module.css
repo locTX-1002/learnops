@@ -1,7 +1,4 @@
-.profile {
-  max-width: 60rem;
-}
-.profile > section {
+.profile > section + section {
   margin-top: 1.9rem;
 }
 .profile > section > h2 {

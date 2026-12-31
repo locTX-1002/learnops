@@ -39,6 +39,11 @@
   animation: none;
 }
 .dashboard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 2rem;
   margin-bottom: 1.4rem;
   animation: page-settle 0.28s var(--ease) both;
 }
@@ -67,9 +72,8 @@
   font-size: clamp(2rem, 4vw, 3.2rem);
   overflow-wrap: anywhere;
 }
-.dashboard-head p {
-  margin-top: 0.6rem;
-  color: var(--ink-soft);
+.dashboard-head .quiet {
+  padding-inline: 0;
 }
 .roadmap-loading {
   min-height: 11rem;

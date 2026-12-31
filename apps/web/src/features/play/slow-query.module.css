@@ -1,0 +1,531 @@
+/* Trò "Sửa truy vấn chậm". Màu vàng là thứ cầm được, đỏ là việc thừa, xanh là dữ liệu cần. */
+.game {
+  display: grid;
+  grid-template: "head" "query" "yard" "talk" / minmax(0, 1fr);
+  gap: 1.1rem 2rem;
+  margin-top: 0.4rem;
+}
+.head {
+  grid-area: head;
+}
+.head h3 {
+  margin: 0.35rem 0 0.3rem;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  outline: none;
+}
+.head > p:last-child {
+  max-width: 68ch;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.progress path {
+  stroke: var(--line);
+  stroke-width: 2.5;
+}
+.progress circle {
+  fill: var(--surface);
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+}
+.progress [data-state="done"] {
+  fill: var(--good);
+  stroke: var(--good);
+}
+.progress [data-state="now"] {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+
+/* Câu lệnh và các mảnh */
+.query {
+  grid-area: query;
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+}
+.code {
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  padding: 0.8rem 0.9rem;
+  color: var(--ink);
+  font: 500 0.85rem/1.7 "JetBrains Mono", ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Câu một dòng không chia thành các dòng của lưới. */
+.code:not(:has(> span)) {
+  display: block;
+}
+.code b {
+  font-weight: 700;
+}
+.code mark {
+  border-bottom: 2px solid var(--ink);
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+.code [data-indent="1"] {
+  padding-left: 2ch;
+}
+.code [data-indent="2"] {
+  padding-left: 4ch;
+}
+.comment {
+  color: var(--ink-soft);
+}
+.how,
+.legend {
+  max-width: 60ch;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-radius: var(--radius);
+}
+.piece {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  border: 1.5px solid var(--on-action);
+  border-radius: var(--radius-sm);
+  background: var(--action);
+  padding: 0.35rem 0.8rem;
+  color: var(--on-action);
+  font: 700 0.85rem/1.4 "JetBrains Mono", ui-monospace, monospace;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    box-shadow 0.16s var(--ease),
+    rotate 0.16s var(--ease);
+}
+.piece:hover:not([aria-disabled="true"]) {
+  box-shadow: var(--shadow-md);
+}
+.piece[aria-pressed="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.piece[data-dragging] {
+  z-index: 5;
+  box-shadow: var(--shadow-md);
+  cursor: grabbing;
+  rotate: -1.5deg;
+}
+.piece[aria-disabled="true"] {
+  cursor: default;
+}
+/* Sửa đúng rồi thì các mảnh thừa không còn cầm được. */
+.tray .piece[aria-disabled="true"] {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+}
+.empty {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.8rem;
+  color: transparent;
+  font: 700 0.85rem/1.4 "JetBrains Mono", ui-monospace, monospace;
+}
+.slot {
+  display: inline-flex;
+  max-width: 100%;
+}
+.slot > button:not([data-piece]) {
+  min-height: 2.75rem;
+  border: 1.5px dashed var(--ink-soft);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding: 0.3rem 0.8rem;
+  color: var(--ink);
+  font: 600 0.85rem/1.3 "Be Vietnam Pro", system-ui, sans-serif;
+  cursor: pointer;
+}
+.slot > button:disabled:not([data-piece]) {
+  border-color: var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+}
+.slot > button:not([data-piece]):hover:not(:disabled),
+.slot > button[data-ready] {
+  border-color: var(--ink);
+  background: var(--accent-soft);
+}
+.slot[data-over],
+.tray[data-over],
+.loop[data-over],
+.comment[data-over] {
+  border-radius: var(--radius-sm);
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.code .slot,
+.loop {
+  margin: 0.2rem 0 0.2rem 1rem;
+}
+.loop {
+  display: inline-flex;
+}
+
+/* Các cột của bảng là đầu bảng nằm ngay trên bãi tàu */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.columns .slot {
+  position: relative;
+  display: grid;
+  min-height: 5.4rem;
+}
+.columns .slot > button:not([data-piece]) {
+  padding: 0.35rem 0.1rem 2.9rem;
+  font: 600 0.78rem/1.3 "JetBrains Mono", ui-monospace, monospace;
+}
+.columns .slot[data-filled] {
+  align-content: space-between;
+  justify-items: center;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.2rem;
+  font: 700 0.78rem/1.3 "JetBrains Mono", ui-monospace, monospace;
+}
+.columns .piece {
+  gap: 0.25rem;
+  padding-inline: 0.35rem;
+  font-size: 0.78rem;
+}
+
+/* Bãi tàu */
+.yard {
+  grid-area: yard;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  scroll-margin-block: 0.75rem 5rem;
+}
+.meter {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.meter[data-tone="good"] {
+  color: var(--good);
+}
+.meter > span:first-child::first-letter {
+  text-transform: uppercase;
+}
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.rail path {
+  fill: none;
+}
+.sleepers {
+  stroke: var(--line);
+  stroke-width: 8;
+  stroke-dasharray: 2 4;
+}
+.steel {
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+}
+.rail[data-tone="index"] .sleepers {
+  stroke: var(--good);
+}
+.rail[data-tone="index"] .steel {
+  stroke: var(--good);
+  stroke-width: 2.6;
+}
+.gap {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-dasharray: 3 6;
+}
+.trail {
+  fill: none;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.trail[data-tone="waste"],
+.trip[data-tone="waste"] {
+  stroke: var(--bad);
+}
+.trail[data-tone="need"],
+.trip[data-tone="need"] {
+  stroke: var(--good);
+}
+.trip {
+  stroke-width: 1.1;
+}
+.engine > path:first-child {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.4;
+}
+.engine [data-part="cab"] {
+  fill: var(--surface);
+}
+.engine [data-part="grille"] {
+  stroke: var(--surface);
+  stroke-width: 1.2;
+}
+.engine [data-part="lamp"] {
+  fill: var(--action);
+}
+.wagon [data-part="body"] {
+  fill: var(--surface);
+  stroke: var(--ink-soft);
+  stroke-width: 1.1;
+}
+.wagon [data-part="hold"] {
+  fill: var(--ink-soft);
+}
+.wagon [data-part="cargo"] {
+  fill: var(--good);
+}
+.wagon [data-part="lid"] {
+  transition: transform 0.22s var(--ease);
+}
+.wagon [data-part="lid"] rect {
+  fill: var(--surface);
+}
+.wagon [data-part="lid"] path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+.wagon:is([data-state="empty"], [data-state="need"], [data-state="copy"]) [data-part="lid"] {
+  transform: translateX(-2px) scaleX(0.12);
+}
+.wagon[data-state="empty"] [data-part="body"] {
+  stroke: var(--bad);
+}
+.wagon[data-state="need"] [data-part="body"] {
+  stroke: var(--good);
+  stroke-width: 1.8;
+}
+.wagon[data-state="need"] [data-part="hold"],
+.wagon[data-state="copy"] [data-part="hold"] {
+  fill: var(--surface);
+}
+.wagon[data-state="copy"] [data-part="body"] {
+  stroke: var(--bad);
+  stroke-dasharray: 3 2;
+}
+.wagon[data-state="copy"] [data-part="cargo"] {
+  fill: none;
+  stroke: var(--bad);
+}
+.wagon[data-state="gone"] [data-part="body"] {
+  fill: none;
+  stroke: var(--line);
+  stroke-dasharray: 2 3;
+}
+.station rect {
+  fill: var(--surface);
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+}
+.station path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.station text,
+.label {
+  fill: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.station text {
+  text-anchor: middle;
+}
+.station text[data-end] {
+  text-anchor: end;
+}
+.label[data-tone="need"] {
+  fill: var(--good);
+}
+.compare {
+  stroke: var(--bad);
+  stroke-width: 1.4;
+}
+.stop > path:first-child {
+  stroke: var(--bad);
+  stroke-width: 3;
+}
+.stop circle {
+  fill: var(--bad);
+}
+.stop > path:last-child {
+  stroke: var(--surface);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* Dải ngày và hai cọc */
+.zoom {
+  fill: var(--accent-soft);
+}
+.strip {
+  cursor: pointer;
+}
+.day rect {
+  fill: var(--surface);
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+}
+.day text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.day[data-in] rect {
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+.post {
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+}
+[data-locked] :is(.post, .strip) {
+  cursor: default;
+}
+.post [data-part="pole"] {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.post [data-part="grip"] {
+  fill: var(--action);
+  stroke: var(--on-action);
+  stroke-width: 1.5;
+}
+.post [data-part="mark"] {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--on-action);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.post:focus-visible [data-part="grip"] {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+
+/* Nút chạy, lời giải thích, các lần chạy */
+.talk {
+  grid-area: talk;
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.actions > button {
+  min-height: 2.75rem;
+}
+.quiet {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0 0.9rem;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Chừa sẵn chỗ cho lời giải thích để danh sách bên dưới không nhảy. */
+.say {
+  min-height: 6.4em;
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+.say[data-tone="good"] strong {
+  color: var(--good);
+}
+.say[data-tone="bad"] strong {
+  color: var(--bad);
+}
+.runs h4 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+.runs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 1rem;
+  padding: 0.45rem 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.runs li svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 6px;
+}
+.runs [data-part="rail"] {
+  fill: var(--paper);
+}
+.runs [data-part="bar"] {
+  fill: var(--bad);
+}
+.runs [data-tone="good"] [data-part="bar"] {
+  fill: var(--good);
+}
+.runs small,
+.runs > p {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+@media (min-width: 56rem) {
+  .game {
+    grid-template: "head head" auto "query yard" auto "talk yard" 1fr / minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
