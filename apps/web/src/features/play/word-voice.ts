@@ -49,20 +49,40 @@ export function watchVoices(onChange: () => void) {
 // Giữ lại câu đang đọc: Chrome từng bỏ dở khi đối tượng này bị dọn khỏi bộ nhớ.
 let current: SpeechSynthesisUtterance | null = null;
 
-/** Đọc một từ. Trả false khi máy không có giọng phù hợp; đọc hỏng giữa chừng thì gọi onFail. */
-export function speakWord(text: string, lang: string, onFail: () => void) {
+export interface SpeakOptions {
+  rate?: number;
+  onEnd?: () => void;
+  onFail: () => void;
+}
+
+/** Đọc một từ hoặc câu ngắn. Trả false khi máy không có giọng phù hợp; đọc hỏng giữa chừng thì gọi onFail. */
+export function speakUtterance(text: string, lang: string, options: SpeakOptions) {
   const voices = synth();
   const voice = pickVoice(voices?.getVoices() ?? [], lang);
   if (!voices || !voice) return false;
   stopSpeaking();
-  const word = new SpeechSynthesisUtterance(text);
-  Object.assign(word, { voice, lang: voice.lang, rate: 0.75 });
-  word.onerror = () => {
-    if (current === word) onFail();
+  const utterance = new SpeechSynthesisUtterance(text);
+  Object.assign(utterance, { voice, lang: voice.lang, rate: options.rate ?? 0.75 });
+  utterance.onend = () => {
+    if (current === utterance) {
+      current = null;
+      options.onEnd?.();
+    }
   };
-  current = word;
-  voices.speak(word);
+  utterance.onerror = () => {
+    if (current === utterance) {
+      current = null;
+      options.onFail();
+    }
+  };
+  current = utterance;
+  voices.speak(utterance);
   return true;
+}
+
+/** Đọc một từ. Trả false khi máy không có giọng phù hợp; đọc hỏng giữa chừng thì gọi onFail. */
+export function speakWord(text: string, lang: string, onFail: () => void) {
+  return speakUtterance(text, lang, { rate: 0.75, onFail });
 }
 
 export function stopSpeaking() {
