@@ -162,6 +162,44 @@ public sealed class AccountLifecycleTests(AccountLifecycleTests.LifecycleHost ho
     }
 
     [Fact]
+    public async Task Bam_xoa_tai_khoan_hai_lan_cung_luc_thi_lan_sau_nhan_dung_han_xoa()
+    {
+        host.Clock.SetUtcNow(BaseTime);
+        var user = await database.AddUserAsync(Ct);
+        var session = await CreateSessionAsync(user.Id, "DoubleDelete");
+        var dueAt = BaseTime.AddDays(7);
+        using var client = NewClient(session.AccessToken);
+
+        // Lệnh thứ nhất đã đổi trạng thái nhưng chưa commit, nên lệnh thứ hai đọc thấy tài khoản còn hoạt động rồi chờ khóa.
+        await using var first = database.CreateContext();
+        await using var tx = await first.Database.BeginTransactionAsync(Ct);
+        await first.Users.Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(u => u
+                .SetProperty(x => x.Status, AccountStatus.PendingDeletion)
+                .SetProperty(x => x.DeletionDueAt, dueAt), Ct);
+        var firstPid = (await first.Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"").ToListAsync(Ct))[0];
+
+        var second = client.PostAsJsonAsync("/api/me/delete", new { email = user.Email }, Ct);
+        await using (var watcher = database.CreateContext())
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!(await watcher.Database
+                .SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE {firstPid} = ANY(pg_blocking_pids(pid))) AS \"Value\"")
+                .ToListAsync(Ct))[0])
+            {
+                Assert.True(DateTime.UtcNow < deadline, "Lệnh thứ hai không chờ khóa của lệnh thứ nhất.");
+                await Task.Delay(20, Ct);
+            }
+        }
+
+        await tx.CommitAsync(Ct);
+        using var response = await second;
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(dueAt, body.GetProperty("deletionDueAt").GetDateTimeOffset());
+    }
+
+    [Fact]
     public async Task Xoa_tai_khoan_kiem_reauth_thu_hoi_phien_chan_api_cho_huy_va_job_xoa_cung()
     {
         host.Clock.SetUtcNow(BaseTime);

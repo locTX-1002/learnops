@@ -238,7 +238,7 @@ public sealed class MultiCourseTests(TrashTestBase.TrashHost host) : TrashTestBa
         var roadmap = await BoardAsync(owner, "devops", HttpStatusCode.Created);
         var before = await SnapshotAsync(owner.Id);
 
-        foreach (var action in new[] { "pause", "resume", "restart" })
+        foreach (var action in new[] { "pause", "resume", "restart", "sync-content" })
         {
             await ProblemAsync(other, HttpMethod.Post, $"/api/roadmaps/{roadmap}/{action}", HttpStatusCode.NotFound, "not_found");
             await ProblemAsync(owner, HttpMethod.Post, $"/api/roadmaps/{Guid.NewGuid()}/{action}", HttpStatusCode.NotFound, "not_found");

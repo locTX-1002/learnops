@@ -148,7 +148,9 @@ export async function ensureFreshSession(
 ): Promise<EnsureFreshSessionResult> {
   const now = deps.clock();
   if (!meta.forceRefresh && !isAccessTokenExpired(session.accessExpiresAt, now)) {
-    const touched = await deps.store.touchLastSeenIfStale(session.id, now);
+    // Vừa đọc phiên xong nên biết ngay có cần ghi không, khỏi thêm một lượt gọi DB cho mỗi request.
+    const isStale = session.lastSeenAt.getTime() <= now.getTime() - LAST_SEEN_UPDATE_INTERVAL_MS;
+    const touched = isStale && (await deps.store.touchLastSeenIfStale(session.id, now));
     return {
       status: "ok",
       refreshed: false,

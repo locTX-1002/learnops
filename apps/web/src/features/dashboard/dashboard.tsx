@@ -9,6 +9,7 @@ import { emitReviewDueCount } from "@/features/shell/review-due-event";
 import { emitUserDisplayName } from "@/features/shell/user-avatar-event";
 import { ActivityHeatmap } from "@/features/activity/activity-heatmap";
 import { DepotPreviewBadge } from "@/features/depot/depot-preview-badge";
+import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import { ropeColor } from "@/features/roadmaps/roadmap-data";
 import { useRoadmapMarks } from "@/features/roadmaps/use-roadmap-marks";
 import { applySavedItem, type DashboardData, type DashboardItem, type SavedItem } from "./dashboard-data";
@@ -55,7 +56,7 @@ export function Dashboard() {
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch("/bff/api/review/due?limit=1", {
+        const response = await fetch(`/bff/api/review/due?limit=1&tz=${encodeURIComponent(detectBrowserTimeZone())}`, {
           headers: { "accept-language": localeRef.current },
           signal: controller.signal,
         });

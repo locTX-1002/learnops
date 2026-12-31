@@ -73,10 +73,10 @@ public static class RoadmapEndpoints
 
             foreach (var week in request.Weeks)
             {
-                if (string.IsNullOrWhiteSpace(week.Title) || week.Title.Trim().Length > 120)
+                if (week is null || !IsValidDraftName(week.Title, RoadmapPolicy.MaxWeekNameLength))
                 {
                     return ApiProblemWriter.ToValidationResult(
-                        new Dictionary<string, string[]> { ["weeks"] = ["Tên tuần cần từ 1 đến 120 ký tự."] });
+                        new Dictionary<string, string[]> { ["weeks"] = ["Tên tuần cần từ 1 đến 100 ký tự."] });
                 }
 
                 if (week.Items is null || week.Items.Count is 0 or > 8)
@@ -87,16 +87,17 @@ public static class RoadmapEndpoints
 
                 foreach (var item in week.Items)
                 {
-                    if (string.IsNullOrWhiteSpace(item.Title) || item.Title.Trim().Length > 120)
+                    if (item is null || !IsValidDraftName(item.Title, 120))
                     {
                         return ApiProblemWriter.ToValidationResult(
                             new Dictionary<string, string[]> { ["items"] = ["Tên bài học cần từ 1 đến 120 ký tự."] });
                     }
 
-                    if (item.DescriptionMd is { Length: > 2_000 })
+                    if (item.DescriptionMd is { } description
+                        && (description.Length > 2_000 || RoadmapPolicy.ContainsNul(description)))
                     {
                         return ApiProblemWriter.ToValidationResult(
-                            new Dictionary<string, string[]> { ["items"] = ["Mô tả bài học tối đa 2.000 ký tự."] });
+                            new Dictionary<string, string[]> { ["items"] = ["Mô tả bài học tối đa 2.000 ký tự và không chứa ký tự lạ."] });
                     }
                 }
             }
@@ -203,6 +204,9 @@ public static class RoadmapEndpoints
         .Describe(ApiGroup.Roadmaps, "ResumeRoadmap", "Học tiếp khóa đang tạm dừng.")
         .RequireAuthorization();
     }
+
+    private static bool IsValidDraftName(string? name, int maxLength) =>
+        !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= maxLength && !RoadmapPolicy.ContainsNul(name);
 
     private static IResult? ValidateTitle(string normalizedTitle, IStringLocalizer<ErrorTexts> texts)
     {

@@ -13,8 +13,17 @@ public static class SessionEndpoints
             RefreshRequest request,
             SessionService sessions,
             HttpContext http,
+            ILoggerFactory loggerFactory,
             CancellationToken cancellationToken) =>
         {
+            // Không có IP thì giới hạn theo IP không chạy, nên từ chối như các lệnh đăng nhập khác (BR-40).
+            if (http.Connection.RemoteIpAddress is null)
+            {
+                loggerFactory.CreateLogger(typeof(SessionEndpoints))
+                    .LogWarning("Thiếu IP người dùng hợp lệ khi làm mới phiên");
+                return ApiProblemWriter.ToResult(ApiError.InternalError);
+            }
+
             var result = await sessions.RefreshAsync(request.RefreshToken, http.Connection.RemoteIpAddress, cancellationToken);
             return result.Succeeded
                 ? Results.Ok(result.Tokens)
