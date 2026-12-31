@@ -350,14 +350,9 @@
   }
 }
 
+/* Nhận focus để trình đọc màn hình đọc đáp án, không phải nút bấm nên không cần khung. */
 .answerSection:focus {
   outline: none;
-}
-
-.answerSection:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 6px;
 }
 
 .flipArea {
@@ -396,6 +391,66 @@
 .hint {
   color: var(--ink-soft);
   font-size: 0.84rem;
+}
+
+/* Phím tắt vô nghĩa trên máy chỉ có cảm ứng. */
+@media (hover: none) and (pointer: coarse) {
+  .keyHint {
+    display: none;
+  }
+}
+
+.answerInput {
+  width: 100%;
+  min-height: 3.5rem;
+  field-sizing: content;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.answerInput:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 599px) {
+  .card {
+    gap: 0.75rem;
+  }
+
+  .answerInput {
+    min-height: 2.75rem;
+    padding-block: 0.4rem;
+  }
+
+  .flipArea {
+    padding-top: 0;
+  }
+}
+
+.yourAnswer {
+  margin-bottom: 0.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gradeIntro {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.7rem;
+}
+
+.gradeIntro :is(h3, p) {
+  margin: 0;
+}
+
+.gradeIntro h3 {
+  font-size: 1.1rem;
 }
 
 .rateGrid {
@@ -576,8 +631,18 @@
     line-height: 1.4;
   }
 
+  /* Một hàng vuốt ngang, để ô trả lời và nút còn nằm trong màn đầu. */
   .filters {
+    flex-wrap: nowrap;
     gap: 0.35rem;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 4px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chip {
+    flex: none;
   }
 
   .chip {
