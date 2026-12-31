@@ -268,7 +268,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     fogColor.copy(colFogDark).lerp(colFogSlate, toPullback).lerp(colFogDawn, dawnFactor);
     fog.color.copy(fogColor);
     sky.uniforms.uFogMatch.value.copy(fogColor);
-    fog.density = lerp(0.02, 0.011, toPullback) * lerp(1, 1.38, dawnFactor);
+    fog.density = lerp(0.02, 0.011, toPullback) * lerp(1, 1.55, dawnFactor);
     scene.background = fogColor;
 
     // Lights shift with the film's time-of-day arc.
@@ -311,6 +311,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     }
 
     camera.position.copy(camPos);
+    sky.mesh.position.copy(camPos);
     camera.lookAt(camTarget);
     const fov =
       (isPortrait ? 44 : 38) +

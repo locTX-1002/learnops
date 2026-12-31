@@ -87,6 +87,7 @@ export function createSkyBackdrop(): SkyBackdrop {
   };
   const material = new ShaderMaterial({
     uniforms,
+    transparent: true,
     depthWrite: false,
     side: 1, // BackSide
     vertexShader: /* glsl */ `
@@ -117,10 +118,10 @@ export function createSkyBackdrop(): SkyBackdrop {
         float wideGlow = pow(sunDot, 4.5) * 0.48;
         float coreGlow = pow(sunDot, 48.0) * 0.9;
         col += uSunColor * (wideGlow + coreGlow) * uSunStrength;
-        // Melt lower sky band seamlessly into Three.js FogExp2 so the horizon never shows a hard seam.
-        float fogBlend = 1.0 - smoothstep(-0.04, 0.22, d.y);
-        col = mix(col, uFogMatch, fogBlend);
-        gl_FragColor = vec4(col, 1.0);
+        // Fade sky smoothly to transparent above horizon so scene.background shows with zero seam.
+        float alpha = smoothstep(0.0, 0.34, d.y);
+        gl_FragColor = vec4(col, alpha);
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -245,7 +246,7 @@ export function createKnotStrands(): StrandRig {
       const r = 1.56 + s * 0.24 + 0.42 * Math.cos(freqB * g + phase);
       const kx = r * Math.cos(freqA * g + phase * 0.72) * (0.86 + 0.14 * taper);
       const ky = 1.48 + r * Math.sin(freqA * g + phase * 0.72) * 0.68 + Math.sin(freqB * g + s) * 0.34;
-      const kz = Math.sin(freqB * g + phase * 1.35) * 1.65 + (s - 1.5) * 0.46;
+      const kz = Math.sin(freqB * g + phase * 1.35) * 0.42 + (s - 1.5) * 1.15;
       knotPos[i * 3] = kx;
       knotPos[i * 3 + 1] = ky;
       knotPos[i * 3 + 2] = kz;
@@ -442,17 +443,35 @@ export function createRailwayCorridor(): RailwayCorridor {
   const length = RAIL_START_Z - RAIL_END_Z;
   const centerZ = (RAIL_START_Z + RAIL_END_Z) / 2;
 
-  // Vast subtle dark ground plane catching sky dawn reflections & headlight pool.
+  // Vast matte dark ground plane with radial alpha falloff so its outer edge vanishes into background.
+  const groundFadeCanvas = document.createElement("canvas");
+  groundFadeCanvas.width = 256;
+  groundFadeCanvas.height = 256;
+  const gctx = groundFadeCanvas.getContext("2d");
+  if (gctx) {
+    const grad = gctx.createRadialGradient(128, 128, 18, 128, 128, 124);
+    grad.addColorStop(0.0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.32, "rgba(255,255,255,0.85)");
+    grad.addColorStop(0.68, "rgba(255,255,255,0.18)");
+    grad.addColorStop(1.0, "rgba(255,255,255,0)");
+    gctx.fillStyle = "#000000";
+    gctx.fillRect(0, 0, 256, 256);
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, 256, 256);
+  }
+  const groundAlphaMap = new CanvasTexture(groundFadeCanvas);
   const groundMat = new MeshStandardMaterial({
     color: "#111317",
-    roughness: 0.78,
-    metalness: 0.25,
+    roughness: 1.0,
+    metalness: 0.0,
+    alphaMap: groundAlphaMap,
     transparent: true,
+    depthWrite: false,
     opacity: 0,
   });
-  const ground = new Mesh(new PlaneGeometry(920, 920), groundMat);
+  const ground = new Mesh(new PlaneGeometry(360, 360), groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.34, centerZ - 120);
+  ground.position.set(0, -0.34, -22);
   group.add(ground);
 
   // Raised dark gravel ballast bed.
@@ -551,7 +570,6 @@ export function createRailwayCorridor(): RailwayCorridor {
     goldLampMat.opacity = a;
     tealLampMat.opacity = a;
     groundMat.color.set("#111317").lerp(new Color("#241d14"), dawnFactor * 0.65);
-    groundMat.roughness = lerp(0.8, 0.56, dawnFactor);
     group.visible = a > 0.01;
   }
 
