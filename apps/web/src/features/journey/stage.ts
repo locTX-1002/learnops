@@ -1,5 +1,5 @@
 import { AgXToneMapping, Material, Mesh, MeshStandardMaterial, PCFSoftShadowMap, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer, type Camera, type Scene } from "three";
-import { applyStudioEnvironment } from "./stage-env";
+import { applyStudioEnvironment, isSoftwareRenderer } from "./stage-env";
 
 export interface StageScene {
   scene: Scene;
@@ -17,10 +17,11 @@ export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost:
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+  const soft = isSoftwareRenderer(renderer);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = AgXToneMapping;
   renderer.toneMappingExposure = 1.06;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !soft;
   renderer.shadowMap.type = PCFSoftShadowMap;
   const disposeEnv = applyStudioEnvironment(renderer, world.scene, 0.72);
   let request = 0;
@@ -40,7 +41,7 @@ export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost:
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (width === 0 || height === 0) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(soft ? 1 : Math.min(devicePixelRatio, 2));
     renderer.setSize(width, height, false);
     world.resize(width, height);
     redraw();

@@ -4,6 +4,23 @@ import { CanvasTexture, PMREMGenerator, RepeatWrapping, type Scene, type WebGLRe
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 /**
+ * Detects CPU/software WebGL rasterizers (e.g., SwiftShader, llvmpipe) so headless CI and low-end
+ * devices gracefully step down heavy PMREM cubemaps & shadow map passes while real GPUs keep full quality.
+ */
+export function isSoftwareRenderer(renderer: WebGLRenderer): boolean {
+  try {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const info = String(
+      ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+    );
+    return /SwiftShader|llvmpipe|Software|Microsoft Basic Render|Apple Software/i.test(info);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Bakes a clean studio reflection cubemap once via Three.js built-in RoomEnvironment
  * so metallic steel, brass, and glass catch realistic specular highlights instead of flat ambient light.
  * Disposes temporary PMREM/RoomEnvironment immediately and returns a cleanup callback.
@@ -13,6 +30,7 @@ export function applyStudioEnvironment(
   scene: Scene,
   intensity = 0.72,
 ): () => void {
+  if (isSoftwareRenderer(renderer)) return () => {};
   const pmrem = new PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const target = pmrem.fromScene(room, 0.04);

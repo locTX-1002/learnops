@@ -30,7 +30,7 @@ import {
   disposeSceneTree,
 } from "./film-stage";
 import { createFilmTextures, disposeFilmTextures } from "./film-textures";
-import { applyStudioEnvironment } from "@/features/journey/stage-env";
+import { applyStudioEnvironment, isSoftwareRenderer } from "@/features/journey/stage-env";
 
 const STILL_STOPS = [0, 0.36, 0.67, 1] as const;
 
@@ -71,14 +71,15 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
     failIfMajorPerformanceCaveat: true,
     powerPreference: "low-power",
   });
+  const soft = isSoftwareRenderer(renderer);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = AgXToneMapping;
   renderer.toneMappingExposure = 1.12;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !soft;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
 
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelRatio = soft ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio);
 
   const scene = new Scene();
@@ -251,7 +252,7 @@ export function startLandingFilm(canvas: HTMLCanvasElement, storyEl: HTMLElement
       pointer.x = 0;
       pointer.y = 0;
     } else {
-      const k = 1 - Math.pow(0.84, dt * 60);
+      const k = 1 - Math.pow(soft ? 0.55 : 0.84, dt * 60);
       scrollProgress += (targetScroll - scrollProgress) * k;
       if (Math.abs(targetScroll - scrollProgress) < 0.0005) scrollProgress = targetScroll;
       pointer.x += (pointer.tx - pointer.x) * 0.06;
