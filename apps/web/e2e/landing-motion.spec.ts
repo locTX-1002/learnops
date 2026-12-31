@@ -18,6 +18,9 @@ test("film rail shows 4 shots, updates timecode on jump, and stays axe clean", a
   await expect(rail.locator("[data-film-timecode]")).toHaveText("02 / 04");
 
   await expectNoSidewaysScroll(page);
+  // CI vẽ 3D bằng CPU: phim còn chạy thì axe phải chờ tới gần 60 giây. Dừng phim nhưng không bấm nút, vì nút ở cuối trang làm trang cuộn khỏi cảnh này.
+  await page.evaluate(() => (document.documentElement.dataset.motion = "off"));
+  await expect(page.getByRole("heading", { name: "Rẽ mây là thấy đường ray." })).toBeVisible();
   await expectNoAxeViolations(page);
 });
 
