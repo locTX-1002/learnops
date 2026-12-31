@@ -61,8 +61,8 @@ export class CarriageScene implements StageScene {
     const free = beforeSheet > width / 4 ? beforeSheet : width;
     this.camera.aspect = free / height;
     this.camera.setViewOffset(free, height, 0, 0, width, height);
-    // Khung hẹp thì lùi ra, để bàn học không bị cắt hai bên.
-    this.camera.position.set(0, 4.6, 19 * Math.max(1, 1.2 / this.camera.aspect));
+    // Khung hẹp thì lùi ra cho thấy bàn học, nhưng không lùi quá mép trần và mép sàn.
+    this.camera.position.set(0, 4.6, 19 * Math.min(1.35, Math.max(1, 1.2 / this.camera.aspect)));
     this.camera.lookAt(0, 3.3, 0);
   }
 
@@ -76,9 +76,9 @@ export class CarriageScene implements StageScene {
   private addWall() {
     const mesh = new MeshBuilder();
     const cream = "#efe6d4";
-    mesh.box([60, 3.4, 0.4], cream, [0, 1.1, 0]).box([60, 9, 0.4], cream, [0, 11.4, 0]);
+    mesh.box([60, 3.4, 0.4], cream, [0, 1.1, 0]).box([60, 16, 0.4], cream, [0, 14.9, 0]);
     mesh.box([60, 0.14, 0.7], "#a8683f", [0, 2.85, 0.2]).box([60, 0.16, 0.5], "#c9bda4", [0, 6.9, 0.2]);
-    mesh.box([60, 0.3, 24], "#7b5a45", [0, -0.7, 10]);
+    mesh.box([60, 0.3, 40], "#7b5a45", [0, -0.7, 18]);
     for (const x of [-21, -14, -7, 0, 7, 14, 21]) mesh.box([1.5, 4.4, 0.4], cream, [x, 4.8, 0]);
     for (const x of WINDOWS) {
       for (const side of [-1, 1]) {

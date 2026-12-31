@@ -9,6 +9,7 @@ import { usePagedList } from "@/features/api/use-paged-list";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ItemFilter } from "@/features/records/item-filter";
+import { NotebookTabs } from "@/features/records/notebook-tabs";
 import { RecordTime } from "@/features/records/record-time";
 import { RecordsIntro } from "@/features/records/records-intro";
 import { SearchBox } from "@/features/records/search-box";
@@ -47,6 +48,7 @@ export function ErrorLogList() {
   return (
     <div className="records">
       <title>{t("errorLogs.pageTitle")}</title>
+      <NotebookTabs current="error-logs" />
       <div className="records-head">
         <h1>{t("errorLogs.heading")}</h1>
         <Link className="button" href={NEW_PATH}>
@@ -58,7 +60,6 @@ export function ErrorLogList() {
         example="errorLogs.example"
         showExample={items?.length === 0 && query === ""}
       />
-      <p className="records-tip">{t("errorLogs.fsrsTip")}</p>
       <div className="records-tools">
         <SearchBox label={t("errorLogs.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
         <ItemFilter

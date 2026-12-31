@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import {
@@ -24,15 +24,20 @@ type LoadState =
 export function TodayCard({
   refreshKey,
   hasRoadmaps,
+  children,
 }: {
   refreshKey: number;
   hasRoadmaps: boolean;
+  /** Lời chào, đặt trên bảng giờ tàu. */
+  children: ReactNode;
 }) {
   const { t, locale } = usePreferences();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [savingGoal, setSavingGoal] = useState(false);
   const [goalError, setGoalError] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
+  /** Đã bấm một việc: tàu lao tới trong lúc trang mới đang mở, không giữ người học chờ thêm. */
+  const [isLeaving, setLeaving] = useState(false);
   const localeRef = useRef(locale);
 
   useEffect(() => {
@@ -113,77 +118,72 @@ export function TodayCard({
             })
           : t("today.progressZero", { goal: state.data.dailyGoal });
 
+  // Việc nên làm trước là việc chưa xong đầu tiên; xong hết thì không việc nào được tô vàng.
+  const lead = cars.find((car) => !car.doneToday);
+
   return (
-    <section className={styles.card} aria-labelledby="today-card-title">
-      <div className={styles.head}>
-        <div className={styles.titleGroup}>
-          <div className={styles.titleRow}>
-            <h2 id="today-card-title" className={styles.title}>
-              {t("today.heading")}
-            </h2>
+    <section className={styles.station} data-leaving={isLeaving || undefined} aria-labelledby="today-card-title">
+      <div className={styles.view} aria-hidden="true">
+        <div className={styles.photo} />
+      </div>
+      <div className={styles.content}>
+        {children}
+        <div className={styles.board}>
+          <div className={styles.head}>
+            <div>
+              <h2 id="today-card-title">{t("today.heading")}</h2>
+              {state.kind !== "error" && (
+                <p className={styles.statusText} role="status">
+                  {progressText}
+                </p>
+              )}
+            </div>
+            <div className={styles.goalArea}>
+              <span>{t("today.goalLabel")}</span>
+              <div className={styles.goalGroup} role="group" aria-label={t("today.goalGroup")}>
+                {DAILY_GOAL_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={styles.goalBtn}
+                    aria-pressed={activeGoal === option}
+                    aria-label={t("today.goalOptionAria", { count: option })}
+                    disabled={state.kind !== "ready" || savingGoal}
+                    onClick={() => void chooseGoal(option)}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          {state.kind !== "error" && (
-            <p className={styles.statusText} role="status">
-              {progressText}
+
+          {goalError && (
+            <p className={styles.goalError} role="status">
+              {t("today.goalSaveError")}
             </p>
           )}
-        </div>
-        <div className={styles.goalArea}>
-          <span className={styles.goalLabel}>{t("today.goalLabel")}</span>
-          <div className={styles.goalGroup} role="group" aria-label={t("today.goalGroup")}>
-            {DAILY_GOAL_OPTIONS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={styles.goalBtn}
-                aria-pressed={activeGoal === option}
-                aria-label={t("today.goalOptionAria", { count: option })}
-                disabled={state.kind !== "ready" || savingGoal}
-                onClick={() => void chooseGoal(option)}
-              >
-                {option}
+
+          {state.kind === "error" && (
+            <div className={styles.message} role="status">
+              <p>{t("today.errorText")}</p>
+              <button type="button" className="button secondary" onClick={handleRetry}>
+                {t("today.retry")}
               </button>
-            ))}
-          </div>
-        </div>
-      </div>
+            </div>
+          )}
 
-      {goalError && (
-        <p className={styles.goalError} role="status">
-          {t("today.goalSaveError")}
-        </p>
-      )}
+          {state.kind === "ready" && cars.length === 0 && (
+            <div className={styles.message}>
+              <p>{t(hasRoadmaps ? "today.emptyTitle" : "today.emptyNoCourse")}</p>
+              <Link href={hasRoadmaps ? "/notes" : "/roadmaps"} className="button">
+                {t(hasRoadmaps ? "today.emptySuggestionNotes" : "today.emptySuggestionRoadmaps")}
+              </Link>
+            </div>
+          )}
 
-      <div className={styles.body}>
-        {state.kind === "loading" && (
-          <div className={styles.skeletonRow} aria-hidden="true">
-            <div className={styles.skeletonCar} />
-            <div className={styles.skeletonCar} />
-            <div className={styles.skeletonCar} />
-          </div>
-        )}
-
-        {state.kind === "error" && (
-          <div className={styles.errorState} role="status">
-            <p className={styles.errorText}>{t("today.errorText")}</p>
-            <button type="button" className={styles.retryBtn} onClick={handleRetry}>
-              {t("today.retry")}
-            </button>
-          </div>
-        )}
-
-        {state.kind === "ready" && cars.length === 0 && (
-          <div className={styles.emptyState}>
-            <p className={styles.emptyText}>{t(hasRoadmaps ? "today.emptyTitle" : "today.emptyNoCourse")}</p>
-            <Link href={hasRoadmaps ? "/notes" : "/roadmaps"} className={styles.emptyLink}>
-              {t(hasRoadmaps ? "today.emptySuggestionNotes" : "today.emptySuggestionRoadmaps")}
-            </Link>
-          </div>
-        )}
-
-        {state.kind === "ready" && cars.length > 0 && (
-          <div className={styles.track}>
-            <ul className={styles.train}>
+          {cars.length > 0 && (
+            <ul className={styles.rows}>
               {cars.map((car) => {
                 const title =
                   car.kind === "review"
@@ -191,40 +191,39 @@ export function TodayCard({
                     : car.kind === "continue" && car.weekPosition !== undefined
                       ? t("today.carHomeworkTitle", { position: car.weekPosition })
                       : car.title ?? "";
-                const subtitle =
-                  car.kind === "old_error" ? t("today.carOldErrorSub") : car.subtitle;
+                const subtitle = car.kind === "old_error" ? t("today.carOldErrorSub") : car.subtitle;
                 return (
-                  <li key={car.kind} className={styles.carItem}>
+                  <li key={car.kind}>
                     <Link
                       href={car.href}
-                      className={styles.carLink}
+                      onNavigate={() => setLeaving(true)}
+                      className={styles.row}
                       data-done={car.doneToday ? "true" : "false"}
+                      data-lead={car === lead || undefined}
                     >
-                      <span className={styles.carTop}>
-                        <span className={styles.carKind}>{t(car.labelKey)}</span>
-                        <span className={styles.windows} aria-hidden="true">
-                          <span className={styles.window} />
-                          <span className={styles.window} />
-                        </span>
+                      <span className={styles.kind}>{t(car.labelKey)}</span>
+                      <span className={styles.what}>
+                        <strong>{title}</strong>
+                        {subtitle && <span>{subtitle}</span>}
                       </span>
-                      <span className={styles.carTitle}>{title}</span>
-                      <span className={styles.carMeta}>
-                        {subtitle ? <span className={styles.carSub}>{subtitle}</span> : <span />}
-                        <span className={styles.carState}>
-                          {t(!car.doneToday ? "today.carTodo" : car.kind === "old_error" ? "today.carDone" : "today.carMore")}
-                        </span>
-                      </span>
-                      <span className={styles.wheels} aria-hidden="true">
-                        <span className={styles.wheel} />
-                        <span className={styles.wheel} />
+                      <span className={styles.state}>
+                        {t(
+                          car.doneToday
+                            ? car.kind === "old_error"
+                              ? "today.carDone"
+                              : "today.carMore"
+                            : car === lead
+                              ? "today.carStart"
+                              : "today.carTodo",
+                        )}
                       </span>
                     </Link>
                   </li>
                 );
               })}
             </ul>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </section>
   );

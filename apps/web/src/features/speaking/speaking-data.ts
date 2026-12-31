@@ -47,8 +47,8 @@ export const SPEAKING_LANGS: readonly SpeakingLangMeta[] = [
     shortLabel: "日本語",
     group: "ja",
     bcp47Note: {
-      vi: "Tiếng Nhật (ja-JP)",
-      en: "Japanese (ja-JP)",
+      vi: "Tiếng Nhật",
+      en: "Japanese",
     },
   },
 ];

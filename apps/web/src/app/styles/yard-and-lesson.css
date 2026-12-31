@@ -705,3 +705,22 @@
 [data-motion="off"] :is(.ticket h3, .ticket-route > li) {
   animation: none;
 }
+.lesson-waiting {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-height: 70dvh;
+}
+.lesson-waiting i {
+  height: 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+.lesson-waiting i:first-of-type {
+  width: 70%;
+  height: 2.6rem;
+  margin: 2rem 0 0.6rem;
+}
+.lesson-waiting i:last-of-type {
+  width: 55%;
+}

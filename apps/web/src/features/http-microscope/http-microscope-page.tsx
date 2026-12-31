@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PracticeHeader } from "@/features/practice/practice-header";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import {
   buildPlayPayload,
@@ -268,15 +269,7 @@ export function HttpMicroscopePage({
 
   return (
     <div className={styles.page}>
-      {!inLesson && (
-        <>
-          <title>{`${hmText(locale, "pageTitle")}, LearnOps`}</title>
-          <header className={styles.head}>
-            <h1>{hmText(locale, "heading")}</h1>
-            <p className={styles.subtitle}>{hmText(locale, "subtitle")}</p>
-          </header>
-        </>
-      )}
+      {!inLesson && <PracticeHeader id="http-microscope" />}
 
       <div className={styles.toolbar}>
         <div className={styles.segmented} role="group" aria-label={hmText(locale, "modeLabel")}>

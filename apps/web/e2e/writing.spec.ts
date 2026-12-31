@@ -7,7 +7,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 
     await page.goto("/practice/writing");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bảng tập viết chữ Hán & Kana");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Luyện viết chữ");
     await expect(page.getByText("1 nét", { exact: true })).toBeVisible();
     await expectNoSidewaysScroll(page);
     await expectNoAxeViolations(page);
@@ -58,17 +58,17 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("tìm nhanh Ctrl+K có lối tắt tới Bảng tập viết chữ Hán & Kana", async ({ page }) => {
+test("tìm nhanh Ctrl+K có lối tắt tới Luyện viết chữ", async ({ page }) => {
   await fakeSession(page);
   await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 
   await page.goto("/practice/writing");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bảng tập viết chữ Hán & Kana");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Luyện viết chữ");
   const box = page.getByRole("combobox");
   await expect(async () => {
     if (!(await box.isVisible())) await page.keyboard.press("Control+k");
     await expect(box).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   await box.fill("tap viet");
-  await expect(page.getByRole("option", { name: /Bảng tập viết chữ Hán & Kana/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Luyện viết chữ/ })).toBeVisible();
 });

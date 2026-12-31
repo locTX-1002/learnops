@@ -15,7 +15,21 @@ import { DisplayControls } from "./site-header";
 import { useLogout } from "./use-logout";
 import { emitUserDisplayName, pickAvatarInitial, readCachedDisplayName, USER_PROFILE_EVENT } from "./user-avatar-event";
 
-const NAV_PAGES = ["dashboard", "roadmaps", "review", "notes", "error-logs"] as const;
+const NAV_PAGES = [
+  { page: "dashboard", href: "/dashboard" },
+  { page: "roadmaps", href: "/roadmaps" },
+  { page: "practice", href: "/practice" },
+  { page: "notebook", href: "/notes" },
+] as const;
+
+/** Trang con sáng ở mục cha: bài học mở từ khóa, ôn thẻ thuộc Luyện tập, ghi chú và lỗi thuộc Sổ tay. */
+const SECTION_OF: Record<string, string> = {
+  items: "roadmaps",
+  homeworks: "roadmaps",
+  review: "practice",
+  notes: "notebook",
+  "error-logs": "notebook",
+};
 
 const subscribeDisplayName = (onStoreChange: () => void) => {
   window.addEventListener(USER_PROFILE_EVENT, onStoreChange);
@@ -25,8 +39,8 @@ const subscribeDisplayName = (onStoreChange: () => void) => {
 export function AppHeader() {
   const { t, locale } = usePreferences();
   const pathname = usePathname();
-  // Mục học và bài tập mở ra từ lộ trình, nên menu vẫn sáng ở Khóa học.
-  const section = /^\/(items|homeworks)\//.test(pathname) ? "roadmaps" : pathname.split("/")[1];
+  const folder = pathname.split("/")[1] ?? "";
+  const section = SECTION_OF[folder] ?? folder;
   const [askThenLogout, logoutNotice] = useLogout();
   const [dueCount, setDueCount] = useState(0);
   const displayName = useSyncExternalStore(subscribeDisplayName, readCachedDisplayName, () => null);
@@ -49,8 +63,8 @@ export function AppHeader() {
   }, []);
 
   useEffect(() => {
-    // ReviewPage and Dashboard already fetch /review/due and emit REVIEW_DUE_EVENT; avoid duplicate requests.
-    if (pathname === "/review" || pathname === "/dashboard") return;
+    // Review, Practice and Dashboard already fetch /review/due and emit REVIEW_DUE_EVENT; avoid duplicate requests.
+    if (pathname === "/review" || pathname === "/practice" || pathname === "/dashboard") return;
     const controller = new AbortController();
     const tz = encodeURIComponent(detectBrowserTimeZone());
     void (async () => {
@@ -111,11 +125,10 @@ export function AppHeader() {
         LearnOps
       </Link>
       <nav aria-label={t("nav.main")}>
-        {NAV_PAGES.map((page) => {
-          const isReview = page === "review";
-          const showBadge = isReview && dueCount > 0;
+        {NAV_PAGES.map(({ page, href }) => {
+          const showBadge = page === "practice" && dueCount > 0;
           return (
-            <Link key={page} href={`/${page}`} aria-current={section === page ? "page" : undefined}>
+            <Link key={page} href={href} aria-current={section === page ? "page" : undefined}>
               <NavIcon page={page} />
               <span className="nav-label">{t(`nav.${page}`)}</span>
               {showBadge && (
@@ -140,7 +153,7 @@ export function AppHeader() {
             {t("trash.heading")}
           </Link>
           <div className="menu-group">
-            <Link href="/review" aria-current={section === "review" ? "page" : undefined}>
+            <Link href="/review" aria-current={folder === "review" ? "page" : undefined}>
               {searchText(locale, "actReview")}
             </Link>
             <Link href="/">

@@ -51,7 +51,7 @@ const CiDomino = dynamic(() => import("./ci-domino-game").then((module) => modul
 const CiDominoResults = dynamic(() => import("./ci-domino-game").then((module) => module.CiDominoResults));
 
 /** opensItself: vào bài là mở sẵn. Trò tính giờ thì phải chờ bấm, để đồng hồ không chạy khi bạn còn đang đọc. */
-const GAMES = {
+export const PLAYS = {
   "tone-track": { title: "play.toneTrack", invite: "play.toneTrackInvite", Game: ToneTrack, Results: ToneResults, opensItself: true },
   "erd-stations": { title: "play.erd", invite: "play.erdInvite", Game: ErdStations, Results: ErdResults, opensItself: true },
   "bug-hunt": { title: "play.bugHunt", invite: "play.bugHuntInvite", Game: BugHunt, Results: BugHuntResults, opensItself: false },
@@ -82,7 +82,7 @@ export const LessonPlay = ({ playKey, ...props }: LessonPlayProps) => (isPlayabl
 
 function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProps & { playKey: PlayKey }) {
   const { t, locale } = usePreferences();
-  const { title, invite, Game, Results, opensItself } = GAMES[playKey];
+  const { title, invite, Game, Results, opensItself } = PLAYS[playKey];
   const sectionRef = useRef<HTMLElement>(null);
   const [isOpen, setOpen] = useState(opensItself && !lastResults && !isDone);
   const [latest, setLatest] = useState(lastResults);
