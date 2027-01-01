@@ -15,7 +15,7 @@ import {
   STATIONS,
 } from "@/features/http-microscope/http-microscope-data";
 import { HTTP_MICROSCOPE_TEXTS } from "@/features/http-microscope/http-microscope-texts";
-import { buildQuickActions, filterHits } from "@/features/search/search-data";
+import { buildPracticeHits, filterHits } from "@/features/search/search-data";
 
 const KEY_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FEATURE_DIR = path.resolve(import.meta.dirname, "../src/features/http-microscope");
@@ -108,7 +108,7 @@ describe("http-microscope data & PlayPolicy compliance", () => {
     const pageSource = readFileSync(path.join(FEATURE_DIR, "http-microscope-page.tsx"), "utf8");
     expect(pageSource).not.toMatch(/\bstyle=/);
 
-    const actions = buildQuickActions("vi");
+    const actions = buildPracticeHits("vi");
     expect(filterHits(actions, "kinh hien vi").map((hit) => hit.href)).toContain(
       "/practice/http-microscope",
     );

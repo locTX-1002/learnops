@@ -77,9 +77,14 @@ test("chân trang app, menu tài khoản có Ôn tập & 3 bài thực hành, v�
   // Các phòng thực hành IT vẫn mở nhanh qua Ctrl+K.
   await page.keyboard.press("Control+k");
   const palette = page.getByRole("dialog");
-  await expect(palette.getByText("Tìm dòng lỗi")).toBeVisible();
-  await expect(palette.getByText(/Điều độ ga tàu/i)).toBeVisible();
-  await expect(palette.getByText("Kính hiển vi HTTP")).toBeVisible();
+  for (const [words, name] of [
+    ["dong loi", /Tìm dòng lỗi/],
+    ["dieu do", /Điều độ ga tàu/i],
+    ["kinh hien vi", /Kính hiển vi HTTP/],
+  ] as const) {
+    await palette.getByRole("combobox").fill(words);
+    await expect(palette.getByRole("option", { name })).toBeVisible();
+  }
   await page.keyboard.press("Escape");
 
   // Báo ngoại tuyến dùng chung vùng role="status".

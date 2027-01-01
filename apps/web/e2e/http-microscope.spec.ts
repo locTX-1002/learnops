@@ -87,7 +87,7 @@ test("Ctrl+K mở được Kính hiển vi HTTP", async ({ page }) => {
   // Chờ trang hydrate xong (hm-fallback chỉ hiện sau useEffect) để listener Ctrl+K đã gắn.
   await expect(page.getByTestId("hm-fallback")).toBeVisible();
   await page.keyboard.press("Control+k");
-  const combobox = page.getByRole("combobox", { name: /Tìm lộ trình/i });
+  const combobox = page.getByRole("combobox", { name: "Tìm bài học, trò chơi" });
   await combobox.fill("kinh hien vi");
   await expect(page.getByRole("option", { name: /Kính hiển vi HTTP/i })).toBeVisible();
 });

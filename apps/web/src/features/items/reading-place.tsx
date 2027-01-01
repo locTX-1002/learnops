@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { prefersInstantScroll } from "./lesson-toc";
 
 const KEY = "learnops.reading.";
 /** Mới qua vài đoạn đầu thì cuộn lại nhanh hơn bấm, nên chưa cần nhớ. */
@@ -63,7 +62,8 @@ export function ReadingPlace({ itemId, isRead }: { itemId: string; isRead: boole
         setSaved(null);
         const block = lectureBlocks().find((each) => each.dataset.lessonBlock === saved);
         if (!block) return;
-        block.scrollIntoView({ block: "center", behavior: prefersInstantScroll() ? "auto" : "smooth" });
+        // Nhảy thẳng: nút này biến mất ngay khi bấm, và Safari dừng cuộn mượt giữa chừng khi trang đổi bố cục.
+        block.scrollIntoView({ block: "center", behavior: "instant" });
         block.tabIndex = -1;
         block.focus({ preventScroll: true });
       }}
