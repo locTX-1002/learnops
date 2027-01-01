@@ -32,14 +32,19 @@ interface LessonNotesUiProps {
 
 const subscribeEmpty = () => () => {};
 
-/** Màn chơi đang trên màn hình thì cất nút nổi đi, vì nút từng che mất cần điều khiển của trò chơi. */
-function useGameInView() {
+/** Nút nổi từng che cần điều khiển của trò chơi và link mở bài tập của tuần chưa mở, nên gặp hai chỗ đó thì cất đi. */
+function useCoveredInView() {
   const [inView, setInView] = useState(false);
   useEffect(() => {
-    const game = document.querySelector("[data-lesson-play]");
-    if (!game) return;
-    const seeing = new IntersectionObserver(([entry]) => setInView(entry!.isIntersecting));
-    seeing.observe(game);
+    const visible = new Set<Element>();
+    const seeing = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) visible.add(target);
+        else visible.delete(target);
+      }
+      setInView(visible.size > 0);
+    });
+    document.querySelectorAll("[data-lesson-play], [data-in-lesson-notes] .locked-notice").forEach((each) => seeing.observe(each));
     return () => seeing.disconnect();
   }, []);
   return inView;
@@ -66,7 +71,7 @@ export function LessonNotesUi({
 }: LessonNotesUiProps) {
   const { t } = usePreferences();
   const isClient = useSyncExternalStore(subscribeEmpty, () => true, () => false);
-  const gameInView = useGameInView();
+  const coveredInView = useCoveredInView();
   if (!isClient) return null;
 
   return createPortal(
@@ -88,7 +93,7 @@ export function LessonNotesUi({
         </button>
       )}
 
-      {!slipOpen && !drawerOpen && !gameInView && (
+      {!slipOpen && !drawerOpen && !coveredInView && (
         <div className={styles.mobileBar} role="region" aria-label={t("inLesson.mobileBarLabel")}>
           <button
             type="button"

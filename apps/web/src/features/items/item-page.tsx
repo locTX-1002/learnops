@@ -33,6 +33,7 @@ import { LessonPractice } from "./lesson-practice";
 import { LessonStepper, stepId, type LessonStep } from "./lesson-stepper";
 import { LessonResource, LessonText } from "./lesson-text";
 import { LessonToc } from "./lesson-toc";
+import { ReadingPlace } from "./reading-place";
 import { ReadingProgress } from "./reading-progress";
 import { useInLessonNotes } from "./use-in-lesson-notes";
 import { useLessonPlace } from "./use-lesson-place";
@@ -44,7 +45,7 @@ const EMPTY_ERRORS: readonly { id: string; symptom: string }[] = [];
 export function ItemPage({ id }: { id: string }) {
   const { t, locale } = usePreferences();
   const router = useRouter();
-  const { offerUndo } = useUndo();
+  const { offerUndo, offerUndoDone } = useUndo();
   const { data: item, problem, reload, change } = useEditable<ItemDetail>(`items/${id}`);
   const place = useLessonPlace(id, item?.roadmapId, item?.place);
   const [editing, setEditing] = useState<"title" | "link" | "description" | null>(null);
@@ -98,7 +99,11 @@ export function ItemPage({ id }: { id: string }) {
   /** Tuần chưa mở thì xem trước được, chưa tích xong được (BR-51). */
   const locked = !isDone && !!item.blockingHomeworkId;
   async function finish() {
-    if (!isDone && !locked && !(await update({ status: "done" }))) return;
+    if (!isDone && !locked) {
+      const { title, status } = item!;
+      if (!(await update({ status: "done" }))) return;
+      offerUndoDone(title, id, status);
+    }
     if (place?.homeworkId && !locked) return router.push(`/homeworks/${place.homeworkId}`);
     router.push(place?.next ? `/items/${place.next.id}` : roadmapHref);
   }
@@ -172,6 +177,7 @@ export function ItemPage({ id }: { id: string }) {
           </div>
           {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}
           <ItemSyncBanner roadmapId={item.roadmapId} itemTitle={item.title} descriptionMd={item.descriptionMd} resourceUrl={item.resourceUrl} onSynced={reload} />
+          {item.descriptionMd && <ReadingPlace key={`place-${id}`} itemId={id} isRead={isDone || finished.has("lecture")} />}
           {(canPractise || canCheck) && <LessonStepper steps={steps} onJump={(step) => step !== "lecture" && finishStep("lecture")} />}
           <LessonPlay key={id} itemId={id} playKey={item.playKey} lastResults={item.lastPlay?.results ?? null} isDone={isDone}>
             {locked ? (

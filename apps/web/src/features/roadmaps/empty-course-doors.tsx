@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { firstLessonNumber, previewHref, type CourseCategory } from "./course-data";
 import styles from "./courses-empty.module.css";
@@ -28,6 +28,11 @@ export function EmptyCourseDoors({
 }) {
   const { t } = usePreferences();
   const [choice, setChoice] = useState<CourseCategory | null>(null);
+  const startRef = useRef<HTMLDivElement>(null);
+  // Màn hẹp thì khóa vừa chọn mở ra bên dưới màn hình, nên đưa nút bắt đầu vào tầm mắt.
+  useEffect(() => {
+    if (choice) startRef.current?.scrollIntoView({ block: "nearest" });
+  }, [choice]);
   const picked = choice ? templates.find((item) => item.category === choice) : undefined;
   const scope = picked ? `doors:${picked.id}` : null;
   const isBoarding = Boolean(scope && actions.boarding && actions.activeTarget === scope);
@@ -95,7 +100,7 @@ export function EmptyCourseDoors({
               ))}
             </ol>
           </div>
-          <div className={styles.starterActions}>
+          <div ref={startRef} className={styles.starterActions}>
             <button
               type="button"
               className={`button ${styles.stableBtn}`}

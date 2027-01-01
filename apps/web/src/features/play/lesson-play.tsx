@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { callApi } from "@/features/api/api-client";
 import type { Problem } from "@/features/auth/auth-client";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { practiceName } from "@/features/practice/practice-texts";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { isPlayable, type PlayKey } from "./play-keys";
 import styles from "./play.module.css";
@@ -52,21 +53,21 @@ const CiDominoResults = dynamic(() => import("./ci-domino-game").then((module) =
 
 /** opensItself: vào bài là mở sẵn. Trò tính giờ thì phải chờ bấm, để đồng hồ không chạy khi bạn còn đang đọc. */
 export const PLAYS = {
-  "tone-track": { title: "play.toneTrack", invite: "play.toneTrackInvite", Game: ToneTrack, Results: ToneResults, opensItself: true },
-  "erd-stations": { title: "play.erd", invite: "play.erdInvite", Game: ErdStations, Results: ErdResults, opensItself: true },
-  "bug-hunt": { title: "play.bugHunt", invite: "play.bugHuntInvite", Game: BugHunt, Results: BugHuntResults, opensItself: false },
-  "http-microscope": { title: "play.http", invite: "play.httpInvite", Game: HttpLesson, Results: HttpResults, opensItself: false },
-  "load-balancer": { title: "play.load", invite: "play.loadInvite", Game: LoadLesson, Results: LoadResults, opensItself: false },
-  "prompt-lab": { title: "play.promptLab", invite: "play.promptLabInvite", Game: PromptLab, Results: PromptLabResults, opensItself: false },
-  "minimal-pairs": { title: "play.minimalPairs", invite: "play.minimalPairsInvite", Game: MinimalPairs, Results: MinimalPairsResults, opensItself: false },
-  "kana-match": { title: "play.kanaMatch", invite: "play.kanaMatchInvite", Game: KanaMatch, Results: KanaMatchResults, opensItself: false },
-  "tone-sandhi": { title: "play.toneSandhi", invite: "play.toneSandhiInvite", Game: ToneSandhi, Results: ToneSandhiResults, opensItself: false },
-  "stroke-race": { title: "play.strokeRace", invite: "play.strokeRaceInvite", Game: StrokeRace, Results: StrokeRaceResults, opensItself: false },
-  "shadowing-beat": { title: "play.shadowingBeat", invite: "play.shadowingBeatInvite", Game: ShadowingBeat, Results: ShadowingBeatResults, opensItself: false },
-  "sentence-switchyard": { title: "play.sentenceSwitchyard", invite: "play.sentenceSwitchyardInvite", Game: SentenceSwitchyard, Results: SentenceSwitchyardResults, opensItself: false },
-  "git-conflict": { title: "play.gitConflict", invite: "play.gitConflictInvite", Game: GitConflict, Results: GitConflictResults, opensItself: false },
-  "sql-optimizer": { title: "play.sqlOptimizer", invite: "play.sqlOptimizerInvite", Game: SqlOptimizer, Results: SqlOptimizerResults, opensItself: false },
-  "ci-domino": { title: "play.ciDomino", invite: "play.ciDominoInvite", Game: CiDomino, Results: CiDominoResults, opensItself: false },
+  "tone-track": { invite: "play.toneTrackInvite", Game: ToneTrack, Results: ToneResults, opensItself: true },
+  "erd-stations": { invite: "play.erdInvite", Game: ErdStations, Results: ErdResults, opensItself: true },
+  "bug-hunt": { invite: "play.bugHuntInvite", Game: BugHunt, Results: BugHuntResults, opensItself: false },
+  "http-microscope": { invite: "play.httpInvite", Game: HttpLesson, Results: HttpResults, opensItself: false },
+  "load-balancer": { invite: "play.loadInvite", Game: LoadLesson, Results: LoadResults, opensItself: false },
+  "prompt-lab": { invite: "play.promptLabInvite", Game: PromptLab, Results: PromptLabResults, opensItself: false },
+  "minimal-pairs": { invite: "play.minimalPairsInvite", Game: MinimalPairs, Results: MinimalPairsResults, opensItself: false },
+  "kana-match": { invite: "play.kanaMatchInvite", Game: KanaMatch, Results: KanaMatchResults, opensItself: false },
+  "tone-sandhi": { invite: "play.toneSandhiInvite", Game: ToneSandhi, Results: ToneSandhiResults, opensItself: false },
+  "stroke-race": { invite: "play.strokeRaceInvite", Game: StrokeRace, Results: StrokeRaceResults, opensItself: false },
+  "shadowing-beat": { invite: "play.shadowingBeatInvite", Game: ShadowingBeat, Results: ShadowingBeatResults, opensItself: false },
+  "sentence-switchyard": { invite: "play.sentenceSwitchyardInvite", Game: SentenceSwitchyard, Results: SentenceSwitchyardResults, opensItself: false },
+  "git-conflict": { invite: "play.gitConflictInvite", Game: GitConflict, Results: GitConflictResults, opensItself: false },
+  "sql-optimizer": { invite: "play.sqlOptimizerInvite", Game: SqlOptimizer, Results: SqlOptimizerResults, opensItself: false },
+  "ci-domino": { invite: "play.ciDominoInvite", Game: CiDomino, Results: CiDominoResults, opensItself: false },
 } as const satisfies Record<PlayKey, object>;
 
 interface LessonPlayProps {
@@ -82,7 +83,7 @@ export const LessonPlay = ({ playKey, ...props }: LessonPlayProps) => (isPlayabl
 
 function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProps & { playKey: PlayKey }) {
   const { t, locale } = usePreferences();
-  const { title, invite, Game, Results, opensItself } = PLAYS[playKey];
+  const { invite, Game, Results, opensItself } = PLAYS[playKey];
   const sectionRef = useRef<HTMLElement>(null);
   const [isOpen, setOpen] = useState(opensItself && !lastResults && !isDone);
   const [latest, setLatest] = useState(lastResults);
@@ -124,7 +125,7 @@ function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProp
       aria-labelledby="play-title"
     >
       <div className={styles.head}>
-        <h2 id="play-title">{t(title)}</h2>
+        <h2 id="play-title">{t("play.heading", { name: practiceName(locale, playKey) })}</h2>
         {isOpen ? (
           !isSaved && !unsaved && (
             <button type="button" className="text-link" onClick={() => setOpen(false)}>

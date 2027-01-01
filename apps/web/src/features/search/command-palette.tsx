@@ -7,16 +7,18 @@ import type { ErrorLogSummary } from "@/features/error-logs/error-log-data";
 import type { NoteSummary } from "@/features/notes/note-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { saveToAccount } from "@/features/preferences/save-to-account";
-import type { RoadmapSummary } from "@/features/roadmaps/roadmap-data";
-import { buildPreferenceCommands, buildQuickActions, filterHits, type SearchGroup, type SearchHit } from "./search-data";
+import type { RoadmapDetail, RoadmapSummary } from "@/features/roadmaps/roadmap-data";
+import { buildLessonHits, buildPracticeHits, buildPreferenceCommands, buildQuickActions, filterHits, type SearchGroup, type SearchHit } from "./search-data";
 import styles from "./command-palette.module.css";
 import { searchText } from "./search-texts";
 
-const GROUP_ORDER: readonly SearchGroup[] = ["actions", "commands", "roadmaps", "notes", "errors"];
+const GROUP_ORDER: readonly SearchGroup[] = ["actions", "commands", "roadmaps", "lessons", "practice", "notes", "errors"];
 const GROUP_LABELS: Record<SearchGroup, Parameters<typeof searchText>[1]> = {
   actions: "groupActions",
   commands: "groupCommands",
   roadmaps: "groupRoadmaps",
+  lessons: "groupLessons",
+  practice: "groupPractice",
   notes: "groupNotes",
   errors: "groupErrors",
 };
@@ -29,6 +31,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [roadmaps, setRoadmaps] = useState<SearchHit[]>([]);
+  const [lessons, setLessons] = useState<SearchHit[]>([]);
   /** Kết quả nhớ kèm từ khóa của nó: từ khóa khác thì không dùng, để Enter không mở nhầm kết quả cũ. */
   const [remote, setRemote] = useState<{ query: string; hits: SearchHit[]; failed: boolean } | null>(null);
   const [roadmapsFailed, setRoadmapsFailed] = useState(false);
@@ -91,6 +94,17 @@ export function CommandPalette() {
           href: `/roadmaps/${item.id}`,
         })),
       );
+      // Chỉ tìm bài trong các khóa đang học: nhiều nhất ba khóa, nên tải sẵn được.
+      const studying = result.data.items.filter((item) => item.status === "studying").slice(0, 3);
+      void Promise.all(
+        studying.map(({ id }) =>
+          callApi<RoadmapDetail>("GET", `roadmaps/${id}`, localeRef.current, undefined, { signal: controller.signal }),
+        ),
+      ).then((details) => {
+        if (controller.signal.aborted) return;
+        setLessons(details.flatMap((detail) => (detail.ok ? buildLessonHits(detail.data) : [])));
+        if (details.some((detail) => !detail.ok)) setRoadmapsFailed(true);
+      });
     });
     return () => controller.abort();
   }, [open, attempt]);
@@ -148,11 +162,13 @@ export function CommandPalette() {
       actions: query.trim() ? actions.slice(0, 4) : actions,
       commands,
       roadmaps: matchingRoadmaps,
+      lessons: query.trim() ? filterHits(lessons, query).slice(0, 6) : [],
+      practice: query.trim() ? filterHits(buildPracticeHits(locale), query) : [],
       notes: activeRemote.filter((hit) => hit.group === "notes"),
       errors: activeRemote.filter((hit) => hit.group === "errors"),
     };
     return GROUP_ORDER.flatMap((group) => byGroup[group]);
-  }, [locale, isDark, query, roadmaps, answered]);
+  }, [locale, isDark, query, roadmaps, lessons, answered]);
 
   const safeActive = flatHits.length === 0 ? -1 : Math.min(activeIndex, flatHits.length - 1);
 

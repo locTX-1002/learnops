@@ -236,6 +236,11 @@ test("bài học: biết đang ở bài mấy, thấy điều kiện xong; Xong 
   await expect(page).toHaveURL(/\/items\/i9$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Truy vấn N+1");
   expect(server.patches).toEqual([{ status: "done" }]);
+  // Lỡ tay thì hoàn tác ngay ở trang kế, bài trở về trạng thái cũ.
+  await expect(page.getByText(/Đã xong .*\./)).toBeVisible();
+  await page.getByRole("button", { name: "Hoàn tác" }).click();
+  await expect.poll(() => server.patches.length).toBe(2);
+  expect(server.patches[1]).toEqual({ status: "todo" });
 });
 
 test("bài cuối: lưu hỏng thì ở lại và báo; lưu được thì về lộ trình", async ({ page }) => {

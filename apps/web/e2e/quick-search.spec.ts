@@ -28,7 +28,7 @@ async function openNotes(page: Page) {
 }
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Tìm nhanh trong LearnOps" });
-const box = (page: Page) => page.getByRole("combobox", { name: "Tìm lộ trình, ghi chú" });
+const box = (page: Page) => page.getByRole("combobox", { name: "Tìm bài học, trò chơi" });
 const openButton = (page: Page) => page.getByRole("button", { name: "Tìm nhanh" });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -100,4 +100,24 @@ test("phím Tab không lọt ra trang phía sau; Esc đóng được từ nút �
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
   await expect(openButton(page)).toBeFocused();
+});
+
+test("tìm được bài trong khóa đang học và trò chơi, gõ không dấu hoặc từ gần nghĩa cũng ra", async ({ page }) => {
+  await fakeSession(page);
+  await page.route("**/bff/api/**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/bff/api/", "");
+    if (path === "roadmaps") return route.fulfill({ json: { items: [{ id: "r1", title: "DevOps", percent: 10, status: "studying" }, { id: "r2", title: "Khóa cũ", percent: 0, status: "paused" }] } });
+    if (path === "roadmaps/r1") return route.fulfill({ json: { id: "r1", title: "DevOps", weeks: [{ id: "w1", items: [{ id: "i1", title: "Mạng trong Docker" }] }] } });
+    return route.fulfill({ json: { items: [], nextCursor: null } });
+  });
+  await page.goto("/notes");
+  await expect(page.getByText("Chưa có ghi chú nào.")).toBeVisible();
+  await openButton(page).click();
+  await box(page).fill("thanh dieu");
+  await expect(page.getByRole("option", { name: "Kẻ đường ray" })).toBeVisible();
+  await box(page).fill("mang trong");
+  await expect(page.getByRole("option", { name: "Mạng trong Docker" })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await box(page).press("Enter");
+  await expect(page).toHaveURL(/\/items\/i1$/);
 });
