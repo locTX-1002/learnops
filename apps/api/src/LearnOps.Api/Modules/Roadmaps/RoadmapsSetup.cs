@@ -25,6 +25,7 @@ public static class RoadmapsSetup
 
         services.AddScoped<RoadmapService>();
         services.AddScoped<RoadmapPauseService>();
+        services.AddScoped<RoadmapNotebookService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<DashboardActivityService>();
         services.AddScoped<TodayService>();

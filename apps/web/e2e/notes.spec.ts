@@ -13,8 +13,26 @@ interface FakeNote {
 
 const ITEMS: Record<string, string> = { i1: "Quan hệ một-nhiều", i2: "Viết Dockerfile" };
 
+const LESSONS = [
+  {
+    itemId: "i2", title: ITEMS.i2, weekPosition: 2, completedAt: "2026-12-30T03:00:00Z",
+    intro: "Dockerfile là công thức để máy nào cũng dựng ra đúng một môi trường.",
+    pitfalls: [{ lead: "Chép cả thư mục vào trước khi cài gói", detail: "Sửa một dòng code là phải cài lại từ đầu." }],
+    notes: [],
+  },
+  {
+    itemId: "i1", title: ITEMS.i1, weekPosition: 1, completedAt: "2026-12-28T03:00:00Z",
+    intro: "Một khách có nhiều đơn hàng, mỗi đơn chỉ của một khách.",
+    pitfalls: [
+      { lead: "Đặt khóa ngoại ở bảng khách", detail: "Khóa ngoại nằm ở bên nhiều, tức là bảng đơn hàng." },
+      { lead: "Quên tạo index cho khóa ngoại", detail: "" },
+    ],
+    notes: [{ id: "n1", displayTitle: "Cách nhớ bên nhiều" }],
+  },
+];
+
 /** API ghi chú giả: giữ phiên bản, bản gửi lại giống hệt thì nhận, khác thì 409 kèm bản đang có, như API thật. */
-async function fakeNotes(page: Page, notes: Partial<FakeNote>[] = []) {
+async function fakeNotes(page: Page, notes: Partial<FakeNote>[] = [], lessons: typeof LESSONS = []) {
   const server = {
     userId: "u1",
     notes: notes.map((note, index) => ({
@@ -38,6 +56,7 @@ async function fakeNotes(page: Page, notes: Partial<FakeNote>[] = []) {
   await page.route("**/bff/api/roadmaps", (route) =>
     route.fulfill({ json: { items: [{ id: "r1", title: "Backend .NET", percent: 0, doneCount: 0, totalCount: 2 }] } }),
   );
+  await page.route("**/bff/api/roadmaps/r1/notebook", (route) => route.fulfill({ json: { lessons, mistakes: [] } }));
   await page.route("**/bff/api/roadmaps/r1", (route) =>
     route.fulfill({
       json: {
@@ -149,14 +168,49 @@ test("chưa có ghi chú thì nói rõ; bấm Thêm ghi chú thì mở trang so�
   await fakeNotes(page);
   await page.goto("/notes");
   await expect(page.getByText("Chưa có ghi chú nào.")).toBeVisible();
-  // TC-211: trang trống có ví dụ để biết nên viết gì.
-  await expect(page.getByText("Viết lại điều vừa học bằng lời của bạn")).toBeVisible();
-  await expect(page.getByRole("figure", { name: "Ví dụ" })).toContainText("Khóa ngoại");
+  // Chưa học xong bài nào thì nói khi nào trang sẽ có và đưa nút đi tiếp; chưa có ghi chú thì không bày ô tìm.
+  await expect(page.getByText("trang ghi chú của bài sẽ tự hiện ở đây")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mở khóa học" })).toHaveAttribute("href", "/roadmaps/r1");
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "Thêm ghi chú" }).click();
   await expect(page).toHaveURL(/\/notes\/moi$/);
   await expect(content(page)).toBeFocused();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`học xong bài nào thì có sẵn trang của bài đó, người học không phải gõ ${colorScheme}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme });
+    await fakeNotes(page, [{ title: "Cách nhớ bên nhiều", itemId: "i1", itemTitle: ITEMS.i1 }], LESSONS);
+    await page.goto("/notes");
+    // Bài xong gần nhất mở sẵn.
+    const sheet = page.getByRole("article");
+    await expect(sheet.getByRole("heading", { level: 2 })).toHaveText("Viết Dockerfile");
+    await expect(sheet).toContainText("Sửa một dòng code là phải cài lại từ đầu.");
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+    if (testInfo.project.use.viewport!.width < 900) {
+      await page.getByRole("combobox", { name: "Chọn bài" }).selectOption({ label: "Tuần 1: Quan hệ một-nhiều" });
+    } else {
+      await page.getByRole("navigation", { name: "Bài đã học" }).getByRole("button", { name: "Quan hệ một-nhiều" }).click();
+    }
+    await expect(sheet).toContainText("Khóa ngoại nằm ở bên nhiều");
+    await expect(sheet.getByRole("link", { name: "Cách nhớ bên nhiều" })).toHaveAttribute("href", "/notes/n1");
+    await expect(sheet.getByRole("link", { name: "Mở lại bài học" })).toHaveAttribute("href", "/items/i1");
+    await expectNoAxeViolations(page);
+    await sheet.getByRole("button", { name: "Bài sau" }).click();
+    await expect(sheet.getByRole("heading", { level: 2 })).toHaveText("Viết Dockerfile");
+  });
+}
+
+test("viết thêm vào bài đang mở: ghi chú mới gắn sẵn bài đó", async ({ page }) => {
+  const server = await fakeNotes(page, [], LESSONS);
+  await page.goto("/notes?itemId=i1");
+  await expect(page.getByRole("article").getByRole("heading", { level: 2 })).toHaveText(ITEMS.i1);
+  await page.getByRole("button", { name: "Viết thêm vào bài này" }).click();
+  await expect(page).toHaveURL(/\/notes\/moi$/);
+  expect(server.notes[0].itemId).toBe("i1");
 });
 
 test("TC-26a, TC-24 tự lưu sau 2 giây; xem trước lọc script; cỡ nhỏ đổi giữa Soạn và Xem trước", async ({ page }) => {
@@ -414,7 +468,13 @@ test("TC-126 tìm, lọc, xem thêm rồi mở một ghi chú: Quay lại, link 
   const server = await fakeNotes(
     page,
     Array.from({ length: 60 }, (_, i) => ({ title: `Docker ${i + 1}`, contentMd: "nội dung", itemId: i < 50 ? "i1" : null, itemTitle: ITEMS.i1 })),
+    LESSONS,
   );
+  // Sổ tay về chậm hơn danh sách: nó hiện ra sau thì cũng không được đẩy chỗ đang xem đi.
+  await page.route("**/bff/api/roadmaps/r1/notebook", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.fallback();
+  });
   await page.goto("/notes");
   await page.getByLabel("Tìm trong ghi chú").fill("docker");
   await expect(page).toHaveURL(/\?q=docker$/);

@@ -318,58 +318,6 @@
   background: var(--accent);
   color: var(--on-accent);
 }
-.records-intro {
-  display: grid;
-  gap: 0.9rem;
-  max-width: 100%;
-  margin-top: 0;
-  text-wrap: pretty;
-}
-.records-intro figure {
-  margin: 0;
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--line-subtle);
-  border-left: 4px solid var(--action);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--specular-top), var(--shadow-sm);
-}
-.records-intro figcaption {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.16rem 0.58rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--action) 18%, var(--surface));
-  color: light-dark(#5c3d00, #ffd45a);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.records-intro dl {
-  margin: 0.7rem 0 0;
-}
-.records-intro dl > div {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
-  gap: 1rem;
-  padding: 0.48rem 0;
-  border-top: 1px solid var(--line-subtle);
-}
-.records-intro dl > div:first-child {
-  border-top: 0;
-}
-.records-intro dt {
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-.records-intro dd {
-  margin: 0;
-  font-size: 0.94rem;
-  font-weight: 500;
-}
-
 /* Bản in của ghi chú: chỉ có nội dung, không kèm thanh menu và ô soạn. */
 .print-note {
   display: none;

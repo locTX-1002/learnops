@@ -316,3 +316,11 @@ Lộc yêu cầu trang Luyện tập xếp theo khóa học, mỗi khóa là m�
 
 - API hàng đợi thẻ nhận thêm `roadmapId` và trả số thẻ của từng khóa. Không đổi bảng dữ liệu.
 - Trang Ôn thẻ bỏ hàng nút lọc theo nguồn, đổi sang thẻ lật. Đường dẫn cũ có `sourceType` hoặc `noteId` vẫn chạy.
+
+## Vòng 41 (01/01/2027)
+
+Lộc yêu cầu ghi chú và nhật ký lỗi phải do app tự ghi, người học không phải gõ → **v1.33**:
+
+- Ghi chú: mỗi bài đã xong có một trang app tự ghi, rút thẳng từ bài học.
+- Nhật ký lỗi: câu chơi sai và câu chấm Quên khi ôn tự vào, kèm đáp án đúng. Nhớ lại được thì sang nhóm "Đã nhớ".
+- Tính lúc đọc từ dữ liệu đã có, không thêm bảng hay cột. Phần tự gõ vẫn giữ, làm phần thêm.

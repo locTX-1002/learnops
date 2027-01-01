@@ -362,6 +362,7 @@ test("TC-14 xóa mục: không hỏi, báo số liên kết đã gỡ, Hoàn tá
 test("xóa mục rồi rời trang trước khi máy chủ trả lời: vẫn còn nút Hoàn tác", async ({ page }) => {
   const server = await fakeRoadmap(page, twoWeeks());
   await page.route("**/bff/api/notes*", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route("**/bff/api/roadmaps/*/notebook", (route) => route.fulfill({ json: { lessons: [], mistakes: [] } }));
   await openForEditing(page);
   server.writeDelayMs = 1_500;
   await openActions(page, "Quan hệ");

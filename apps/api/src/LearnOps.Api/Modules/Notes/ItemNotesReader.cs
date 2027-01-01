@@ -36,5 +36,44 @@ public sealed class ItemNotesReader(LearnOpsDbContext db) : IItemNotesReader
             .ToList();
     }
 
+    public async Task<ILookup<Guid, ItemNoteSummary>> ListByItemsAsync(
+        Guid userId, IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default)
+    {
+        if (itemIds.Count == 0)
+        {
+            return Array.Empty<ItemNoteRow>().ToLookup(r => r.ItemId, _ => new ItemNoteSummary(Guid.Empty, ""));
+        }
+
+        var sql = $"""
+            SELECT ranked.id, ranked.item_id, ranked.title, ranked.content_preview
+            FROM (
+                SELECT n.id,
+                       n.item_id,
+                       n.title,
+                       left(ltrim(n.content_md, E' \t\r\n'), {NotePolicy.ContentPreviewChars}) AS content_preview,
+                       row_number() OVER (PARTITION BY n.item_id ORDER BY n.updated_at DESC, n.id DESC) AS place
+                FROM notes AS n
+                WHERE n.user_id = @userId
+                  AND n.item_id = ANY (@itemIds)
+                  AND n.deleted_at IS NULL
+            ) AS ranked
+            WHERE ranked.place <= {IItemNotesReader.MaxItems}
+            ORDER BY ranked.item_id, ranked.place
+            """;
+
+        var rows = await db.Database
+            .SqlQueryRaw<ItemNoteRow>(
+                sql,
+                new NpgsqlParameter("userId", NpgsqlDbType.Uuid) { Value = userId },
+                new NpgsqlParameter("itemIds", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = itemIds.ToArray() })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToLookup(
+            r => r.ItemId,
+            r => new ItemNoteSummary(r.Id, NotePolicy.BuildDisplayTitle(r.Title, r.ContentPreview)));
+    }
+
+    private sealed record ItemNoteRow(Guid Id, Guid ItemId, string? Title, string ContentPreview);
+
     private sealed record NoteSummaryRow(Guid Id, string? Title, string ContentPreview);
 }
