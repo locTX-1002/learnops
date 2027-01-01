@@ -20,8 +20,9 @@ const securityHeaders = [
     value: "frame-ancestors 'none'",
   },
   {
+    // Luyện nói cần micro; chỉ trang của chính app được xin quyền.
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
   },
   {
     key: "X-DNS-Prefetch-Control",

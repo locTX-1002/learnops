@@ -70,7 +70,8 @@ test("TC-205 đổi tên: cắt khoảng trắng, chặn tên trống và quá d
   await expect(name).toHaveValue("Minh Thư");
   for (const [value, text] of [["   ", "Bạn muốn LearnOps gọi bạn là gì?"], ["a".repeat(51), "đang dài 51 ký tự"]] as const) {
     await name.fill(value);
-    await page.getByRole("button", { name: "Lưu tên" }).click();
+    // Gửi bằng Enter: Firefox còn đang cuộn tới ô vừa gõ, bấm nút ngay lúc đó thì trượt.
+    await name.press("Enter");
     await expect(page.getByText(text)).toBeVisible();
     await expect(name).toBeFocused();
   }
