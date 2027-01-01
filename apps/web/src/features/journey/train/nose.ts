@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute } from "three";
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
 import { heightOnSection, widthOnSection, type PerimeterSampler } from "./hull";
 import type { Section } from "./types";
 
@@ -54,7 +54,28 @@ export function buildNose(shape: NoseShape): BufferGeometry {
   geo.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  smoothSeams(geo, around, rings);
   return geo;
+}
+
+/** Tâm mũi là nhiều đỉnh chụm một chỗ, mép đầu và mép cuối mỗi vòng cũng trùng nhau: gộp hướng sáng để không lộ vết. */
+function smoothSeams(geo: BufferGeometry, around: number, rings: number): void {
+  const normals = geo.getAttribute("normal");
+  const row = around + 1;
+  const sum = new Vector3();
+  const one = new Vector3();
+  for (let i = 1; i <= rings; i++) {
+    sum.fromBufferAttribute(normals, i * row).add(one.fromBufferAttribute(normals, i * row + around)).normalize();
+    for (const at of [i * row, i * row + around]) normals.setXYZ(at, sum.x, sum.y, sum.z);
+  }
+  sum.set(0, 0, 0);
+  for (let j = 0; j < around; j++) sum.add(one.fromBufferAttribute(normals, 2 * row + j));
+  sum.normalize();
+  for (let j = 0; j <= around; j++) {
+    normals.setXYZ(j, sum.x, sum.y, sum.z);
+    one.fromBufferAttribute(normals, 2 * row + j).add(sum).normalize();
+    normals.setXYZ(row + j, one.x, one.y, one.z);
+  }
 }
 
 /** Tỉ lệ từ tâm (0) tới mép (1) của một điểm trên mặt trước, để đặt đèn và cần gạt đúng bề mặt. */
