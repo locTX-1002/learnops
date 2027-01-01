@@ -18,6 +18,7 @@ import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { MAX_NOTE_TITLE, noteDraftKey, noteName, sameNote, sendNote, type NoteContent } from "./note-data";
+import { useWritingMark, wasWriting } from "./writing-note";
 
 export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteContent> }) {
   const { t, locale } = usePreferences();
@@ -37,10 +38,12 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
       }),
   );
   const { content, status, server, problem } = useAutosave(autosave, draftKey);
-  // Màn hẹp chỉ hiện một bên: ghi chú đã lưu thì mở ra để đọc lại, còn nháp dở thì về đúng chỗ đang soạn.
-  const [view, setView] = useState<"write" | "preview">(
-    opened.saved === opened.content && opened.content.contentMd.trim() ? "preview" : "write",
-  );
+  // Màn hẹp chỉ hiện một bên: ghi chú đã lưu thì mở ra để đọc lại, đang soạn dở thì về đúng chỗ soạn.
+  const [view, setView] = useState<"write" | "preview">(() => {
+    const isSaved = opened.saved === opened.content && !wasWriting(id);
+    return isSaved && opened.content.contentMd.trim() ? "preview" : "write";
+  });
+  useWritingMark(id, content !== opened.content);
   const [zen, setZen] = useState(false);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
   const [startEmpty] = useState(noteName(opened.content) === "");

@@ -315,7 +315,6 @@ test("TC-26b còn chữ chưa lưu mà tải lại thì trình duyệt hỏi; đ
   await saveStatus(page, "Đã lưu");
   await content(page).click();
   await page.reload();
-  await toWrite(page);
   await expect(content(page)).toHaveValue(typed);
   expect(dialogs).toHaveLength(1);
 });
@@ -587,8 +586,6 @@ test("TC-115 hết phiên khi đang soạn: về đăng nhập, không hỏi ch�
   expect(dialogs).toEqual([]);
   server.down = null;
   await page.goto("/notes/n1");
-  // Nháp có thể đã được gửi nền trước khi trang mở, lúc đó ghi chú mở ở Xem trước.
-  await toWrite(page);
   await expect(content(page)).toHaveValue("còn dở");
   await saveStatus(page, "Đã lưu");
 });
