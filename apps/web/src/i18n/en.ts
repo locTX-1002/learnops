@@ -957,6 +957,7 @@ export const en: Record<MessageKey, string> = {
   "inLesson.kindNote": "Note",
   "inLesson.kindError": "Error",
   "inLesson.stackCount": "{count} notes",
+  "inLesson.stackMixed": "{count} slips, with errors",
   "inLesson.stackCollapse": "Collapse",
   "inLesson.openRecord": "{kind}: {title}",
 };

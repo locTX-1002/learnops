@@ -42,7 +42,8 @@ export function useTextQuote(enabled: boolean) {
       }
 
       const rect = range.getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) {
+      const isOffScreen = rect.bottom < 0 || rect.top > window.innerHeight;
+      if (isOffScreen || (rect.width === 0 && rect.height === 0)) {
         setQuote(null);
         return;
       }
@@ -57,20 +58,24 @@ export function useTextQuote(enabled: boolean) {
       setQuote({ text: text.slice(0, MAX_QUOTE_LENGTH), blockId, left: Math.round(left), top: Math.round(top) });
     };
 
-    const onMouseUp = () => window.setTimeout(measure, 10);
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.shiftKey || event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        window.setTimeout(measure, 10);
-      }
+    let timer = 0;
+    const measureIn = (delay: number) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(measure, delay);
     };
-    const onScroll = () => setQuote(null);
+    const onMouseUp = () => measureIn(10);
+    // Nhấn giữ trên điện thoại hay chọn bằng phím không có `mouseup`, nên đợi vùng chọn đứng yên rồi đo.
+    const onSelect = () => measureIn(250);
+    // Cuộn thì nút đi theo câu đang chọn, tới khi câu đó ra khỏi màn hình.
+    const onScroll = () => measureIn(60);
 
     document.addEventListener("mouseup", onMouseUp);
-    document.addEventListener("keyup", onKeyUp);
+    document.addEventListener("selectionchange", onSelect);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener("mouseup", onMouseUp);
-      document.removeEventListener("keyup", onKeyUp);
+      document.removeEventListener("selectionchange", onSelect);
       window.removeEventListener("scroll", onScroll);
     };
   }, [enabled]);

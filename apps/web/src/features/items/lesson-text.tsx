@@ -26,7 +26,7 @@ function MarginBlocks({
   onOpenClip: (blockId: string, trigger: HTMLButtonElement) => void;
 }) {
   return items.map((block) => (
-    <div key={block.id} className={styles.lessonBlock} data-lesson-block={block.id}>
+    <div key={block.id} className={styles.lessonBlock} data-lesson-block={block.id} data-heading={block.isHeading || undefined}>
       <div className={styles.blockContent} data-block-content="">
         <Markdown source={block.markdown} />
       </div>

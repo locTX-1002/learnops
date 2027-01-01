@@ -68,7 +68,7 @@ export function MarginStubList({ records }: { records: readonly LessonRecord[] }
         aria-expanded="false"
         onClick={() => setExpanded(true)}
       >
-        <span className={styles.stubKind}>{t("inLesson.stackCount", { count: records.length })}</span>
+        <span className={styles.stubKind}>{t(hasError ? "inLesson.stackMixed" : "inLesson.stackCount", { count: records.length })}</span>
         <span className={styles.stubTitle}>{first.title}</span>
       </button>
     );

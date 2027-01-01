@@ -78,15 +78,14 @@ export function useInLessonNotes({
     void drafts.get(draftKey).then((stored) => {
       if (!active || hydratedRef.current) return;
       hydratedRef.current = true;
-      if (stored && isLessonSlipDraft(stored.content)) {
-        draftRef.current = stored.content;
-        setDraft(stored.content);
-      }
+      // Người học có thể mở phiếu và gõ trước khi nháp cũ tải xong: chữ đang gõ được giữ, nháp cũ chỉ điền vào chỗ trống.
+      if (!stored || !isLessonSlipDraft(stored.content) || hasSlipDraftContent(draftRef.current)) return;
+      persistDraft(draftRef.current.blockId === null ? stored.content : { ...stored.content, blockId: draftRef.current.blockId });
     });
     return () => {
       active = false;
     };
-  }, [draftKey, drafts]);
+  }, [draftKey, drafts, persistDraft]);
 
   useEffect(() => {
     if (itemNotes.length === 0 && itemErrorLogs.length === 0) return;

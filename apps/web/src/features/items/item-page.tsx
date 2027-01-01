@@ -31,6 +31,7 @@ import { lessonPhrases } from "./lesson-phrases";
 import { LessonPractice } from "./lesson-practice";
 import { LessonStepper, stepId, type LessonStep } from "./lesson-stepper";
 import { LessonResource, LessonText } from "./lesson-text";
+import { LessonToc } from "./lesson-toc";
 import { ReadingProgress } from "./reading-progress";
 import { useInLessonNotes } from "./use-in-lesson-notes";
 import { useLessonPlace } from "./use-lesson-place";
@@ -46,6 +47,7 @@ export function ItemPage({ id }: { id: string }) {
   const { data: item, problem, reload, change } = useEditable<ItemDetail>(`items/${id}`);
   const place = useLessonPlace(id, item?.roadmapId, item?.place);
   const [editing, setEditing] = useState<"title" | "link" | "description" | null>(null);
+  /** Bước đã làm trong lần mở này. API không lưu từng bước, nên mở lại trang thì tính lại từ đầu. */
   const [finished, setFinished] = useState<ReadonlySet<LessonStep>>(new Set());
   const hasStartedRef = useRef(false);
 
@@ -90,6 +92,7 @@ export function ItemPage({ id }: { id: string }) {
   }
 
   const isDone = item.status === "done";
+  /** Tuần chưa mở thì xem trước được, chưa tích xong được (BR-51). */
   const locked = !isDone && !!item.blockingHomeworkId;
   async function finish() {
     if (!isDone && !locked && !(await update({ status: "done" }))) return;
@@ -106,8 +109,10 @@ export function ItemPage({ id }: { id: string }) {
     ...(canCheck ? ["check" as const] : []),
     ...(place && (place.next || !locked) ? ["finish" as const] : []),
   ].map((step) => ({ step, isDone: isDone || finished.has(step) }));
+  /** Làm bước sau nghĩa là đã qua bài giảng. */
   const finishStep = (step: LessonStep) => setFinished((done) => new Set([...done, "lecture", step]));
 
+  /** Lần luyện đầu tiên thì bài tự chuyển sang "Đang làm". Tuần chưa mở thì chỉ là xem trước. */
   async function start() {
     finishStep("lecture");
     if (item!.status !== "todo" || locked || hasStartedRef.current) return;
@@ -172,6 +177,7 @@ export function ItemPage({ id }: { id: string }) {
               <button type="button" className="button" onClick={() => void finish()}>{t(isDone && place?.next ? "item.next" : "play.finish")}</button>
             )}
           </LessonPlay>
+          {item.descriptionMd && editing !== "description" && <LessonToc containerSelector="[data-lesson-body]" sourceKey={`${id}:${item.version}`} />}
           <section id={stepId("lecture")} tabIndex={-1} aria-labelledby="description-title" data-lesson-body="">
             <h2 id="description-title" className={editing === "description" ? undefined : "visually-hidden"}>{t("item.description")}</h2>
             {editing === "description" ? (

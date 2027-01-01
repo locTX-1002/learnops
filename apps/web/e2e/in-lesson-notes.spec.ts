@@ -226,10 +226,13 @@ test("b) bôi đen chữ thì thành trích dẫn > ..., tải lại thì mẩu 
     const sel = window.getSelection()!;
     sel.removeAllRanges();
     sel.addRange(range);
-    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
   });
 
+  // Không có `mouseup`, như lúc nhấn giữ trên điện thoại; nhích trang một chút thì nút vẫn còn.
   const quoteBtn = page.getByRole("button", { name: "Ghi lại câu này" });
+  await expect(quoteBtn).toBeVisible();
+  await page.evaluate(() => window.scrollBy(0, 24));
+  await page.waitForTimeout(300);
   await expect(quoteBtn).toBeVisible();
   await quoteBtn.click();
 
@@ -396,3 +399,47 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expectNoSidewaysScroll(page);
   });
 }
+
+test("g) danh sách có khối code thụt vào vẫn là một danh sách; mục lục đưa tới đúng đề mục", async ({ page }) => {
+  await setupLesson(page, {
+    descriptionMd: [
+      "## Chuẩn bị",
+      "1. Cài công cụ:",
+      "   ```bash\n   docker compose up -d\n\n   docker ps\n   ```",
+      "   Chờ tới khi thấy chữ healthy.",
+      "2. Mở trình duyệt.",
+      "## Chạy thử",
+      "Đoạn cuối.",
+    ].join("\n\n"),
+  });
+  const lists = page.locator("[data-lesson-body] ol");
+  await expect(lists).toHaveCount(1);
+  await expect(lists.locator("> li")).toHaveCount(2);
+  await expect(lists.locator("> li").first()).toContainText("docker compose up -d");
+  await expect(lists.locator("> li").first()).toContainText("Chờ tới khi thấy chữ healthy.");
+
+  await page.getByText("Nội dung bài", { exact: true }).click();
+  await page.getByRole("link", { name: "Chạy thử" }).click();
+  await expect(page).toHaveURL(/#sec-chay-thu$/);
+  await expect(page.getByRole("heading", { name: "Chạy thử" })).toBeInViewport();
+  await expectNoAxeViolations(page);
+});
+
+test("h) mở phiếu trước khi nháp cũ tải xong: nháp cũ vẫn hiện lại, không bị xóa", async ({ page }) => {
+  await setupLesson(page);
+  await openSlipDesktopOrMobile(page, 0);
+  const note = page.getByRole("dialog", { name: "Phiếu ghi trong bài" }).getByLabel("Nội dung ghi chú");
+  await note.fill("chữ viết dở hôm qua");
+  // Lần mở sau máy chủ trả lời chậm, nên nháp tới sau khi phiếu đã mở.
+  await page.route("**/bff/session", async (route) => {
+    await new Promise((done) => setTimeout(done, 2500));
+    await route.fulfill({ json: { userId: "u1" } });
+  });
+  await page.reload();
+  await openSlipDesktopOrMobile(page, 0);
+  await expect(note).toHaveValue("");
+  await expect(note).toHaveValue("chữ viết dở hôm qua");
+  await page.reload();
+  await openSlipDesktopOrMobile(page, 0);
+  await expect(note).toHaveValue("chữ viết dở hôm qua");
+});

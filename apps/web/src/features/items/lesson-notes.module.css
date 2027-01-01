@@ -20,6 +20,7 @@
 }
 .lessonBlock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
 .blockContent { min-width: 0; padding-bottom: 0.95rem; }
+.lessonBlock[data-heading] .blockContent { padding-bottom: 0.3rem; }
 .marginGutter { display: grid; gap: 0.5rem; justify-items: start; align-content: start; min-width: 0; }
 .clipBtn { display: none; }
 
@@ -55,7 +56,6 @@
     font-weight: 600;
     opacity: 0;
     transform: translateX(-4px);
-    transition: opacity 160ms var(--ease), transform 160ms var(--ease);
     cursor: pointer;
   }
   .lessonBlock:hover .clipBtn,
@@ -63,6 +63,7 @@
   .clipBtn:focus-visible {
     opacity: 1;
     transform: translateX(0);
+    transition: opacity 160ms var(--ease), transform 160ms var(--ease);
   }
   .clipBtn:hover {
     border-color: var(--accent);
@@ -206,10 +207,10 @@
     flex: 1 1 auto;
     min-height: 44px;
     padding: 0 1rem;
-    border: 1.5px solid var(--accent);
+    border: 1.5px solid var(--slip-border);
     border-radius: var(--radius);
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--slip-paper);
+    color: var(--ink);
     font-size: 0.94rem;
     font-weight: 700;
   }

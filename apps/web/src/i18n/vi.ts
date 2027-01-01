@@ -955,6 +955,7 @@ export const vi = {
   "inLesson.kindNote": "Ghi chú",
   "inLesson.kindError": "Lỗi",
   "inLesson.stackCount": "{count} ghi chú",
+  "inLesson.stackMixed": "{count} mẩu ghi, có lỗi",
   "inLesson.stackCollapse": "Thu gọn",
   "inLesson.openRecord": "{kind}: {title}",
 } as const;

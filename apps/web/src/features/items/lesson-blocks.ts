@@ -20,6 +20,16 @@ export interface LessonSectionBlocks {
 
 const FENCE_OPEN = /^(`{3,}|~{3,})/;
 const HEADING_ONLY = /^#{1,6}[ \t]+/;
+const LIST_ITEM = /^(?:([-*+])|\d+([.)]))[ \t]+/;
+const INDENTED = /^(?: {2,}|\t)/;
+
+/** Dòng này còn thuộc danh sách đang đọc dở: mục kế tiếp cùng loại, hoặc nội dung thụt vào của mục trước. */
+function staysInList(first: string | undefined, line: string | undefined): boolean {
+  const list = first === undefined ? null : LIST_ITEM.exec(first);
+  if (!list || line === undefined) return false;
+  const next = LIST_ITEM.exec(line);
+  return INDENTED.test(line) || (next !== null && next[1] === list[1] && next[2] === list[2]);
+}
 
 /** Bỏ ký hiệu markdown phổ biến để so khớp câu trích với chữ người đọc thấy trên màn hình. */
 export function stripMarkdownForMatch(markdown: string): string {
@@ -40,7 +50,7 @@ export function normalizeMatchText(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-/** Tách markdown thành các khối cấp trên (giữ nguyên khối code có dòng trống bên trong). */
+/** Tách markdown thành các khối cấp trên. Khối code và danh sách giữ nguyên, kể cả khi có dòng trống bên trong. */
 export function splitMarkdownBlocks(source: string, prefix: string): MarkdownBlock[] {
   if (!source.trim()) return [];
   const lines = source.split(/\r?\n/);
@@ -50,26 +60,26 @@ export function splitMarkdownBlocks(source: string, prefix: string): MarkdownBlo
   let fenceLen = 0;
 
   const flush = () => {
-    const joined = buffer.join("\n").trim();
-    if (joined) rawBlocks.push(joined);
+    const joined = buffer.join("\n").trimEnd();
+    if (joined.trim()) rawBlocks.push(joined);
     buffer = [];
   };
 
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     if (fenceChar) {
       buffer.push(line);
       const closeRe = new RegExp(`^${fenceChar}{${fenceLen},}[ \\t]*$`);
       if (closeRe.test(line.trim())) {
         fenceChar = "";
         fenceLen = 0;
-        flush();
+        if (!LIST_ITEM.test(buffer[0]!)) flush();
       }
       continue;
     }
 
     const fenceMatch = FENCE_OPEN.exec(line.trimStart());
     if (fenceMatch) {
-      flush();
+      if (!(INDENTED.test(line) && staysInList(buffer[0], line))) flush();
       fenceChar = fenceMatch[1]![0]!;
       fenceLen = fenceMatch[1]!.length;
       buffer.push(line);
@@ -77,11 +87,13 @@ export function splitMarkdownBlocks(source: string, prefix: string): MarkdownBlo
     }
 
     if (line.trim() === "") {
-      flush();
+      const upcoming = lines.slice(index + 1).find((next) => next.trim() !== "");
+      if (staysInList(buffer[0], upcoming)) buffer.push("");
+      else flush();
       continue;
     }
 
-    if (HEADING_ONLY.test(line.trimStart())) {
+    if (HEADING_ONLY.test(line)) {
       flush();
       rawBlocks.push(line);
       continue;
