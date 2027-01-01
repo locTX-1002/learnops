@@ -50,6 +50,20 @@
   background: var(--surface);
 }
 
+/* Màn chơi đã có khung ngoài, nên phần bên trong không vẽ thêm hộp. */
+.shell > .hud {
+  padding: 0 0 0.7rem;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+}
+.shell > .card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
 .title {
   margin: 0;
   font-size: clamp(1.15rem, 2.2vw, 1.45rem);

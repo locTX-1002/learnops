@@ -152,6 +152,8 @@ export const vi = {
   "error.serverWaking": "Máy chủ vừa nghỉ vì vắng người, đang khởi động lại. Bạn chờ khoảng nửa phút nhé, trang sẽ tự hiện.",
   "error.notFoundTitle": "Không tìm thấy trang này",
   "error.notFoundBody": "Có thể đường dẫn bị gõ sai, hoặc trang đã chuyển đi nơi khác.",
+  "error.goneTitle": "Không còn ở đây",
+  "error.goneTrash": "Tìm trong Thùng rác",
   "error.goHome": "Về trang giới thiệu",
 
   "dashboard.pageTitle": "Hôm nay, LearnOps",

@@ -63,7 +63,7 @@ export function CiDominoLesson({
   if (results) {
     return (
       <div className={styles.card}>
-        <h3 className={styles.title}>{locale === "vi" ? "Hoàn thành CI Pipeline Domino!" : "CI Pipeline Domino complete!"}</h3>
+        <h3 className={styles.title}>{locale === "vi" ? "Bạn đã xếp xong mọi dây chuyền!" : "Every pipeline is in order!"}</h3>
         <CiDominoResults results={results} />
         {children}
       </div>
@@ -74,7 +74,7 @@ export function CiDominoLesson({
     <div className={styles.shell}>
       <div className={styles.hud}>
         <span className={styles.stepBadge}>{index + 1} / {CI_DOMINO_ITEMS.length}</span>
-        <span>{locale === "vi" ? "Xếp các chặng CI an toàn rồi chạy pipeline" : "Order safe CI stages and run pipeline"}</span>
+        <span>{locale === "vi" ? "Xếp các bước theo thứ tự an toàn rồi chạy thử" : "Order safe CI stages and run pipeline"}</span>
       </div>
 
       <div className={styles.card}>
@@ -119,7 +119,7 @@ export function CiDominoLesson({
             disabled={solved || order.length !== item.stages.length}
             onClick={runPipeline}
           >
-            {locale === "vi" ? "Chạy Pipeline" : "Run Pipeline"}
+            {locale === "vi" ? "Chạy thử" : "Run Pipeline"}
           </button>
           {!solved && order.length > 0 && (
             <button type="button" className={styles.secondaryBtn} onClick={() => { setOrder([]); setRan(false); }}>
@@ -131,8 +131,8 @@ export function CiDominoLesson({
         {ran && (
           <p className={styles.notice} role="status" data-tone={solved ? "good" : "warn"}>
             {solved
-              ? `${locale === "vi" ? "Pipeline xanh 100%! " : "Pipeline green! "}${item.explanation[locale]}`
-              : locale === "vi" ? "Thứ tự domino chưa an toàn (xem ô đỏ). Thử xếp lại." : "Unsafe domino order (see red nodes). Try reordering."}
+              ? `${locale === "vi" ? "Chạy xanh hết! " : "Pipeline green! "}${item.explanation[locale]}`
+              : locale === "vi" ? "Thứ tự này chưa an toàn. Bạn xem ô đỏ rồi xếp lại nhé." : "Unsafe domino order (see red nodes). Try reordering."}
           </p>
         )}
 

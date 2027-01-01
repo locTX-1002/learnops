@@ -102,7 +102,7 @@ export function checkBeatSelection(selected: readonly number[], expected: readon
 export interface SwitchyardToken {
   id: string;
   text: string;
-  role: string;
+  role: BiText;
 }
 
 export interface SwitchyardItem {
@@ -122,10 +122,10 @@ export const SWITCHYARD_ITEMS: readonly SwitchyardItem[] = [
     lang: "ja",
     meaning: { vi: "Tôi là An.", en: "I am An." },
     tokens: [
-      { id: "desu", text: "です", role: "Copula" },
-      { id: "an", text: "アン", role: "Name" },
-      { id: "wa", text: "は", role: "Particle" },
-      { id: "watashi", text: "わたし", role: "Topic" },
+      { id: "desu", text: "です", role: { vi: "Trợ động từ", en: "Copula" } },
+      { id: "an", text: "アン", role: { vi: "Tên", en: "Name" } },
+      { id: "wa", text: "は", role: { vi: "Trợ từ", en: "Particle" } },
+      { id: "watashi", text: "わたし", role: { vi: "Chủ đề", en: "Topic" } },
     ],
     expectedOrder: ["watashi", "wa", "an", "desu"],
     explanation: { vi: "わたし は アン です (Chủ đề + は + tên + です ở cuối).", en: "わたし は アン です (Topic + は + name + polite です last)." },
@@ -135,11 +135,11 @@ export const SWITCHYARD_ITEMS: readonly SwitchyardItem[] = [
     lang: "ja",
     meaning: { vi: "Uống cà phê ở quán.", en: "Drink coffee at a cafe." },
     tokens: [
-      { id: "wo", text: "を", role: "Object" },
-      { id: "nomimasu", text: "のみます", role: "Verb" },
-      { id: "de", text: "で", role: "Place" },
-      { id: "cafe", text: "カフェ", role: "Location" },
-      { id: "coffee", text: "コーヒー", role: "Noun" },
+      { id: "wo", text: "を", role: { vi: "Trợ từ", en: "Particle" } },
+      { id: "nomimasu", text: "のみます", role: { vi: "Động từ", en: "Verb" } },
+      { id: "de", text: "で", role: { vi: "Trợ từ", en: "Particle" } },
+      { id: "cafe", text: "カフェ", role: { vi: "Nơi chốn", en: "Location" } },
+      { id: "coffee", text: "コーヒー", role: { vi: "Tân ngữ", en: "Object" } },
     ],
     expectedOrder: ["cafe", "de", "coffee", "wo", "nomimasu"],
     otherOrders: [["coffee", "wo", "cafe", "de", "nomimasu"]],
@@ -150,10 +150,10 @@ export const SWITCHYARD_ITEMS: readonly SwitchyardItem[] = [
     lang: "ja",
     meaning: { vi: "Hôm nay tôi đọc sách.", en: "Today I read a book." },
     tokens: [
-      { id: "yomimasu", text: "よみます", role: "Verb" },
-      { id: "hon", text: "ほん", role: "Object" },
-      { id: "kyou", text: "きょう", role: "Time" },
-      { id: "wo", text: "を", role: "Particle" },
+      { id: "yomimasu", text: "よみます", role: { vi: "Động từ", en: "Verb" } },
+      { id: "hon", text: "ほん", role: { vi: "Tân ngữ", en: "Object" } },
+      { id: "kyou", text: "きょう", role: { vi: "Thời gian", en: "Time" } },
+      { id: "wo", text: "を", role: { vi: "Trợ từ", en: "Particle" } },
     ],
     expectedOrder: ["kyou", "hon", "wo", "yomimasu"],
     explanation: { vi: "きょう ほん を よみます (Thời gian đầu câu, động từ cuối câu).", en: "きょう ほん を よみます (Time first, object + を, verb last)." },
@@ -163,10 +163,10 @@ export const SWITCHYARD_ITEMS: readonly SwitchyardItem[] = [
     lang: "zh",
     meaning: { vi: "Hôm nay tôi học tiếng Trung.", en: "Today I study Chinese." },
     tokens: [
-      { id: "zhongwen", text: "中文", role: "Object" },
-      { id: "jintian", text: "今天", role: "Time" },
-      { id: "xuexi", text: "学习", role: "Verb" },
-      { id: "wo", text: "我", role: "Subject" },
+      { id: "zhongwen", text: "中文", role: { vi: "Tân ngữ", en: "Object" } },
+      { id: "jintian", text: "今天", role: { vi: "Thời gian", en: "Time" } },
+      { id: "xuexi", text: "学习", role: { vi: "Động từ", en: "Verb" } },
+      { id: "wo", text: "我", role: { vi: "Chủ ngữ", en: "Subject" } },
     ],
     expectedOrder: ["wo", "jintian", "xuexi", "zhongwen"],
     otherOrders: [["jintian", "wo", "xuexi", "zhongwen"]],
@@ -177,10 +177,10 @@ export const SWITCHYARD_ITEMS: readonly SwitchyardItem[] = [
     lang: "en",
     meaning: { vi: "Chuyến tàu rời ga lúc 6 giờ.", en: "The train leaves the station at six." },
     tokens: [
-      { id: "atsix", text: "at six.", role: "Time" },
-      { id: "leaves", text: "leaves", role: "Verb" },
-      { id: "station", text: "the station", role: "Object" },
-      { id: "train", text: "The train", role: "Subject" },
+      { id: "atsix", text: "at six.", role: { vi: "Thời gian", en: "Time" } },
+      { id: "leaves", text: "leaves", role: { vi: "Động từ", en: "Verb" } },
+      { id: "station", text: "the station", role: { vi: "Tân ngữ", en: "Object" } },
+      { id: "train", text: "The train", role: { vi: "Chủ ngữ", en: "Subject" } },
     ],
     expectedOrder: ["train", "leaves", "station", "atsix"],
     explanation: { vi: "The train leaves the station at six (S + V-s + O + thời gian).", en: "Subject + verb + object + time phrase." },
@@ -222,33 +222,33 @@ export const GIT_CONFLICT_ITEMS: readonly GitConflictItem[] = [
     file: "apps/api/appsettings.json",
     headBlock: '<<<<<<< HEAD\n"Port": 8080\n=======',
     incomingBlock: '"Port": 5000,\n"HealthPath": "/health"\n>>>>>>> feat/health',
-    prompt: { vi: "Gộp cấu hình cổng 8080 và đường dẫn /health mà không để sót marker conflict.", en: "Combine Port 8080 with /health and leave zero conflict markers." },
+    prompt: { vi: "Gộp cấu hình cổng 8080 và đường dẫn /health và xóa hết dấu xung đột.", en: "Combine Port 8080 with /health and leave zero conflict markers." },
     options: [
       { id: "keep-head", label: { vi: "Giữ HEAD (mất /health)", en: "Keep HEAD (drops /health)" }, preview: '"Port": 8080', correct: false },
-      { id: "keep-markers", label: { vi: "Giữ nguyên marker ======= rồi commit", en: "Keep conflict markers and commit" }, preview: '=======\n"Port": 5000', correct: false },
-      { id: "merge-clean", label: { vi: "Gộp sạch: Port 8080 + HealthPath /health, xóa marker", en: "Merge cleanly: Port 8080 + HealthPath /health, strip markers" }, preview: '"Port": 8080,\n"HealthPath": "/health"', correct: true },
+      { id: "keep-markers", label: { vi: "Để nguyên dấu ======= rồi commit", en: "Keep conflict markers and commit" }, preview: '=======\n"Port": 5000', correct: false },
+      { id: "merge-clean", label: { vi: "Lấy cả Port 8080 và HealthPath /health, xóa hết dấu xung đột", en: "Merge cleanly: Port 8080 + HealthPath /health, strip markers" }, preview: '"Port": 8080,\n"HealthPath": "/health"', correct: true },
     ],
-    explanation: { vi: "Luôn xóa sạch <<<<<<<, =======, >>>>>>> và chạy lại build/test trước khi commit.", en: "Always remove all conflict markers and re-run tests before committing." },
+    explanation: { vi: "Luôn xóa sạch <<<<<<<, =======, >>>>>>> rồi build và chạy test lại trước khi commit.", en: "Always remove all conflict markers and re-run tests before committing." },
   },
   {
     key: "migration-order",
     file: "Data/Migrations/AppDbContextModelSnapshot.cs",
     headBlock: "<<<<<<< HEAD\n// AddReviewIndex snapshot",
     incomingBlock: "// AddActivityHeatmap snapshot\n>>>>>>> feat/heatmap",
-    prompt: { vi: "Hai nhánh cùng tạo migration EF Core và đụng ModelSnapshot.cs. Cách xử lý chuẩn?", en: "Two branches added EF Core migrations and conflicted on ModelSnapshot.cs. What is safest?" },
+    prompt: { vi: "Hai nhánh cùng tạo migration EF Core nên xung đột ở ModelSnapshot.cs. Bạn xử lý thế nào?", en: "Two branches added EF Core migrations and conflicted on ModelSnapshot.cs. What is safest?" },
     options: [
-      { id: "hand-edit", label: { vi: "Xóa bừa một nửa ModelSnapshot", en: "Delete half of ModelSnapshot by hand" }, preview: "// partial snapshot", correct: false },
+      { id: "hand-edit", label: { vi: "Tự tay xóa một nửa ModelSnapshot", en: "Delete half of ModelSnapshot by hand" }, preview: "// partial snapshot", correct: false },
       { id: "regen", label: { vi: "Cập nhật main, xóa migration mới của nhánh rồi chạy lại dotnet ef migrations add", en: "Merge main, drop branch migration, re-run dotnet ef migrations add" }, preview: "dotnet ef migrations add ...", correct: true },
       { id: "force-push", label: { vi: "Force-push ghi đè nhánh main", en: "Force-push over main" }, preview: "git push --force origin main", correct: false },
     ],
-    explanation: { vi: "Sinh lại migration giúp EF Core giữ ModelSnapshot nhất quán 100%.", en: "Regenerating keeps EF Core's snapshot completely consistent." },
+    explanation: { vi: "Tạo lại migration để ModelSnapshot khớp với mọi thay đổi của cả hai nhánh.", en: "Regenerating keeps EF Core's snapshot completely consistent." },
   },
   {
     key: "auth-middleware-keep-both",
     file: "apps/api/Program.cs",
     headBlock: "<<<<<<< HEAD\napp.UseRateLimiter();",
     incomingBlock: "app.UseCsrfProtection();\n>>>>>>> feat/csrf",
-    prompt: { vi: "Main thêm RateLimiter, nhánh bạn thêm CSRF protection ở Program.cs. Chọn phương án nào?", en: "Main added rate limiting and your branch added CSRF protection. Which merge is safe?" },
+    prompt: { vi: "Main thêm RateLimiter, nhánh của bạn thêm lớp chống CSRF, cùng ở Program.cs. Bạn chọn cách nào?", en: "Main added rate limiting and your branch added CSRF protection. Which merge is safe?" },
     options: [
       { id: "ours", label: { vi: "Chỉ giữ RateLimiter (mất CSRF)", en: "Keep only RateLimiter" }, preview: "app.UseRateLimiter();", correct: false },
       { id: "theirs", label: { vi: "Chỉ giữ CSRF (mất RateLimiter)", en: "Keep only CSRF" }, preview: "app.UseCsrfProtection();", correct: false },
@@ -261,13 +261,13 @@ export const GIT_CONFLICT_ITEMS: readonly GitConflictItem[] = [
     file: "apps/api/appsettings.Production.json",
     headBlock: '<<<<<<< HEAD\n"AiApiKey": ""',
     incomingBlock: '"AiApiKey": "sk-live-REALKEY123"\n>>>>>>> feat/ai',
-    prompt: { vi: "Nhánh incoming vô tình chứa API key thật! Cách gỡ an toàn nhất là gì?", en: "Incoming diff accidentally embeds a real API key. How do you resolve safely?" },
+    prompt: { vi: "Nhánh sắp gộp vô tình chứa một API key thật. Cách gỡ nào an toàn nhất?", en: "Incoming diff accidentally embeds a real API key. How do you resolve safely?" },
     options: [
       { id: "keep-key", label: { vi: "Giữ lại key thật để chạy được ngay", en: "Keep the key so it works right away" }, preview: '"AiApiKey": "sk-live-..."', correct: false },
-      { id: "strip-rotate", label: { vi: "Xóa secret khỏi repo, chuyển sang biến môi trường và xoay (rotate) key", en: "Strip secret, read from env var, and rotate the exposed key" }, preview: '"AiApiKey": "" // env AI_API_KEY', correct: true },
+      { id: "strip-rotate", label: { vi: "Xóa key khỏi repo, đọc từ biến môi trường và đổi key mới", en: "Strip secret, read from env var, and rotate the exposed key" }, preview: '"AiApiKey": "" // env AI_API_KEY', correct: true },
       { id: "comment-key", label: { vi: "Comment dòng chứa key trong file JSON", en: "Comment out the secret line" }, preview: '// "sk-live-..."', correct: false },
     ],
-    explanation: { vi: "Secret đã từng vào git history đều phải xem là lộ và xoay khóa mới ngay.", en: "Any key committed to Git must be treated as leaked and rotated immediately." },
+    explanation: { vi: "Key đã từng nằm trong lịch sử Git thì coi như đã lộ, phải đổi key mới ngay.", en: "Any key committed to Git must be treated as leaked and rotated immediately." },
   },
 ];
 
@@ -300,7 +300,7 @@ export interface CiDominoItem {
 export const CI_DOMINO_ITEMS: readonly CiDominoItem[] = [
   {
     key: "stage-lint-first",
-    prompt: { vi: "Xếp đúng thứ tự 4 bước để fail-fast trong vài giây khi sai cú pháp.", en: "Order 4 stages so syntax errors fail fast in seconds." },
+    prompt: { vi: "Xếp 4 bước sao cho lỗi cú pháp bị phát hiện chỉ sau vài giây.", en: "Order 4 stages so syntax errors fail fast in seconds." },
     stages: [
       { id: "deploy", label: "deploy" },
       { id: "build", label: "build" },
@@ -308,11 +308,11 @@ export const CI_DOMINO_ITEMS: readonly CiDominoItem[] = [
       { id: "test", label: "test" },
     ],
     expectedOrder: ["lint", "test", "build", "deploy"],
-    explanation: { vi: "Chạy lint và test trước giúp phát hiện lỗi nhanh trước khi tốn phút build và deploy.", en: "Running lint and tests first catches bugs before heavy builds or deploys." },
+    explanation: { vi: "Chạy lint và test trước thì bắt được lỗi sớm, không mất thời gian build và deploy.", en: "Running lint and tests first catches bugs before heavy builds or deploys." },
   },
   {
     key: "stage-test-before-build",
-    prompt: { vi: "Xếp pipeline đầy đủ 5 bước có quét bảo mật trước khi lên mạng.", en: "Order the canonical 5-stage pipeline with security scanning before deploy." },
+    prompt: { vi: "Xếp đủ 5 bước, nhớ quét bảo mật trước khi đưa lên mạng.", en: "Order the canonical 5-stage pipeline with security scanning before deploy." },
     stages: [
       { id: "scan", label: "security-scan" },
       { id: "deploy", label: "deploy" },
@@ -321,11 +321,11 @@ export const CI_DOMINO_ITEMS: readonly CiDominoItem[] = [
       { id: "test", label: "test" },
     ],
     expectedOrder: ["lint", "test", "build", "scan", "deploy"],
-    explanation: { vi: "Chuẩn an toàn: lint -> test -> build -> security-scan -> deploy.", en: "Canonical safe pipeline: lint -> test -> build -> security-scan -> deploy." },
+    explanation: { vi: "Thứ tự an toàn là lint, test, build, security-scan rồi deploy.", en: "Canonical safe pipeline: lint -> test -> build -> security-scan -> deploy." },
   },
   {
     key: "stage-scan-before-deploy",
-    prompt: { vi: "Đưa bản vá khẩn cấp kèm bước quét secret và migrate trước khi chuyển traffic.", en: "Order an urgent release keeping secret scan and migrate before deploy." },
+    prompt: { vi: "Phát hành bản vá gấp: quét khóa bí mật và chạy migration trước khi cho người dùng vào.", en: "Order an urgent release keeping secret scan and migrate before deploy." },
     stages: [
       { id: "deploy", label: "deploy" },
       { id: "migrate", label: "db-migrate" },
@@ -333,11 +333,11 @@ export const CI_DOMINO_ITEMS: readonly CiDominoItem[] = [
       { id: "test", label: "test" },
     ],
     expectedOrder: ["secret", "test", "migrate", "deploy"],
-    explanation: { vi: "Quét secret và test luôn đi trước migrate/deploy để không đẩy khóa lộ lên production.", en: "Secret scanning and tests must gate database migrations and deployment." },
+    explanation: { vi: "Quét khóa bí mật và test luôn chạy trước migrate và deploy, để khóa bị lộ không lên bản thật.", en: "Secret scanning and tests must gate database migrations and deployment." },
   },
   {
     key: "stage-fail-fast-gate",
-    prompt: { vi: "Hoàn thiện chốt chặn nhánh main: kiểm tra PR trước khi squash-merge và phát hành.", en: "Order the main-branch protection gate from PR open to live release." },
+    prompt: { vi: "Xếp các bước bảo vệ nhánh main, từ lúc mở PR tới lúc phát hành.", en: "Order the main-branch protection gate from PR open to live release." },
     stages: [
       { id: "release", label: "release" },
       { id: "merge", label: "squash-merge" },
@@ -345,7 +345,7 @@ export const CI_DOMINO_ITEMS: readonly CiDominoItem[] = [
       { id: "pr", label: "open-pr" },
     ],
     expectedOrder: ["pr", "ci", "merge", "release"],
-    explanation: { vi: "Luôn đợi CI xanh 100% rồi mới squash-merge vào main và phát hành.", en: "Always require green CI checks before squash-merging to main and releasing." },
+    explanation: { vi: "Chờ CI xanh hết rồi mới squash-merge vào main và phát hành.", en: "Always require green CI checks before squash-merging to main and releasing." },
   },
 ];
 

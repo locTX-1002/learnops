@@ -196,7 +196,7 @@ export function StrokeRaceLesson({
   if (results) {
     return (
       <div className={styles.card}>
-        <h3 className={styles.title}>{locale === "vi" ? "Hoàn thành Stroke Race!" : "Stroke Race complete!"}</h3>
+        <h3 className={styles.title}>{locale === "vi" ? "Tàu đã qua hết các ga!" : "The train reached every station!"}</h3>
         <StrokeRaceResults results={results} />
         {children}
       </div>

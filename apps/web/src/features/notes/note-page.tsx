@@ -9,6 +9,7 @@ import type { DraftBox } from "@/features/drafts/draft-box";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import type { Opened } from "@/features/drafts/open-saved";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { GonePage } from "@/features/shell/gone-page";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { noteDraftKey, openNote, type NoteContent, type NoteDetail } from "./note-data";
 import { NoteEditor } from "./note-editor";
@@ -43,6 +44,7 @@ export function NotePage({ id }: { id: string }) {
   }, [load]);
 
   const back = backToList("/notes");
+  if (problem?.code === "not_found") return <GonePage href="/notes" back={t("note.back")} />;
   return (
     <article className="note-page">
       <div className={styles.ioBar}>
@@ -56,7 +58,7 @@ export function NotePage({ id }: { id: string }) {
       {opened ? (
         <NoteEditor id={id} opened={opened} />
       ) : problem ? (
-        <ProblemMessage problem={problem} onReload={problem.code === "not_found" ? undefined : load} />
+        <ProblemMessage problem={problem} onReload={load} />
       ) : (
         <div className="roadmap-loading" role="status">
           <span className="visually-hidden">{t("note.loading")}</span>
