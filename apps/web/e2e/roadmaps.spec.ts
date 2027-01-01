@@ -747,3 +747,15 @@ test("bài có màn chơi thì có nhãn trên lộ trình; mã màn web chưa d
   await expect(rows.first()).toContainText("Có màn chơi");
   await expectNoSidewaysScroll(page);
 });
+
+test("trang lộ trình có một nút vào thẳng bài đang học dở; lúc sửa thì ẩn", async ({ page }) => {
+  const weeks = twoWeeks();
+  await fakeRoadmap(page, weeks);
+  await page.goto("/roadmaps/r1");
+  const next = weeks.flatMap((week) => week.items).find((item) => item.status !== "done")!;
+  const go = page.getByRole("link", { name: new RegExp(`^(Học tiếp|Học bài đầu tiên): `) });
+  await expect(go).toHaveAttribute("href", `/items/${next.id}`);
+  await expect(go).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Sửa lộ trình" }).click();
+  await expect(go).toHaveCount(0);
+});

@@ -430,13 +430,6 @@
 
   .flipArea {
     padding-top: 0;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-
-  .flipArea > label,
-  .flipArea > .hint {
-    grid-column: 1 / -1;
   }
 }
 
@@ -638,8 +631,18 @@
     line-height: 1.4;
   }
 
+  /* Một hàng vuốt ngang, để ô trả lời và nút còn nằm trong màn đầu. */
   .filters {
+    flex-wrap: nowrap;
     gap: 0.35rem;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 4px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chip {
+    flex: none;
   }
 
   .chip {

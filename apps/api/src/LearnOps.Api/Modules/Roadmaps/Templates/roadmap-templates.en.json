@@ -505,9 +505,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Set up CI that does three things: runs tests on every pull request, uses a cache, and pushes an image to a registry. Submit a link to a green run and note the minutes before and after caching.",
-            "hintStartMd": "Get the tests running first, add the cache next, push the image last.",
-            "hintPitfallMd": "Tagging every image as latest, so nobody knows which version is running.",
+            "briefMd": "`library-api` has had a Dockerfile since week 2, but tests only run on each person's machine. Last week someone merged code that broke book lending and nobody noticed. Let GitHub Actions check the work for the whole team.\n\nYour workflow needs to do the following:\n\n- Opening a pull request runs the build and the tests. A failing test blocks the merge button.\n- The second run takes libraries from the cache. Changing the lock file, such as `package-lock.json`, creates a new cache.\n- Merging into `main` pushes the image to a registry, tagged with the commit hash.\n\nTo try it, open a pull request with one test that fails on purpose and take a screenshot of the blocked merge button. Then fix it and merge.\n\nSubmit a link to a repo with the workflow file and a `README.md`. The README has a link to one failed run, a link to one passing run, a table of minutes before and after caching, and the `docker pull` command that fetches the image of the commit you just merged.",
+            "hintStartMd": "Get the tests running first, add the cache next, push the image last. Blocking the merge button is a repo setting, not part of the workflow file. On a free GitHub account the repo must be public for this to work.",
+            "hintPitfallMd": "If every image is tagged `latest`, you cannot tell which version is running. Always add the commit hash as a tag.",
             "criteria": [
               {
                 "title": "A failing test blocks the merge button",
@@ -544,9 +544,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Build an automatic release path to a test environment, then rehearse: release a version that is broken on purpose and roll back. Submit a runbook with the rollback command and the real number of minutes.",
-            "hintStartMd": "Show the running commit id on a page, so that you always know which version is live.",
-            "hintPitfallMd": "Dropping the old column in the same release that renames it. The version still running will break.",
+            "briefMd": "The `library-api` image is in the registry, but someone still has to log in to the server and type commands for each release. Make this automatic, and practise what to do when a new version is broken.\n\nFirst, add `GET /version`, which returns the commit hash that is running. Then do the following:\n\n- Merging into `main` updates the test environment by itself. `/version` shows the commit you just merged.\n- Rename a database column without stopping the app: add the new column, copy the data, switch the code to the new column. Do not drop the old column in this release.\n- Release a version that is broken on purpose, for example `/health` returns `500`, then go back to the previous version. Time it from when you see the error until `/health` returns `200` again.\n\nThe test environment can be a small server or a hosting service with a free plan.\n\nSubmit a link to a repo with the workflow file, the migration file and a `RUNBOOK.md`. The runbook has the rollback command, how to tell that the rollback worked, and the minutes you measured.",
+            "hintStartMd": "Build `/version` first. Without it you cannot be sure which version is running.",
+            "hintPitfallMd": "If you drop the old column in the same release as the rename, the old version still running will fail, and you can no longer roll back. Leave the drop for the next release.",
             "criteria": [
               {
                 "title": "A few minutes after a merge, the test environment runs that commit",
@@ -583,9 +583,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Put a small app with a database on a cloud provider. Submit its link and one page with the network diagram, what each account may do, and the monthly budget.",
-            "hintStartMd": "Set the budget alert before you create the first server.",
-            "hintPitfallMd": "Opening the database port to the internet for convenience. Bots find it quickly.",
+            "briefMd": "The library wants students to try `library-api`, so the app needs a real address on the internet. Put the API and the database on a cloud provider of your choice. Only the people who need access get in, and you know in advance what it costs each month.\n\nThe deployment needs to meet these points:\n\n- Opening `https://<your domain>/health` returns `200` and the browser shows no certificate warning.\n- Connecting straight to the database port from your own machine fails. Only the API can reach the database.\n- The deploy account can only deploy. Using it to list the users of the cloud account is denied.\n- An email alert is sent when spending reaches 50% and 90% of the monthly budget.\n\nSubmit a link to the app and one page with a network diagram, a table of which account can do what, the monthly budget, and the real output of the failed database connection and the denied request. Hide account IDs, keys and email addresses before you submit.\n\nOnce it has been graded, delete what you no longer use so you are not charged.",
+            "hintStartMd": "Set the budget alert before you create the first server. An alert only sends an email and does not stop any service, so keep checking the cost yourself.",
+            "hintPitfallMd": "Opening the database port to the internet for convenience is a common mistake, because bots find it very quickly. To look at the data, go through the API server or an SSH tunnel.",
             "criteria": [
               {
                 "title": "It opens on a domain with HTTPS, and the database cannot be reached from outside",

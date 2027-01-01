@@ -332,7 +332,7 @@ export function ReviewPage() {
   return (
     <div className={styles.page}>
       <title>{`${reviewText(locale, "pageTitle")}, LearnOps`}</title>
-      <SceneHead scene="review">
+      <SceneHead scene="review" low>
         <h1>{reviewText(locale, "pageTitle")}</h1>
         <p>{reviewText(locale, "pageIntro")}</p>
       </SceneHead>
@@ -551,12 +551,6 @@ export function ReviewPage() {
                 <Markdown source={current.card.answer} />
               </div>
 
-              {gradeError && (
-                <p role="alert" className={styles.errorText}>
-                  {gradeError}
-                </p>
-              )}
-
               {current.localRetry ? (
                 <div className={styles.retryActions}>
                   <button type="button" className={`button ${styles.actionBtn}`} onClick={finishRetryCard}>
@@ -591,6 +585,12 @@ export function ReviewPage() {
                       </button>
                     ))}
                   </div>
+                  {/* Nằm dưới hàng nút: hiện ở trên thì nút trôi xuống, bấm lại đúng chỗ cũ lại trúng mức "Quên". */}
+                  {gradeError && (
+                    <p role="alert" className={styles.errorText}>
+                      {gradeError}
+                    </p>
+                  )}
                   <span className={`${styles.hint} ${styles.keyHint}`}>{reviewText(locale, "gradeHint")}</span>
                 </>
               )}

@@ -41,6 +41,11 @@ public sealed class EmailQuota(LearnOpsDbContext db) : IEmailQuota
             return new EmailQuotaState(Enum.GetValues<EmailKind>(), ShouldDeferNotices: false, tomorrow);
         }
 
+        if (sentMonth + sending >= EmailPolicy.MonthlyLimit)
+        {
+            return new EmailQuotaState(Enum.GetValues<EmailKind>(), ShouldDeferNotices: false, tomorrow);
+        }
+
         // Cuối tháng: chừa chỗ cho người đã có tài khoản lấy lại được quyền truy cập (BR-29).
         if (sentMonth + sending >= EmailPolicy.MonthlyLimit - EmailPolicy.MonthlyReserve)
         {

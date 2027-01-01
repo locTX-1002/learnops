@@ -488,6 +488,17 @@
   text-underline-offset: 4px;
 }
 
+/* Màn vừa: vé chỉ còn nửa màn hình, xếp cuống xuống dưới để chữ không bị bẻ vụn. */
+@media (max-width: 1139px) {
+  .activeTicket {
+    grid-template-columns: 1fr;
+    border-radius: 8px;
+  }
+  .ticketStub {
+    border-left: 0;
+    border-top: 1.5px dashed var(--line);
+  }
+}
 @media (max-width: 899px) {
   .stationHead {
     padding-block: 0.2rem 0.35rem;

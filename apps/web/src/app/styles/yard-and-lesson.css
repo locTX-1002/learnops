@@ -85,7 +85,8 @@
   justify-self: end;
   z-index: 2;
   width: min(37rem, 47vw);
-  margin: 1rem clamp(1rem, 2vw, 1.75rem);
+  /* Mép phải thẳng hàng với nội dung trang (.shell rộng tối đa 78rem). */
+  margin: 1rem max(var(--gutter), calc(50vw - 39rem + var(--gutter))) 1rem clamp(1rem, 2vw, 1.75rem);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -167,7 +168,7 @@
   position: relative;
   min-height: 44px;
   min-width: 44px;
-  border: 1.5px dashed var(--line);
+  border: 1.5px dashed color-mix(in srgb, var(--ink-soft) 55%, transparent);
   border-radius: 6px;
   background: transparent;
   color: var(--ink-soft);

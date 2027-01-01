@@ -54,7 +54,7 @@ export function PrimaryCourseTicket({
 
   const progressLeft = roadmap
     ? [
-        weekLabel ?? (roadmap.status === "done" ? t("courses.done") : roadmap.status === "paused" ? t("courses.paused", { percent }).replace(/\s+\d+%$/, "") : null),
+        weekLabel ?? (roadmap.status === "done" ? t("courses.done") : roadmap.status === "paused" ? t("courses.pausedShort") : null),
         itemsText,
       ]
         .filter(Boolean)
