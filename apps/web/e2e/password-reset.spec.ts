@@ -48,9 +48,9 @@ test("quên mật khẩu: email sai dạng báo tại ô, hết hạn mức emai
   await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
   expect(asked).toHaveLength(0);
   await page.getByLabel("Email").fill(EMAIL);
-  // Dòng báo lỗi biến mất thì nút dời chỗ; chờ xong mới bấm, để không bấm trượt trên máy chậm.
   await expect(page.getByLabel("Email")).not.toHaveAttribute("aria-invalid", "true");
-  await submit.click();
+  // Gửi bằng Enter: Firefox còn cuộn tới ô vừa gõ nên bấm nút ngay có lúc trượt ra ngoài.
+  await page.getByLabel("Email").press("Enter");
   await expect.poll(() => asked.length).toBe(1);
   await expect(page.getByRole("alert").filter({ hasText: "2 giờ" })).toBeVisible();
 });
