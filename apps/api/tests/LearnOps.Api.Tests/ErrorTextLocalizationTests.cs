@@ -21,7 +21,7 @@ public sealed partial class ErrorTextLocalizationTests
     [Fact]
     public void Khoa_cau_loi_co_du_hai_ngon_ngu()
     {
-        string[] used = ["pdf_too_large.title", "pdf_too_large.detail", .. 
+        string[] used = ["pdf_too_large.title", "pdf_too_large.detail", ..
             from file in Directory.GetFiles(Path.Combine(Source(), "Modules"), "*Endpoints.cs", SearchOption.AllDirectories)
             from Match match in ValidationKey().Matches(File.ReadAllText(file))
             select match.Groups[1].Value];

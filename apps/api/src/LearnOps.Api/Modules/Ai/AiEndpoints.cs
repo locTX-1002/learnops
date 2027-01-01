@@ -2,8 +2,8 @@ using System.Globalization;
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Common.Http;
 using LearnOps.Api.Modules.Accounts.Contracts;
-using Microsoft.Extensions.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace LearnOps.Api.Modules.Ai;
 
