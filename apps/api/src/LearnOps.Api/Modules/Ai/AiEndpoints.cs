@@ -1,7 +1,7 @@
 using System.Globalization;
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Common.Http;
-using LearnOps.Api.Data;
+using LearnOps.Api.Modules.Accounts.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Ai;
@@ -104,7 +104,7 @@ public static class AiEndpoints
 
         endpoints.MapPost("/api/ai/chat/stream", async (
             AiChatRequest request,
-            LearnOpsDbContext db,
+            IUserAiSettings userSettings,
             AiQuotaService quota,
             IAiServiceClient client,
             AiOptions options,
@@ -124,23 +124,20 @@ public static class AiEndpoints
                 return;
             }
 
-            var user = await db.Users.AsNoTracking()
-                .Where(u => u.Id == userId)
-                .Select(u => new { u.AiConsentAt, u.AiEnabled })
-                .FirstOrDefaultAsync(cancellationToken);
+            var user = await userSettings.GetAsync(userId, cancellationToken);
             if (user is null)
             {
                 await ApiProblemWriter.WriteAsync(http, ApiError.Unauthenticated);
                 return;
             }
 
-            if (user.AiConsentAt is null)
+            if (user.ConsentAt is null)
             {
                 await ApiProblemWriter.WriteAsync(http, ApiError.AiConsentRequired);
                 return;
             }
 
-            if (!user.AiEnabled)
+            if (!user.Enabled)
             {
                 await ApiProblemWriter.WriteAsync(http, ApiError.AiDisabled);
                 return;
@@ -229,7 +226,7 @@ public static class AiEndpoints
 
         endpoints.MapPost("/api/ai/roadmap/from-text", async (
             AiRoadmapFromTextRequest request,
-            LearnOpsDbContext db,
+            IUserAiSettings userSettings,
             AiQuotaService quota,
             IAiServiceClient client,
             AiOptions options,
@@ -237,7 +234,7 @@ public static class AiEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (await CheckAiAccessAsync(db, quota, time, http, cancellationToken) is not { } userId)
+            if (await CheckAiAccessAsync(userSettings, quota, time, http, cancellationToken) is not { } userId)
             {
                 return Results.Empty;
             }
@@ -293,7 +290,7 @@ public static class AiEndpoints
 
         endpoints.MapPost("/api/ai/roadmap/from-pdf", async (
             HttpRequest req,
-            LearnOpsDbContext db,
+            IUserAiSettings userSettings,
             AiQuotaService quota,
             IAiServiceClient client,
             AiOptions options,
@@ -304,7 +301,7 @@ public static class AiEndpoints
             const int maxPdfBytes = 15 * 1024 * 1024;
             const int minPdfEstimateTokens = 2_000;
 
-            if (await CheckAiAccessAsync(db, quota, time, http, cancellationToken) is not { } userId)
+            if (await CheckAiAccessAsync(userSettings, quota, time, http, cancellationToken) is not { } userId)
             {
                 return Results.Empty;
             }
@@ -415,7 +412,7 @@ public static class AiEndpoints
     }
 
     private static async Task<Guid?> CheckAiAccessAsync(
-        LearnOpsDbContext db,
+        IUserAiSettings userSettings,
         AiQuotaService quota,
         TimeProvider time,
         HttpContext http,
@@ -433,23 +430,20 @@ public static class AiEndpoints
             return null;
         }
 
-        var user = await db.Users.AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => new { u.AiConsentAt, u.AiEnabled })
-            .FirstOrDefaultAsync(cancellationToken);
+        var user = await userSettings.GetAsync(userId, cancellationToken);
         if (user is null)
         {
             await ApiProblemWriter.WriteAsync(http, ApiError.Unauthenticated);
             return null;
         }
 
-        if (user.AiConsentAt is null)
+        if (user.ConsentAt is null)
         {
             await ApiProblemWriter.WriteAsync(http, ApiError.AiConsentRequired);
             return null;
         }
 
-        if (!user.AiEnabled)
+        if (!user.Enabled)
         {
             await ApiProblemWriter.WriteAsync(http, ApiError.AiDisabled);
             return null;

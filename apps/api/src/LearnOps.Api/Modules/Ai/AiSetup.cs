@@ -1,3 +1,4 @@
+using LearnOps.Api.Modules.Ai.Contracts;
 using LearnOps.Api.Modules.Platform.Contracts;
 using LearnOps.Api.Modules.Review.Contracts;
 
@@ -8,6 +9,7 @@ public static class AiSetup
     public static void AddAiModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton(AiOptions.FromConfiguration(configuration));
+        services.AddAiQuestionLookup();
         services.AddScoped<AiQuotaService>();
         services.AddScoped<AiQuizService>();
         services.AddScoped<IUserDataExportSource, AiQuestionDataExportSource>();
@@ -18,4 +20,8 @@ public static class AiSetup
             client.Timeout = TimeSpan.FromSeconds(80);
         });
     }
+
+    /// <summary>Job nền dọn ghi chú cần tra câu hỏi AI mà không cần phần còn lại của module.</summary>
+    public static void AddAiQuestionLookup(this IServiceCollection services) =>
+        services.AddScoped<IAiNoteQuestionReader, AiNoteQuestionReader>();
 }
