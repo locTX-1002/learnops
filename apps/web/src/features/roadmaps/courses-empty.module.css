@@ -1,0 +1,127 @@
+.emptyDoorsPanel {
+  position: relative;
+  background: linear-gradient(255deg, var(--ticket-paper) 0%, var(--ticket-paper-2) 100%);
+  color: var(--ink); border-radius: var(--radius-lg); padding: clamp(1.25rem, 3vw, 2rem);
+  box-shadow: var(--ticket-rim), var(--ticket-shadow); border: 1px solid var(--line-subtle);
+  display: grid; gap: 1.25rem;
+}
+.emptyDoorsHead h2 {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: clamp(1.65rem, 3.2vw, 2.25rem); font-weight: 800; letter-spacing: -0.03em;
+}
+.emptyDoorsHead p { margin-top: 0.35rem; color: var(--ink-soft); max-width: 52ch; }
+.doorsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.doorCard {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 210px; padding: 1.25rem; border: 2px solid transparent; border-radius: var(--radius);
+  overflow: hidden; text-align: left; color: #f7f8f6; background: #101518;
+  box-shadow: inset -1px 1px 0 rgba(255, 224, 150, 0.25), -3px 8px 18px rgba(15, 20, 22, 0.22);
+  transition: transform 220ms var(--ease), opacity 220ms var(--ease);
+}
+.doorCard::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; background: #101518 center / cover no-repeat;
+}
+.doorCard[data-door="programming"]::before { background-image: url("../shell/scenes/practice.webp"); }
+.doorCard[data-door="languages"]::before { background-image: url("../shell/scenes/review.webp"); }
+.doorCard::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgba(10, 14, 17, 0.14) 0%, rgba(10, 14, 17, 0.88) 100%);
+}
+.doorCard:hover { transform: translateY(-2px); }
+.doorCard[aria-pressed="true"] { border-color: var(--action); transform: translateY(-2px); }
+.doorCardText { position: relative; z-index: 2; display: grid; gap: 0.2rem; }
+.doorCardText strong { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; }
+.doorCardText span { font-size: 0.92rem; color: #e4e8e4; }
+
+.starterPreview {
+  padding-top: 1.2rem; border-top: 1.5px dashed var(--line);
+  display: grid; grid-template-columns: minmax(0, 1.5fr) auto;
+  gap: 1rem 1.5rem; align-items: start;
+  animation: unfoldStarter 480ms var(--ease) both;
+}
+@keyframes unfoldStarter {
+  0% { transform: perspective(900px) rotateX(-12deg) translateY(-8px); opacity: 0; }
+  100% { transform: perspective(900px) rotateX(0deg) translateY(0); opacity: 1; }
+}
+.starterPreview h3 {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;
+}
+.starterDesc { margin-top: 0.2rem; color: var(--ink-soft); font-size: 0.94rem; }
+.starterMeta { margin-top: 0.35rem; color: var(--ink-soft); font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.starterRoute {
+  margin-top: 0.85rem; padding: 0 0 0 1.45rem; list-style: none;
+  display: grid; gap: 0.15rem; position: relative;
+}
+.starterRoute::before {
+  content: ""; position: absolute; left: 0.44rem; top: 0.95rem; bottom: 0.95rem;
+  width: 2px; background: var(--line);
+}
+.starterRoute > li { position: relative; font-size: 0.93rem; color: var(--ink-soft); }
+.starterRoute > li:first-child { color: var(--ink); font-weight: 700; }
+.starterRoute summary {
+  position: relative; cursor: pointer; min-height: 40px;
+  display: flex; align-items: center; gap: 0.45rem; list-style: none;
+}
+.starterRoute summary::-webkit-details-marker { display: none; }
+.starterRoute summary::before {
+  content: ""; position: absolute; left: -1.32rem; top: 50%; transform: translateY(-50%);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--ticket-paper); border: 2.5px solid var(--line);
+}
+.starterRoute > li:first-child summary::before { background: var(--action); border-color: var(--ink); }
+.starterRoute summary::after {
+  content: ""; width: 6px; height: 6px; flex: none;
+  border-right: 1.75px solid var(--ink-soft); border-bottom: 1.75px solid var(--ink-soft);
+  transform: rotate(-45deg); transition: transform 180ms var(--ease);
+}
+.starterRoute details[open] summary::after { transform: rotate(45deg); }
+.starterRoute ul { padding: 0.15rem 0 0.4rem 0.2rem; display: grid; gap: 0.2rem; font-weight: 500; }
+.starterRoute ul a {
+  display: inline-flex; align-items: center; min-height: 32px;
+  color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
+}
+.starterActions { display: grid; gap: 0.35rem; justify-items: start; }
+.starterActions :global(.quiet) {
+  display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.stableBtn { display: inline-grid; align-items: center; justify-items: center; }
+.btnSizer, .btnLabel { grid-area: 1 / 1; white-space: nowrap; }
+.btnSizer { visibility: hidden; pointer-events: none; }
+.inlineAlert :global(.form-message) {
+  margin: 0; padding: 0.55rem 0.75rem;
+  border-left: 3px solid var(--bad); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: light-dark(rgba(168, 31, 18, 0.08), rgba(255, 110, 96, 0.14));
+  color: var(--bad); font-size: 0.9rem; font-weight: 600;
+}
+
+.errorPanel {
+  background: linear-gradient(255deg, var(--ticket-paper) 0%, var(--ticket-paper-2) 100%);
+  border: 1.5px solid var(--bad); border-radius: var(--radius); padding: clamp(1.25rem, 3vw, 2rem);
+  box-shadow: var(--ticket-rim), var(--ticket-shadow);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem;
+}
+.errorPanel h2 { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--bad); }
+
+.skeletonTicket {
+  background: var(--ticket-paper); border-radius: var(--radius); padding: clamp(1.35rem, 3vw, 2.2rem);
+  border: 1px solid var(--line-subtle); box-shadow: var(--ticket-rim), var(--ticket-shadow);
+  display: grid; gap: 0.9rem;
+}
+.skelBar { display: block; border-radius: 6px; background: var(--line-subtle); animation: skelPulse 1.2s ease-in-out infinite alternate; }
+.skelTitle { width: 48%; height: 2.2rem; }
+.skelLine { width: 68%; height: 1rem; }
+.skelRail { width: 56%; height: 0.45rem; }
+.skelBtn { width: 15rem; height: 3rem; }
+@keyframes skelPulse { from { opacity: 0.45; } to { opacity: 0.9; } }
+
+@media (max-width: 720px) {
+  .doorsGrid { grid-template-columns: 1fr; }
+  .doorCard { min-height: 140px; padding: 0.95rem 1rem; }
+  .starterPreview { grid-template-columns: 1fr; }
+  .starterActions, .starterActions :global(a), .starterActions button { width: 100%; }
+  .starterActions :global(.quiet) { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .starterPreview, .skelBar { animation: none; } }
+:global([data-motion="off"]) .starterPreview, :global([data-motion="off"]) .skelBar { animation: none; }
