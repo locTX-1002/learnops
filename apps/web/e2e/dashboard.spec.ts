@@ -285,6 +285,8 @@ test("TC-210 mục chưa có hướng dẫn, link sai và lúc tải lỗi đề
 });
 
 test.describe("hành trình đoàn tàu", () => {
+  // Máy CI vẽ 3D bằng CPU: cùng một bài đo được từ 34 tới 60 giây tùy máy, sát trần 60 giây mặc định.
+  test.slow();
   test.skip(({ browserName }) => browserName !== "chromium" && Boolean(process.env.CI), "Máy CI không có card đồ họa: vẽ bằng CPU quá chậm");
 
   test("Tổng quan vẽ hành trình; giấy bên cạnh đủ nội dung cũ; axe sạch, không cuộn ngang", async ({ page }) => {

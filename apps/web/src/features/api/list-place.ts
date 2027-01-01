@@ -46,10 +46,11 @@ function read(id: string): Place | null {
 /**
  * Nhớ số dòng đã tải và chỗ đang cuộn theo từng lượt trong lịch sử trình duyệt, nên bấm Quay lại
  * hay tải lại trang đều về chỗ cũ, còn vào mới từ menu thì ở đầu trang (TC-126).
+ * `isSettled`: phần nằm trên danh sách đã hiện xong, lúc đó cuộn mới đúng chỗ.
  */
-export function useListPlace(path: string, count: number | null) {
+export function useListPlace(path: string, count: number | null, isSettled = true) {
   const pending = useRef<Place | null>(null);
-  const live = useRef({ search: "", count: 0 });
+  const rows = useRef<number | null>(null);
 
   // Chạy trước effect tải dữ liệu để firstCount đọc được.
   useLayoutEffect(() => {
@@ -59,7 +60,9 @@ export function useListPlace(path: string, count: number | null) {
     returning = null;
     currentId();
     const save = () => {
-      const place = { ...live.current, top: scrollY };
+      // Bấm trước khi danh sách kịp hiện đủ thì giữ chỗ đang chờ cuộn tới, không ghi đè bằng đầu trang.
+      const waiting = pending.current;
+      const place = { search: location.search, count: rows.current ?? waiting?.count ?? 0, top: waiting && scrollY === 0 ? waiting.top : scrollY };
       lastPlace.set(path, place);
       try {
         sessionStorage.setItem(`${STATE_KEY}:${currentId()}`, JSON.stringify(place));
@@ -78,8 +81,8 @@ export function useListPlace(path: string, count: number | null) {
 
   useEffect(() => {
     if (count === null) return;
-    live.current = { search: location.search, count };
-    if (!pending.current) return;
+    rows.current = count;
+    if (!isSettled || !pending.current) return;
     const { top } = pending.current;
     pending.current = null;
     window.scrollTo(0, top);

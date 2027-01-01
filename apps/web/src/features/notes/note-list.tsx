@@ -45,7 +45,7 @@ export function NoteList() {
   // Sổ tay ở trên hiện xong mới cuộn về chỗ cũ, cuộn sớm thì nó đẩy danh sách đi mất.
   const [isBookSettled, setIsBookSettled] = useState(false);
   const settle = useCallback(() => setIsBookSettled(true), []);
-  const { firstCount, setQuery } = useListPlace("/notes", isBookSettled ? count : null);
+  const { firstCount, setQuery } = useListPlace("/notes", count, isBookSettled);
   const { items, hasMore, problem, busy, reload, loadMore } = usePagedList<NoteSummary>(
     "notes",
     toQuery(q, itemId).toString(),

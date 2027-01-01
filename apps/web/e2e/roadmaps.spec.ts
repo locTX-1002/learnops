@@ -613,6 +613,8 @@ async function openYard(page: Page) {
 }
 
 test.describe("cảnh 3D", () => {
+  // Máy CI vẽ 3D bằng CPU: cùng một bài đo được từ 34 tới 60 giây tùy máy, sát trần 60 giây mặc định.
+  test.slow();
   test.skip(({ browserName }) => browserName !== "chromium" && Boolean(process.env.CI), "Máy CI không có card đồ họa: vẽ bằng CPU quá chậm");
 
   test("sân ga vẽ đoàn tàu, bấm tên tàu thì vé đổi; mất WebGL vẫn bắt đầu khóa được", async ({ page }) => {
