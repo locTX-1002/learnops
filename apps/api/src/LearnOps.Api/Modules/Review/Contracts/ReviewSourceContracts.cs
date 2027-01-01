@@ -1,6 +1,9 @@
 namespace LearnOps.Api.Modules.Review.Contracts;
 
-/// <summary>Một thẻ hợp lệ đọc từ module nguồn còn sống của đúng người dùng (FR-20).</summary>
+/// <summary>
+/// Một thẻ hợp lệ đọc từ module nguồn còn sống của đúng người dùng (FR-20).
+/// RoadmapId là khóa chứa thẻ; null khi bản ghi nguồn không gắn với bài nào.
+/// </summary>
 public sealed record ReviewSourceCandidate(
     string SourceType,
     Guid SourceId,
@@ -9,7 +12,8 @@ public sealed record ReviewSourceCandidate(
     string Prompt,
     string Answer,
     string? ContextTitle,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    Guid? RoadmapId = null);
 
 /// <summary>Tập thẻ từ một nguồn kèm số lỗi thiếu mặt sau (chỉ nguồn error_log trả giá trị > 0).</summary>
 public sealed record ReviewSourceBatch(

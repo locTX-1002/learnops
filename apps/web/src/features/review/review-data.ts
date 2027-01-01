@@ -30,12 +30,21 @@ export interface ReviewCard {
   previewIntervals: ReviewPreviewIntervals;
 }
 
+/** Số thẻ của một khóa. */
+export interface ReviewDeck {
+  roadmapId: string;
+  dueCount: number;
+  newCount: number;
+}
+
 export interface ReviewDueResponse {
   dueCount: number;
   newCount: number;
   newRemainingToday: number;
   incompleteErrorLogCount: number;
   reviewedTodayCount: number;
+  /** Bản API cũ chưa trả trường này, web có thể lên trước API vài phút. */
+  decks?: ReviewDeck[];
   cards: ReviewCard[];
 }
 

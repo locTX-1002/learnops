@@ -1,18 +1,34 @@
 import { expect, expectNoAxeViolations, expectNoSidewaysScroll, fakeSession, test } from "./support";
 
-const DUE = { dueCount: 6, newCount: 0, newRemainingToday: 10, incompleteErrorLogCount: 0, reviewedTodayCount: 0, cards: [] };
+const DUE = {
+  dueCount: 7,
+  newCount: 4,
+  newRemainingToday: 2,
+  incompleteErrorLogCount: 0,
+  reviewedTodayCount: 0,
+  decks: [
+    { roadmapId: "r1", dueCount: 4, newCount: 4 },
+    { roadmapId: "r2", dueCount: 2, newCount: 0 },
+  ],
+  cards: [],
+};
+const QUESTIONS: Record<string, string> = { r1: "Chữ `mǎ` đọc thanh mấy?", r2: "Khi nào nên thêm index cho một cột?" };
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`trang Luyện tập ${colorScheme}: thẻ đến hạn ở trên, lọc sẵn theo khóa đang học, đổi môn được, axe sạch`, async ({ page }) => {
+  test(`trang Luyện tập ${colorScheme}: mỗi khóa một bộ thẻ và trò chơi riêng, đổi khóa được, axe sạch`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await fakeSession(page);
-    await page.route("**/bff/api/review/due*", (route) => route.fulfill({ json: DUE }));
+    await page.route("**/bff/api/review/due*", (route) => {
+      const id = new URL(route.request().url()).searchParams.get("roadmapId");
+      return route.fulfill({ json: id && QUESTIONS[id] ? { ...DUE, cards: [{ prompt: QUESTIONS[id] }] } : DUE });
+    });
     await page.route("**/bff/api/roadmaps", (route) =>
       route.fulfill({
         json: {
           items: [
-            { id: "r0", title: "Tiếng Nhật", templateId: "japanese", status: "paused", percent: 5 },
+            { id: "r0", title: "Tiếng Nhật", templateId: "japanese", status: "paused", percent: 5, nextStep: { type: "item", id: "i9", title: "Kana", weekPosition: 1 } },
             { id: "r1", title: "Tiếng Trung", templateId: "chinese", status: "studying", percent: 10 },
+            { id: "r2", title: "DevOps", templateId: "devops", status: "studying", percent: 0 },
           ],
         },
       }),
@@ -21,23 +37,51 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto("/practice/games");
     await expect(page).toHaveURL(/\/practice$/);
     await expect(page.getByRole("heading", { level: 1, name: "Luyện tập" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "6 thẻ đang chờ bạn ôn" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Ôn 5 câu" })).toHaveAttribute("href", "/review");
 
-    await expect(page.getByRole("button", { name: "Tiếng Trung" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("link", { name: "Kẻ đường ray" })).toHaveAttribute("href", "/practice/games/tone-track");
-    await expect(page.getByRole("link", { name: "Sửa truy vấn chậm" })).toHaveCount(0);
+    // Khóa đang học đứng trước khóa tạm dừng. 4 thẻ đến hạn cộng 2 thẻ mới còn lại của hôm nay.
+    const deck = page.getByRole("region", { name: "Tiếng Trung" });
+    await expect(deck).toContainText("Chữ mǎ đọc thanh mấy?");
+    await expect(deck).toContainText("6 thẻ chờ bạn ôn");
+    await expect(deck.getByRole("link", { name: "Ôn thẻ" })).toHaveAttribute("href", "/review?roadmapId=r1");
+    await expect(page.getByRole("button", { name: /Tiếng Trung/ })).toHaveAttribute("aria-pressed", "true");
+    const games = page.getByRole("region", { name: "Trò chơi của khóa này" });
+    await expect(games.getByRole("link", { name: "Kẻ đường ray" })).toHaveAttribute("href", "/practice/games/tone-track");
+    await expect(games.getByRole("link", { name: "Kính hiển vi HTTP" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Ôn lẫn thẻ của mọi khóa (7 thẻ đến hạn)" })).toHaveAttribute("href", "/review");
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
 
-    await page.getByRole("button", { name: "Lập trình" }).click();
-    await expect(page.getByRole("link", { name: "Kẻ đường ray" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Kính hiển vi HTTP" })).toHaveAttribute("href", "/practice/http-microscope");
-    await page.getByRole("button", { name: "Tất cả" }).click();
-    await expect(page.locator("main section li")).toHaveCount(18);
+    await page.getByRole("button", { name: /DevOps/ }).click();
+    await expect(page.getByRole("region", { name: "DevOps" })).toContainText("Khi nào nên thêm index cho một cột?");
+    await expect(games.getByRole("link", { name: "Kính hiển vi HTTP" })).toHaveAttribute("href", "/practice/http-microscope");
+    await expect(games.getByRole("link", { name: "Sửa truy vấn chậm" })).toHaveCount(0);
+    // Tải lại hay ôn xong quay về vẫn đúng khóa vừa chọn.
+    await expect(page).toHaveURL(/\?course=r2$/);
+    await page.reload();
+    await expect(page.getByRole("button", { name: /DevOps/ })).toHaveAttribute("aria-pressed", "true");
+    await expectNoAxeViolations(page);
+
+    // Khóa chưa có thẻ thì mời học tiếp, không để nút ôn dẫn vào trang trống.
+    await page.getByRole("button", { name: /Tiếng Nhật/ }).click();
+    await expect(page.getByRole("region", { name: "Tiếng Nhật" }).getByRole("link", { name: "Học tiếp" })).toHaveAttribute("href", "/items/i9");
+
+    await page.getByText(/^Trò chơi của môn khác/).click();
+    await expect(page.locator("main li")).toHaveCount(18);
+    await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
   });
 }
+
+test("chưa học khóa nào thì trang Luyện tập mời chọn khóa và vẫn chơi được mọi trò", async ({ page }) => {
+  await fakeSession(page);
+  await page.route("**/bff/api/review/due*", (route) => route.fulfill({ json: { ...DUE, dueCount: 0, newCount: 0, decks: [] } }));
+  await page.route("**/bff/api/roadmaps", (route) => route.fulfill({ json: { items: [] } }));
+  await page.goto("/practice");
+  await expect(page.getByRole("region", { name: "Bạn chưa học khóa nào" }).getByRole("link", { name: "Xem các khóa" })).toHaveAttribute("href", "/roadmaps");
+  await expect(page.locator("main li")).toHaveCount(18);
+  await expectNoAxeViolations(page);
+  await expectNoSidewaysScroll(page);
+});
 
 test("chơi một trò kỹ thuật và một trò ngôn ngữ ngoài bài học, chơi xong không gửi kết quả", async ({ page }) => {
   await fakeSession(page);

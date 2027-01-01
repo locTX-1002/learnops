@@ -456,6 +456,9 @@
   <data name="review.note_id_conflict" xml:space="preserve">
     <value>noteId can only be used with sourceType ai_question.</value>
   </data>
+  <data name="review.roadmap_id_invalid" xml:space="preserve">
+    <value>roadmapId is invalid.</value>
+  </data>
   <data name="review.note_id_invalid" xml:space="preserve">
     <value>noteId is invalid.</value>
   </data>

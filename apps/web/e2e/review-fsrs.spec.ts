@@ -145,7 +145,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expectNoSidewaysScroll(page);
 
     // Lật thẻ 1
-    await page.getByRole("button", { name: "Hiện đáp án" }).click();
+    await page.getByRole("button", { name: "Lật thẻ" }).click();
     await expect(page.getByText(/Bạn chưa thêm/)).toBeVisible();
     await expectNoAxeViolations(page);
     await expectNoSidewaysScroll(page);
@@ -160,7 +160,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     // Thẻ 2 -> lật và chấm 3 Nhớ
     await expect(page.getByRole("heading", { name: CARD_2.title })).toBeVisible();
-    await page.getByRole("button", { name: "Hiện đáp án" }).click();
+    await page.getByRole("button", { name: "Lật thẻ" }).click();
     await page.getByRole("button", { name: /3.*Nhớ.*5 ngày/ }).click();
     await expect.poll(() => state.grades.length).toBe(2);
     expect(state.grades[1]).toMatchObject({ sourceType: "ai_question", sourceId: "q-2", rating: 3 });
@@ -168,7 +168,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     // Thẻ 1 quay lại dưới dạng thử nhớ lại cục bộ (không gọi POST lần 3)
     await expect(page.getByRole("heading", { name: CARD_1.title })).toBeVisible();
     await expect(page.getByText("Thử nhớ lại trong lượt này (không đổi lịch ôn)")).toBeVisible();
-    await page.getByRole("button", { name: "Hiện đáp án" }).click();
+    await page.getByRole("button", { name: "Lật thẻ" }).click();
     await page.getByRole("button", { name: "Đã nhớ lại" }).click();
 
     // Tổng kết lượt ôn
@@ -208,21 +208,37 @@ test("xung đột phiên bản 409 báo nhẹ và tải lại hàng đợi", asy
   });
   await page.goto("/review");
   await expect(page.getByRole("heading", { name: CARD_1.title })).toBeVisible();
-  await page.getByRole("button", { name: "Hiện đáp án" }).click();
+  await page.getByRole("button", { name: "Lật thẻ" }).click();
   await page.getByRole("button", { name: /3.*Nhớ/ }).click();
   await expect(page.getByText("Thẻ này vừa được cập nhật ở nơi khác. Danh sách thẻ đã được tải lại.")).toBeVisible();
   await expect.poll(() => state.dueCalls.length).toBeGreaterThanOrEqual(2);
 });
 
-test("chuyển sang chip Lỗi đã ghi từ /review?noteId=... tự xóa noteId", async ({ page }) => {
+test("mở từ một ghi chú hoặc một nguồn: nói rõ đang lọc gì, bấm Xem tất cả thì bỏ lọc", async ({ page }) => {
   const state = await setupReviewMocks(page, { cards: [CARD_2], incompleteErrorLogCount: 0 });
   await page.goto("/review?noteId=note-123");
-  await expect(page.getByRole("heading", { name: CARD_2.title })).toBeVisible();
-  expect(state.dueCalls[0]).toContain("noteId=note-123");
+  await expect(page.getByText("Đang chỉ hiện thẻ từ ghi chú này.")).toBeVisible();
+  await expect.poll(() => state.dueCalls[0]).toContain("noteId=note-123");
 
-  await page.getByRole("button", { name: "Lỗi đã ghi" }).click();
-  await expect(page).toHaveURL(/\/review\?sourceType=error_log$/);
-  await expect.poll(() => state.dueCalls.some((q) => q.includes("sourceType=error_log") && !q.includes("noteId="))).toBe(true);
+  await page.goto("/review?sourceType=error_log");
+  await expect(page.getByText("Đang chỉ ôn: Lỗi đã ghi.")).toBeVisible();
+  await page.getByRole("button", { name: "Xem tất cả thẻ" }).click();
+  await expect(page).toHaveURL(/\/review$/);
+  await expect.poll(() => state.dueCalls.at(-1)).not.toContain("sourceType=");
+  await expect(page.getByText("Đang chỉ ôn")).toHaveCount(0);
+});
+
+test("mở từ bộ thẻ của một khóa: chỉ lấy thẻ khóa đó, ôn xong quay lại đúng khóa", async ({ page }) => {
+  const state = await setupReviewMocks(page, { cards: [CARD_2], incompleteErrorLogCount: 0 });
+  await page.route("**/bff/api/roadmaps", (route) =>
+    route.fulfill({ json: { items: [{ id: "r2", title: "Fullstack .NET", templateId: "fullstack-dotnet", status: "studying" }] } }),
+  );
+  await page.goto("/review?roadmapId=r2");
+  await expect(page.getByText("Bộ thẻ của khóa Fullstack .NET.")).toBeVisible();
+  await expect.poll(() => state.dueCalls[0]).toContain("roadmapId=r2");
+  await page.getByRole("button", { name: "Lật thẻ" }).click();
+  await page.getByRole("button", { name: /3.*Nhớ/ }).click();
+  await expect(page.getByRole("link", { name: "Về Luyện tập" })).toHaveAttribute("href", "/practice?course=r2");
 });
 
 const DASHBOARD_OVERVIEW = {
@@ -249,13 +265,6 @@ const DASHBOARD_OVERVIEW = {
     },
   ],
 };
-
-function boxesOverlap(
-  a: { x: number; y: number; width: number; height: number },
-  b: { x: number; y: number; width: number; height: number },
-) {
-  return a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1;
-}
 
 async function setupDashboardReviewMocks(
   page: Page,
@@ -308,8 +317,7 @@ test("Tổng quan có thẻ cần ôn: không giữ trang lại, không nhảy b
   await expectNoSidewaysScroll(page);
 
   await practiceLink.click();
-  await expect(page.getByRole("heading", { name: "4 thẻ đang chờ bạn ôn" })).toBeVisible();
-  await page.getByRole("link", { name: "Ôn 5 câu" }).click();
+  await page.getByRole("link", { name: "Ôn lẫn thẻ của mọi khóa (4 thẻ đến hạn)" }).click();
   await expect(page).toHaveURL(/\/review$/);
   await expect(page.getByRole("heading", { name: CARD_1.title })).toBeVisible();
 });
@@ -363,6 +371,8 @@ test("gõ câu trả lời: Enter lật thẻ, so được với đáp án, khô
   const state = await setupReviewMocks(page);
   await page.goto("/review");
   const box = page.getByRole("textbox", { name: "Câu trả lời của bạn" });
+  await page.getByRole("button", { name: "Gõ câu trả lời" }).click();
+  await expect(box).toBeFocused();
 
   // Phím cách và phím số là chữ khi đang gõ, không phải phím tắt.
   await box.pressSequentially("thiếu include 1");
@@ -380,15 +390,15 @@ test("gõ câu trả lời: Enter lật thẻ, so được với đáp án, khô
 
   await page.keyboard.press("3");
   await expect(page.getByRole("heading", { name: CARD_2.title })).toBeVisible();
-  await expect(box).toHaveValue("");
+  await expect(box).toHaveCount(0);
   expect(JSON.stringify(state.grades)).not.toContain("thiếu include");
 
   // Không gõ gì vẫn xem được đáp án, và không hiện khung trả lời trống.
-  await page.getByRole("button", { name: "Hiện đáp án" }).click();
+  await page.getByRole("button", { name: "Lật thẻ" }).click();
   await expect(page.getByText("Câu trả lời của bạn", { exact: true })).toHaveCount(0);
 });
 
-test("màn hình 360px: thấy ngay thẻ đầu tiên không cần cuộn, số liệu và dải nhắc nằm dưới thẻ, không đè chữ", async ({ page }) => {
+test("màn hình 360px: thấy ngay thẻ đầu tiên không cần cuộn, câu đếm và dải nhắc nằm dưới thẻ", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await setupReviewMocks(page);
 
@@ -398,10 +408,9 @@ test("màn hình 360px: thấy ngay thẻ đầu tiên không cần cuộn, số
 
   const cardBox = (await page.locator("article").boundingBox())!;
   const titleBox = (await page.locator("#review-card-title").boundingBox())!;
-  const revealBox = (await page.getByRole("button", { name: "Hiện đáp án" }).boundingBox())!;
+  const revealBox = (await page.getByRole("button", { name: "Lật thẻ" }).boundingBox())!;
   const navBox = (await page.locator("header.app-header nav").boundingBox())!;
-  const stats = page.locator('section[aria-label="Thống kê ôn tập"]');
-  const statsBox = (await stats.boundingBox())!;
+  const statsBox = (await page.getByText("Hôm nay bạn đã ôn 3 thẻ.").boundingBox())!;
   const bannerBox = (await page.locator("aside").boundingBox())!;
 
   expect(cardBox.y).toBeGreaterThanOrEqual(0);
@@ -409,32 +418,6 @@ test("màn hình 360px: thấy ngay thẻ đầu tiên không cần cuộn, số
   expect(revealBox.y + revealBox.height).toBeLessThanOrEqual(navBox.y);
   expect(statsBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 1);
   expect(bannerBox.y).toBeGreaterThanOrEqual(statsBox.y + statsBox.height - 1);
-
-  const statBoxes = await stats.locator(":scope > div").evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y, width: r.width, height: r.height };
-    }),
-  );
-  expect(statBoxes).toHaveLength(3);
-  for (let i = 0; i < statBoxes.length; i++) {
-    for (let j = i + 1; j < statBoxes.length; j++) {
-      expect(boxesOverlap(statBoxes[i]!, statBoxes[j]!)).toBe(false);
-    }
-  }
-
-  const chipBoxes = await page.locator('[role="group"][aria-label="Lọc theo nguồn thẻ"] button').evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y, width: r.width, height: r.height };
-    }),
-  );
-  expect(chipBoxes.length).toBeGreaterThanOrEqual(5);
-  for (let i = 0; i < chipBoxes.length; i++) {
-    for (let j = i + 1; j < chipBoxes.length; j++) {
-      expect(boxesOverlap(chipBoxes[i]!, chipBoxes[j]!)).toBe(false);
-    }
-  }
 
   await expectNoSidewaysScroll(page);
   await expectNoAxeViolations(page);
@@ -452,7 +435,7 @@ test("lưu kết quả lỗi thì nút chấm đứng yên, bấm lại đúng c
     });
   });
   await page.goto("/review");
-  await page.getByRole("button", { name: "Hiện đáp án" }).click();
+  await page.getByRole("button", { name: "Lật thẻ" }).click();
   const good = page.getByRole("button", { name: /Nhớ/ });
   await good.scrollIntoViewIfNeeded();
   await good.click();
@@ -465,14 +448,48 @@ test("lưu kết quả lỗi thì nút chấm đứng yên, bấm lại đúng c
 });
 
 for (const [width, height] of [[1280, 800], [360, 780]] as const) {
-  test(`${width}px: ô trả lời và nút Hiện đáp án nằm trong màn đầu`, async ({ page }) => {
+  test(`${width}px: câu hỏi và nút Lật thẻ nằm trong màn đầu`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await setupReviewMocks(page, { cards: [CARD_1] });
     await page.goto("/review");
-    await expect(page.getByLabel("Câu trả lời của bạn")).toBeInViewport({ ratio: 1 });
-    const reveal = (await page.getByRole("button", { name: "Hiện đáp án" }).boundingBox())!;
+    await expect(page.getByRole("heading", { name: CARD_1.title })).toBeInViewport({ ratio: 1 });
+    const reveal = (await page.getByRole("button", { name: "Lật thẻ" }).boundingBox())!;
     const menu = await page.getByRole("navigation").last().boundingBox();
     const bottom = width < 600 && menu ? menu.y : height;
     expect(reveal.y + reveal.height).toBeLessThanOrEqual(bottom);
   });
 }
+
+test("thẻ lật: chạm vào giữa thẻ là lật; nhớ liền hai câu thì hiện chuỗi; vuốt phải là Nhớ, kéo ngắn thì thôi", async ({ page }) => {
+  const state = await setupReviewMocks(page, { cards: [CARD_1, CARD_2, { ...CARD_1, sourceId: "err-3" }], incompleteErrorLogCount: 0 });
+  await page.goto("/review");
+  const card = page.locator("[data-side]");
+  for (const title of [CARD_1.title, CARD_2.title]) {
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await card.click({ position: { x: 60, y: 130 } });
+    await expect(card).toHaveAttribute("data-side", "back");
+    await page.getByRole("button", { name: /3.*Nhớ/ }).click();
+    await expect(card).toHaveAttribute("data-side", "front");
+  }
+  await expect(page.getByText("Nhớ 2 câu liền")).toBeVisible();
+
+  await card.click({ position: { x: 60, y: 130 } });
+  const swipe = (dx: number) =>
+    card.evaluate((el, by) => {
+      const send = (type: string, x: number) =>
+        el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: "touch", clientX: x, clientY: 300 }));
+      el.setPointerCapture = () => {};
+      send("pointerdown", 100);
+      send("pointermove", 100 + by / 2);
+      send("pointermove", 100 + by);
+    }, dx);
+  const letGo = () => card.dispatchEvent("pointerup", { pointerId: 1, pointerType: "touch" });
+  await swipe(40);
+  await letGo();
+  expect(state.grades).toHaveLength(2);
+  await swipe(160);
+  await expect(card).toHaveAttribute("data-lean", "good");
+  await letGo();
+  await expect(page.getByRole("heading", { name: "Xong lượt ôn này" })).toBeVisible();
+  expect(state.grades.map((grade) => grade.rating)).toEqual([3, 3, 3]);
+});

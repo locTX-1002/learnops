@@ -40,6 +40,7 @@ public sealed class ErrorLogReviewSource(
 
         var itemIds = rows.Where(r => r.ItemId.HasValue).Select(r => r.ItemId!.Value).Distinct().ToArray();
         var itemTitles = await itemLookup.GetTitlesAsync(userId, itemIds, cancellationToken);
+        var roadmapIds = await itemLookup.GetRoadmapIdsAsync(userId, itemIds, cancellationToken);
 
         var candidates = new List<ReviewSourceCandidate>();
         var incompleteCount = 0;
@@ -84,7 +85,8 @@ public sealed class ErrorLogReviewSource(
                 symptom,
                 answer,
                 contextTitle,
-                row.CreatedAt));
+                row.CreatedAt,
+                row.ItemId is { } linkedId && roadmapIds.TryGetValue(linkedId, out var roadmapId) ? roadmapId : null));
         }
 
         return new ReviewSourceBatch(candidates, incompleteCount);

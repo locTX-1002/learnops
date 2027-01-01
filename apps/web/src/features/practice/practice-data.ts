@@ -19,9 +19,19 @@ export interface PracticeEntry {
   href: string;
   /** Mẫu nội dung thật của phần luyện, theo từng môn. Môn không có mẫu thì phần này không thuộc môn đó. */
   samples: Partial<Record<Subject, string>>;
+  /** Các khóa lập trình có dạy phần này. Khóa ngoại ngữ thì suy từ môn có mẫu. */
+  courses?: readonly string[];
 }
 
 const game = (id: PlayKey, samples: PracticeEntry["samples"], href = `/practice/games/${id}`): PracticeEntry => ({ id, href, samples });
+const codeGame = (id: PlayKey, sample: string, courses: readonly string[], href?: string): PracticeEntry => ({
+  ...game(id, { code: sample }, href),
+  courses,
+});
+
+const NET = "fullstack-dotnet";
+const OPS = "devops";
+const AI = "ai-engineer";
 
 /** Kỹ năng luyện lâu dài đứng trước, trò chơi ngắn đứng sau. */
 export const PRACTICES: readonly PracticeEntry[] = [
@@ -35,21 +45,25 @@ export const PRACTICES: readonly PracticeEntry[] = [
   game("minimal-pairs", { english: "ship sheep" }),
   game("shadowing-beat", { english: "ba-DUM" }),
   game("kana-match", { japanese: "シ ツ" }),
-  game("bug-hunt", { code: "i <= n" }, "/practice/bug-hunt"),
-  game("sql-optimizer", { code: "SELECT" }),
-  game("git-conflict", { code: "<<< >>>" }),
-  game("erd-stations", { code: "1 : n" }),
-  game("http-microscope", { code: "GET 200" }, "/practice/http-microscope"),
-  game("load-balancer", { code: "2 máy" }, "/practice/load-balancer"),
-  game("ci-domino", { code: "lint test" }),
-  game("prompt-lab", { code: "prompt" }),
+  codeGame("bug-hunt", "i <= n", [NET, AI], "/practice/bug-hunt"),
+  codeGame("sql-optimizer", "SELECT", [NET]),
+  codeGame("git-conflict", "<<< >>>", [NET, OPS]),
+  codeGame("erd-stations", "1 : n", [NET]),
+  codeGame("http-microscope", "GET 200", [NET, OPS, AI], "/practice/http-microscope"),
+  codeGame("load-balancer", "2 máy", [NET, OPS], "/practice/load-balancer"),
+  codeGame("ci-domino", "lint test", [OPS]),
+  codeGame("prompt-lab", "prompt", [AI]),
 ];
 
-export function practicesFor(subject: Subject | null): readonly PracticeEntry[] {
-  return subject ? PRACTICES.filter((entry) => entry.samples[subject]) : PRACTICES;
+/** Phần luyện của một khóa. Lộ trình tự tạo không rõ môn nên có đủ mọi phần. */
+export function practicesFor(templateId: string | null | undefined): readonly PracticeEntry[] {
+  const subject = subjectOf(templateId);
+  if (!subject) return PRACTICES;
+  const own = PRACTICES.filter((entry) => (subject === "code" ? entry.courses?.includes(templateId!) : entry.samples[subject]));
+  return own.length > 0 ? own : PRACTICES.filter((entry) => entry.samples[subject]);
 }
 
-/** Mẫu để hiện: đúng môn đang lọc, không lọc thì lấy môn đầu tiên có mẫu. */
+/** Mẫu để hiện: đúng môn của khóa, không rõ môn thì lấy môn đầu tiên có mẫu. */
 export function sampleOf(entry: PracticeEntry, subject: Subject | null): { text: string; subject: Subject } {
   const shown = subject && entry.samples[subject] ? subject : SUBJECTS.find((key) => entry.samples[key])!;
   return { text: entry.samples[shown]!, subject: shown };

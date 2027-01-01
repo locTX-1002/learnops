@@ -39,6 +39,7 @@ public sealed class PlayMistakeReviewSource(LearnOpsDbContext db, PlayReviewCard
                 p.Results,
                 p.FinishedAt,
                 i.Title,
+                i.RoadmapId,
             })
             .ToListAsync(cancellationToken);
 
@@ -87,7 +88,8 @@ public sealed class PlayMistakeReviewSource(LearnOpsDbContext db, PlayReviewCard
                         sourceKey,
                         row.Title,
                         cardText,
-                        row.FinishedAt);
+                        row.FinishedAt,
+                        row.RoadmapId);
                 }
             }
         }
@@ -104,7 +106,8 @@ public sealed class PlayMistakeReviewSource(LearnOpsDbContext db, PlayReviewCard
                 m.Text.Prompt,
                 m.Text.Answer,
                 m.ItemTitle,
-                m.FirstSeenAt))
+                m.FirstSeenAt,
+                m.RoadmapId))
             .ToList();
 
         return new ReviewSourceBatch(candidates);
@@ -115,5 +118,6 @@ public sealed class PlayMistakeReviewSource(LearnOpsDbContext db, PlayReviewCard
         string SourceKey,
         string ItemTitle,
         PlayReviewCardText Text,
-        DateTimeOffset FirstSeenAt);
+        DateTimeOffset FirstSeenAt,
+        Guid RoadmapId);
 }

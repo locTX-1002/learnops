@@ -3,136 +3,224 @@
   gap: 1.5rem;
 }
 .page h2 {
-  font-size: 1.35rem;
   text-wrap: balance;
 }
+.loading {
+  min-height: 27rem;
+}
 
-/* Chồng thẻ đến hạn */
-.due,
-.dueLoading {
-  min-height: 8.5rem;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+/* Mỗi khóa một màu, dùng chung cho nút chọn khóa và chồng thẻ. */
+.page [data-course] {
+  --tone: #3d6b35;
+  --on-tone: #ffffff;
 }
-.dueLoading {
-  opacity: 0.6;
+.page [data-course="fullstack-dotnet"] {
+  --tone: #2459a6;
 }
-.due {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+.page [data-course="devops"] {
+  --tone: #0f6e66;
+}
+.page [data-course="ai-engineer"] {
+  --tone: #6a45b8;
+}
+.page [data-course="english"] {
+  --tone: #f0ad1f;
+  --on-tone: #1b1d1c;
+}
+.page [data-course="chinese"] {
+  --tone: #b72c1f;
+}
+.page [data-course="japanese"] {
+  --tone: #ab3f66;
+}
+
+/* Chọn khóa */
+.courses {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem;
+  margin: -0.25rem;
+  scrollbar-width: thin;
+}
+.courses button {
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  gap: 1rem 2rem;
-  padding: 1.4rem 1.6rem 1.4rem 2rem;
-}
-.dueCopy {
-  display: grid;
-  gap: 0.3rem;
-}
-.dueCopy p {
-  color: var(--ink-soft);
-}
-.stack {
-  position: relative;
-  width: 4.2rem;
-  height: 5.4rem;
-}
-.stack > * {
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-sm);
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
   background: var(--surface);
-  transition: transform 0.28s var(--ease);
+  padding: 0 1.1rem;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.16s, background-color 0.16s, color 0.16s;
 }
-.stack > :nth-child(1) {
-  background: var(--action);
-  transform: rotate(-10deg) translate(-0.35rem, 0.1rem);
+.courses button:hover {
+  border-color: var(--tone);
 }
-.stack > :nth-child(2) {
-  background: var(--paper);
-  transform: rotate(-4deg);
+.courses button[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: var(--on-tone);
 }
-.stack > b {
-  display: grid;
-  place-items: center;
-  font-size: 1.7rem;
+.courses b {
+  min-width: 1.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
-  transform: rotate(3deg) translate(0.25rem, 0);
-}
-.due:has(a:hover, a:focus-visible) .stack > :nth-child(1) {
-  transform: rotate(-20deg) translate(-0.8rem, 0.15rem);
-}
-.due:has(a:hover, a:focus-visible) .stack > :nth-child(2) {
-  transform: rotate(-8deg) translate(-0.2rem, 0);
-}
-.due:has(a:hover, a:focus-visible) .stack > b {
-  transform: rotate(5deg) translate(0.5rem, -0.45rem);
+  text-align: center;
 }
 
-/* Danh sách phần luyện */
-.listHead {
+/* Bộ ôn của một khóa: chồng thẻ bên trái, trò chơi bên phải */
+.set {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 2.5rem 3.5rem;
+  padding-top: 1rem;
+}
+.deck {
+  position: relative;
+  isolation: isolate;
+  margin: 0 1rem 1rem 0;
+}
+.deck::before,
+.deck::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--tone) 55%, var(--ground));
+  transition: transform 0.32s var(--ease);
+}
+.deck::before {
+  background: color-mix(in srgb, var(--tone) 30%, var(--ground));
+  transform: translate(1rem, 1rem) rotate(1.6deg);
+}
+.deck::after {
+  transform: translate(0.5rem, 0.5rem) rotate(0.8deg);
+}
+.face {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.2rem;
+  min-height: 23rem;
+  border-radius: var(--radius-lg);
+  background: var(--tone);
+  padding: 1.7rem 1.8rem 1.8rem;
+  color: var(--on-tone);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.32s var(--ease);
+}
+.face h2 {
+  font-size: 1.15rem;
+}
+.question {
+  align-self: center;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-size: clamp(1.35rem, 2.1vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.note {
+  align-self: center;
+  max-width: 34ch;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+.foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.8rem 2rem;
-  margin: 1rem 0 0.6rem;
+  gap: 0.8rem 1.2rem;
 }
-.filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.filter button {
-  min-height: 2.75rem;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  padding: 0 1rem;
-  color: var(--ink);
+.foot p {
   font-weight: 600;
-  transition: border-color 0.16s, background-color 0.16s;
 }
-.filter button:hover {
-  border-color: var(--accent);
+.start {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  min-height: 3rem;
+  border-radius: var(--radius);
+  background: #ffffff;
+  padding: 0 1.5rem;
+  color: #1b1d1c;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.16s var(--ease);
 }
-.filter button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+/* Cả mặt thẻ bấm được, như cầm đúng tấm thẻ trên cùng lên. */
+.start::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
 }
-.list,
-.listLoading {
-  min-height: 24rem;
+.start:focus-visible {
+  outline: 3px solid #1b1d1c;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #ffffff;
+}
+.deck:has(.start:hover, .start:focus-visible) .face {
+  transform: translateY(-0.45rem) rotate(-0.7deg);
+}
+.deck:has(.start:hover, .start:focus-visible)::before {
+  transform: translate(1.3rem, 1.1rem) rotate(3deg);
+}
+.deck:has(.start:active) .face {
+  transform: translateY(0);
+}
+.deck[data-empty]::before,
+.deck[data-empty]::after {
+  display: none;
+}
+
+/* Trò chơi */
+.games h2 {
+  margin-bottom: 0.3rem;
+  font-size: 1.25rem;
 }
 .list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  column-gap: 3rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.list[data-wide] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 3rem;
+}
 .list li {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-subtle);
 }
 .list a {
   display: grid;
-  grid-template-columns: 6.6rem minmax(0, 1fr) 1.2rem;
+  grid-template-columns: 5.4rem minmax(0, 1fr) 1.2rem;
   align-items: center;
   gap: 1.1rem;
   height: 100%;
-  min-height: 5.6rem;
-  padding: 0.8rem 0.4rem 0.8rem 0;
+  min-height: 5rem;
+  padding: 0.65rem 0.4rem 0.65rem 0;
   color: inherit;
   text-decoration: none;
 }
 .sample {
   display: grid;
   place-items: center;
-  min-height: 3.6rem;
+  min-height: 3.2rem;
   padding: 0.3rem;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--hue) 16%, var(--surface));
@@ -190,33 +278,58 @@
   transform: translateX(0.25rem);
 }
 
+.mixed {
+  margin-top: 1.9rem;
+}
+.mixed a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-underline-offset: 0.25em;
+}
+.others summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Trang một trò */
 .gameNote {
   max-width: 65ch;
   color: var(--ink-soft);
 }
 
-@media (max-width: 52rem) {
-  .list {
+@media (max-width: 56rem) {
+  .set {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .face {
+    min-height: 17rem;
   }
 }
 @media (max-width: 40rem) {
-  .due {
-    grid-template-columns: auto minmax(0, 1fr);
-    padding: 1.2rem 1.2rem 1.2rem 1.5rem;
-    column-gap: 1.4rem;
+  .set {
+    padding-top: 0;
   }
-  .due > a {
-    grid-column: 1 / -1;
+  .face {
+    padding: 1.3rem 1.3rem 1.4rem;
+  }
+  .list[data-wide] {
+    grid-template-columns: minmax(0, 1fr);
   }
   .list a {
-    grid-template-columns: 5.4rem minmax(0, 1fr) 1.1rem;
+    grid-template-columns: 4.8rem minmax(0, 1fr) 1.1rem;
     gap: 0.9rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stack > *,
+  .deck::before,
+  .deck::after,
+  .face,
+  .start,
   .sample,
   .list svg {
     transition: none;
