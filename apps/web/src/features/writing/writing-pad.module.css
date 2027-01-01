@@ -6,28 +6,9 @@
   gap: 1rem;
 }
 
-.back {
-  width: fit-content;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .header {
   display: grid;
   gap: 0.35rem;
-}
-
-.heading {
-  margin: 0;
-  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
-}
-
-.subtitle {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.95rem;
 }
 
 .topControls {

@@ -12,30 +12,12 @@
   margin-block: 0;
 }
 
-.back {
-  width: fit-content;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-}
-
 .header {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-}
-
-.heading {
-  margin: 0;
-  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
-}
-
-.subtitle {
-  margin: 0.35rem 0 0;
-  color: var(--ink-soft);
-  font-size: 0.95rem;
 }
 
 .hud {

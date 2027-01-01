@@ -484,6 +484,8 @@ export class RopeEngine {
     this.wallMaterial.dispose();
     this.labels.forEach((texture) => texture.dispose());
     this.renderer.dispose();
+    // Trả ngữ cảnh đồ họa ngay, nếu không vào ra trang nhiều lần sẽ chạm trần của trình duyệt.
+    this.renderer.forceContextLoss();
   }
 
   private blend(frame: Frame, rope: number) {
