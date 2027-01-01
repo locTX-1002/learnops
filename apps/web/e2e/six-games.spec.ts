@@ -146,7 +146,7 @@ test("ghép tàu: kéo toa vào đúng chỗ, bấm để tháo, chạy rồi th
   await yard.getByRole("button", { name: /です/ }).click();
   await page.getByRole("button", { name: "Cho tàu chạy" }).click();
   await expect(page.getByText(/Tàu lăn bánh!/)).toBeVisible();
-  await train.getByRole("button", { name: /です/ }).click();
+  await train.getByRole("button", { name: /です/ }).click({ force: true });
   await expect(train.getByRole("button")).toHaveCount(4);
   await expectNoSidewaysScroll(page);
 });

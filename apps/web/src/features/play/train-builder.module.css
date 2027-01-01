@@ -1,6 +1,7 @@
 /* Cảnh ghép tàu: cùng trời núi và đồng lúa với sân ga. Màu cố định theo cảnh, không đổi theo nền sáng hay tối. */
 .builder {
   --ink-line: #2a1c33;
+  --run: cubic-bezier(0.4, 0, 0.25, 1);
   display: grid;
   color-scheme: light;
 }
@@ -26,7 +27,7 @@
   background: url("../journey/yard-sky.webp") 60% 100% / cover no-repeat;
 }
 .field {
-  inset: auto -50% 0;
+  inset: auto 0 0 -56rem;
   height: 26%;
   background:
     linear-gradient(#35633a00 62%, #2a4a30 100%),
@@ -34,7 +35,7 @@
 }
 /* Nền đá, tà vẹt, thanh ray */
 .rails {
-  inset: auto -50% 0;
+  inset: auto 0 0 -56rem;
   height: 2.1rem;
   background:
     linear-gradient(#dfe3ef 0 3px, var(--ink-line) 3px 5px, transparent 5px),
@@ -168,17 +169,18 @@
   cursor: default;
   translate: none;
 }
+/* Chạy một quãng rồi dừng êm: cảnh trôi mãi thì khó đọc câu vừa ghép. */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="off"]) .builder[data-running="true"] .sky { animation: drift 24s linear infinite alternate; }
-  :root:not([data-motion="off"]) .builder[data-running="true"] .field { animation: pass-field 2.6s linear infinite; }
-  :root:not([data-motion="off"]) .builder[data-running="true"] .rails { animation: pass-rails 0.24s linear infinite; }
-  :root:not([data-motion="off"]) .builder[data-running="true"] .wheel { animation: spin 0.6s linear infinite; }
-  :root:not([data-motion="off"]) .builder[data-running="true"] .train > * { animation: sway 0.5s ease-in-out infinite alternate; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] :is(.sky, .field, .rails, .wheel) { animation: pass-sky 5s var(--run) forwards; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] .field { animation-name: pass-field; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] .rails { animation-name: pass-rails; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] .wheel { animation-name: spin; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] .train > * { animation: sway 0.5s ease-in-out 9 alternate; }
 }
-@keyframes drift { to { transform: translateX(8%); } }
-@keyframes pass-field { to { transform: translateX(24.74rem); } }
-@keyframes pass-rails { to { transform: translateX(2.1rem); } }
-@keyframes spin { to { transform: rotate(-360deg); } }
+@keyframes pass-sky { to { transform: translateX(6%); } }
+@keyframes pass-field { to { transform: translateX(49.5rem); } }
+@keyframes pass-rails { to { transform: translateX(54.6rem); } }
+@keyframes spin { to { transform: rotate(-2160deg); } }
 @keyframes sway { to { transform: translateY(-1.5px); } }
 @keyframes jolt {
   25% { transform: translateX(-5px); }
