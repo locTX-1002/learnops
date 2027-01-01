@@ -7,6 +7,7 @@ import { callApi } from "@/features/api/api-client";
 import { useEditable } from "@/features/api/use-editable";
 import { TrackLine } from "@/features/dashboard/track-line";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { GonePage } from "@/features/shell/gone-page";
 import { JourneyMap } from "@/features/journey/journey-map";
 import { canAffordRopes } from "@/features/ropes/rope-budget";
 import { RoadmapDetailSkeleton } from "@/features/shell/page-skeleton";
@@ -161,9 +162,11 @@ export function RoadmapEditor({ id }: { id: string }) {
   }
 
   if (!roadmap) {
-    return problem ? (
+    return problem?.code === "not_found" ? (
+      <GonePage href="/roadmaps" back={t("roadmap.backToList")} />
+    ) : problem ? (
       <>
-        <ProblemMessage problem={problem} onReload={problem.code === "not_found" ? undefined : reload} />
+        <ProblemMessage problem={problem} onReload={reload} />
         <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
       </>
     ) : (

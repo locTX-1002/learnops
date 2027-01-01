@@ -4,6 +4,7 @@
   }
   .note-title {
     flex-basis: calc(100% - 4rem);
+    font-size: 1.2rem;
   }
   .note-bar .note {
     order: 1;

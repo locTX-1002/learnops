@@ -10,6 +10,7 @@ import type { DraftBox } from "@/features/drafts/draft-box";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { openSaved, type Opened } from "@/features/drafts/open-saved";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { GonePage } from "@/features/shell/gone-page";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import {
   emptyErrorLog,
@@ -70,6 +71,7 @@ export function ErrorLogPage() {
   }, [load]);
 
   const back = backToList("/error-logs");
+  if (problem?.code === "not_found") return <GonePage href="/error-logs" back={t("errorLog.back")} />;
   return (
     <article className="note-page">
       <p>
@@ -84,7 +86,7 @@ export function ErrorLogPage() {
           opened={opened}
         />
       ) : problem ? (
-        <ProblemMessage problem={problem} onReload={problem.code === "not_found" ? undefined : load} />
+        <ProblemMessage problem={problem} onReload={load} />
       ) : (
         <div className="roadmap-loading" role="status">
           <span className="visually-hidden">{t("errorLog.loading")}</span>

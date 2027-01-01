@@ -50,7 +50,7 @@ export function GitConflictLesson({
   if (results) {
     return (
       <div className={styles.card}>
-        <h3 className={styles.title}>{locale === "vi" ? "Hoàn thành Git Conflict Rail!" : "Git Conflict Rail complete!"}</h3>
+        <h3 className={styles.title}>{locale === "vi" ? "Bạn đã gỡ hết xung đột!" : "Every conflict is resolved!"}</h3>
         <GitConflictResults results={results} />
         {children}
       </div>
@@ -94,8 +94,8 @@ export function GitConflictLesson({
         {picked && (
           <p className={styles.notice} role="status" data-tone={solved ? "good" : "warn"}>
             {solved
-              ? `${locale === "vi" ? "Hai tuyến đã thông về main! " : "Branches merged cleanly! "}${item.explanation[locale]}`
-              : locale === "vi" ? "Cách gỡ này còn rủi ro. Hãy chọn phương án an toàn hơn." : "This merge choice leaves a risk. Pick a safer resolution."}
+              ? `${locale === "vi" ? "Hai nhánh đã gộp gọn! " : "Branches merged cleanly! "}${item.explanation[locale]}`
+              : locale === "vi" ? "Cách này còn rủi ro. Bạn thử chọn cách an toàn hơn nhé." : "This merge choice leaves a risk. Pick a safer resolution."}
           </p>
         )}
 
@@ -104,7 +104,7 @@ export function GitConflictLesson({
             <button type="button" className={styles.primaryBtn} onClick={next}>
               {index + 1 >= GIT_CONFLICT_ITEMS.length
                 ? locale === "vi" ? "Xem kết quả" : "View results"
-                : locale === "vi" ? "Conflict tiếp theo" : "Next conflict"}
+                : locale === "vi" ? "Xung đột tiếp theo" : "Next conflict"}
             </button>
           </div>
         )}

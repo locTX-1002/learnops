@@ -72,7 +72,7 @@ export function SentenceSwitchyardLesson({
   if (results) {
     return (
       <div className={styles.card}>
-        <h3 className={styles.title}>{locale === "vi" ? "Hoàn thành Sentence Switchyard!" : "Sentence Switchyard complete!"}</h3>
+        <h3 className={styles.title}>{locale === "vi" ? "Bạn đã ghép xong mọi câu!" : "Every sentence is coupled!"}</h3>
         <SentenceSwitchyardResults results={results} />
         {children}
       </div>
@@ -98,7 +98,7 @@ export function SentenceSwitchyardLesson({
               return (
                 <button key={id} type="button" className={styles.carChip} onClick={() => uncouple(id)}>
                   <span lang={item.lang}>{tok.text}</span>
-                  <span className={styles.carRole}>{tok.role}</span>
+                  <span className={styles.carRole}>{tok.role[locale]}</span>
                 </button>
               );
             })
@@ -115,7 +115,7 @@ export function SentenceSwitchyardLesson({
               onClick={() => couple(tok.id)}
             >
               <span lang={item.lang}>{tok.text}</span>
-              <span className={styles.carRole}>{tok.role}</span>
+              <span className={styles.carRole}>{tok.role[locale]}</span>
             </button>
           ))}
         </div>
