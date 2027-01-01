@@ -119,6 +119,13 @@ public sealed class ReviewService(
             return ReviewGradeOutcome.Conflict;
         }
 
+        // Tab cũ còn giữ thẻ mới sau khi đã đủ hạn mức (BR-65): coi như danh sách đã đổi để web tải lại.
+        if (existing is null
+            && (await GetTodayCountsAsync(userId, now, zone, cancellationToken)).NewReviewedToday >= ReviewPolicy.DailyNewLimit)
+        {
+            return ReviewGradeOutcome.Conflict;
+        }
+
         var snapshot = existing is null
             ? Fsrs5CardSnapshot.NewCard
             : new Fsrs5CardSnapshot(
@@ -206,7 +213,8 @@ public sealed class ReviewService(
             return ReviewGradeOutcome.Conflict;
         }
 
-        var (allCandidates, incompleteErrorLogCount) = await LoadAllCandidatesAsync(userId, cancellationToken);
+        // Chấm thẻ không đổi nội dung nguồn, nên dùng lại lô đã đọc ở trên thay vì đọc lần hai.
+        var (allCandidates, incompleteErrorLogCount) = await LoadAllCandidatesAsync(userId, cancellationToken, sourceKey, targetBatch);
         var existingCards = await LoadExistingCardMapAsync(userId, cancellationToken);
         var (reviewedToday, newReviewedToday) = await GetTodayCountsAsync(userId, now, zone, cancellationToken);
         var (dueCount, newCount, _, _) = PartitionCandidates(allCandidates, existingCards, now);
@@ -243,14 +251,18 @@ public sealed class ReviewService(
 
     private async Task<(List<ReviewSourceCandidate> Candidates, int IncompleteErrorLogCount)> LoadAllCandidatesAsync(
         Guid userId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? loadedSourceType = null,
+        ReviewSourceBatch? loadedBatch = null)
     {
         var candidates = new List<ReviewSourceCandidate>();
         var incompleteErrorLogCount = 0;
 
         foreach (var source in sources)
         {
-            var batch = await source.LoadCandidatesAsync(userId, noteId: null, cancellationToken);
+            var batch = loadedBatch is not null && source.SourceType == loadedSourceType
+                ? loadedBatch
+                : await source.LoadCandidatesAsync(userId, noteId: null, cancellationToken);
             candidates.AddRange(batch.Candidates);
             incompleteErrorLogCount += batch.IncompleteErrorLogCount;
         }

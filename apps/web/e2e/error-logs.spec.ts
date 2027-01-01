@@ -224,6 +224,37 @@ test("TC-122c mất mạng lúc ghi lỗi mới: chữ còn, có mạng lại th
   expect(server.logs.map((log) => log.symptom)).toEqual(["Mất mạng giữa chừng"]);
 });
 
+test("BR-43 tab cũ còn nháp mà trình duyệt đã đổi sang tài khoản khác: không gửi nháp vào sổ người kia", async ({ page }) => {
+  const server = await fakeErrorLogs(page);
+  let userId = "u1";
+  let asked = 0;
+  await page.route("**/bff/session", (route) => {
+    asked++;
+    return route.fulfill({ json: { userId } });
+  });
+  await page.goto("/error-logs/new");
+  server.down = problem(503, "api_unavailable");
+  await symptom(page).fill("Lỗi riêng của A");
+  await saveStatus(page, "Chưa lưu được, sẽ thử lại");
+  // Rời trang còn lưu thêm một lần: chờ lần đó hỏng hẳn rồi mới đổi tài khoản.
+  const lastTry = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/error-logs"));
+  await page.getByRole("link", { name: "Về nhật ký lỗi" }).click();
+  await lastTry;
+  await expect(page.getByText("Chưa kết nối được máy chủ")).toBeVisible();
+
+  userId = "u2";
+  server.down = null;
+  asked = 0;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  expect(server.logs).toEqual([]);
+
+  userId = "u1";
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(() => server.logs.map((log) => log.symptom)).toEqual(["Lỗi riêng của A"]);
+});
+
 test("TC-121 ghi lỗi từ mục học thì gắn sẵn mục đó, bỏ gắn được; mục hiện lại bản ghi", async ({ page }) => {
   const server = await fakeErrorLogs(page);
   await page.goto("/items/i1");
