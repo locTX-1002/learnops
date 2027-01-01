@@ -219,16 +219,35 @@ test("TC-26b còn chữ chưa lưu mà tải lại thì trình duyệt hỏi; đ
     dialogs.push(dialog.type());
     void dialog.accept();
   });
+  // Máy chậm: mỗi lần ghi nháp giữ kho thêm một lúc. Chữ cuối từng mất vì phải xếp hàng chờ lần ghi trước xong hẳn.
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<typeof put>) {
+      const request = put.apply(this, args);
+      let left = 400;
+      const hold = () => {
+        if (left-- <= 0) return;
+        try {
+          this.count().onsuccess = hold;
+        } catch {
+          // Lệnh ghi đã chốt thì không giữ thêm được nữa.
+        }
+      };
+      hold();
+      return request;
+    };
+  });
   await page.goto("/notes/n1");
   await content(page).click();
-  await content(page).pressSequentially("ab");
+  const typed = "abcdefgh";
+  await content(page).pressSequentially(typed);
   await page.reload();
   expect(dialogs).toEqual(["beforeunload"]);
-  await expect(content(page)).toHaveValue("ab");
+  await expect(content(page)).toHaveValue(typed);
   await saveStatus(page, "Đã lưu");
   await content(page).click();
   await page.reload();
-  await expect(content(page)).toHaveValue("ab");
+  await expect(content(page)).toHaveValue(typed);
   expect(dialogs).toHaveLength(1);
 });
 

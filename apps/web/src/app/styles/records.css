@@ -292,7 +292,8 @@
 }
 .tags button {
   min-height: 2.75rem;
-  padding: 0 0.7rem;
+  border-radius: 999px;
+  padding: 0 0.95rem;
 }
 .tags button:hover {
   border-color: var(--accent);
@@ -310,9 +311,11 @@
   font: inherit;
   font-weight: 400;
 }
+/* Nút đang chọn ở mọi trang đều tô đặc màu nhấn, để chỉ cần học một lần. */
 .tags [aria-pressed="true"] {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .records-intro {
   display: grid;

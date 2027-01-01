@@ -75,7 +75,8 @@ export function ToneTrack({
   };
   function onKeyDown(event: KeyboardEvent) {
     const tone = TONES.find((value) => String(value) === event.key);
-    if (tone && isDrawing) choose(tone);
+    // Trò chơi tự bỏ qua phím bấm sai lúc. Không hỏi isDrawing vì React vẽ lại chậm hơn trò chơi, phím bấm nhanh sẽ bị mất.
+    if (tone) choose(tone);
   }
 
   return (
