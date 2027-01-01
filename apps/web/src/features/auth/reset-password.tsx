@@ -3,8 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { ropeBus } from "@/features/ropes/rope-bus";
-import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { postAuth, problemKey, problemParams, type Problem, type SignedInUser } from "./auth-client";
 import { EmailLinkGate } from "./email-link-gate";
 import { FormMessage, SubmitButton } from "./form-parts";
@@ -33,7 +31,6 @@ function ResetForm({ token, email, onRestart }: { token: string; email: string; 
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
-  useRopeScene("braid");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -41,7 +38,6 @@ function ResetForm({ token, email, onRestart }: { token: string; email: string; 
     setChecked(true);
     setProblem(null);
     if (secret.firstWrong) {
-      ropeBus.mistake();
       secret.firstWrong.current?.focus();
       return;
     }
@@ -57,7 +53,6 @@ function ResetForm({ token, email, onRestart }: { token: string; email: string; 
       return;
     }
     setBusy(false);
-    ropeBus.mistake();
     if (result.problem.code === "password_pwned") secret.markLeaked();
     else setProblem(result.problem);
   }

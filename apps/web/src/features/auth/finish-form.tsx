@@ -3,8 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { ropeBus } from "@/features/ropes/rope-bus";
-import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
 import { postAuth, problemKey, problemParams, type Problem, type SignedInUser } from "./auth-client";
 import { Field, FormMessage, SubmitButton } from "./form-parts";
@@ -33,7 +31,6 @@ export function FinishForm({
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
-  useRopeScene("braid");
 
   const trimmedName = name.trim();
   const nameLength = trimmedName.length;
@@ -53,7 +50,6 @@ export function FinishForm({
     const firstWrong =
       nameLength === 0 || nameLength > MAX_DISPLAY_NAME_LENGTH ? nameRef : secret.firstWrong;
     if (firstWrong) {
-      ropeBus.mistake();
       firstWrong.current?.focus();
       return;
     }
@@ -71,7 +67,6 @@ export function FinishForm({
       return;
     }
     setBusy(false);
-    ropeBus.mistake();
     if (result.problem.code === "password_pwned") {
       secret.markLeaked();
       return;

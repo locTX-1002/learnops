@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { YardStage } from "@/features/journey/yard-stage";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { canAffordRopes } from "@/features/ropes/rope-budget";
+import { canAffordScene } from "@/features/journey/scene-budget";
 import { roadmapOf, weekStates } from "./course-data";
 import styles from "./courses-hero.module.css";
 import { PrimaryCourseTicket } from "./primary-course-ticket";
@@ -67,7 +67,7 @@ export function Station({
   const statusOf = useCourseStatus();
   const [isFocused, setIsFocused] = useState(false);
   const [week, setWeek] = useState(-1);
-  const [canDraw, setCanDraw] = useState(() => typeof window !== "undefined" && canAffordRopes());
+  const [canDraw, setCanDraw] = useState(() => typeof window !== "undefined" && canAffordScene());
   const stageRef = useRef<HTMLElement>(null);
 
   const drawn = canDraw && !motionOff;

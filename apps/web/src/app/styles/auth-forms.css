@@ -1,4 +1,29 @@
-/* Đăng nhập, đăng ký */
+/* Đăng nhập, đăng ký: cùng đoàn tàu vừa chạy ở trang giới thiệu, mép trái vát theo hướng tàu. */
+.public:has([data-page]):not(:has(.film-page))::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto 44%;
+  height: 100dvh;
+  background: url("../../features/landing/film/wide.webp") 27% 50% / cover;
+  clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%);
+  content: "";
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .public:has([data-page]):not(:has(.film-page))::before {
+    filter: brightness(0.62) saturate(0.9);
+  }
+}
+[data-theme="dark"] .public:has([data-page]):not(:has(.film-page))::before {
+  filter: brightness(0.62) saturate(0.9);
+}
+@media (max-width: 899px) {
+  .public:has([data-page]):not(:has(.film-page))::before {
+    inset: 0 0 auto;
+    height: 29vh;
+    background-position: 22% 42%;
+    clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
+  }
+}
 .public main:not(:has(.story, .film-story)) {
   display: grid;
   align-content: center;

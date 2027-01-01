@@ -3,8 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { ropeBus } from "@/features/ropes/rope-bus";
-import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
 import { postAuth, problemKey, problemParams, type Problem, type SignedInUser } from "./auth-client";
 import { carriedEmail } from "./carried-email";
@@ -34,7 +32,6 @@ export function LoginForm({
   const [problem, setProblem] = useState<Problem | null>(null);
   const [needsCheck, setNeedsCheck] = useState(false);
   const [challengeRef, takeToken] = useTurnstile(turnstileSiteKey, needsCheck);
-  useRopeScene("coil");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -45,7 +42,6 @@ export function LoginForm({
     setPasswordEmpty(noPassword);
     setProblem(null);
     if (badEmail || noPassword) {
-      ropeBus.mistake();
       (badEmail ? emailRef : passwordRef).current?.focus();
       return;
     }
@@ -65,7 +61,6 @@ export function LoginForm({
     setBusy(false);
     setProblem(result.problem);
     if (result.problem.turnstileRequired || result.problem.code === "turnstile_required") setNeedsCheck(true);
-    ropeBus.mistake();
     passwordRef.current?.focus();
   }
 
@@ -104,7 +99,6 @@ export function LoginForm({
           onValue={(value) => {
             setPassword(value);
             setPasswordEmpty(false);
-            ropeBus.typed();
           }}
           error={passwordEmpty ? t("error.passwordRequired") : null}
           action={<RevealButton controls="password" shown={shown} onToggle={() => setShown(!shown)} />}

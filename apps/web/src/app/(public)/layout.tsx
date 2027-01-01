@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import type { ReactNode } from "react";
-import { RopeCanvas } from "@/features/ropes/rope-canvas";
 import { PublicFooter } from "@/features/shell/public-footer";
 import { SiteHeader } from "@/features/shell/site-header";
 import { wakeApi } from "@/server/api-wakeup";
@@ -12,7 +11,6 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const signedIn = (await cookies()).has(SESSION_COOKIE_NAME);
   return (
     <div className="public">
-      <RopeCanvas />
       <SiteHeader signedIn={signedIn} />
       <main id="main" tabIndex={-1}>
         {children}

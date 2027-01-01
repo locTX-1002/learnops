@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
 import { postAuth, problemKey, problemParams, type AuthResult } from "./auth-client";
 import { FormMessage } from "./form-parts";
@@ -59,7 +58,6 @@ function LinkStatus({
   onRetry: () => void;
 }) {
   const { t, locale } = usePreferences();
-  useRopeScene("coil");
   if (!result) {
     return (
       <div className="auth-form" role="status">

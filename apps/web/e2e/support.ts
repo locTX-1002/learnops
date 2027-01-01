@@ -37,7 +37,7 @@ export const test = base.extend<{ page: Page }>({
 export { expect };
 
 /**
- * Trang xin WebGL kèm điều kiện "không vẽ bằng CPU". WebKit bản Linux bỏ qua điều kiện đó, nên trên CI dây 3D
+ * Trang xin WebGL kèm điều kiện "không vẽ bằng CPU". WebKit bản Linux bỏ qua điều kiện đó, nên trên CI cảnh 3D
  * chiếm hết CPU và trang ngừng vẽ khung hình. Từ chối thay cho trình duyệt để mọi máy test đều dùng bản tĩnh.
  */
 async function refuseSoftwareWebGl(page: Page) {
@@ -54,7 +54,7 @@ async function refuseSoftwareWebGl(page: Page) {
   });
 }
 
-/** Test về dây thì cho phép vẽ bằng CPU. */
+/** Test về cảnh 3D thì cho phép vẽ bằng CPU. */
 export async function allowSoftwareWebGl(page: Page) {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext as (type: string, options?: object) => unknown;
