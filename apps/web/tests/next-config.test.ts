@@ -15,6 +15,7 @@ describe("next.config security headers", () => {
     expect(byKey.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
     expect(byKey.get("strict-transport-security")).toBe("max-age=31536000");
     expect(byKey.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(byKey.get("permissions-policy")).toBe("camera=(), microphone=(self), geolocation=(), payment=(), usb=()");
   });
 
   it("TC-130 đặt Referrer-Policy: no-referrer cho /signup/set-password và /reset-password sau rule chung", async () => {
