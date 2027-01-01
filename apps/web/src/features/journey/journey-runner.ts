@@ -38,6 +38,8 @@ export interface JourneyOptions {
   /** Tên thùng hàng, đi theo con trỏ. */
   tag: HTMLElement;
   colors: TrainColors;
+  /** Loại đầu máy (0..5) ứng với chỉ số màu lộ trình. */
+  kind?: number;
   finalLabel: string;
   /** Mã khóa mẫu, để công trình ở ga hợp với môn học. */
   templateId: string | null;
@@ -224,7 +226,7 @@ export function startJourney(options: JourneyOptions) {
       columns = journeyColumns(free, height);
       world?.dispose();
       layout = journeyLayout(weekCount, columns);
-      world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null, options.templateId);
+      world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null, options.templateId, options.kind ?? 0);
       world.setNight(isNight());
       world.setBuilt(state.done, state.current);
       setCargo();

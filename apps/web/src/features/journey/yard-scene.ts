@@ -21,10 +21,11 @@ import {
   SpriteMaterial,
   Vector2,
   Vector3,
+  type BufferGeometry,
 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MeshBuilder } from "./journey-mesh";
-import { buildTrain, type TrainColors } from "./journey-train";
+import { buildTrain, type HeadlightRig, type TrainColors } from "./journey-train";
 import { stackLabels } from "./label-fit";
 import { puffTexture } from "./puff-texture";
 import type { RouteWeek } from "./route-layout";
@@ -71,7 +72,10 @@ function dawnSky(): CanvasTexture {
 interface YardTrain {
   group: Group;
   bounds: Box3;
-  lights: MeshStandardMaterial;
+  lights: MeshStandardMaterial | null;
+  headlights: HeadlightRig;
+  beamGroundMesh: Mesh;
+  beamAddMesh: Mesh;
   beamGround: MeshBasicMaterial;
   beamAdditive: MeshBasicMaterial;
   /** 0 đến 1, tiến dần tới trạng thái đang chọn hoặc đang rê chuột. */
@@ -80,24 +84,25 @@ interface YardTrain {
   x: number;
 }
 
-/** Hai chùm đèn pha vàng ấm loe ra và nhạt dần theo hướng tàu chạy (rõ cả ban ngày lẫn ban đêm). */
-function beamTexture(): CanvasTexture {
+/** Chùm đèn pha vàng ấm loe ra và nhạt dần theo hướng tàu chạy (1 bóng cho tàu địa phương, 2 bóng cho các tàu còn lại). */
+function beamTexture(single = false): CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 512;
   const context = canvas.getContext("2d")!;
   context.filter = "blur(10px)";
-  for (const lamp of [92, 164]) {
+  const lamps = single ? [128] : [92, 164];
+  for (const lamp of lamps) {
     const light = context.createLinearGradient(0, 8, 0, 500);
     light.addColorStop(0, "rgba(255,206,72,0.95)");
     light.addColorStop(0.35, "rgba(245,168,28,0.52)");
     light.addColorStop(1, "rgba(245,168,28,0)");
     context.fillStyle = light;
     context.beginPath();
-    context.moveTo(lamp - 10, 12);
-    context.lineTo(lamp + 10, 12);
-    context.lineTo(lamp + 74, 492);
-    context.lineTo(lamp - 74, 492);
+    context.moveTo(lamp - (single ? 14 : 10), 12);
+    context.lineTo(lamp + (single ? 14 : 10), 12);
+    context.lineTo(lamp + (single ? 88 : 74), 492);
+    context.lineTo(lamp - (single ? 88 : 74), 492);
     context.fill();
   }
   const pool = context.createRadialGradient(128, 120, 12, 128, 160, 140);
@@ -126,6 +131,8 @@ export interface YardState {
 
 export interface YardOptions {
   colors: readonly TrainColors[];
+  /** Loại tàu 0..5 ứng với từng ray. */
+  kinds?: readonly number[];
   /** Nút tên tàu, đặt ngay dưới mũi tàu ở màn rộng. */
   labels: HTMLElement[];
   /** Tờ vé che bên phải cảnh. */
@@ -145,7 +152,8 @@ export class YardScene implements StageScene {
   private readonly windows = new MeshBasicMaterial({ fog: false, color: "#ffd59a" });
   private readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87", emissiveIntensity: 4.5 });
   private readonly headPool = new PointLight("#ffc94d", 26, 22, 1.35);
-  private readonly beamMap = beamTexture();
+  private readonly beamMap = beamTexture(false);
+  private readonly singleBeamMap = beamTexture(true);
   private readonly contactAoMap = createContactShadowTexture();
   private readonly puffs: Sprite[];
   private readonly route = new YardRoute(this.scene);
@@ -166,7 +174,7 @@ export class YardScene implements StageScene {
   private labelSizes: { width: number; height: number }[] = [];
 
   constructor(private readonly options: YardOptions) {
-    this.trains = options.colors.map((colors, index) => this.addTrain(colors, this.trackX(index)));
+    this.trains = options.colors.map((colors, index) => this.addTrain(colors, this.trackX(index), options.kinds?.[index] ?? index));
     this.puffs = this.addPuffs();
     this.addGround();
     this.addCity();
@@ -184,7 +192,8 @@ export class YardScene implements StageScene {
     // Trang vẽ lại thì gọi vào đây nhiều lần, nên chỉ chiếu lại khi đổi tàu, đổi tiến độ hoặc vừa lại gần.
     const next = JSON.stringify([selected, weeks]);
     if (next !== this.shown || (isFocused && !this.isFocused)) {
-      this.route.show(weeks, this.trackX(selected), NOSE);
+      const originZ = this.trains[selected]?.headlights.beamOrigin[2] ?? 0;
+      this.route.show(weeks, this.trackX(selected), NOSE + originZ);
       this.slide = 0;
     }
     this.shown = next;
@@ -298,16 +307,21 @@ export class YardScene implements StageScene {
     this.trains.forEach((train, index) => {
       train.glow = approach(train.glow, index === this.selected ? 1 : index === this.hovered ? 0.72 : 0);
       train.steam = approach(train.steam, index === this.hovered && !still ? 1 : 0);
-      train.lights.emissiveIntensity = 0.5 + train.glow * 6.5;
+      if (train.lights) train.lights.emissiveIntensity = 0.8 + train.glow * 5.2;
       const yardFade = 1 - this.dim;
-      train.beamGround.opacity = train.glow * 0.45 * yardFade;
-      train.beamAdditive.opacity = train.glow * 0.92 * yardFade;
+      const groundOp = train.glow * 0.45 * yardFade;
+      const addOp = train.glow * 0.92 * yardFade;
+      train.beamGround.opacity = groundOp;
+      train.beamAdditive.opacity = addOp;
+      train.beamGroundMesh.visible = groundOp > 0.005;
+      train.beamAddMesh.visible = addOp > 0.005;
       train.group.position.z = train.glow * 1.1;
       if (train.steam > 0) this.steaming = index;
     });
     const activeTrain = this.trains[this.selected];
     if (activeTrain) {
-      this.headPool.position.set(activeTrain.x, 1.55, activeTrain.group.position.z + 3.8);
+      const [bx, by, bz] = activeTrain.headlights.beamOrigin;
+      this.headPool.position.set(activeTrain.x + bx, by + 0.15, activeTrain.group.position.z + bz + 3.8);
       this.headPool.intensity = 36 * activeTrain.glow * (1 - this.dim * 0.5);
     }
     const wanted = this.wantedView();
@@ -393,59 +407,107 @@ export class YardScene implements StageScene {
     });
   }
 
-  private addTrain(colors: TrainColors, x: number): YardTrain {
+  private addTrain(colors: TrainColors, x: number, kind: number): YardTrain {
     const group = new Group();
+    const cars = buildTrain(colors, 1, 512, false, kind, "full");
     let front = 0;
-    for (const car of buildTrain(colors, 1, 512)) {
+    for (const car of cars) {
       car.group.position.z = front - car.length / 2;
       front -= car.length + 0.5;
       group.add(car.group);
     }
-    const lights = new MeshStandardMaterial({ color: "#fff8e8", emissive: "#ffe09a" });
-    const lampGeo = new RoundedBoxGeometry(0.42, 0.14, 0.12, 2, 0.05);
-    for (const side of [-1, 1]) {
-      const lamp = new Mesh(lampGeo, lights);
-      lamp.position.set(side * 0.78, 1.32, -0.45);
-      group.add(lamp);
+    // Ở sân ga các tàu đỗ thẳng hàng: gộp hình học cùng vật liệu trong 1 đoàn tàu để cắt draw call xuống dưới 90.
+    group.updateMatrixWorld(true);
+    const byMat = new Map<unknown, { mat: Mesh["material"]; geos: BufferGeometry[] }>();
+    const toRemove: Mesh[] = [];
+    group.traverse((obj) => {
+      if (!(obj instanceof Mesh)) return;
+      const mat = obj.material;
+      const key = mat;
+      let bucket = byMat.get(key);
+      if (!bucket) {
+        bucket = { mat, geos: [] };
+        byMat.set(key, bucket);
+      }
+      const g = obj.geometry.clone();
+      g.applyMatrix4(obj.matrixWorld);
+      bucket.geos.push(g.index ? g.toNonIndexed() : g);
+      toRemove.push(obj);
+    });
+    for (const m of toRemove) {
+      m.parent?.remove(m);
+      m.geometry.dispose();
     }
+    for (const { mat, geos } of byMat.values()) {
+      if (geos.length === 0) continue;
+      // Chỉ giữ thuộc tính chung giữa các hình học cần gộp.
+      const attrNames = Object.keys(geos[0]!.attributes).filter((k) => geos.every((g) => k in g.attributes));
+      for (const g of geos) {
+        for (const k of Object.keys(g.attributes)) if (!attrNames.includes(k)) g.deleteAttribute(k);
+      }
+      const merged = mergeGeometries(geos, false);
+      geos.forEach((g) => g.dispose());
+      if (!merged) continue;
+      const mesh = new Mesh(merged, mat);
+      // Chỉ thân vỏ chính & khung gầm đổ bóng (kính, đèn, chữ, chi tiết chrome mảnh bỏ castShadow để giảm draw call).
+      const std = mat as MeshStandardMaterial;
+      const isMinorAccent =
+        std.emissiveIntensity > 1.5 ||
+        std.metalness > 0.8 ||
+        (std.roughness < 0.15 && std.color.r < 0.3);
+      mesh.castShadow = !isMinorAccent;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    const lead = cars[0]!;
+    const headlights: HeadlightRig = lead.headlights ?? {
+      lamps: [[-0.78, 1.32, -0.45], [0.78, 1.32, -0.45]],
+      beamOrigin: [0, 1.32, -0.45],
+    };
+    const beamZ = headlights.beamOrigin[2] + 9.95;
+    const beamTex = headlights.lamps.length === 1 ? this.singleBeamMap : this.beamMap;
+
     // Chùm đèn 2 lớp: nền vàng ấm đọc rõ ban ngày + lõi cộng sáng ban đêm.
     const beamGround = new MeshBasicMaterial({
-      map: this.beamMap,
+      map: beamTex,
       color: "#f5a800",
       transparent: true,
       opacity: 0,
       blending: NormalBlending,
       depthWrite: false,
     });
-    const poolGround = new Mesh(new PlaneGeometry(5.6, 20), beamGround);
-    poolGround.rotation.x = -Math.PI / 2;
-    poolGround.position.set(0, 0.24, 9.5);
-    group.add(poolGround);
+    const beamGroundMesh = new Mesh(new PlaneGeometry(5.6, 20), beamGround);
+    beamGroundMesh.rotation.x = -Math.PI / 2;
+    beamGroundMesh.position.set(0, 0.24, beamZ);
+    beamGroundMesh.visible = false;
+    group.add(beamGroundMesh);
 
     const beamAdditive = new MeshBasicMaterial({
-      map: this.beamMap,
+      map: beamTex,
       color: "#fff0b8",
       transparent: true,
       opacity: 0,
       blending: AdditiveBlending,
       depthWrite: false,
     });
-    const poolAdd = new Mesh(new PlaneGeometry(5.2, 20), beamAdditive);
-    poolAdd.rotation.x = -Math.PI / 2;
-    poolAdd.position.set(0, 0.34, 9.5);
-    group.add(poolAdd);
+    const beamAddMesh = new Mesh(new PlaneGeometry(5.2, 20), beamAdditive);
+    beamAddMesh.rotation.x = -Math.PI / 2;
+    beamAddMesh.position.set(0, 0.34, beamZ);
+    beamAddMesh.visible = false;
+    group.add(beamAddMesh);
 
     // Contact AO shadow anchoring the locomotive firmly on the sleepers.
+    const totalLen = Math.max(18, Math.abs(front));
     const aoMat = new MeshBasicMaterial({ map: this.contactAoMap, transparent: true, opacity: 0.56, depthWrite: false });
-    const ao = new Mesh(new PlaneGeometry(3.8, 28), aoMat);
+    const ao = new Mesh(new PlaneGeometry(3.8, totalLen * 0.85), aoMat);
     ao.rotation.x = -Math.PI / 2;
-    ao.position.set(0, -0.04, -12);
+    ao.position.set(0, -0.04, -totalLen * 0.42);
     group.add(ao);
 
     group.position.x = x;
     this.scene.add(group);
-    const bounds = new Box3(new Vector3(x - 1.8, 0, -60), new Vector3(x + 1.8, 3.8, 1));
-    return { group, bounds, lights, beamGround, beamAdditive, glow: 0, steam: 0, x };
+    const bounds = new Box3(new Vector3(x - 1.85, 0, -totalLen), new Vector3(x + 1.85, 4.2, 1));
+    return { group, bounds, lights: lead.lampMaterial ?? null, headlights, beamGroundMesh, beamAddMesh, beamGround, beamAdditive, glow: 0, steam: 0, x };
   }
 
   private addPuffs(): Sprite[] {

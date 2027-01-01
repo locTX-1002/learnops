@@ -32,6 +32,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { buildTrain } from "@/features/journey/journey-train";
 import { puffTexture } from "@/features/journey/puff-texture";
 import { createContactShadowTexture } from "@/features/journey/stage-env";
+import { TRAIN_COLORS } from "@/features/journey/train-colors";
 import type { FilmTextureBundle } from "./film-textures";
 
 export const RAIL_START_Z = 42;
@@ -658,26 +659,16 @@ interface Spark {
 export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
   const group = new Group();
   const scale = 0.56;
-  const cars = buildTrain(
-    {
-      body: "#1b1f25",
-      roof: "#0d1014",
-      skirt: "#30363e",
-      line: "#f5b800",
-    },
-    scale,
-    256,
-    false,
-  );
+  const cars = buildTrain(TRAIN_COLORS[0]!, scale, 512, false, 0, "full");
+  const lead = cars[0]!;
+  if (lead.lampMaterial) lead.lampMaterial.emissiveIntensity = 4.2;
 
-  const windowGlowMat = new MeshBasicMaterial({ color: "#ffd15c" });
   const tailGlowMat = new MeshBasicMaterial({ color: "#ff5a76" });
-  const windowStripGeo = new BoxGeometry(0.09, 0.48, 1.95);
   const badgeGeo = new PlaneGeometry(3.2, 1.2);
   const underGlowMat = new MeshBasicMaterial({
     color: "#f5b800",
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.24,
   });
 
   let cursorZ = 0;
@@ -692,26 +683,13 @@ export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
       }
     });
 
-    // Glowing amber carriage window bays along both sides (unscaled car coordinates).
-    const winStart = idx === 0 ? 4.2 : rawLen / 2 - 2.0;
-    const winEnd = -rawLen / 2 + 2.0;
-    const bayCount = idx === 0 ? 5 : 6;
-    for (let b = 0; b < bayCount; b++) {
-      const z = lerp(winStart, winEnd, b / (bayCount - 1));
-      for (const side of [-1, 1]) {
-        const win = new Mesh(windowStripGeo, windowGlowMat);
-        win.position.set(side * 1.66, 2.34, z);
-        car.group.add(win);
-      }
-    }
-
-    // Illuminated LearnOps track badge mounted on both sides of every car!
+    // LearnOps track badge mounted neatly on lower flank so windows stay clear.
     const badgeTex = textures.carBadges[idx % textures.carBadges.length];
-    if (badgeTex) {
-      const badgeMat = new MeshBasicMaterial({ map: badgeTex, transparent: true, opacity: 0.96 });
+    if (badgeTex && idx > 0) {
+      const badgeMat = new MeshBasicMaterial({ map: badgeTex, transparent: true, opacity: 0.92 });
       for (const side of [-1, 1]) {
         const plaque = new Mesh(badgeGeo, badgeMat);
-        plaque.position.set(side * 1.72, 1.38, idx === 0 ? -1.4 : 0);
+        plaque.position.set(side * 1.69, 1.38, 0);
         plaque.rotation.y = side === 1 ? Math.PI / 2 : -Math.PI / 2;
         car.group.add(plaque);
       }
@@ -719,15 +697,15 @@ export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
 
     // Subtle warm under-carriage rail light glow strip.
     if (idx < 3) {
-      const strip = new Mesh(new BoxGeometry(2.6, 0.1, rawLen * 0.68), underGlowMat);
+      const strip = new Mesh(new BoxGeometry(2.4, 0.08, rawLen * 0.62), underGlowMat);
       strip.position.set(0, 0.34, idx === 0 ? -2.2 : 0);
       car.group.add(strip);
     }
 
     if (idx === cars.length - 1) {
       for (const sx of [-0.95, 0.95]) {
-        const tail = new Mesh(new SphereGeometry(0.24, 10, 8), tailGlowMat);
-        tail.position.set(sx, 1.55, -rawLen / 2);
+        const tail = new Mesh(new SphereGeometry(0.22, 10, 8), tailGlowMat);
+        tail.position.set(sx, 1.55, -rawLen / 2 - 0.06);
         car.group.add(tail);
       }
     }
@@ -736,36 +714,7 @@ export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
     cursorZ -= carLen + 0.35;
   });
 
-  // Twin sleek recessed horizontal LED headlight bars + golden brow trim (replaces round dot lamp).
-  const lampLensMat = new MeshBasicMaterial({ color: "#fff6d6" });
-  const headlampGeo = new RoundedBoxGeometry(0.42, 0.11, 0.08, 3, 0.04);
-  for (const sx of [-0.56, 0.56]) {
-    const bar = new Mesh(headlampGeo, lampLensMat);
-    bar.position.set(sx, 0.96, 0.04);
-    group.add(bar);
-  }
-  const browMat = new MeshBasicMaterial({ color: "#f5b800", transparent: true, opacity: 0.9 });
-  const brow = new Mesh(new BoxGeometry(1.16, 0.035, 0.05), browMat);
-  brow.position.set(0, 1.12, -0.02);
-  group.add(brow);
-
-  // Folded roof steel pantograph on car 0 roof for realistic electric high-speed rail silhouette.
-  const pantoMat = new MeshStandardMaterial({ color: "#7f8894", roughness: 0.34, metalness: 0.88 });
-  const pantoBase = new Mesh(new RoundedBoxGeometry(0.95, 0.08, 1.25, 2, 0.03), pantoMat);
-  pantoBase.position.set(0, 2.58, -4.2);
-  const strutGeo = new BoxGeometry(0.055, 0.58, 0.055);
-  for (const sx of [-0.28, 0.28]) {
-    const strutA = new Mesh(strutGeo, pantoMat);
-    strutA.position.set(sx, 2.84, -3.96);
-    strutA.rotation.x = 0.68;
-    const strutB = new Mesh(strutGeo, pantoMat);
-    strutB.position.set(sx, 2.84, -4.44);
-    strutB.rotation.x = -0.68;
-    group.add(strutA, strutB);
-  }
-  const shoe = new Mesh(new RoundedBoxGeometry(1.18, 0.05, 0.14, 2, 0.02), pantoMat);
-  shoe.position.set(0, 3.06, -4.2);
-  group.add(pantoBase, shoe);
+  const [bx, by, bz] = lead.headlights?.beamOrigin ?? [0, 0.85, -0.1];
 
   // Soft elliptical contact AO shadow resting on the viaduct beneath the locomotive & lead cars.
   const aoTex = createContactShadowTexture();
@@ -775,7 +724,7 @@ export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
   aoPlane.position.set(0, 0.02, -5.2);
   group.add(aoPlane);
 
-  // Anamorphic horizontal cinema lens flare streaking across the locomotive nose.
+  // Anamorphic horizontal cinema lens flare streaking across the locomotive nose lamps.
   const flareMat = new SpriteMaterial({
     map: textures.anamorphicFlare,
     transparent: true,
@@ -784,7 +733,7 @@ export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
     depthWrite: false,
   });
   const flareSprite = new Sprite(flareMat);
-  flareSprite.position.set(0, 1.05, 0.25);
+  flareSprite.position.set(bx, by + 0.05, bz + 0.25);
   flareSprite.scale.set(6.4, 1.4, 1);
   flareSprite.renderOrder = 5;
   group.add(flareSprite);
@@ -792,13 +741,13 @@ export function createCinemaTrain(textures: FilmTextureBundle): CinemaTrain {
   // Real volumetric golden headlamp cone slicing forward through the mist along +Z!
   const headlightBeam = createVolumetricCone(6.2, 34, "#ffdb70", 1.75);
   headlightBeam.mesh.rotation.x = -Math.PI / 2;
-  headlightBeam.mesh.position.set(0, 1.02, 0.05);
+  headlightBeam.mesh.position.set(bx, by, bz + 0.05);
   headlightBeam.uniforms.uOpacity.value = 0.36;
   group.add(headlightBeam.mesh);
 
   // Warm point light right in front of the locomotive nose casting gold across the steel rails.
   const headLight = new PointLight("#ffd15c", 38, 38, 1.35);
-  headLight.position.set(0, 1.5, 4.2);
+  headLight.position.set(bx, by + 0.45, bz + 4.2);
   group.add(headLight);
 
   // 2-layer dynamic steam exhaust (tight bright inner core + wide curling outer plumes).

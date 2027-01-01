@@ -113,13 +113,14 @@ export class JourneyScene {
     finalLabel: string,
     hasCargo: boolean,
     private readonly templateId: string | null,
+    kind = 0,
   ) {
     this.curve = new CatmullRomCurve3(layout.track.map(({ x, z }) => new Vector3(x, 0, z)), false, "centripetal");
     this.curve.arcLengthDivisions = TRACK_SAMPLES;
     this.length = this.curve.getLength();
     this.samples = this.curve.getSpacedPoints(TRACK_SAMPLES);
     this.stops = layout.stations.map((station) => this.nearestStop(station.x, station.z));
-    this.train = buildTrain(colors, undefined, undefined, hasCargo);
+    this.train = buildTrain(colors, undefined, undefined, hasCargo, kind, "lod");
     this.cargo = hasCargo ? new Cargo(this.scene, this.painted, this.train[CARGO_CAR]!.group) : null;
     for (const { group } of this.train) this.scene.add(group);
     addTrackBed(this.scene, this.curve, this.painted);
@@ -230,19 +231,28 @@ export class JourneyScene {
 
   dispose() {
     const materials = new Set<Material>([this.painted]);
+    const textures = new Set<NonNullable<MeshStandardMaterial["map"]>>();
     this.scene.traverse((object) => {
       if (object instanceof Sprite) {
-        object.material.map?.dispose();
+        if (object.material.map) textures.add(object.material.map);
         object.material.dispose();
       }
       if (!(object instanceof Mesh)) return;
       (object.geometry as BufferGeometry).dispose();
-      materials.add(object.material as Material);
+      const list = Array.isArray(object.material) ? object.material : [object.material as Material];
+      for (const mat of list) materials.add(mat);
     });
     for (const material of materials) {
-      if (material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) material.map?.dispose();
+      if (material instanceof MeshStandardMaterial) {
+        for (const map of [material.map, material.bumpMap, material.roughnessMap, material.metalnessMap, material.emissiveMap, material.alphaMap]) {
+          if (map) textures.add(map);
+        }
+      } else if (material instanceof MeshBasicMaterial && material.map) {
+        textures.add(material.map);
+      }
       material.dispose();
     }
+    for (const tex of textures) tex.dispose();
     this.sun.shadow.map?.dispose();
   }
 

@@ -98,6 +98,7 @@ export function JourneyMap({
           hint: () => hintRef.current,
           tag: tagRef.current!,
           colors: TRAIN_COLORS[color % TRAIN_COLORS.length]!,
+          kind: color % TRAIN_COLORS.length,
           finalLabel: finalLabel.toUpperCase(),
           templateId,
           state: latest.current,

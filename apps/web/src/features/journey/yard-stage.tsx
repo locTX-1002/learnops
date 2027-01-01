@@ -77,6 +77,7 @@ export function YardStage({
           labels: Array.from(labelsRef.current!.children) as HTMLElement[],
           ticket: ticketRef.current!,
           colors: colors.split(",").map((color) => TRAIN_COLORS[Number(color) % TRAIN_COLORS.length]!),
+          kinds: colors.split(",").map((color) => Number(color) % TRAIN_COLORS.length),
           state: latest.current.state,
           onSelect: (index) => latest.current.onSelect(latest.current.courses[index]!.id),
           onWeek: (index) => latest.current.onWeek(index),
