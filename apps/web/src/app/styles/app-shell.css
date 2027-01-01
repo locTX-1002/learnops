@@ -47,9 +47,6 @@
   margin-bottom: 1.4rem;
   animation: page-settle 0.28s var(--ease) both;
 }
-.courses > section:first-of-type + section {
-  margin-top: 1.6rem;
-}
 @keyframes page-settle {
   from {
     opacity: 0;

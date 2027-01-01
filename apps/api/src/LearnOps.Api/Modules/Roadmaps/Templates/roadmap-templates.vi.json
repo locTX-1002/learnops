@@ -33,9 +33,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Làm bộ thiết kế cho app của bạn, đủ để người khác đọc xong là hiểu nên xây gì. Đặt trong một repo hoặc một tài liệu gồm: 5 user story, một ERD, hai hình C4 và một ADR.",
-            "hintStartMd": "Viết user story trước. ERD và C4 lấy danh từ, vai trò từ chính các story đó.",
-            "hintPitfallMd": "Vẽ bảng mà không story nào cần, hoặc story có dữ liệu mà không bảng nào chứa.",
+            "briefMd": "Thư viện nhỏ vẫn ghi phiếu mượn trên sổ giấy nên hay nhầm số bản còn lại và hạn trả. Trước khi viết code cho `library-api`, hãy lập bộ thiết kế để người khác đọc xong biết cần xây gì.\n\nBộ tài liệu cần làm được các việc sau:\n\n- Viết 5 user story cho bạn đọc và thủ thư; mỗi story có ít nhất 2 tiêu chí chấp nhận, gồm 1 trường hợp lỗi (như mượn sách hết bản).\n- Vẽ ERD (`books`, `copies`, `loans`,...) có khóa và quy tắc `ON DELETE`, chỉ rõ mỗi story lưu dữ liệu ở bảng nào.\n- Vẽ C4 mức 1 và mức 2 có nhãn hành động trên từng mũi tên.\n- Viết 1 ADR (`docs/adr/0001-chon-postgresql.md`) so sánh ít nhất 2 phương án và nêu 1 điểm bất lợi chấp nhận được.\n\nĐưa hai hình C4 cho người chưa biết app xem để kiểm họ kể đúng luồng. Nộp link repo hoặc tài liệu chứa 5 story, ERD, hai hình C4 và ADR.",
+            "hintStartMd": "Viết 5 user story trước tiên rồi gạch chân danh từ và vai trò. ERD lấy tên bảng từ các danh từ đó, còn C4 lấy người dùng từ các vai trò.",
+            "hintPitfallMd": "Vẽ thêm bảng chẳng story nào dùng tới hoặc viết story mà không có bảng lưu dữ liệu sẽ làm thiết kế bị hở. Hãy đối chiếu từng story với ERD sau khi vẽ xong.",
             "criteria": [
               {
                 "title": "5 story, mỗi story có ít nhất 2 tiêu chí, trong đó 1 cho trường hợp lỗi",
@@ -77,9 +77,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết API cho loại dữ liệu chính của app: thêm, xem danh sách, xem một, sửa, xóa. Dữ liệu nằm trong DB thật. README ghi lệnh chạy và một ví dụ gọi cho mỗi endpoint.",
-            "hintStartMd": "Làm xong một endpoint tạo và đọc lại từ DB rồi mới thêm các endpoint khác.",
-            "hintPitfallMd": "Trả 200 cho mọi trường hợp, hoặc để lỗi 500 in cả stack trace ra ngoài.",
+            "briefMd": "Thiết kế `library-api` đã chốt, nhưng lưu sách trong RAM thì tắt app là mất sạch. Hãy xây API đầu tiên bằng ASP.NET Core và PostgreSQL chạy trên máy.\n\nAPI cần làm được các việc sau:\n\n- Tạo 5 endpoint cho `books` (`GET /api/books`, `GET /api/books/{id}`, `POST /api/books`, `PUT /api/books/{id}`, `DELETE /api/books/{id}`) trả đúng `200`, `201` (có `Location`), `204` và `404`.\n- Lưu bằng EF Core (`Npgsql`) và migration. Xóa DB cục bộ rồi chạy lại migration, app vẫn chạy như cũ.\n- Kiểm dữ liệu đầu vào và bật `AddProblemDetails()` (RFC 9457): gửi dữ liệu sai nhận `400` (`application/problem+json`) kèm lỗi từng trường; lỗi `500` ẩn stack trace.\n\nThử bằng `curl` gọi ID không có (nhận `404`) và gửi `POST` thiếu tên sách (nhận `400` kèm lỗi trường).\n\nNộp link repo gồm code API, thư mục migration và `README.md` có lệnh chạy cùng đầu ra thật của 5 endpoint và hai ca lỗi.",
+            "hintStartMd": "Làm thông một cặp tạo và đọc sách từ PostgreSQL thật trước, rồi mới thêm sửa, xóa và `ProblemDetails`. Chạy PostgreSQL bằng Docker trên máy là miễn phí.",
+            "hintPitfallMd": "Trả `200 OK` cho mọi tình huống hoặc để lỗi `500` in cả stack trace làm giao diện khó xử lý và dễ lộ cấu trúc DB. Hãy trả đúng mã HTTP và bật `AddProblemDetails()`.",
             "criteria": [
               {
                 "title": "Đủ 5 endpoint, trả đúng 201, 404 và 204",
@@ -116,9 +116,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết test cho API tuần 2: một nhóm unit test cho một quy tắc, một test gọi API với DB thật, và test chặn người này đọc dữ liệu người kia. Trong README, ghi lại một lần bạn cố ý sửa hỏng code và test nào đã đỏ.",
-            "hintStartMd": "Chọn quy tắc có con số, ví dụ \"tên tối đa 100 ký tự\", vì có mốc rõ để thử.",
-            "hintPitfallMd": "Test luôn xanh. Chưa từng thấy test đỏ thì chưa biết nó có bắt được lỗi không.",
+            "briefMd": "Một sửa đổi nhỏ trong `library-api` dễ làm hỏng quy tắc phạt trễ hạn hoặc để bạn đọc A đọc nhầm phiếu mượn của bạn đọc B. Hãy viết bộ test tự động chặn cả hai lỗi.\n\nBộ test cần làm được các việc sau:\n\n- Viết unit test xUnit (`[Fact]`, `[Theory]`) cho một quy tắc có con số rõ (như tên sách tối đa 100 ký tự), đủ ca đúng, ca sai và ca ngay mốc biên.\n- Viết integration test dùng `Testcontainers` (`PostgreSqlContainer`) và `WebApplicationFactory<Program>` để máy khác chỉ cần Docker là chạy `dotnet test`.\n- Lọc truy vấn phiếu mượn theo `userId` và viết test chứng minh người B nhận `404` khi đọc, sửa và xóa bản ghi của người A.\n\nCố ý sửa hỏng một dòng nghiệp vụ, chạy `dotnet test`, ghi tên bài test chuyển đỏ rồi sửa lại xanh.\n\nNộp link repo gồm project test và `README.md` dán kết quả `dotnet test` cùng ghi chép lần làm hỏng.",
+            "hintStartMd": "Chọn quy tắc có ranh giới con số cụ thể trước để viết unit test nhanh chóng. Với mốc `100`, hãy thử luôn `99`, `100` và `101`.",
+            "hintPitfallMd": "Dùng DB giả `InMemory` của EF Core bỏ sót lỗi khóa ngoại và `UNIQUE INDEX` trên PostgreSQL thật. Luôn chạy integration test với container PostgreSQL thật qua Testcontainers.",
             "criteria": [
               {
                 "title": "Có ca đúng, ca sai và ca ngay mốc giới hạn",
@@ -159,9 +159,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Dựng trang quản lý một danh sách bằng React và TypeScript: xem, thêm, xóa. Dữ liệu để tạm trong bộ nhớ. Ô nhập có kiểm và báo lỗi.",
-            "hintStartMd": "Viết kiểu dữ liệu và danh sách tĩnh trước, thêm state sau.",
-            "hintPitfallMd": "Dùng any để hết báo lỗi, hoặc sửa thẳng mảng cũ nên màn hình không đổi.",
+            "briefMd": "Thủ thư cần một màn hình nhanh để xem, thêm và xóa đầu sách của `library-api` trước khi nối backend thật. Hãy dựng giao diện bằng React và TypeScript, dữ liệu giữ tạm trong bộ nhớ.\n\nỨng dụng nhỏ cần làm được các việc sau:\n\n- Bật `strict`, không dùng `any`, và khai báo union phân biệt (`ApiResult<T>`) để TypeScript báo lỗi nếu quên xử lý nhánh thất bại.\n- Chia component rõ ràng với `props` và `state`: thêm và xóa không tải lại trang, dùng `book.id` làm `key`, không sửa trực tiếp mảng cũ.\n- Làm form có kiểm dữ liệu, `<label htmlFor>`, lỗi gắn cạnh ô sai qua `aria-invalid` và `aria-describedby`, dùng trọn bằng bàn phím (`Tab`, `Enter`).\n\nThử bỏ qua một nhánh lỗi để `tsc --noEmit` báo đỏ, và gửi form trống hoặc số lượng `-3` để xem lỗi hiện cạnh ô.\n\nNộp link repo và `README.md` có lệnh chạy, đầu ra `tsc --noEmit` và ảnh hoặc ghi chú thử bàn phím.",
+            "hintStartMd": "Khai báo kiểu sách, `ApiResult<T>` và danh sách tĩnh trước, rồi mới thêm `state` và form nhập. Làm vậy sẽ tránh lỗi kiểu chồng chéo.",
+            "hintPitfallMd": "Dùng `any` để dập lỗi TypeScript hoặc gọi `books.push(...)` trực tiếp làm giao diện không chịu cập nhật lại. Luôn tạo mảng mới bằng spread hoặc `filter`.",
             "criteria": [
               {
                 "title": "Không có any, quên xử lý nhánh lỗi thì TypeScript báo",
@@ -198,9 +198,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Nối giao diện Next.js với API của bạn: trang danh sách, trang chi tiết và form tạo. Kèm 4 ảnh chụp cho 4 trạng thái: đang tải, rỗng, lỗi, có dữ liệu.",
-            "hintStartMd": "Nối trang danh sách trước, rồi tắt API để xem trang báo lỗi ra sao.",
-            "hintPitfallMd": "Chỉ thử lúc có dữ liệu. Tài khoản mới tinh và mạng chậm mới lộ trang trắng.",
+            "briefMd": "Dữ liệu trong bộ nhớ từ tuần 4 cứ tải lại trang là mất sạch và không chia sẻ link sách được. Hãy nối giao diện Next.js vào `library-api` thật của tuần 2.\n\nBản nối API cần làm được các việc sau:\n\n- Dựng trang danh sách (`/books`, giữ bộ lọc trên URL nếu có), trang chi tiết (`/books/[id]`) và form tạo sách. Dán thẳng URL chi tiết vào tab mới vẫn mở đúng cuốn.\n- Thiết kế đủ 4 trạng thái tách biệt: đang tải, rỗng, lỗi (có nút thử lại) và có dữ liệu; không trạng thái nào hiện trang trắng.\n- Viết bài test Playwright dùng `getByRole` hoặc `getByLabel` (không `waitForTimeout`) tạo rồi xem sách, chạy 5 lần liên tiếp đều xanh.\n\nTắt tạm API để chụp trạng thái lỗi và để bảng trống chụp trạng thái rỗng.\n\nNộp link repo gồm app Next.js, file test Playwright, 4 ảnh đủ 4 trạng thái và `README.md` ghi đầu ra 5 lần chạy xanh.",
+            "hintStartMd": "Nối xong trang danh sách gọi API thật trước, rồi tắt API kiểm nhánh lỗi ngay lúc đó để khỏi bỏ sót trạng thái.",
+            "hintPitfallMd": "Chỉ thử khi DB có sẵn dữ liệu sẽ bỏ sót màn hình trắng ở tài khoản mới hoặc khi mạng chậm. Hãy dùng bốn trạng thái rõ ràng thay cho bốn biến boolean rời rạc.",
             "criteria": [
               {
                 "title": "Dán thẳng URL chi tiết vào tab mới vẫn mở được",
@@ -238,9 +238,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Thêm đăng nhập cho app bằng cookie HttpOnly. Kèm nửa trang giải thích: đăng xuất thì điều gì xảy ra ở máy chủ, và token bị lộ thì dùng được bao lâu.",
-            "hintStartMd": "Dùng thư viện băm mật khẩu có sẵn của framework, đừng tự viết.",
-            "hintPitfallMd": "Báo \"email không tồn tại\". Câu đó cho người lạ biết ai có tài khoản.",
+            "briefMd": "Hiện ai biết địa chỉ `library-api` cũng gọi sửa, xóa sách được vì app chưa có đăng nhập. Hãy thêm đăng nhập bằng cookie `HttpOnly` để chặn XSS, CSRF và dò mật khẩu.\n\nCơ chế đăng nhập cần đạt các việc sau:\n\n- Lưu phiên ở server (`user_sessions` có `token_hash`, `expires_at`, `revoked_at`) và gắn cookie đủ `HttpOnly`, `Secure`, `SameSite=Lax`. Kiểm `document.cookie` không thấy cookie này.\n- Kiểm header `Origin` ở `POST`, `PUT`, `PATCH`, `DELETE` để `Origin` lạ nhận `403`.\n- Đặt rate limit cho `/api/auth/login` để sai mật khẩu liên tục nhận `429` kèm `Retry-After`.\n\nThử cả ba phép kiểm: `document.cookie` trong DevTools, `POST` kèm `Origin: https://evil.example` (`403`) và đăng nhập sai vượt ngưỡng (`429`).\n\nNộp link repo, đầu ra ba phép kiểm và `AUTH.md` nửa trang giải thích phiên khác token, khi đăng xuất thì DB thay đổi gì, và token lộ sống bao lâu.",
+            "hintStartMd": "Dùng thư viện băm mật khẩu có sẵn của framework thay vì tự viết. Lưu bản băm `token_hash` trong DB chứ không lưu token thô.",
+            "hintPitfallMd": "Báo lỗi \"email không tồn tại\" khi đăng nhập làm lộ danh sách tài khoản cho người lạ. Hãy dùng chung một câu báo lỗi sai email hoặc mật khẩu.",
             "criteria": [
               {
                 "title": "Giải thích đúng phiên và token khác nhau ở đâu",
@@ -272,9 +272,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Đóng gói cả app để người khác chạy bằng một lệnh. Nhờ một người, hoặc tự làm trên thư mục mới, clone về và chạy chỉ theo README.",
-            "hintStartMd": "Làm Dockerfile của API chạy được trước, rồi mới viết compose.",
-            "hintPitfallMd": "API khởi động trước khi DB sẵn sàng. Cần healthcheck, không phải sleep.",
+            "briefMd": "Người mới vào nhóm `library-api` mất cả buổi cài đúng bản .NET, Node và PostgreSQL. Hãy đóng gói web, API và DB để ai clone về cũng chạy bằng một lệnh.\n\nBộ Docker cần làm được các việc sau:\n\n- Viết `Dockerfile` nhiều giai đoạn cho API (build bằng SDK, chạy bằng runtime không còn SDK), thêm `.dockerignore` loại `bin/`, `obj/`, `.git/`, `.env`, chạy bằng `USER $APP_UID` và ghi dung lượng trước, sau theo `docker images`.\n- Viết `compose.yaml` gồm `db`, `api`, `web` có `healthcheck` (`pg_isready`), `condition: service_healthy` và volume DB; chép `.env.example` sang `.env` rồi chạy `docker compose up --build` trên thư mục clone mới.\n\nKiểm `docker exec <container> whoami` (khác `root`) và `dotnet --list-sdks` (không có SDK).\n\nNộp link repo gồm `Dockerfile`, `compose.yaml`, `.dockerignore`, `.env.example` (không `.env`) và `README.md` kèm bảng dung lượng và đầu ra kiểm.",
+            "hintStartMd": "Dựng `Dockerfile` của API chạy ổn trước rồi mới viết `compose.yaml` nối cả ba dịch vụ. Trong compose, gọi tên service như `Host=db` và `http://api:8080` thay vì `localhost`.",
+            "hintPitfallMd": "Dùng `depends_on: [db]` không có `healthcheck` khiến API chạy trước khi PostgreSQL kịp khởi động và văng lỗi kết nối. Hãy dùng `condition: service_healthy` thay cho `sleep`.",
             "criteria": [
               {
                 "title": "Image cuối không có SDK, không chạy bằng root, có ghi dung lượng trước và sau",
@@ -304,9 +304,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Dựng CI cho repo. Nộp link một pull request bạn cố ý làm hỏng test, trong đó thấy rõ CI đỏ và nút merge bị khóa.",
-            "hintStartMd": "Chạy đúng các lệnh build và test ở máy trước, rồi chép vào workflow.",
-            "hintPitfallMd": "CI đỏ nhưng vẫn merge được, vì chưa bật yêu cầu kiểm ở nhánh chính.",
+            "briefMd": "Chạy `dotnet test` trên máy cá nhân vẫn để lọt code lỗi và gói phụ có lỗ hổng khi nhiều người cùng merge vào `main` của `library-api`. Hãy dựng CI bằng GitHub Actions.\n\nCI của bạn cần làm được các việc sau:\n\n- Tạo `.github/workflows/ci.yml` chạy khi mở `pull_request` (`permissions: contents: read`), build và test xong dưới 10 phút.\n- Bật bảo vệ nhánh `main` để pull request có CI đỏ bị khóa nút merge.\n- Thêm quét lỗ hổng (`dotnet list package --vulnerable --include-transitive`, `npm audit`) và `.github/dependabot.yml`; xử lý ít nhất một cảnh báo thư viện.\n\nMở thử một pull request có một bài test cố ý sai để thấy CI đỏ và nút merge bị khóa, chụp lại rồi sửa xanh.\n\nNộp link repo, link pull request thử đỏ, link lượt chạy xanh dưới 10 phút và ghi chú cảnh báo thư viện đã xử lý.",
+            "hintStartMd": "Chạy đúng các lệnh build, test và quét thư viện ở máy trước rồi mới chép sang YAML của workflow. Với GitHub miễn phí, repo cần để công khai để bật khóa merge.",
+            "hintPitfallMd": "Lệnh `dotnet list package --vulnerable` vẫn trả mã thoát `0` dù tìm thấy lỗ hổng, nên CI cứ báo xanh giả. Hãy kiểm đầu ra để chủ động làm workflow đỏ khi có cảnh báo.",
             "criteria": [
               {
                 "title": "Pull request có test đỏ thì không merge được, cả lượt chạy dưới 10 phút",
@@ -339,9 +339,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Đưa app lên mạng và nộp link app. Kèm một trang ghi cách phát hành: chạy migration lúc nào, secret để ở đâu, hỏng thì quay lại ra sao.",
-            "hintStartMd": "Đưa một trang trống lên trước để chắc đường deploy thông, rồi mới đưa app.",
-            "hintPitfallMd": "Xóa secret trong commit mới là chưa đủ. Nó vẫn nằm trong lịch sử Git, phải thu hồi khóa đó.",
+            "briefMd": "App thư viện đang chạy ổn trên `http://localhost:3000`, nhưng thủ thư muốn mở thử bằng điện thoại qua HTTPS mà không lộ secret hay làm lỗi DB khi cập nhật.\n\nBản phát hành cần đạt các việc sau:\n\n- Deploy lên gói miễn phí không cần thẻ (như Render free) hoặc đường hầm HTTPS miễn phí từ máy để mở được trên điện thoại và `GET /health` trả `200`.\n- Giữ mọi secret ngoài Git (`dotnet user-secrets`, `.env` trong `.gitignore`, biến môi trường) và quét lịch sử Git bằng `gitleaks git .` để chắc không còn khóa nào dùng được.\n- Viết quy trình migration Expand-Contract (`dotnet ef migrations script --idempotent`), chạy trước khi đổi bản app và chưa xóa cột cũ cùng lượt.\n\nBỏ tạm biến kết nối DB khi chạy thử cục bộ để chắc app báo lỗi rõ rồi dừng ngay.\n\nNộp link app HTTPS, kết quả quét secret, ảnh `/health` `200` và `RELEASE.md` ghi nơi để secret, thứ tự migration và cách quay lại.",
+            "hintStartMd": "Đẩy một bản nhỏ có `/health` lên trước cho thông đường HTTPS rồi mới gắn đủ DB và biến môi trường. Đừng quên cấu hình `ForwardedHeaders` khi chạy sau proxy.",
+            "hintPitfallMd": "Xóa secret bằng commit mới không làm nó biến mất vì lịch sử Git vẫn giữ nguyên bản cũ. Nếu lỡ đẩy lên repo, hãy thu hồi và đổi khóa đó ngay lập tức.",
             "criteria": [
               {
                 "title": "Người khác mở được app bằng điện thoại qua https, /health trả 200",
@@ -378,9 +378,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Làm một lần diễn tập sự cố: tắt DB của môi trường thử, rồi viết báo cáo một trang. Báo cáo ghi lúc nào biết, tìm log bằng mã nào, khôi phục mất bao nhiêu phút.",
-            "hintStartMd": "Đặt cảnh báo xong rồi mới diễn tập, để đo được từ lúc hỏng tới lúc biết.",
-            "hintPitfallMd": "Có bản sao lưu nhưng chưa từng khôi phục thử. Chưa thử thì coi như chưa có.",
+            "briefMd": "Bạn đọc chụp ảnh báo `library-api` lỗi `500` lúc 14:03, nhưng log chữ rời rạc khiến bạn không mò ra dòng tương ứng. Hãy gắn log JSON, cảnh báo lỗi và sao lưu, rồi diễn tập tắt DB.\n\nBài tập cần làm được các việc sau:\n\n- Ghi log JSON có `traceId` khớp `ProblemDetails`, tuyệt đối không in mật khẩu, cookie hay token vào log.\n- Cài cảnh báo khi `/health` hỏng hoặc nổ `5xx` (Sentry miễn phí có `SendDefaultPii = false`, uptime check miễn phí hoặc script gửi Mailpit) và nhận email đúng hạn đã đặt.\n- Sao lưu `pg_dump -Fc`, khôi phục vào DB trống (`pg_restore --no-owner --exit-on-error`), kiểm số dòng và ghi số phút thật.\n\nBật cảnh báo xong mới tắt DB môi trường thử để đo giờ phát hiện, tra `traceId` trong log rồi khôi phục.\n\nNộp link repo và `DRILL-REPORT.md` 1 trang ghi giờ tắt DB, giờ nhận email, `traceId` kèm dòng log sạch và số phút khôi phục.",
+            "hintStartMd": "Đặt cảnh báo xong hết rồi mới tắt DB để diễn tập. Làm ngược lại thì bạn không đo được mất bao lâu mới phát hiện ra sự cố.",
+            "hintPitfallMd": "Giữ file sao lưu mà chưa từng khôi phục thử thì lúc mất dữ liệu mới lộ file rỗng hoặc lỗi lệnh. Chưa từng `pg_restore` sang DB trống thì coi như chưa có bản sao lưu.",
             "criteria": [
               {
                 "title": "Từ mã trên màn hình lỗi tìm ra đúng dòng log, log không có mật khẩu hay token",
@@ -617,9 +617,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết lại hạ tầng tuần 5 bằng Terraform. Nộp repo, kèm kết quả một lần hủy rồi dựng lại môi trường thử.",
-            "hintStartMd": "Bắt đầu bằng một thứ nhỏ, ví dụ một kho lưu trữ, rồi thêm dần.",
-            "hintPitfallMd": "Đưa file state lên Git. Trong đó có cả mật khẩu DB.",
+            "briefMd": "Hạ tầng thử của `library-api` ở tuần 5 đều bấm tay, giờ cần staging giống hệt mà không ai nhớ đã chọn gì. Hãy mô tả lại bằng Terraform.\n\nBộ cấu hình cần làm được các việc sau:\n\n- Khai báo tài nguyên staging trong file `.tf`, ghim phiên bản provider, rồi chạy `terraform init`, `validate`, `plan -out=tfplan`, `apply tfplan`.\n- Chạy `terraform destroy` rồi `apply` lại, staging phải về như cũ mà không bấm tay.\n- Đưa state vào `backend \"s3\"` có `use_lockfile = true`, `encrypt = true`; thêm `.terraform/`, `*.tfstate*`, `*.tfvars`, `tfplan` vào `.gitignore`, còn `.terraform.lock.hcl` thì commit.\n\nKhông cần tài khoản cloud: dùng provider Docker và MinIO chạy trên máy. Với MinIO, đặt thêm `endpoints`, `use_path_style` và các tùy chọn `skip_*` cho backend, và `MINIO_KMS_SECRET_KEY` để mã hóa chạy được. Để kiểm khóa, cho `terraform apply` dừng ở câu hỏi xác nhận rồi chạy `plan` ở cửa sổ khác.\n\nNộp link repo có code Terraform và `README.md` dán đầu ra thật (che khóa).",
+            "hintStartMd": "Viết phần cấu hình cho một tài nguyên nhỏ trước, đọc kỹ `terraform plan` rồi mới `apply`. Bucket chứa state phải tạo sẵn trước khi `init`, nên bật versioning và chặn công khai.",
+            "hintPitfallMd": "Đẩy file `terraform.tfstate` lên Git có thể làm lộ mật khẩu DB và khóa bí mật ở dạng chữ thường. Hãy đưa `*.tfstate` và `*.tfstate.*` vào `.gitignore` trước lần commit đầu tiên.",
             "criteria": [
               {
                 "title": "Hủy rồi dựng lại, môi trường thử về như cũ mà không bấm tay",
@@ -648,9 +648,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Đặt hai bản app sau Nginx có HTTPS. Trong lúc một công cụ đang gọi liên tục, tắt một bản và chụp lại kết quả.",
-            "hintStartMd": "Cho mỗi bản trả về tên của nó, để thấy yêu cầu được chia ra sao.",
-            "hintPitfallMd": "Phiên đăng nhập lưu trong RAM của một bản, nên khách bị đăng xuất khi chuyển bản.",
+            "briefMd": "Kỳ đăng ký học phần làm lưu lượng `library-api` tăng vọt; một container treo gây lỗi `502` cho mọi bạn đọc, còn bản `http://` dễ lộ cookie trên Wi-Fi quán cà phê. Hãy đặt Nginx trước hai bản API và bật HTTPS.\n\nCấu hình cần làm được các việc sau:\n\n- Chạy hai bản API ở hai cổng nội bộ (`8081`, `8082`) sau `upstream` của Nginx (`max_fails=2 fail_timeout=10s`), chuyển tiếp `Host` và `X-Forwarded-For`.\n- Cho vòng lặp gọi `GET /health` liên tục rồi tắt một bản giữa chừng; không yêu cầu nào trả lỗi.\n- Chuyển hướng cổng `80` sang `443` bằng `301` (`curl -I http://...`), bật TLS, chạy `certbot renew --dry-run` và đạt SSL Labs từ mức A.\n\nChưa có máy chủ và tên miền miễn phí thì thử failover và `301` trên máy bằng `mkcert` hoặc chứng chỉ tự ký, ghi rõ phần Certbot và SSL Labs.\n\nNộp link repo có `nginx.conf`, `compose.yaml` và `README.md` dán đầu ra failover, `curl -I`, `certbot` (hoặc TLS cục bộ) và ảnh SSL Labs nếu có tên miền.",
+            "hintStartMd": "Cho mỗi bản API trả về tên hoặc cổng riêng ở `/health` trước khi ghép Nginx. Như vậy nhìn đầu ra là biết ngay lưu lượng đang vào bản nào.",
+            "hintPitfallMd": "Lưu phiên đăng nhập trong RAM của từng bản API sẽ khiến người dùng bị đăng xuất mỗi lần Nginx chuyển sang bản còn lại. Hãy để phiên ở DB hoặc kho dùng chung.",
             "criteria": [
               {
                 "title": "Tắt một bản mà không yêu cầu nào trả lỗi",
@@ -683,9 +683,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Chạy app trên Kubernetes ở máy (kind hoặc minikube). Nộp repo có các file cấu hình và ảnh chụp ba lần thử: xóa pod, làm app treo, cập nhật bản mới.",
-            "hintStartMd": "Cho một deployment và một service chạy trước, thêm probe sau.",
-            "hintPitfallMd": "Dùng cùng một địa chỉ cho liveness và readiness. DB chậm là cả app bị khởi động lại.",
+            "briefMd": "Chạy tay hai container ổn lúc đầu, nhưng khi `library-api` tăng thêm bản thì khó tự khởi động lại bản chết. Hãy chạy app trên Kubernetes cục bộ (`kind` hoặc `minikube`, miễn phí trên máy bạn).\n\nCấu hình cần đạt các việc sau:\n\n- Tạo `Deployment` chạy 3 bản và một `Service`. Xóa một pod bằng `kubectl delete pod <tên>` và kiểm thấy pod mới tự mọc lên.\n- Tách `readinessProbe` (`/health/ready`) với `livenessProbe` (`/health/live`), đặt `resources.requests` và `limits`.\n- Cấu hình `RollingUpdate` (`maxSurge: 1`, `maxUnavailable: 0`). Đổi sang nhãn image mới khi vòng lặp gọi `/health`, số yêu cầu lỗi bằng `0`.\n\nThử cả hai ca hỏng: `/health/ready` trả `503` (pod ngừng nhận khách, không restart) và làm treo `/health/live` (pod tự restart).\n\nNộp link repo gồm file YAML và `README.md` kèm ảnh/đầu ra ba phép thử trên và giải thích ngắn vì sao xóa pod lại có pod mới.",
+            "hintStartMd": "Cho `Deployment` và `Service` chạy ổn định trước, rồi mới thêm probe và cấu hình cập nhật dần. Với `kind`, nhớ nạp image cục bộ bằng `kind load docker-image`.",
+            "hintPitfallMd": "Dùng chung một endpoint kiểm DB cho cả `livenessProbe` và `readinessProbe` sẽ khiến Kubernetes giết đồng loạt mọi pod khi DB chỉ hơi chậm. Chỉ kiểm kết nối DB ở `readinessProbe`.",
             "criteria": [
               {
                 "title": "Giải thích được vì sao xóa pod thì có pod mới",
@@ -722,9 +722,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Dựng giám sát cho app: số liệu, dashboard, một mục tiêu dịch vụ và cảnh báo. Đưa ảnh dashboard cho một người chưa biết app, ghi lại họ nói app đang khỏe hay không.",
-            "hintStartMd": "Bắt đầu với bốn số: lượng yêu cầu, tỉ lệ lỗi, độ trễ, mức dùng tài nguyên.",
-            "hintPitfallMd": "Đặt cảnh báo cho mọi thứ. Email nhiều quá thì không ai đọc nữa.",
+            "briefMd": "Bạn đọc than `library-api` chậm lúc sáng, nhưng log chữ rời rạc không cho thấy tỉ lệ lỗi hay độ trễ p95. Hãy dựng Prometheus và Grafana cục bộ bằng Docker Compose.\n\nHệ thống cần làm được các việc sau:\n\n- Mở `/metrics` (`http_requests_total`, `http_request_duration_seconds_bucket`), đặt `prometheus.yml` scrape mỗi `15s` và vẽ số yêu cầu mỗi giây bằng `rate()`.\n- Dựng dashboard Grafana RED (Rate, Errors %, Duration p50/p95/p99) đúng đơn vị trục Y và xuất file JSON lưu trong repo.\n- Đặt một SLO (ví dụ `99.9%` trong 30 ngày), tính số phút được phép hỏng (`43.2` phút) và viết cảnh báo Prometheus (lỗi `5xx` trên `2%`).\n\nTạo lỗi `500` liên tục để thấy cảnh báo `FIRING`. Đưa ảnh dashboard cho một người chưa biết app xem, ghi lại họ nhận xét app khỏe hay không.\n\nNộp link repo gồm `compose.yaml`, `prometheus.yml`, file rule cảnh báo, file JSON dashboard và `README.md` kèm phép tính SLO, ảnh `FIRING` và lời nhận xét.",
+            "hintStartMd": "Làm `/metrics` và xác nhận Prometheus báo mục tiêu `UP` trước, rồi mới nối Grafana và viết cảnh báo. Bắt đầu từ bốn số chính: lưu lượng, tỉ lệ lỗi, độ trễ và tài nguyên.",
+            "hintPitfallMd": "Đặt cảnh báo cho mọi chỉ số nhỏ (như CPU nhích lên trong vài giây) gây tràn thông báo khiến ai cũng bỏ qua. Chỉ cảnh báo triệu chứng làm ảnh hưởng người dùng thật.",
             "criteria": [
               {
                 "title": "Mở được /metrics và vẽ được số yêu cầu mỗi giây",
@@ -761,9 +761,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Diễn tập mất máy chủ: dựng lại app và DB trên máy trống từ bản sao lưu, rồi viết báo cáo sau sự cố một trang.",
-            "hintStartMd": "Bấm giờ từ lúc bắt đầu và ghi lại từng bước ngay khi làm.",
-            "hintPitfallMd": "Viết báo cáo để tìm người có lỗi. Hãy tìm chỗ quy trình để lọt lỗi.",
+            "briefMd": "Trước tuần thi, đội `library-api` cần CI chặn image có lỗ hổng nặng và bằng chứng dựng lại được hệ thống khi mất hẳn máy chủ. Hãy thêm quét Trivy rồi diễn tập khôi phục từ sao lưu.\n\nBài tập cần làm được các việc sau:\n\n- Thêm Trivy (`--severity CRITICAL --ignore-unfixed --exit-code 1`) vào GitHub Actions để chặn image có lỗ hổng nghiêm trọng đã có bản vá.\n- Sao lưu bằng `pg_dump -Fc`, dựng máy hoặc container trống hoàn toàn, khôi phục bằng `pg_restore --no-owner`, chạy lại app, đối chiếu số dòng `books`, `loans` và ghi số phút thật.\n- Viết báo cáo sau sự cố 1 trang không đổ lỗi: dòng thời gian (kèm múi giờ), ảnh hưởng, nguyên nhân gốc và ít nhất 2 việc cần làm có người nhận và hạn.\n\nThử quét một image nền cũ cố ý có lỗi để thấy CI đỏ. Mọi bước chạy miễn phí trên máy và GitHub Actions.\n\nNộp link repo gồm workflow CI, lệnh sao lưu và khôi phục kèm số phút, kiểm đếm số dòng và `POSTMORTEM.md`.",
+            "hintStartMd": "Bấm giờ ngay lúc bắt đầu khôi phục và ghi từng mốc thời gian vào nháp trong lúc làm. Nhớ dùng `pg_dump` và `pg_restore` cùng phiên bản major với PostgreSQL đang chạy.",
+            "hintPitfallMd": "Viết báo cáo để quy lỗi cho một cá nhân chỉ khiến lần sau mọi người giấu sự cố. Hãy hỏi vì sao quy trình hoặc CI để lỗi lọt qua và sửa thành rào chắn kỹ thuật.",
             "criteria": [
               {
                 "title": "CI chặn image có lỗ hổng nghiêm trọng đã có bản vá",
@@ -809,9 +809,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết một API nhận một đoạn văn và trả về 10 từ xuất hiện nhiều nhất. Nộp repo, người khác chạy được chỉ theo README.",
-            "hintStartMd": "Viết hàm đếm từ và thử riêng, rồi mới bọc bằng FastAPI.",
-            "hintPitfallMd": "Coi \"Học\" và \"học\" là hai từ, hoặc để dấu phẩy dính vào từ.",
+            "briefMd": "Trước khi thêm tính năng AI cho `library-api`, nhóm cần dịch vụ Python nhỏ đếm 10 từ khóa xuất hiện nhiều nhất trong nhận xét sách của bạn đọc.\n\nRepo cần làm được các việc sau:\n\n- Viết `count_words(text: str) -> dict[str, int]` có chú thích kiểu, chuyển chữ thường, bỏ dấu câu, xử lý gọn chuỗi rỗng và trả top 10 từ.\n- Quản lý thư viện bằng `uv` (`pyproject.toml`, `uv.lock`, `.venv/` trong `.gitignore`). Xóa `.venv` rồi chạy `uv sync --locked` chứng minh dựng lại y hệt.\n- Bọc bằng FastAPI `POST /top-words` dùng Pydantic `BaseModel` kèm test `TestClient`; thiếu trường phải trả `422` nêu rõ tên trường.\n\nThử chuỗi rỗng `\"\"` và gửi `{}` vào `POST /top-words` để xem `422` báo `[\"body\", \"text\"]`.\n\nNộp link repo gồm `main.py`, `test_main.py`, `pyproject.toml`, `uv.lock` và `README.md` kèm lệnh dựng lại, kết quả test và ví dụ `curl`.",
+            "hintStartMd": "Viết hàm đếm từ và thử riêng vài câu tiếng Việt, chuỗi rỗng cho chắc rồi mới bọc bằng FastAPI. Tách logic thuần ra khỏi lớp HTTP giúp test nhanh hơn.",
+            "hintPitfallMd": "Coi \"Học\" và \"học\" là hai từ khác nhau hoặc để dấu phẩy dính vào cuối từ sẽ làm sai bảng đếm. Chuẩn hóa về chữ thường và tách dấu câu trước khi đếm.",
             "criteria": [
               {
                 "title": "Hàm đếm có chú thích kiểu và đúng với đoạn văn rỗng",
@@ -848,9 +848,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Chọn một bộ dữ liệu công khai, làm một notebook: 3 nhận xét về dữ liệu, một mô hình phân loại, và biểu đồ điểm train và validation. Tập test chỉ chấm một lần ở cuối.",
-            "hintStartMd": "Tính điểm của cách đoán đơn giản nhất trước: luôn chọn nhóm đông nhất.",
-            "hintPitfallMd": "Chỉ báo độ chính xác khi các nhóm lệch nhau. 95% có thể là đoán bừa.",
+            "briefMd": "Nhóm `library-api` định dự đoán sớm phiếu mượn trễ hạn, nên hãy tập trọn vòng khám phá dữ liệu, mốc cơ bản và bắt quá khớp trên một bộ dữ liệu công khai (hoặc sẵn trong `scikit-learn`).\n\nNotebook hoặc script cần làm được các việc sau:\n\n- Dùng Pandas (`shape`, `isna().sum()`, `duplicated().sum()`, `describe()`, `value_counts(normalize=True)`) nêu 3 nhận xét: dòng thiếu, cột lệch và nhóm ít mẫu nhất.\n- Chia `train` / `val` / `test` (`stratify=y`, `random_state=42`). Đo `DummyClassifier` trước, rồi thắng mốc đó bằng `make_pipeline(StandardScaler(), LogisticRegression())` và chỉ rõ nhóm sai nhiều nhất từ ma trận nhầm lẫn.\n- Đổi `max_depth` của cây quyết định, vẽ điểm `train` so với `val`, đánh dấu chỗ bắt đầu quá khớp. Tập `test` chỉ chấm đúng một lần cuối.\n\nNộp link repo gồm notebook (hoặc script và ảnh biểu đồ) cùng `README.md` tóm tắt 3 nhận xét, bảng điểm và chỗ quá khớp.",
+            "hintStartMd": "Tính điểm của `DummyClassifier` luôn chọn nhóm đông nhất trước tiên. Có mốc chuẩn đó bạn mới biết mô hình sau thực sự học được gì hay không.",
+            "hintPitfallMd": "Chỉ khoe `accuracy` khi các nhãn lệch mạnh rất dễ đánh lừa, vì đoán bừa cũng có thể đạt `95%`. Hãy đọc ma trận nhầm lẫn và khớp `StandardScaler` chỉ trên tập `train`.",
             "criteria": [
               {
                 "title": "Nêu số dòng thiếu, cột lệch và nhóm ít",
@@ -882,9 +882,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết một bài giải thích ngắn cho người không học AI: mô hình ngôn ngữ đọc chữ và đoán chữ tiếp theo ra sao. Khoảng 500 từ, có bảng đếm token của cùng một đoạn tiếng Việt và tiếng Anh.",
-            "hintStartMd": "Đếm token trước bằng một công cụ có sẵn, con số sẽ gợi ý câu chuyện.",
-            "hintPitfallMd": "Nói mô hình \"hiểu\" rồi dừng ở đó. Hãy nói nó tính cái gì.",
+            "briefMd": "Thủ thư dùng `library-api` hỏi sao gửi mô tả sách tiếng Việt tốn tiền hơn tiếng Anh và sao dán cả quyển thì chậm hẳn. Hãy viết bài giải thích khoảng 500 từ cho người không học AI.\n\nBài viết cần làm được các việc sau:\n\n- Đếm số token thật của cùng đoạn khoảng 100 từ về `library-api` bằng tiếng Việt và tiếng Anh (dùng công cụ miễn phí trên máy như `tiktoken`), lập bảng và giải thích vì sao hai con số khác nhau.\n- Giải thích `temperature` (ví dụ `0.0` so với `0.8`) và vì sao ngữ cảnh dài làm chậm và tốn tiền hơn (tiền API tính theo số token, còn phép tính attention tăng theo bình phương độ dài).\n- Dành một mục đọc trong khoảng 1 phút giải thích attention qua ví dụ đại từ (như chữ \"nó\" nối về danh từ nào phía trước).\n\nNêu rõ mô hình tính trọng số và xác suất token kế tiếp thay vì chỉ nói nó \"hiểu\". Nộp link tài liệu hoặc repo kèm bảng token và script Python đếm.",
+            "hintStartMd": "Chạy script đếm token trên hai đoạn tiếng Việt và tiếng Anh trước. Nhìn con số thật chênh lệch ra sao sẽ giúp bạn viết phần mở đầu rất tự nhiên.",
+            "hintPitfallMd": "Dừng lại ở câu \"mô hình hiểu ý người dùng\" không giải thích được bản chất kỹ thuật. Hãy nói rõ nó cắt mảnh token rồi tính trọng số liên quan để đoán mảnh kế tiếp.",
             "criteria": [
               {
                 "title": "Bảng token có số thật và lý do vì sao hai ngôn ngữ khác nhau",
@@ -917,9 +917,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết công cụ trích thông tin từ văn bản tự do ra JSON, ví dụ từ tin tuyển dụng ra tên việc, lương, địa điểm. Kèm bảng điểm của prompt đầu và prompt cuối trên cùng 20 mẫu.",
-            "hintStartMd": "Tự ghi đáp án đúng cho 20 mẫu trước khi viết prompt.",
-            "hintPitfallMd": "Để khóa API trong code. Dùng biến môi trường và không đưa lên Git.",
+            "briefMd": "Bạn đọc email tặng sách cho `library-api` bằng văn tự do, khiến thủ thư phải gõ tay lại tên sách, tác giả, năm và tình trạng. Hãy viết công cụ Python trích ra JSON đúng schema.\n\nCông cụ cần làm được các việc sau:\n\n- Soạn 20 mẫu kèm đáp án chuẩn. Chấm điểm prompt đầu và prompt cuối (thêm vai trò, ràng buộc, `null` khi thiếu, 2 ví dụ mẫu) chứng minh prompt cuối đúng nhiều hơn.\n- Kiểm mọi kết quả bằng Pydantic (`model_validate_json`): đủ 20 mẫu hợp lệ, trường thiếu phải là `null`.\n- Đặt `timeout`, thử lại có backoff và jitter với `429`/`5xx` (dừng ngay với `400`/`401`), ghi `input_tokens`, `output_tokens`.\n\nGiả lập lỗi `429` để thấy app chờ thử lại rồi báo rõ khi hết lượt. Dùng gói miễn phí hoặc Ollama cục bộ; không đưa khóa API lên repo và đặt trần chi tiêu trước khi gọi API trả phí.\n\nNộp link repo gồm code, 20 mẫu, bảng điểm hai prompt và log giả lập `429`.",
+            "hintStartMd": "Tự ghi đáp án chuẩn cho cả 20 mẫu trước khi viết prompt đầu tiên. Có thước đo cố định thì mỗi lần sửa prompt bạn mới so được điểm công bằng.",
+            "hintPitfallMd": "Dán khóa API thẳng trong code rồi đẩy lên Git dễ làm lộ khóa và phát sinh hóa đơn bất ngờ. Hãy nạp từ biến môi trường và đặt trần chi tiêu ở bảng quản trị nhà cung cấp.",
             "criteria": [
               {
                 "title": "Có số chứng minh prompt cuối đúng nhiều hơn prompt đầu",
@@ -951,9 +951,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Cho mô hình dùng một hàm tra dữ liệu của bạn, ví dụ tra giờ tàu hoặc tồn kho. Nộp repo kèm nhật ký 10 câu hỏi: 5 câu cần gọi hàm, 5 câu không cần.",
-            "hintStartMd": "Viết mô tả hàm như viết cho đồng nghiệp mới: khi nào dùng, khi nào không.",
-            "hintPitfallMd": "Tin luôn tham số mô hình đưa ra rồi ghép thẳng vào câu SQL.",
+            "briefMd": "Bạn đọc hỏi trợ lý `library-api` hôm nay còn mấy bản sách để mượn, điều mà mô hình ngôn ngữ không thể tự biết. Hãy cho mô hình gọi một hàm Python chỉ đọc kho sách cục bộ (JSON hoặc SQLite).\n\nBài tập cần làm được các việc sau:\n\n- Đăng ký một hàm tra cứu (ví dụ `check_book_stock`) có mô tả rõ và trần `MAX_STEPS`. Lập nhật ký 10 câu: 5 câu cần tra thì gọi hàm, 5 câu chung thì trả lời thẳng.\n- Kiểm mọi tham số mô hình sinh ra bằng Pydantic (`extra=\"forbid\"`, kiểu và khoảng giá trị) trước khi chạy hàm; khi sai trả lời giải thích gọn, không ném stack trace.\n\nThử 5 tham số xấu (số âm, rỗng, thêm `is_admin: true`, sai kiểu, chuỗi giống SQL) để chắc cả 5 bị chặn và mô hình nhận được giải thích.\n\nChạy miễn phí bằng Ollama cục bộ; nếu gọi API ngoài, không đưa khóa API lên repo và đặt trần chi tiêu trước. Nộp link repo, nhật ký 10 câu và log 5 tham số bị chặn.",
+            "hintStartMd": "Viết mô tả hàm và tham số như đang giải thích cho đồng nghiệp mới: rõ khi nào cần gọi, khi nào không cần. Giữ quyền của hàm ở mức chỉ đọc.",
+            "hintPitfallMd": "Tin tưởng hoàn toàn tham số mô hình trả về rồi ghép thẳng vào câu SQL mở ra lỗ hổng SQL injection. Luôn xác thực bằng Pydantic và dùng truy vấn tham số hóa.",
             "criteria": [
               {
                 "title": "Gọi hàm đúng ở 5 câu cần, không gọi ở 5 câu còn lại",
@@ -986,9 +986,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Dựng trợ lý hỏi đáp trên tài liệu của bạn, trả lời kèm trích dẫn. Kèm bảng so hai cách chia tài liệu trên cùng 10 câu hỏi.",
-            "hintStartMd": "Kiểm phần tìm trước khi nối mô hình. Tìm sai đoạn thì mô hình nào cũng trả lời sai.",
-            "hintPitfallMd": "Không cho mô hình lối thoát \"không có trong tài liệu\", nên nó bịa.",
+            "briefMd": "Nội quy mượn sách và FAQ của `library-api` quá dài để dán trọn vào mỗi prompt. Hãy dựng trợ lý RAG trên PostgreSQL có `pgvector` (Docker) trả lời kèm trích dẫn nguồn.\n\nTrợ lý cần làm được các việc sau:\n\n- So 2 cách chia tài liệu (ví dụ cố định so với cắt theo tiêu đề Markdown kèm metadata) trên cùng 10 câu hỏi, lập bảng cách nào tìm đúng nhiều hơn.\n- Lưu embedding trong `pgvector` (`CREATE EXTENSION IF NOT EXISTS vector;`, index HNSW) để hỏi bằng từ khác vẫn tìm ra đúng đoạn dưới `200 ms` (`EXPLAIN ANALYZE` hoặc đo giờ).\n- Gắn mã `[S1]`, `[S2]` cho nguồn, kiểm bằng code mã trích dẫn có thật không, và thử 5 câu ngoài tài liệu đều trả lời là không tìm thấy.\n\nDùng Ollama trên máy để miễn phí; nếu dùng API trả phí, không đưa khóa API lên repo và đặt trần chi tiêu trước.\n\nNộp link repo gồm code, `compose.yaml`, bảng so 2 cách chia, thời gian dưới `200 ms` và log 5 câu ngoài tài liệu.",
+            "hintStartMd": "Kiểm chất lượng tìm đoạn nguồn trước khi nối LLM trả lời. Nếu phần tìm đã lấy nhầm đoạn thì mô hình nào phía sau cũng sẽ trả lời lệch.",
+            "hintPitfallMd": "Quên cho mô hình câu trả lời thoát hiểm \"không tìm thấy trong tài liệu\" sẽ khiến nó tự bịa thông tin. Luôn dặn rõ và hậu kiểm mã nguồn `[S#]` bằng code.",
             "criteria": [
               {
                 "title": "Bảng cho thấy cách chia nào tìm đúng nhiều hơn",
@@ -1025,9 +1025,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết một MCP server nhỏ cho phép đọc file trong đúng một thư mục. Kèm nửa trang giải thích: ba bài toán nào của bạn cần agent, bài nào không.",
-            "hintStartMd": "Làm một công cụ chỉ đọc. Ghi và xóa để sau.",
-            "hintPitfallMd": "Chỉ kiểm đường dẫn bắt đầu bằng tên thư mục. Dùng ../ hoặc link tượng trưng là thoát ra được.",
+            "briefMd": "Thủ thư muốn công cụ AI đọc thư mục ghi chú quy định của `library-api`, nhưng phải chặn không cho đọc `.env` hay thư mục cha. Hãy viết MCP server nhỏ chỉ đọc.\n\nBài tập cần làm được các việc sau:\n\n- Viết MCP server bằng `FastMCP` qua `stdio` (log ra `stderr`, không `print` ra `stdout`) chỉ đọc file trong đúng một thư mục cho phép.\n- Nối server vào một client hỗ trợ MCP hoặc MCP Inspector (chạy cục bộ, miễn phí) để thấy danh sách và gọi đọc thử file.\n- Dùng `resolve()` kèm `is_relative_to(ALLOWED_ROOT)` và audit log để chặn 5 cách thoát thư mục: `../`, `sub/../../`, đường dẫn tuyệt đối, symlink ra ngoài và `%2e%2e` (hoặc `\\0`).\n\nNếu nối client dùng API trả phí, không đưa khóa API lên repo và đặt trần chi tiêu trước; MCP Inspector thì miễn phí.\n\nNộp link repo, log 5 lần chặn, ảnh gọi công cụ và nửa trang nêu 3 bài toán `library-api` nào dùng agent, bài nào không.",
+            "hintStartMd": "Làm duy nhất một công cụ chỉ đọc trước, thử chạy với MCP Inspector cho thông rồi mới thêm các bước kiểm đường dẫn và ghi audit log.",
+            "hintPitfallMd": "Chỉ kiểm chuỗi kiểu `\"..\" not in path` rất dễ bị vượt qua bằng symlink hoặc mã hóa `%2e%2e`. Luôn giải đường dẫn thật bằng `resolve()` rồi mới kiểm `is_relative_to`.",
             "criteria": [
               {
                 "title": "Ba bài toán đều có lý do chọn hoặc không chọn agent",
@@ -1064,9 +1064,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Soạn bộ đánh giá 20 câu cho trợ lý tuần 6, rồi so hai mô hình. Nộp bảng kết quả và một câu kết luận: chọn mô hình nào, vì sao.",
-            "hintStartMd": "Lấy câu hỏi người dùng thật hay hỏi, rồi thêm vài câu khó và vài câu ngoài tài liệu.",
-            "hintPitfallMd": "Sửa prompt cho tới khi đúng cả 20 câu. Khi đó bạn chỉ đang học thuộc bộ câu hỏi.",
+            "briefMd": "Sửa prompt trợ lý `library-api` tuần 6 theo cảm giác rất dễ vá một câu nhưng làm tụt ba câu khác. Hãy dựng bộ đánh giá 20 câu để so prompt và so hai mô hình.\n\nBộ đánh giá cần làm được các việc sau:\n\n- Soạn `eval_set.jsonl` 20 câu (thường, khó, ngoài tài liệu) kèm đáp án mẫu và tiêu chí rõ để người khác chấm cũng ra giống bạn.\n- Viết script chạy ở `temperature=0` (nếu mô hình cho chỉnh), ghi phiên bản prompt (`v1.0`, `v1.1`), điểm trước sau và ID câu tăng hoặc tụt.\n- Chạy cùng 20 câu trên 2 mô hình (ví dụ hai cỡ khác nhau hoặc 1 cloud + 1 Ollama cục bộ), lập bảng điểm, chi phí cho 1.000 lượt hỏi và độ trễ p95.\n\nKhông đưa khóa API lên repo và nhớ đặt trần chi tiêu trước khi chạy trên API trả phí.\n\nNộp link repo gồm `eval_set.jsonl`, script đánh giá, nhật ký đổi prompt, bảng so 2 mô hình và 1 câu kết luận chọn mô hình nào.",
+            "hintStartMd": "Gom câu hỏi thật bạn đọc hay hỏi trước, sau đó thêm vài câu dễ nhầm và vài câu ngoài tài liệu để bộ đề không quá dễ.",
+            "hintPitfallMd": "Cứ chỉnh prompt cho tới khi đạt 20/20 trên cùng bộ câu hỏi nghĩa là bạn đang chỉnh cho thuộc đề. Giữ lại vài câu mới chưa xem để kiểm tra chéo.",
             "criteria": [
               {
                 "title": "Người khác chấm theo đáp án mẫu ra kết quả giống bạn",
@@ -1104,9 +1104,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Chuẩn bị cho trợ lý chạy thật: đo chi phí, thử tấn công, thử lúc nhà cung cấp lỗi. Nộp một báo cáo một trang có số liệu và ảnh chụp.",
-            "hintStartMd": "Ghi số token, số tiền và thời gian của mỗi câu hỏi trước, các phần sau cần số này.",
-            "hintPitfallMd": "Chỉ dặn mô hình \"đừng làm theo lệnh lạ\". Phải giới hạn quyền bằng code.",
+            "briefMd": "Trợ lý `library-api` sắp mở thử, nên bạn cần chặn hóa đơn token tăng vọt, chống câu lừa trong ghi chú và giữ app sống khi nhà cung cấp lỗi.\n\nBản kiểm tra cần làm được các việc sau:\n\n- Ghi `input_tokens`, `output_tokens`, `estimated_cost_usd` và `latency_ms` mỗi lượt để báo chi phí trung bình một câu, p95 và đặt hạn mức ngày theo người dùng.\n- Bọc dữ liệu lạ trong `<untrusted_document>...</untrusted_document>` (thoát thẻ đóng giả) và khóa quyền bằng code; thử 5 mẫu prompt injection không lộ dữ liệu, không chạy hành động lạ.\n- Thêm timeout ngắn, ngắt mạch (Closed, Open, Half-Open) và phản hồi dự phòng. Chặn mạng tới nhà cung cấp: app vẫn mở và báo phần nào tạm nghỉ.\n\nKhông đưa khóa API lên repo và đặt trần chi tiêu trước khi thử API trả phí (hoặc dùng Ollama cục bộ). Nộp link repo và `AI-READINESS.md` 1 trang có số liệu và ảnh.",
+            "hintStartMd": "Gắn phần ghi log token, chi phí và thời gian xử lý trước tiên. Các bước kiểm chứng hạn mức và độ trễ p95 phía sau đều dựa vào bộ số này.",
+            "hintPitfallMd": "Chỉ dặn trong system prompt \"đừng làm theo lệnh lạ\" không đủ chặn prompt injection. Phải tách kênh dữ liệu và chặn quyền thực thi bằng code thật.",
             "criteria": [
               {
                 "title": "Có chi phí một câu hỏi và thời gian mà 95% câu xong",
@@ -1154,9 +1154,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Ghi âm một đoạn 1 phút: giới thiệu bản thân, kể một ngày của bạn, rồi đóng vai gọi món ở quán cà phê. Để file ở nơi có link xem được và dán link.",
-            "hintStartMd": "Viết ra 5 câu giới thiệu, đọc to 3 lần, rồi cất giấy và ghi âm.",
-            "hintPitfallMd": "Quên -s khi nói về người khác: she works, he goes.",
+            "briefMd": "Sáng đầu tiên làm việc ở một quán cà phê quốc tế, bạn gặp đồng nghiệp mới và cần tự gọi đồ uống.\n\nBản ghi âm dài khoảng 1 phút (9 tới 11 câu) của bạn cần làm được các việc sau:\n\n- Giới thiệu tên, quê quán và nghề nghiệp (3 đến 4 câu) mà không nhìn giấy.\n- Kể một ngày của bạn (3 đến 4 câu), có nêu giờ cụ thể và dùng `always` hoặc `usually`.\n- Đóng vai gọi một món lịch sự (`I'd like...` hoặc `Could I have...`) và hỏi giá (`How much is...?`).\n\nLuyện câu mẫu trong phần Luyện nói của LearnOps để sửa âm cuối, rồi thu bài của bạn bằng điện thoại. Tải tệp lên Drive và nộp link xem được.",
+            "hintStartMd": "Viết nháp 5 câu giới thiệu, đọc to 3 lần cho quen miệng rồi cất giấy và bắt đầu ghi âm. Đừng cố nói nhanh, chỉ cần rõ chữ.",
+            "hintPitfallMd": "Quên thêm `-s` ở ngôi thứ ba số ít làm câu sai thì hiện tại đơn, ví dụ hay nói nhầm `she work`. Khi nhắc tới người khác, nhớ nói `she works`, `he goes`.",
             "sampleMd": "I'm Lan. I'm from Vietnam. I'm a nurse. I usually get up at six. Can I have a coffee, please? How much is it?",
             "criteria": [
               {
@@ -1194,9 +1194,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết một email khoảng 120 từ cho một người bạn sắp tới chơi: cuối tuần trước bạn làm gì, từ bến xe tới nhà bạn đi thế nào, và kế hoạch khi bạn ấy tới.",
-            "hintStartMd": "Chia ba đoạn, mỗi đoạn một ý.",
-            "hintPitfallMd": "Dùng did kèm động từ quá khứ: nói did you go, không nói did you went.",
+            "briefMd": "Một người bạn sắp tới chơi cuối tuần sau và nhắn hỏi cuối tuần trước bạn làm gì, cách đi từ bến xe tới nhà và lịch đi chơi sắp tới.\n\nEmail dài khoảng 120 từ (8 đến 10 câu) cần có các việc sau:\n\n- Kể lại cuối tuần trước với ít nhất 5 động từ quá khứ đúng dạng (Past Simple, xen Past Continuous nếu hợp).\n- Chỉ đường từ bến xe về nhà theo từng mốc dễ thấy (`go straight`, `turn left`, `walk past`).\n- Có ít nhất 1 câu so sánh hơn (`faster than`, `more comfortable than`) và 1 câu kế hoạch dùng `be going to`.\n\nNhờ một người đọc thử xem có đi tới đúng nhà bạn không. Nộp link tài liệu hoặc email đã viết.",
+            "hintStartMd": "Chia sẵn email thành ba đoạn ngắn: cuối tuần trước, đường đi và kế hoạch đón bạn. Cách này giúp bạn không bị sót ý nào.",
+            "hintPitfallMd": "Chia quá khứ cho cả `did` lẫn động từ chính làm câu bị sai ngữ pháp, kiểu `did you went`. Sau `did` hoặc `didn't`, luôn đưa động từ về dạng gốc như `did you go`.",
             "sampleMd": "Last Saturday I went to the market and bought some fish. From the bus station, go straight and turn left at the bank. On Sunday we're going to visit the old town. It's quieter than the city centre.",
             "criteria": [
               {
@@ -1229,9 +1229,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết một đoạn khoảng 150 từ nêu ý kiến: \"Có nên học trực tuyến thay cho tới lớp không?\" Có 2 lý do, một ví dụ và ít nhất 2 câu điều kiện.",
-            "hintStartMd": "Viết câu ý kiến trước, rồi hai câu bắt đầu bằng because.",
-            "hintPitfallMd": "Đặt would sau if: nói If I had more time, I would study at home.",
+            "briefMd": "Nhóm học đang tranh luận liệu có nên học trực tuyến thay hẳn cho việc tới lớp hay không, và nhờ bạn gửi một ý kiến ngắn.\n\nĐoạn viết dài khoảng 150 từ (7 đến 9 câu) cần có các việc sau:\n\n- Nêu rõ quan điểm ngay đầu đoạn (ví dụ `In my view,...`), kèm 2 lý do khác nhau và 1 ví dụ cụ thể.\n- Dùng đúng 1 câu điều kiện loại 1 (`If + hiện tại, will + động từ nguyên mẫu`) nói về khả năng có thật.\n- Dùng đúng 1 câu điều kiện loại 2 (`If + quá khứ, would + động từ nguyên mẫu`) cho tình huống giả định.\n\nĐọc lại riêng hai mệnh đề sau `if` để chắc không có `will` hay `would` đứng ngay sau nó. Nộp link tài liệu chứa đoạn 150 từ.",
+            "hintStartMd": "Viết câu quan điểm trước rồi gạch nhanh hai dòng bắt đầu bằng `because`. Khi khung lý do đã rõ, việc ghép ví dụ và câu điều kiện sẽ rất nhanh.",
+            "hintPitfallMd": "Đặt `would` hoặc `will` ngay sau `if` là lỗi phổ biến nhất ở bài này. Hãy viết `If I had more time, I would study at home`, không viết `If I would have`.",
             "criteria": [
               {
                 "title": "Có ý kiến rõ, 2 lý do và một ví dụ",
@@ -1259,9 +1259,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Chọn một bài báo tiếng Anh khoảng 400 từ. Viết tóm tắt 2 câu, rồi một đoạn 100 từ suy đoán điều gì sẽ xảy ra tiếp và thuật lại lời một người trong bài.",
-            "hintStartMd": "Đọc tiêu đề, câu đầu mỗi đoạn, rồi mới đọc cả bài.",
-            "hintPitfallMd": "Chép nguyên câu trong bài. Tóm tắt là viết lại bằng lời của mình.",
+            "briefMd": "Đồng nghiệp vừa bỏ lỡ một bài báo tiếng Anh khoảng 400 từ mà hai người cùng quan tâm, nên nhờ bạn tóm gọn và đoán xem chuyện gì sắp xảy ra.\n\nBài viết cần làm được các việc sau:\n\n- Dán link bài báo gốc và viết tóm tắt 2 câu bằng lời của bạn, không chép nguyên câu.\n- Viết thêm khoảng 100 từ (5 đến 6 câu) gồm 3 suy đoán với 3 mức chắc chắn khác nhau (`must`, `might` hoặc `could`, `can't`).\n- Thuật lại lời một người trong bài bằng câu tường thuật (như `He said that...`, lùi thì đúng).\n\nSo 2 câu tóm tắt với bài gốc để chắc không chép trùng câu nào. Nộp link tài liệu gồm link bài, tóm tắt và đoạn 100 từ.",
+            "hintStartMd": "Đọc lướt tiêu đề, đoạn mở đầu và câu đầu mỗi đoạn để nắm ý chính trước khi đọc kỹ cả bài. Cách đó giúp bạn tóm tắt gọn hơn hẳn.",
+            "hintPitfallMd": "Chép nguyên một câu dài của nhà báo vào phần tóm tắt làm mất mục tiêu luyện diễn đạt lại. Gấp bài báo lại rồi tự gõ 2 câu bằng từ vựng quen thuộc của bạn.",
             "criteria": [
               {
                 "title": "Tóm tắt 2 câu đúng ý chính, không chép nguyên câu",
@@ -1289,9 +1289,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Đọc một bài chuyên môn khoảng 1.000 từ thuộc nghề của bạn. Ghi âm hoặc quay 5 phút trình bày lại, kèm 5 gạch đầu dòng tóm tắt.",
-            "hintStartMd": "Dựng dàn ý bằng 5 gạch đầu dòng, rồi nói từ dàn ý.",
-            "hintPitfallMd": "Viết sẵn cả bài rồi đọc. Người nghe nhận ra ngay.",
+            "briefMd": "Thứ sáu này tới lượt bạn chia sẻ nhanh 5 phút về một bài chuyên môn khoảng 1.000 từ cho đồng nghiệp ngoài chuyên ngành.\n\nBài nộp cần làm được các việc sau:\n\n- Rút ra đúng 5 gạch đầu dòng tóm tắt bài gốc sao cho người ngoài nghề đọc vẫn hiểu rõ.\n- Ghi âm hoặc quay 5 phút trình bày theo dàn ý (không đọc nguyên văn), dùng ít nhất 4 cụm chuyển ý khác nhau (như `Today I'd like to walk you through...`, `Moving on to...`, `What matters most here is...`, `To sum up...`).\n\nThu bằng điện thoại hoặc máy tính, rồi nghe lại để kiểm nhịp ngắt nghỉ. Nộp link bài gốc, 5 gạch đầu dòng và link bản ghi 5 phút.",
+            "hintStartMd": "Soạn dàn ý gọn bằng 5 gạch đầu dòng từ khóa rồi nói thẳng từ đó. Đừng viết thành cả bài văn xuôi nếu không bạn sẽ dễ cầm đọc.",
+            "hintPitfallMd": "Viết sẵn toàn bộ bài rồi đọc đều đều làm giọng nói nghe cứng và người nghe phát hiện ra ngay. Chỉ giữ từ khóa, để câu chữ bật ra tự nhiên lúc nói.",
             "criteria": [
               {
                 "title": "Nói đủ 5 phút theo dàn ý, có 4 cụm chuyển ý khác nhau",
@@ -1319,9 +1319,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết cùng một tin (ví dụ \"dự án trễ hai tuần\") thành hai bản, mỗi bản khoảng 150 từ: một thư trang trọng cho khách hàng và một tin nhắn cho đồng nghiệp thân.",
-            "hintStartMd": "Viết bản cho đồng nghiệp trước, rồi đổi từng câu sang giọng trang trọng.",
-            "hintPitfallMd": "Nhồi thành ngữ vào thư trang trọng. Dùng sai chỗ còn tệ hơn không dùng.",
+            "briefMd": "Dự án bạn đang làm bị trễ hai tuần, và hôm nay bạn phải báo đúng tin đó cho hai người rất khác nhau: khách hàng và một đồng nghiệp thân trong nhóm.\n\nHai văn bản (mỗi bản khoảng 150 từ, 6 đến 8 câu) cần làm được các việc sau:\n\n- Viết một email trang trọng gửi khách hàng bằng tiếng Anh rõ ý, lịch sự (kiểu `Please note there will be a short delay.`).\n- Viết một tin nhắn thân mật gửi đồng nghiệp thân, lồng đúng ngữ cảnh ít nhất 2 thành ngữ đã học (ví dụ `on the same page`, `cut corners`).\n\nChe tiêu đề hai bản rồi đưa một người khác đọc thử xem họ có đoán đúng bản nào gửi cho ai không. Nộp link tài liệu chứa cả hai bản và kết quả đoán.",
+            "hintStartMd": "Viết bản tin nhắn cho đồng nghiệp trước để nắm đủ ý chính, sau đó chuyển từng câu sang giọng trang trọng, ngắn gọn khi viết cho khách hàng.",
+            "hintPitfallMd": "Nhồi thành ngữ suồng sã vào email trang trọng dễ nghe thiếu chuyên nghiệp hoặc sai sắc thái. Giữ thành ngữ cho bản thân mật, còn thư khách hàng ưu tiên từ rõ nghĩa.",
             "criteria": [
               {
                 "title": "Bản thân mật có 2 thành ngữ dùng đúng tình huống",
@@ -1359,9 +1359,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Ghi âm bạn đọc 4 âm mā, má, mǎ, mà, từ māma, và 10 âm tiết pinyin do người khác hoặc một bảng pinyin chọn ngẫu nhiên. Dán link file.",
-            "hintStartMd": "Nghe mẫu một âm, đọc theo ngay, rồi so hai bản ghi.",
-            "hintPitfallMd": "Đọc thanh 3 thành thanh hỏi hay ngã tiếng Việt. Thanh 3 xuống thấp rồi mới lên nhẹ.",
+            "briefMd": "Bạn mới bắt đầu học tiếng Trung và muốn người nghe phân biệt được thanh điệu của bạn ngay cả khi không đoán theo ngữ cảnh.\n\nBản ghi âm của bạn (15 mục) cần làm được các việc sau:\n\n- Đọc rõ 4 thanh `mā`, `má`, `mǎ`, `mà` (ví dụ `妈 (mā)` là mẹ, `马 (mǎ)` là ngựa) và từ `妈妈 (māma)` có thanh nhẹ ngắn ở âm thứ hai.\n- Chọn ngẫu nhiên 10 âm tiết pinyin từ bảng pinyin (có cặp bật hơi như `b`/`p`, `d`/`t`) rồi đọc mà không nghe mẫu ngay trước lúc ghi âm.\n\nLuyện trước với Luyện nói và mục Gõ pinyin trong Luyện gõ của LearnOps, rồi thu bài bằng điện thoại. Nhờ một người nghe thử xem có đoán đúng ít nhất 3 trên 4 thanh không. Nộp link ghi âm kèm 10 âm đã chọn.",
+            "hintStartMd": "Nghe mẫu từng âm một lần, đọc nhại theo ngay rồi mới tắt mẫu để thu riêng. Cách so này giúp tai bắt lệch cao độ nhanh hơn.",
+            "hintPitfallMd": "Đọc thanh 3 giống hệt thanh hỏi hay thanh ngã tiếng Việt làm người nghe dễ nhầm sang thanh 2. Hãy hạ giọng xuống thấp rồi mới nhích lên nhẹ.",
             "criteria": [
               {
                 "title": "Người nghe đoán đúng ít nhất 3 trong 4 thanh, māma có thanh nhẹ ở cuối",
@@ -1395,9 +1395,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết và ghi âm một hội thoại 8 câu ở quán: chào nhau, hỏi tên, gọi một món, hỏi giá, hẹn gặp lại lúc mấy giờ.",
-            "hintStartMd": "Ghép từ ba bài của tuần, mỗi bài lấy 2 tới 3 câu.",
-            "hintPitfallMd": "Đặt 是 trước tính từ. Nói 我很好, không nói 我是好.",
+            "briefMd": "Bạn vừa làm quen với một người bạn mới ở quán ăn Trung Hoa, cần chào hỏi, tự giới thiệu, gọi một món và hẹn gặp lại cuối tuần.\n\nHội thoại dài 8 câu (viết kèm ghi âm) cần làm được các việc sau:\n\n- Chào nhau (`你好 (nǐ hǎo)`), hỏi và trả lời tên (`我叫 (wǒ jiào)`) cùng quốc tịch.\n- Gọi ít nhất một món (`我要这个 (wǒ yào zhège)`) và hỏi giá (`多少钱 (duōshao qián)`).\n- Hẹn giờ gặp lại theo đúng thứ tự lớn tới nhỏ: ngày, buổi, rồi mới tới giờ.\n\nTập câu mẫu trong phần Luyện nói rồi thu bài bằng điện thoại. Kiểm lại chắc không đặt `是 (shì)` trước tính từ. Nộp link bản viết 8 câu (chữ Hán giản thể kèm pinyin) và bản ghi âm.",
+            "hintStartMd": "Lấy mỗi bài học trong tuần 2 tới 3 câu mẫu rồi ghép thành mạch đối đáp ngắn. Nói chậm, rõ thanh điệu trước khi tăng tốc.",
+            "hintPitfallMd": "Đặt `是 (shì)` trước tính từ kiểu `我是好 (wǒ shì hǎo)` là do dịch theo tiếng Anh. Hãy dùng `很 (hěn)`, ví dụ `我很好 (wǒ hěn hǎo)`.",
             "sampleMd": "你好！你叫什么名字？ 我叫兰，我是越南人。 我要一碗面。多少钱？ 十五块。 明天下午三点见！",
             "criteria": [
               {
@@ -1430,9 +1430,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết nhật ký 8 câu về hôm qua: việc đã làm, việc chưa làm, và so sánh hai món đồ hoặc hai người.",
-            "hintStartMd": "Liệt kê 5 việc bằng tiếng mẹ đẻ, chọn việc nào đã xong.",
-            "hintPitfallMd": "Dùng 没 cùng 了. Nói 我没去, không nói 我没去了.",
+            "briefMd": "Bạn ghi lại vài dòng nhật ký cuối ngày về những việc đã làm hôm qua và so sánh hai quán ăn hoặc hai món đồ bạn vừa chọn mua.\n\nTrang nhật ký dài 8 câu cần làm được các việc sau:\n\n- Có ít nhất 3 câu dùng `了 (le)` diễn tả việc đã xong hoặc trạng thái mới.\n- Có ít nhất 1 câu phủ định việc chưa làm dùng `没 (méi)` đúng dạng.\n- Có 2 câu so sánh dùng `比 (bǐ)` và không đặt `很 (hěn)` trước tính từ (muốn nói chênh lệch thì đặt `一点儿 (yìdiǎnr)` hoặc `得多 (de duō)` sau tính từ).\n\nSoát kỹ câu `没 (méi)` để không lỡ ghép thêm `了 (le)`. Nộp link tài liệu chứa 8 câu chữ Hán giản thể (kèm pinyin nếu cần).",
+            "hintStartMd": "Liệt kê 5 việc hôm qua bằng tiếng Việt trước rồi chọn ra việc đã xong, việc chưa làm. Làm xong dàn ý ngắn mới đổi sang câu chữ Hán.",
+            "hintPitfallMd": "Ghép `没 (méi)` chung với `了 (le)` như `我没去了 (wǒ méi qù le)` là lỗi rất hay gặp. Câu phủ định việc chưa xảy ra chỉ nói `我没去 (wǒ méi qù)`.",
             "sampleMd": "昨天我买了一本书。我没去学校。这本书比那本贵。",
             "criteria": [
               {
@@ -1461,9 +1461,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết lời nhắn cho người ở cùng nhà trước khi bạn đi vắng 3 ngày: 6 câu nhờ việc, có dùng 把 và bổ ngữ kết quả.",
-            "hintStartMd": "Bắt đầu bằng việc quen thuộc: đóng cửa sổ, rửa bát, để chìa khóa lên bàn.",
-            "hintPitfallMd": "Để động từ đứng một mình sau 把. Phải có kết quả hoặc nơi đến.",
+            "briefMd": "Bạn sắp đi xa 3 ngày nên viết một mẩu giấy nhắn bạn cùng nhà làm giúp vài việc vặt như đóng cửa, cất đồ và dọn bếp.\n\nLời nhắn gồm 6 câu nhờ vả cần làm được các việc sau:\n\n- Có 4 câu dùng cấu trúc `把 (bǎ)`, câu nào sau động từ cũng có kết quả hoặc nơi đến (ví dụ `请把门打开 (qǐng bǎ mén dǎkāi)`).\n- Dùng đúng ít nhất 2 bổ ngữ kết quả như `完 (wán)`, `懂 (dǒng)` hoặc `好 (hǎo)`.\n\nRà từng câu `把 (bǎ)` để chắc không có động từ nào đứng trơ trụi cuối câu. Luyện viết chữ khó trong phần Luyện viết chữ. Nộp link 6 câu chữ Hán giản thể kèm pinyin.",
+            "hintStartMd": "Bắt đầu từ những việc quen thuộc quanh phòng như đóng cửa, rửa bát, để chìa khóa lên bàn. Chọn đồ vật rõ ràng thì câu `把 (bǎ)` rất tự nhiên.",
+            "hintPitfallMd": "Để động từ đứng một mình sau `把 (bǎ)` làm câu bị cụt và sai ngữ pháp. Luôn nói rõ đồ vật đó trở nên thế nào hoặc được đặt ở đâu.",
             "sampleMd": "请把窗户关上。请把钥匙放在桌子上。碗要洗干净。",
             "criteria": [
               {
@@ -1492,9 +1492,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Tìm một đoạn văn khoảng 150 chữ không có pinyin. Viết 3 câu hỏi và trả lời, rồi viết 6 câu nêu ý kiến của bạn về đoạn đó.",
-            "hintStartMd": "Đọc một lượt không tra từ, gạch chân chỗ chặn bạn hiểu ý chính.",
-            "hintPitfallMd": "Dùng một nửa cặp từ nối. 虽然 thường đi cùng 但是.",
+            "briefMd": "Đã tới lúc bỏ dần pinyin khi đọc tin ngắn tiếng Trung và tập nối nhiều vế câu để bày tỏ ý kiến rõ ràng hơn.\n\nBài tập cần làm được các việc sau:\n\n- Chọn một đoạn khoảng 150 chữ Hán giản thể không pinyin, dán link hoặc ảnh đính kèm.\n- Viết 3 câu hỏi và 3 câu trả lời bám đúng đoạn văn.\n- Viết 6 câu ý kiến, dùng ít nhất 4 cặp nối khác nhau như `因为……所以…… (yīnwèi... suǒyǐ...)`, `虽然……但是…… (suīrán... dànshì...)`, `如果……就…… (rúguǒ... jiù...)`, `不但……而且…… (búdàn... érqiě...)`.\n\nSoát từng cặp nối để chắc không thiếu vế sau. Nộp link đoạn gốc (hoặc ảnh), 3 cặp hỏi đáp và 6 câu ý kiến.",
+            "hintStartMd": "Đọc lướt trọn đoạn một lần mà chưa tra từ, chỉ gạch chân những chỗ chặn bạn hiểu ý chính. Đọc vậy giúp mắt làm quen mặt chữ Hán nhanh hơn.",
+            "hintPitfallMd": "Viết một nửa cặp từ nối khiến câu nghe đứt mạch. Khi đã mở bằng `虽然 (suīrán)` thì thường cần khép vế đối lập bằng `但是 (dànshì)`.",
             "sampleMd": "虽然学中文很难，但是很有意思。因为我每天练习，所以进步很快。",
             "criteria": [
               {
@@ -1523,9 +1523,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Chọn một đoạn phim tiếng Trung dài 1 phút có phụ đề để đối chiếu. Nộp bản chép lời của bạn, tỉ lệ đúng, và 5 câu tóm tắt một bài báo cùng chủ đề.",
-            "hintStartMd": "Nghe cả đoạn 2 lần rồi mới dừng từng câu để chép.",
-            "hintPitfallMd": "Bật phụ đề từ đầu. Khi đó bạn đang luyện đọc, không luyện nghe.",
+            "briefMd": "Bạn muốn nghe bắt ý nhanh hơn từ phim tiếng Trung đời thường đồng thời đọc được bản tin ngắn có nhiều hư từ trang trọng.\n\nBài tập cần làm được các việc sau:\n\n- Chọn đoạn phim dài 1 phút có phụ đề để đối chiếu. Nghe tắt phụ đề hai lần rồi chép lời, sau đó mở phụ đề đánh dấu chỗ sai và tính tỉ lệ đúng (trên `80%`).\n- Đọc một bài báo cùng chủ đề (để ý `将 (jiāng)`, `被 (bèi)`, `于 (yú)`, `而 (ér)`) và viết 5 câu tóm tắt ý chính.\n\nGiữ phụ đề tắt ở hai lượt nghe đầu để rèn tai thật. Nộp link gồm link phim, bản chép có đánh dấu sai và tỉ lệ %, link báo và 5 câu tóm tắt.",
+            "hintStartMd": "Nghe trọn đoạn 1 phút hai lần để nắm tình huống rồi mới dừng từng câu mà chép. Cách này giúp bạn đoán âm theo ngữ cảnh chính xác hơn.",
+            "hintPitfallMd": "Bật sẵn phụ đề ngay từ lượt nghe đầu biến bài nghe thành bài đọc mắt. Hãy che hoặc tắt phụ đề trước khi bấm phát lần đầu.",
             "criteria": [
               {
                 "title": "5 câu tóm tắt đúng ý chính của bài báo",
@@ -1553,9 +1553,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết một thư trang trọng khoảng 400 chữ đề nghị hợp tác giữa hai trường hoặc hai công ty, gồm 4 đoạn.",
-            "hintStartMd": "Lập dàn ý 4 đoạn: lý do viết, đề nghị, lợi ích hai bên, bước tiếp theo.",
-            "hintPitfallMd": "Lẫn từ nói thường vào thư. Dùng 您 và 贵公司, không dùng 你 và 你们公司.",
+            "briefMd": "Bạn đại diện nhóm gửi một thư đề nghị hợp tác giữa hai trường hoặc hai công ty, nơi lối nói chuyện thường ngày sẽ nghe thiếu lịch sự.\n\nBức thư khoảng 400 chữ Hán giản thể cần đạt các việc sau:\n\n- Chia 4 đoạn rõ mạch: lý do viết, đề nghị cụ thể, lợi ích hai bên và bước tiếp theo.\n- Mở 4 đoạn bằng 4 từ nối khác nhau như `此外 (cǐwài)`, `然而 (rán'ér)`, `因此 (yīncǐ)`, `综上所述 (zōngshàng suǒshù)`.\n- Giữ đúng khuôn thư: lời chào đầu, lời kết, xưng hô (`您 (nín)`, `贵公司 (guì gōngsī)`) và từ trang trọng (`协助 (xiézhù)`, `调整 (tiáozhěng)`).\n\nRà xem còn sót `你 (nǐ)` hay `帮 (bāng)` không rồi nâng lại. Nộp link tài liệu chứa bức thư 4 đoạn.",
+            "hintStartMd": "Lập dàn ý 4 dòng ngắn tương ứng với 4 đoạn trước khi viết câu đầy đủ. Mỗi đoạn nên chốt rõ một ý chính rồi mới gắn từ nối.",
+            "hintPitfallMd": "Lẫn cách xưng hô nói thường vào thư trang trọng làm giảm độ tin cậy. Dùng `您 (nín)` và `贵公司 (guì gōngsī)` thay cho `你 (nǐ)` và `你们公司 (nǐmen gōngsī)`.",
             "sampleMd": "尊敬的王经理：您好！……此致 敬礼",
             "criteria": [
               {
@@ -1584,9 +1584,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Dịch một đoạn khoảng 300 chữ tiếng Trung sang tiếng Việt, đoạn có ít nhất 2 thành ngữ. Kèm ghi chú: nguồn gốc thành ngữ và 3 chỗ bạn phân vân, vì sao chọn cách dịch đó.",
-            "hintStartMd": "Dịch nhanh cả đoạn, để qua một ngày rồi đọc lại bản dịch mà không nhìn bản gốc.",
-            "hintPitfallMd": "Dịch từng chữ của thành ngữ. Hãy tìm cách nói có cùng ý.",
+            "briefMd": "Một blog muốn đăng lại đoạn viết tiếng Trung khoảng 300 chữ có thành ngữ, cần bản dịch tự nhiên thay vì nghe sượng kiểu dịch máy.\n\nBài nộp cần làm được các việc sau:\n\n- Chọn đoạn khoảng 300 chữ Hán giản thể có ít nhất 2 thành ngữ (`成语 (chéngyǔ)`, như `一举两得 (yì jǔ liǎng dé)`, `半途而废 (bàn tú ér fèi)`) và dịch mượt sang tiếng Việt.\n- Kể đúng nguồn gốc và nghĩa bóng của đúng 2 thành ngữ đó.\n- Ghi chú 3 chỗ bạn phân vân khi dịch và lý do chọn cách diễn đạt cuối.\n\nĐể qua một ngày rồi đọc lại riêng bản dịch (che bản gốc) để sửa câu cứng. Nộp link gồm bản gốc, bản dịch, giải thích thành ngữ và 3 ghi chú.",
+            "hintStartMd": "Dịch nhanh trọn một lượt lấy mạch ý trước, rồi nghỉ một hôm mới đọc lại bản dịch bằng mắt người đọc bình thường để gọt câu chữ.",
+            "hintPitfallMd": "Dịch sát từng chữ của thành ngữ thường tạo ra câu tối nghĩa hoặc gượng gạo. Hãy tìm cách nói tự nhiên có cùng nghĩa bóng thay vì ghép chữ.",
             "criteria": [
               {
                 "title": "Kể đúng nguồn gốc của 2 thành ngữ",
@@ -1630,9 +1630,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết tay tên bạn bằng katakana, 10 từ hiragana và 10 từ katakana. Chụp ảnh, rồi ghi âm bạn đọc cả 20 từ. Dán link thư mục có ảnh và file ghi âm.",
-            "hintStartMd": "Chọn từ có âm đục, âm ghép và âm ngắt: がっこう, きょう, きって.",
-            "hintPitfallMd": "Lẫn các chữ gần giống nhau: シ và ツ, ソ và ン.",
+            "briefMd": "Bạn sắp làm một tấm thẻ tên viết tay và sổ từ đầu tiên để đọc thẳng chữ kana mà không phải dựa vào romaji nữa.\n\nBài tập viết tay kèm ghi âm cần làm được các việc sau:\n\n- Tự viết tay 10 từ hiragana không nhìn bảng chữ, có đủ âm đục (như `が`), âm ghép (như `きょう`) và âm ngắt (như `がっこう`, `きって`).\n- Tự viết tay tên bạn và 10 từ katakana (chú ý các chữ dễ nhầm như `シ` và `ツ`, `ソ` và `ン`).\n- Ghi âm bạn đọc cả 20 từ rõ độ dài âm ngắt và trường âm.\n\nBạn có thể tập nét trong phần Luyện viết chữ và tập phát âm câu mẫu trong phần Luyện nói, còn bản nộp thì thu bằng điện thoại. Nộp link thư mục xem được có ảnh chụp trang viết tay và file ghi âm.",
+            "hintStartMd": "Chọn sẵn các từ ngắn có đủ âm đục, âm ghép và âm ngắt như `がっこう`, `きょう`, `きって` để một lần luyện được cả ba quy tắc.",
+            "hintPitfallMd": "Nhầm hướng nét giữa các cặp katakana giống nhau như `シ` với `ツ`, `ソ` với `ン` làm sai hẳn cách đọc. Nhìn kỹ nét hất lên hay quẹt xuống trước khi viết.",
             "sampleMd": "がっこう, きょう, きって, でんわ / コーヒー, パン, テレビ",
             "criteria": [
               {
@@ -1671,9 +1671,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết và ghi âm một đoạn 8 câu: giới thiệu bản thân, hôm nay ăn gì ở đâu, và nhờ một người bạn 2 việc.",
-            "hintStartMd": "Mỗi bài trong tuần góp 2 tới 3 câu, giữ câu ngắn.",
-            "hintPitfallMd": "Đọc trợ từ は thành ha. Khi làm trợ từ nó đọc là wa.",
+            "briefMd": "Bạn ngồi nói chuyện với một bạn học người Nhật ở quán cà phê: giới thiệu bản thân, kể bữa ăn hôm nay và nhờ bạn ấy giúp 2 việc nhỏ.\n\nĐoạn viết 8 câu (kèm ghi âm tự đọc) cần làm được các việc sau:\n\n- Giới thiệu tên, quê quán và nghề nghiệp bằng `は` và `です`.\n- Kể hôm nay ăn uống gì và ở đâu, dùng đúng trợ từ `を` và `で`.\n- Nhờ bạn 2 việc lịch sự bằng thể `て` (`～てください`).\n\nTập câu mẫu trong phần Luyện nói của LearnOps, thu bài bằng điện thoại và kiểm lại cách đọc trợ từ `は` (đọc là `wa`) và `を` (đọc là `o`). Nộp link chứa bản viết 8 câu (bằng kana) và bản ghi âm do bạn tự đọc.",
+            "hintStartMd": "Lấy mỗi bài trong tuần 2 tới 3 câu ngắn, giữ động từ đứng cuối câu theo đúng trật tự tiếng Nhật rồi mới ghép thành đoạn.",
+            "hintPitfallMd": "Đọc trợ từ `は` thành `ha` là lỗi phát âm hay gặp ở người mới. Khi `は` đứng sau chủ đề câu thì luôn đọc là `wa`, còn `を` đọc là `o`.",
             "sampleMd": "わたしはランです。ベトナムじんです。レストランでパンをたべました。ちょっとまってください。",
             "criteria": [
               {
@@ -1706,9 +1706,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết 10 câu về một dịp tặng quà: ai cho ai cái gì, bạn cảm thấy ra sao, và lần sau nếu có dịp thì bạn sẽ làm gì.",
-            "hintStartMd": "Vẽ mũi tên từ người cho tới người nhận, rồi mới chọn động từ.",
-            "hintPitfallMd": "Dùng あげる khi người khác cho mình. Khi đó phải là くれる.",
+            "briefMd": "Sau một dịp tặng quà sinh nhật cùng bạn bè và người thân, bạn viết lại vài dòng kể ai tặng ai cái gì, bạn thấy ra sao và lần tới nếu có dịp sẽ làm gì.\n\nBài viết 10 câu cần làm được các việc sau:\n\n- Dùng đủ cả ba động từ `あげる`, `くれる`, `もらう` đúng chiều mũi tên cho và nhận.\n- Có 2 câu điều kiện dùng `～たら` (ví dụ nói việc sẽ làm khi có dịp tới) và 1 câu dùng `～ば` đúng nghĩa.\n\nVẽ thử một mũi tên nhỏ từ người cho tới người nhận bên cạnh mỗi câu nháp để chắc không ngược chiều. Nộp link tài liệu chứa 10 câu tiếng Nhật hoàn chỉnh.",
+            "hintStartMd": "Ghi nhanh ai cho và ai nhận rồi vẽ mũi tên hướng vào mình hay ra ngoài trước khi chọn `あげる`, `くれる` hay `もらう`.",
+            "hintPitfallMd": "Dùng `あげる` khi người khác tặng quà cho mình làm ngược hẳn góc nhìn tiếng Nhật. Người khác là chủ ngữ và quà tới tay bạn thì dùng `くれる`; bạn là chủ ngữ thì dùng `もらう`.",
             "sampleMd": "ともだちがわたしにほんをくれました。わたしはははにはなをあげました。じかんがあったら、てがみもかきます。",
             "criteria": [
               {
@@ -1737,9 +1737,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Viết một bài khoảng 200 chữ kể một tuần xui xẻo nhưng kết thúc tốt: 3 việc xảy đến với bạn, rồi điều bạn đã cố gắng và nay làm được.",
-            "hintStartMd": "Lấy ví dụ quen: bị mưa ướt, bị mất ví, bị em làm hỏng đồ.",
-            "hintPitfallMd": "Người gây ra việc đi với に, không phải が hay を.",
+            "briefMd": "Tuần vừa rồi bạn gặp liền vài chuyện xui (bị mưa ướt, lỡ chuyến tàu, bị làm phiền) nhưng kết thúc tốt đẹp nhờ một thói quen bạn kiên trì rèn.\n\nBài viết khoảng 200 chữ (6 đến 8 câu) cần làm được các việc sau:\n\n- Kể 3 việc xui xảy đến với bạn bằng thể bị động (`～れる` hoặc `～られる`), đánh dấu đúng người hoặc việc gây ra bằng trợ từ `に`.\n- Dùng đúng nghĩa `～ようにする` (cố gắng duy trì một thói quen) và `～ようになる` (năng lực hay thay đổi đã đạt được).\n\nTự rà lại 3 câu bị động để chắc tác nhân đi cùng `に` chứ không phải `が` hay `を`. Nộp link tài liệu chứa bài viết khoảng 200 chữ.",
+            "hintStartMd": "Mượn ngay các tình huống quen như bị dính mưa, bị mất ví hay bị em làm hỏng đồ để chọn động từ bị động nhanh chóng.",
+            "hintPitfallMd": "Đặt `が` hoặc `を` sau người gây ra việc phiền trong câu bị động làm sai nghĩa câu. Luôn đánh dấu người gây ra bằng trợ từ `に`.",
             "sampleMd": "あめにふられました。まいにちれんしゅうして、およげるようになりました。",
             "criteria": [
               {
@@ -1768,9 +1768,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Đọc một bài báo khoảng 600 chữ. Viết tóm tắt 3 câu và một đoạn 200 chữ phản biện nhẹ một ý trong bài.",
-            "hintStartMd": "Tìm câu chứa つまり hoặc しかし, ý chính thường nằm gần đó.",
-            "hintPitfallMd": "Dùng わけではない như phủ định hoàn toàn. Nó chỉ phủ định một phần.",
+            "briefMd": "Bạn vừa đọc một bài báo ngắn khoảng 600 chữ (chẳng hạn một bản tin của NHK) và muốn tóm gọn ý chính rồi góp một ý phản biện nhẹ nhàng cho bạn học.\n\nBài viết cần làm được các việc sau:\n\n- Đính kèm link bài gốc và viết tóm tắt đúng 3 câu bám sát ý chính của bài báo.\n- Viết một đoạn khoảng 200 chữ (5 đến 6 câu) phản biện nhẹ một ý trong bài, dùng đúng `わけではない` và `とは限らない (かぎらない)`, mỗi mẫu ít nhất một lần.\n\nTự kiểm riêng câu `わけではない` để chắc nó mang nghĩa phủ định một phần (không hẳn là) chứ không phủ định sạch. Nộp link tài liệu gồm link bài báo, 3 câu tóm tắt và đoạn phản biện 200 chữ.",
+            "hintStartMd": "Khi đọc lướt bài báo, tìm các câu có `つまり` hoặc `しかし` vì ý chính và góc chuyển hướng của tác giả thường nằm sát đó.",
+            "hintPitfallMd": "Dùng `わけではない` như phủ định tuyệt đối làm giọng câu gắt và sai nghĩa. Nó chỉ phủ định một phần; muốn nói \"không đời nào\" thì dùng `わけがない`.",
             "sampleMd": "安いからといって、悪いわけではない。高い物がいつもいいとは限らない。",
             "criteria": [
               {
@@ -1799,9 +1799,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Đọc một truyện ngắn tiếng Nhật đã hết bản quyền, ví dụ trên Aozora Bunko. Viết cảm nhận khoảng 400 chữ, kèm 5 câu trang trọng trong truyện hoặc trong báo viết lại sang lối nói thường.",
-            "hintStartMd": "Đọc lần một để biết chuyện, lần hai để hỏi: nhân vật tránh nói điều gì?",
-            "hintPitfallMd": "Kể lại cốt truyện. Bài cần điều bạn nhận ra, không cần tóm tắt.",
+            "briefMd": "Bạn chọn đọc một truyện ngắn tiếng Nhật đã hết bản quyền (ví dụ trên `青空文庫 (あおぞらぶんこ)`, Aozora Bunko) để cảm nhịp câu văn chương và nắm sắc thái câu trang trọng.\n\nBài tập cần làm được các việc sau:\n\n- Viết cảm nhận khoảng 400 chữ, chỉ rõ ít nhất 2 điều truyện không nói thẳng kèm trích dẫn đúng chỗ trong truyện.\n- Lấy 5 câu trang trọng từ truyện hoặc báo (có các mẫu như `にあたって`, `を問わず (とわず)`, `をもって`) rồi viết lại sang lối nói thường sao cho giữ đúng ý và nghe tự nhiên.\n\nĐọc lại bài cảm nhận để chắc bạn đang phân tích điều ẩn giữa các dòng thay vì kể lại cốt truyện. Nộp link tài liệu gồm tên và link truyện, đoạn 400 chữ và 5 cặp câu viết lại.",
+            "hintStartMd": "Đọc lần một để nắm chuyện gì xảy ra, tới lần hai mới tự hỏi nhân vật đang né không nói thẳng điều gì rồi đánh dấu ngay dòng đó.",
+            "hintPitfallMd": "Biến bài cảm nhận thành bản kể lại cốt truyện sẽ trượt yêu cầu nêu điều ẩn ý. Viết thẳng nhận xét của bạn và dẫn câu gốc làm bằng chứng.",
             "criteria": [
               {
                 "title": "5 câu viết lại giữ đúng ý và nghe tự nhiên",
