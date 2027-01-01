@@ -112,13 +112,17 @@ export function addRoundLamp(
   bezelColor = "#cfd5d8",
   withHood = true,
   segments = 24,
+  /** Xoay đèn sang bên theo mặt cong của mũi (radian). */
+  yaw = 0,
 ): void {
   const [x, y, z] = pos;
+  const ahead = (by: number): Triple => [x + Math.sin(yaw) * by, y, z + Math.cos(yaw) * by];
+  const facing: Triple = [Math.PI / 2, 0, -yaw];
   const ring = new TorusGeometry(radius, radius * 0.16, 6, segments);
-  metal.add(ring, bezelColor, [x, y, z]);
-  metal.add(new CylinderGeometry(radius * 0.9, radius * 0.55, radius * 0.2, segments), "#6e777f", [x, y, z - radius * 0.1], [Math.PI / 2, 0, 0]);
+  metal.add(ring, bezelColor, [x, y, z], [0, yaw, 0]);
+  metal.add(new CylinderGeometry(radius * 0.9, radius * 0.55, radius * 0.2, segments), "#6e777f", ahead(-radius * 0.1), facing);
   if (withHood) metal.add(new TorusGeometry(radius * 1.06, radius * 0.1, 5, Math.max(16, Math.round(segments * 0.67)), Math.PI), "#24282b", [x, y + radius * 0.04, z + radius * 0.12]);
-  lamp.add(new CylinderGeometry(radius * 0.78, radius * 0.78, radius * 0.1, segments), "#fff8e0", [x, y, z + 0.03], [Math.PI / 2, 0, 0]);
+  lamp.add(new CylinderGeometry(radius * 0.78, radius * 0.78, radius * 0.1, segments), "#fff8e0", ahead(0.03), facing);
 }
 
 /** Cần gạt nước lắp nổi trước kính lái. */
