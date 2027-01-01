@@ -22,36 +22,9 @@
   }
 }
 
-.back {
-  width: fit-content;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-}
-
 .header {
   display: grid;
   gap: 0.65rem;
-}
-
-.headingRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem 1rem;
-}
-
-.heading {
-  margin: 0;
-  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
-}
-
-.subtitle {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.96rem;
-  max-width: 68ch;
 }
 
 .privacyBadge {
@@ -68,17 +41,6 @@
   font-size: 0.84rem;
   font-weight: 700;
   line-height: 1.35;
-}
-
-.privacyIcon {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .toolbar {

@@ -1154,6 +1154,7 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
   }
 
   let disposed = false;
+  let isSeen = true;
   let rafId = 0;
   let lastNow = performance.now();
 
@@ -1344,8 +1345,9 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     renderer.render(scene, camera);
     canvas.dataset.drawn = "true";
 
+    // Cuộn khỏi cảnh thì ngừng phần trang trí; gói tin đang chạy vẫn đi hết để kết quả bên dưới không treo.
     const busy =
-      !still ||
+      (!still && isSeen) ||
       flightState === "outbound" ||
       flightState === "impact" ||
       flightState === "return" ||
@@ -1387,6 +1389,14 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     onUnavailable();
   }, { signal: abort.signal });
 
+  const seeing = new IntersectionObserver(([entry]) => {
+    isSeen = entry?.isIntersecting ?? true;
+    if (isSeen) {
+      lastNow = performance.now();
+      requestFrame();
+    }
+  });
+  seeing.observe(canvas);
   const resizing = new ResizeObserver(resize);
   resizing.observe(canvas);
 
@@ -1456,6 +1466,7 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
       abort.abort();
       watching.disconnect();
       resizing.disconnect();
+      seeing.disconnect();
       land.dispose();
       disposeObjectTree(scene);
       sun.shadow.map?.dispose();

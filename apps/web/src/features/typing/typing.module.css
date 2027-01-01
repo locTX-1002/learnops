@@ -28,29 +28,9 @@
   }
 }
 
-.back {
-  width: fit-content;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-}
-
 .header {
   display: grid;
   gap: 0.6rem;
-}
-
-.headingRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem 1rem;
-}
-
-.heading {
-  margin: 0;
-  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
 }
 
 .subtitle {
@@ -58,20 +38,6 @@
   color: var(--ink-soft);
   font-size: 0.96rem;
   max-width: 68ch;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  width: fit-content;
-  border: 1px solid var(--good);
-  border-radius: 999px;
-  background: var(--surface);
-  padding: 0.32rem 0.78rem;
-  color: var(--good);
-  font-size: 0.82rem;
-  font-weight: 700;
 }
 
 .toolbar {
