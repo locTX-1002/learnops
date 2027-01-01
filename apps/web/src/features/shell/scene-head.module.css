@@ -23,7 +23,7 @@
   translate: -50% 0;
 }
 .head::before {
-  background: #0d1318 var(--scene) 50% 50% / cover;
+  background: #0d1318 var(--scene) 50% var(--at, 50%) / cover;
   animation: scene-in 0.9s var(--ease) backwards;
 }
 .head::after {
@@ -44,6 +44,7 @@
 }
 .head[data-scene="practice"] {
   --scene: url("./scenes/practice.webp");
+  --at: 62%;
 }
 .head[data-scene="account"] {
   --scene: url("./scenes/account.webp");
@@ -105,6 +106,6 @@
     padding-block: 5rem 3.75rem;
   }
   .head::after {
-    background: linear-gradient(#0d1318 0, #0d131840 30%, #0d1318e6 82%);
+    background: linear-gradient(#0d1318 0, #0d1318a6 34%, #0d1318e6 82%);
   }
 }

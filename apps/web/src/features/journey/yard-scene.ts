@@ -1,8 +1,10 @@
 import {
   AdditiveBlending,
+  BackSide,
   Box3,
   CanvasTexture,
   Color,
+  CylinderGeometry,
   DirectionalLight,
   Fog,
   Group,
@@ -10,6 +12,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  MirroredRepeatWrapping,
   NormalBlending,
   PerspectiveCamera,
   PlaneGeometry,
@@ -19,6 +22,7 @@ import {
   SRGBColorSpace,
   Sprite,
   SpriteMaterial,
+  TextureLoader,
   Vector2,
   Vector3,
   type BufferGeometry,
@@ -30,15 +34,22 @@ import { stackLabels } from "./label-fit";
 import { puffTexture } from "./puff-texture";
 import type { RouteWeek } from "./route-layout";
 import type { StageScene } from "./stage";
-import { createContactShadowTexture, microGrainBump } from "./stage-env";
+import { createContactShadowTexture } from "./stage-env";
+import { toonMaterial } from "./toon";
 import { ROUTE_SIZE, YardRoute } from "./yard-route";
+import skyImage from "./yard-sky.webp";
 
 const TRACK_GAP = 7.6;
-const TRACK_LENGTH = 118;
-/** Đầu ray phía người xem. Sân ga dài hơn mũi tàu để có chỗ cho luồng đèn. */
-const TRACK_END = 20;
+const TRACK_LENGTH = 168;
+/** Đầu ray phía người xem, chạy quá mép khung hình để không thấy ray cụt. */
+const TRACK_END = 70;
 /** Luồng đèn bắt đầu ngay trước mũi tàu đang chọn. */
 const NOSE = 1.2;
+/** Dải trời núi: nằm sau sân ga, rộng hơn góc nhìn lớn nhất để mép ảnh không bao giờ lộ. */
+const SKY_RADIUS = 190;
+const SKY_HEIGHT = 72;
+const SKY_SWEEP = Math.PI * 0.84;
+const SKY_FROM = Math.PI * 0.43;
 const DARK = new Color("#0a1216");
 const PUFFS = 26;
 const PUFF_SECONDS = 1.7;
@@ -51,23 +62,8 @@ const NARROW = 600;
 /** Dải nút chuyển tàu nằm đè lên đáy cảnh khi tờ vé đứng cạnh, tính bằng px. */
 const BUTTON_STRIP = 72;
 
-/** Sân ga lúc rạng đông, cùng giờ với cảnh ga ở trang Hôm nay. */
-const DAWN = { fog: "#3b3a4d", sun: 1.15, ambient: 1.1, cityNear: "#1d2a40", cityFar: "#6d5b74" };
-
-/** Trời xanh thẫm ngả dần sang hồng cam ở chân trời, đường chân trời nằm khoảng một phần ba khung hình. */
-function dawnSky(): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 4;
-  canvas.height = 256;
-  const pen = canvas.getContext("2d")!;
-  const shade = pen.createLinearGradient(0, 0, 0, 256);
-  for (const [stop, color] of [[0, "#22456b"], [0.12, "#6b6d92"], [0.24, "#d99a80"], [0.32, "#3b3a4d"]] as const) shade.addColorStop(stop, color);
-  pen.fillStyle = shade;
-  pen.fillRect(0, 0, 4, 256);
-  const sky = new CanvasTexture(canvas);
-  sky.colorSpace = SRGBColorSpace;
-  return sky;
-}
+/** Sân ga lúc rạng đông, giữa đồng lúa. Sương cùng màu với chân núi trong ảnh. */
+const DAWN = { fog: "#6e6590", sun: 2.1, ambient: 1.5, sky: "#4a4a78" };
 
 interface YardTrain {
   group: Group;
@@ -144,12 +140,10 @@ export class YardScene implements StageScene {
   readonly camera = new PerspectiveCamera(32, 1, 0.5, 260);
   private fit = { back: 40, look: 3 };
   private readonly trains: YardTrain[];
-  private readonly sun = new DirectionalLight("#a9bdf0");
+  private readonly sun = new DirectionalLight("#ffd9b8");
   private readonly ambient = new HemisphereLight("#8d9ddb", "#4a352c");
-  private readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1, bumpMap: microGrainBump(), bumpScale: 0.024 });
-  private readonly cityNear = new MeshBasicMaterial({ fog: false });
-  private readonly cityFar = new MeshBasicMaterial({ fog: false });
-  private readonly windows = new MeshBasicMaterial({ fog: false, color: "#ffd59a" });
+  private readonly painted = toonMaterial();
+  private readonly skyPaint = new MeshBasicMaterial({ fog: false, toneMapped: false });
   private readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87", emissiveIntensity: 4.5 });
   private readonly headPool = new PointLight("#ffc94d", 26, 22, 1.35);
   private readonly beamMap = beamTexture(false);
@@ -173,18 +167,22 @@ export class YardScene implements StageScene {
   private size = { width: 1, height: 1 };
   private labelSizes: { width: number; height: number }[] = [];
 
-  constructor(private readonly options: YardOptions) {
+  constructor(
+    private readonly options: YardOptions,
+    /** Ảnh trời tải xong thì cần vẽ lại. */
+    private readonly onReady: () => void,
+  ) {
     this.trains = options.colors.map((colors, index) => this.addTrain(colors, this.trackX(index), options.kinds?.[index] ?? index));
     this.puffs = this.addPuffs();
     this.addGround();
-    this.addCity();
+    this.addSky();
     this.sun.position.set(-30, 34, 30);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.normalBias = 0.1;
     Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 40, bottom: -40, near: 1, far: 130 });
     this.headPool.position.set(this.trackX(0), 1.6, 3.6);
-    this.scene.background = dawnSky();
+    this.scene.background = new Color(DAWN.sky);
     this.scene.add(this.sun, this.ambient, this.headPool);
   }
 
@@ -271,11 +269,10 @@ export class YardScene implements StageScene {
   /** Nhà ga tối dần khi đèn tàu chiếu lộ trình. */
   private applyLight() {
     this.scene.backgroundIntensity = 1 - 0.8 * this.dim;
-    this.scene.fog = new Fog(new Color(DAWN.fog).lerp(DARK, this.dim * 0.8), 40, 130);
+    this.scene.fog = new Fog(new Color(DAWN.fog).lerp(DARK, this.dim * 0.8), 60, 210);
     this.sun.intensity = DAWN.sun * (1 - 0.7 * this.dim);
     this.ambient.intensity = DAWN.ambient * (1 - 0.6 * this.dim);
-    this.cityNear.color.set(DAWN.cityNear).lerp(DARK, this.dim * 0.72);
-    this.cityFar.color.set(DAWN.cityFar).lerp(DARK, this.dim * 0.78);
+    this.skyPaint.color.setScalar(1 - 0.75 * this.dim);
   }
 
   resize(width: number, height: number) {
@@ -542,7 +539,8 @@ export class YardScene implements StageScene {
     const mesh = new MeshBuilder();
     const lamps = new MeshBuilder();
     const middle = TRACK_END - TRACK_LENGTH / 2;
-    mesh.box([1200, 0.1, 260], "#262b31", [0, -0.62, 10]);
+    mesh.box([1200, 0.1, 420], "#4b3f30", [0, -0.62, -20]);
+    this.addFields(mesh);
     for (let i = 0; i < count; i++) {
       const x = this.trackX(i);
       mesh.box([3.6, 0.2, TRACK_LENGTH], "#4a4641", [x, -0.5, middle]);
@@ -564,30 +562,43 @@ export class YardScene implements StageScene {
     this.scene.add(ground, lamps.build(this.lamps));
   }
 
-  private addCity() {
-    const nearMesh = new MeshBuilder();
-    const farMesh = new MeshBuilder();
-    const windows = new MeshBuilder();
-    for (let i = 0; i < 42; i++) {
-      const tallNear = 7 + ((i * 7919) % 14);
-      const wNear = 4 + ((i * 31) % 4);
-      nearMesh.box([wNear, tallNear, 4.2], "#ffffff", [-112 + i * 5.6, tallNear / 2, -112 - ((i * 13) % 8)]);
-      for (let k = 0; k < 7; k++) {
-        const pick = (i * 97 + k * 53) % 29;
-        const height = 1.4 + ((pick * 3) % Math.floor(tallNear - 2));
-        windows.box([0.42, 0.55, 0.1], "#ffffff", [-112 + i * 5.6 - wNear / 2 + 0.7 + (pick % (wNear - 1)), height, -109.8 - ((i * 13) % 8)]);
-      }
-      if (i % 2 === 0) {
-        const tallFar = 14 + ((i * 5381) % 20);
-        farMesh.box([6.5 + (i % 3) * 1.8, tallFar, 4], "#ffffff", [-122 + i * 6.4, tallFar / 2, -132 - ((i * 7) % 10)]);
+  /** Dải trời núi cùng bộ với phim trang giới thiệu, uốn quanh phía sau sân ga. */
+  private addSky() {
+    const sky = new CylinderGeometry(SKY_RADIUS, SKY_RADIUS, SKY_HEIGHT, 48, 1, true, SKY_FROM, SKY_SWEEP);
+    this.skyPaint.side = BackSide;
+    const mesh = new Mesh(sky, this.skyPaint);
+    mesh.position.y = SKY_HEIGHT / 2 - 1.5;
+    mesh.visible = false;
+    this.scene.add(mesh);
+    new TextureLoader().load(
+      skyImage.src,
+      (map) => {
+        map.colorSpace = SRGBColorSpace;
+        map.wrapS = MirroredRepeatWrapping;
+        map.repeat.set(2, 1);
+        map.anisotropy = 4;
+        this.skyPaint.map = map;
+        this.skyPaint.needsUpdate = true;
+        mesh.visible = true;
+        this.onReady();
+      },
+      undefined,
+      () => this.onReady(),
+    );
+  }
+
+  /** Ruộng quanh sân ga: thửa lúa và thửa ngập nước xen nhau, bờ đất ở giữa. */
+  private addFields(mesh: MeshBuilder) {
+    const colors = ["#3f6b35", "#2f5a3a", "#8fa0c4", "#4a7a3a", "#35633a", "#5a8442", "#a79bb8"];
+    const edge = this.trackX(this.options.colors.length - 1) + TRACK_GAP / 2 + 4;
+    for (const side of [-1, 1]) {
+      for (let column = 0; column < 9; column++) {
+        for (let row = 0; row < 16; row++) {
+          const wide = 17 + ((column * 7) % 5);
+          const pick = (column * 5 + row * 3 + (side > 0 ? 2 : 0)) % colors.length;
+          mesh.box([wide, 0.1, 12.6], colors[pick]!, [side * (edge + 9 + column * 21.5), -0.5, 68 - row * 14 + (column % 2) * 4]);
+        }
       }
     }
-    const near = nearMesh.build(this.cityNear);
-    const far = farMesh.build(this.cityFar);
-    near.castShadow = near.receiveShadow = false;
-    far.castShadow = far.receiveShadow = false;
-    const lit = windows.build(this.windows);
-    lit.castShadow = lit.receiveShadow = false;
-    this.scene.add(far, near, lit);
   }
 }
