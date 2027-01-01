@@ -1,5 +1,5 @@
 /** Khoảng cách giữa hai ga cạnh nhau. */
-const CELL = 15;
+export const CELL = 15;
 /** Khoảng cách giữa hai hàng ga, rộng hơn để nhãn hàng trên không che công trình hàng dưới. */
 export const ROW = 18;
 const TURN = 6;

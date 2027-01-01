@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, PCFShadowMap, Plane, Raycaster, Vector2, Vector3, WebGLRenderer } from "three";
+import { NeutralToneMapping, PCFShadowMap, Plane, Raycaster, Vector2, Vector3, WebGLRenderer } from "three";
 import { JourneyCamera, LABEL_AHEAD } from "./journey-camera";
 import type { CargoItem } from "./journey-cargo";
 import { journeyColumns, journeyLayout, nearestIndex, stationsInView } from "./journey-layout";
@@ -73,7 +73,7 @@ export function startJourney(options: JourneyOptions) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
-  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
