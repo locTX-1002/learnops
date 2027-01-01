@@ -33,9 +33,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Make the design set for your app, complete enough that someone else can read it and know what to build. Put 5 user stories, one ERD, two C4 diagrams and one ADR in a repo or document.",
-            "hintStartMd": "Write the user stories first. The ERD and C4 take their nouns and roles from those stories.",
-            "hintPitfallMd": "Drawing a table no story needs, or having a story whose data fits in no table.",
+            "briefMd": "A small library still tracks loans on paper, losing count of copies and due dates. Before coding `library-api`, draft a design pack so another developer knows exactly what to build.\n\nYour pack needs to include these items:\n\n- Write 5 user stories for readers and librarians, each with at least 2 acceptance criteria including 1 error case (like borrowing with zero copies left).\n- Draw an ERD (`books`, `copies`, `loans`, and related tables) with keys and `ON DELETE` rules, showing which table stores each story's data.\n- Draw C4 Level 1 and Level 2 diagrams with labeled arrows.\n- Write 1 ADR (`docs/adr/0001-choose-postgresql.md`) comparing at least 2 options and naming 1 accepted downside.\n\nShow both C4 diagrams to someone new to the app and check they explain it accurately. Submit a repo link or document containing the 5 stories, ERD, two C4 diagrams, and ADR.",
+            "hintStartMd": "Draft the 5 user stories first and underline the nouns and roles. Pull your ERD tables from those nouns and your C4 actors from those roles.",
+            "hintPitfallMd": "Adding tables no story uses, or leaving a story with nowhere to store its data, creates gaps before coding starts. Cross-check every story against your ERD once drawn.",
             "criteria": [
               {
                 "title": "5 stories, each with at least 2 criteria, one of them for an error case",
@@ -77,9 +77,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write the API for your app's main data type: create, list, read one, update, delete. The data lives in a real database. The README has the run command and one example call per endpoint.",
-            "hintStartMd": "Finish creating one record and reading it back from the database before you add the other endpoints.",
-            "hintPitfallMd": "Returning 200 for everything, or letting a 500 print its stack trace.",
+            "briefMd": "With week 1's design ready, keeping `library-api` books in memory loses everything on restart. Build your first ASP.NET Core API backed by local PostgreSQL.\n\nYour API needs to cover these points:\n\n- Build 5 endpoints for `books` (`GET /api/books`, `GET /api/books/{id}`, `POST /api/books`, `PUT /api/books/{id}`, `DELETE /api/books/{id}`), returning `200`, `201` (with `Location`), `204`, and `404`.\n- Persist data with EF Core (`Npgsql`) and migrations. Drop the local DB, re-run migrations, and verify the app still works.\n- Validate input and enable `AddProblemDetails()` (RFC 9457) so bad input returns `400` (`application/problem+json`) with field errors and `500` hides stack traces.\n\nTest with `curl`: fetch a missing ID (`404`) and send a `POST` with no title (`400` listing the field error).\n\nSubmit a repo link with the API, migrations, and a `README.md` showing run steps plus real `curl` output for all 5 endpoints and both errors.",
+            "hintStartMd": "Wire up one create-and-read pair against real PostgreSQL first, then add update, delete, and `ProblemDetails`. Local PostgreSQL in Docker is free and quick to reset.",
+            "hintPitfallMd": "Returning `200 OK` for every outcome or leaking full stack traces on `500` confuses clients and exposes database internals. Return accurate status codes and configure `AddProblemDetails()`.",
             "criteria": [
               {
                 "title": "All 5 endpoints work and return the right 201, 404 and 204",
@@ -116,9 +116,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write tests for your week 2 API: unit tests for one rule, one test that calls the API with a real database, and tests that stop one user from reading another's data. In the README, note one time you broke the code on purpose and which test failed.",
-            "hintStartMd": "Pick a rule with a number in it, such as \"a name has at most 100 characters\", because its limit is easy to test.",
-            "hintPitfallMd": "Tests that are always green. Until you have seen a test fail, you do not know it can catch a bug.",
+            "briefMd": "A small edit in `library-api` can silently break an overdue rule or let reader A touch reader B's loan. Add automated tests that catch both mistakes.\n\nYour test suite should cover these tasks:\n\n- Write xUnit unit tests (`[Fact]`, `[Theory]`) for one numeric rule (like a 100-character title limit) covering valid, invalid, and boundary cases.\n- Write integration tests with `Testcontainers` (`PostgreSqlContainer`) and `WebApplicationFactory<Program>` so another machine only needs Docker for `dotnet test`.\n- Filter loan queries by `userId` and test that user B receives `404` when reading, updating, or deleting user A's record.\n\nBreak one business line on purpose, run `dotnet test`, record which test fails, then restore the fix.\n\nSubmit a repo link with the test project and a `README.md` containing `dotnet test` output plus the deliberate-break note.",
+            "hintStartMd": "Pick a rule with a numeric limit first so boundary cases are obvious. For a limit of `100`, test `99`, `100`, and `101`.",
+            "hintPitfallMd": "EF Core's `InMemory` provider hides foreign-key and `UNIQUE INDEX` failures that occur on real PostgreSQL. Run integration tests against a real PostgreSQL container via Testcontainers.",
             "criteria": [
               {
                 "title": "There is a valid case, an invalid case and a case right at the limit",
@@ -159,9 +159,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Build a page that manages one list with React and TypeScript: view, add, delete. Keep the data in memory for now. The input is validated and shows errors.",
-            "hintStartMd": "Write the data type and a static list first, then add state.",
-            "hintPitfallMd": "Using any to silence errors, or changing the old array directly so the screen does not update.",
+            "briefMd": "Librarians need a quick screen to browse, add, and delete `library-api` books before connecting the backend. Build it in React and TypeScript with in-memory data.\n\nYour app needs to meet these points:\n\n- Turn on `strict` mode with zero `any`, using a discriminated union (`ApiResult<T>`) so TypeScript flags an unhandled error branch.\n- Split components cleanly with `props` and `state`: add and delete without reloading, key by `book.id`, and update arrays immutably.\n- Build a validated form with `<label htmlFor>`, inline errors via `aria-invalid` and `aria-describedby`, and keyboard support (`Tab`, `Enter`).\n\nDrop one error branch to see `tsc --noEmit` complain, and submit an empty title or `-3` quantity to verify inline errors.\n\nSubmit a repo link and a `README.md` with run steps, `tsc --noEmit` output, and a screenshot or note of keyboard testing.",
+            "hintStartMd": "Define the book type, `ApiResult<T>`, and a static list first, then add `state` and form validation. That keeps type errors easy to isolate.",
+            "hintPitfallMd": "Silencing TypeScript with `any` or mutating state via `books.push(...)` leads to silent UI bugs where the screen refuses to update. Return a new array with spread or `filter`.",
             "criteria": [
               {
                 "title": "There is no any, and TypeScript complains when the error case is not handled",
@@ -198,9 +198,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Connect a Next.js interface to your API: a list page, a detail page and a create form. Include 4 screenshots, one per state: loading, empty, error, with data.",
-            "hintStartMd": "Connect the list page first, then stop the API and see how the page reports it.",
-            "hintPitfallMd": "Testing only with data. A brand new account and a slow network are what reveal blank pages.",
+            "briefMd": "Week 4's in-memory list vanishes on refresh and cannot be shared by link. Wire a Next.js frontend to your live `library-api` from week 2.\n\nYour integration needs to handle these items:\n\n- Build a list page (`/books`, keeping filters in URL params if used), a detail page (`/books/[id]`), and a create form. Pasting a detail URL into a new tab opens the right book.\n- Handle 4 distinct states cleanly: loading, empty, error (with retry), and data, with zero blank screens.\n- Write a Playwright test using `getByRole` or `getByLabel` (no `waitForTimeout`) that creates then views a book, passing 5 times in a row.\n\nStop the API to capture the error screenshot and clear the table for the empty screenshot.\n\nSubmit a repo link with the Next.js app, Playwright test, 4 state screenshots, and a `README.md` showing 5 consecutive green runs.",
+            "hintStartMd": "Connect the list page to the live API first, then stop the API right away to verify your error state before building more screens.",
+            "hintPitfallMd": "Testing only when data is already loaded hides blank pages for brand-new users and slow connections. Model loading, empty, error, and data as mutually exclusive states.",
             "criteria": [
               {
                 "title": "Pasting a detail URL into a new tab opens the page",
@@ -238,9 +238,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Add sign-in to your app with an HttpOnly cookie. Include half a page explaining what happens on the server at sign-out, and how long a leaked token stays usable.",
-            "hintStartMd": "Use the framework's own password hashing, do not write your own.",
-            "hintPitfallMd": "Saying \"this email does not exist\". That tells strangers who has an account.",
+            "briefMd": "Anyone who knows the URL can currently edit or delete `library-api` books because there is no sign-in. Add `HttpOnly` cookie auth against XSS, CSRF, and brute-force attempts.\n\nYour auth flow needs to cover these points:\n\n- Store sessions server-side (`user_sessions` with `token_hash`, `expires_at`, `revoked_at`) and set `HttpOnly`, `Secure`, and `SameSite=Lax` so `document.cookie` hides the cookie.\n- Check `Origin` on `POST`, `PUT`, `PATCH`, and `DELETE` so an unknown `Origin` returns `403`.\n- Rate limit `/api/auth/login` so repeated wrong passwords return `429` with `Retry-After`.\n\nTest all three: run `document.cookie`, send a `POST` with `Origin: https://evil.example` (`403`), and exceed failed logins (`429`).\n\nSubmit a repo link, real check outputs, and a half-page `AUTH.md` covering sessions versus tokens, logout on the server, and leaked token lifetime.",
+            "hintStartMd": "Use your framework's built-in password hasher instead of rolling your own. Store only the hashed `token_hash` in PostgreSQL, never the raw token.",
+            "hintPitfallMd": "Returning \"email not found\" tells attackers which emails have accounts. Reply with one generic error message for both unknown emails and wrong passwords.",
             "criteria": [
               {
                 "title": "You explain correctly how a session differs from a token",
@@ -272,9 +272,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Package the whole app so that someone else can run it with one command. Ask someone, or use a fresh folder yourself, to clone it and run it using only the README.",
-            "hintStartMd": "Get the API's Dockerfile working first, then write the compose file.",
-            "hintPitfallMd": "The API starts before the database is ready. Use a healthcheck, not sleep.",
+            "briefMd": "New teammates on `library-api` lose hours matching .NET, Node, and PostgreSQL versions. Package web, API, and DB so one command runs the full stack.\n\nYour Docker setup should do these tasks:\n\n- Write a multi-stage API `Dockerfile` (SDK build stage, runtime final stage), `.dockerignore` skipping `bin/`, `obj/`, `.git/`, and `.env`, non-root `USER $APP_UID`, and note sizes before and after with `docker images`.\n- Write `compose.yaml` for `db`, `api`, and `web` using `pg_isready` `healthcheck`, `condition: service_healthy`, and a volume; clone fresh, copy `.env.example` to `.env`, and run `docker compose up --build`.\n\nCheck `docker exec <container> whoami` (not `root`) and confirm `dotnet --list-sdks` finds no SDK.\n\nSubmit a repo link with `Dockerfile`s, `compose.yaml`, `.dockerignore`, `.env.example` (never `.env`), and a `README.md` with size table and check outputs.",
+            "hintStartMd": "Get the API `Dockerfile` working on its own first, then wire all three services in `compose.yaml`. Use service names (`Host=db`, `http://api:8080`) rather than `localhost`.",
+            "hintPitfallMd": "Using `depends_on: [db]` without a `healthcheck` starts the API before PostgreSQL accepts connections. Use `condition: service_healthy` instead of guessing with `sleep`.",
             "criteria": [
               {
                 "title": "The final image has no SDK, does not run as root, and you noted its size before and after",
@@ -304,9 +304,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Set up CI for your repo. Submit a link to a pull request where you broke a test on purpose, showing a red check and a blocked merge button.",
-            "hintStartMd": "Run the exact build and test commands on your machine first, then copy them into the workflow.",
-            "hintPitfallMd": "CI is red but the merge still works, because the check is not required on the main branch.",
+            "briefMd": "Local test runs still let broken code and vulnerable packages slip into `library-api`'s `main` branch. Automate PR checks with GitHub Actions.\n\nYour CI setup needs to cover these points:\n\n- Add `.github/workflows/ci.yml` on `pull_request` (`permissions: contents: read`) that builds and tests in under 10 minutes.\n- Protect `main` so a red CI check locks the merge button.\n- Scan dependencies (`dotnet list package --vulnerable --include-transitive`, `npm audit`), add `.github/dependabot.yml`, and fix at least one alert.\n\nOpen a pull request with one deliberately failing test to capture the red check and blocked merge button, then fix it.\n\nSubmit a repo link, the failing PR link, a green run under 10 minutes, and a short note on the alert you resolved.",
+            "hintStartMd": "Verify every build, test, and scan command locally before copying it into YAML. On a free GitHub account, the repository must be public to enforce branch protection.",
+            "hintPitfallMd": "`dotnet list package --vulnerable` exits with `0` even when vulnerabilities are found, giving a false green run. Parse the output so warnings fail the workflow.",
             "criteria": [
               {
                 "title": "A pull request with a failing test cannot be merged, and the run takes under 10 minutes",
@@ -339,9 +339,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Put the app online and submit its link. Include a one-page release note: when migrations run, where secrets live, how to roll back.",
-            "hintStartMd": "Deploy an empty page first to prove the path works, then deploy the app.",
-            "hintPitfallMd": "Removing a secret in a new commit is not enough. It stays in Git history, so revoke that key.",
+            "briefMd": "Your library app runs well on `http://localhost:3000`, and staff want to test it on a phone over HTTPS without leaking secrets or breaking live schema changes.\n\nYour deployment should hit these points:\n\n- Deploy on a free plan needing no credit card (like Render free) or a free HTTPS tunnel so a phone can open it and `GET /health` returns `200`.\n- Keep secrets out of Git (`dotnet user-secrets`, ignored `.env`, host env vars) and scan Git history with `gitleaks git .` so no live secret remains.\n- Document Expand-Contract migrations (`dotnet ef migrations script --idempotent`) running before switching app versions, keeping old columns for the next release.\n\nUnset the DB env var once locally to confirm the app fails fast with a clear error.\n\nSubmit the HTTPS link, secret-scan output, `/health` `200` proof, and `RELEASE.md` covering secrets, migration order, and rollback.",
+            "hintStartMd": "Deploy a minimal build with `/health` first to confirm HTTPS works before wiring the database and env vars. Remember `ForwardedHeaders` when running behind a proxy.",
+            "hintPitfallMd": "Deleting a leaked secret in a new commit leaves it exposed in Git history. Whenever a key is committed by mistake, revoke and rotate it right away.",
             "criteria": [
               {
                 "title": "Someone else can open the app on a phone over https, and /health returns 200",
@@ -378,9 +378,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Run an incident drill: stop the test environment's database, then write a one-page report. Say when you found out, which code you used to find the logs, and how many minutes recovery took.",
-            "hintStartMd": "Set up the alert before the drill, so that you can measure the time from failure to notice.",
-            "hintPitfallMd": "Having a backup you never restored. Until you try it, treat it as missing.",
+            "briefMd": "A reader reports a `500` on `library-api` at 14:03, and unstructured logs make tracing it impossible. Add JSON logging, alerts, and tested backups, then run an outage drill.\n\nComplete these three tasks:\n\n- Emit JSON logs with the same `traceId` shown in `ProblemDetails`, keeping passwords, cookies, and tokens out of logs.\n- Set up alerts for failed `/health` or `5xx` spikes (free Sentry with `SendDefaultPii = false`, free uptime check, or local Mailpit script) and confirm email arrives on time.\n- Run `pg_dump -Fc`, restore into an empty DB (`pg_restore --no-owner --exit-on-error`), verify row counts, and time the minutes.\n\nEnable alerts before stopping the staging DB so you can time detection, look up the `traceId`, and restore.\n\nSubmit a repo link and one-page `DRILL-REPORT.md` with outage time, alert time, `traceId` plus clean log lines, and restore minutes.",
+            "hintStartMd": "Finish configuring alerts before stopping the database for the drill. Otherwise you cannot measure how long detection really takes.",
+            "hintPitfallMd": "A backup you have never restored can easily turn out empty or incompatible during a real outage. Until `pg_restore` succeeds into an empty database, treat the backup as untested.",
             "criteria": [
               {
                 "title": "The code on the error screen leads to the right log lines, with no password or token in them",
@@ -617,9 +617,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Rewrite your week 5 infrastructure in Terraform. Submit the repo with the output of destroying and rebuilding the test environment.",
-            "hintStartMd": "Start with one small resource, such as a storage bucket, then add more.",
-            "hintPitfallMd": "Committing the state file to Git. It contains the database password.",
+            "briefMd": "Week 5's `library-api` test setup was clicked by hand, and now the team needs an identical staging environment without guessing old choices. Rewrite it in Terraform.\n\nYour config needs to cover these points:\n\n- Declare staging resources in `.tf` files with pinned providers, then run `terraform init`, `validate`, `plan -out=tfplan`, and `apply tfplan`.\n- Run `terraform destroy` then `apply` so staging rebuilds the same way with no manual clicks.\n- Keep state in `backend \"s3\"` with `use_lockfile = true` and `encrypt = true`; add `.terraform/`, `*.tfstate*`, `*.tfvars`, and `tfplan` to `.gitignore`, and commit `.terraform.lock.hcl`.\n\nNo cloud account needed: use the Docker provider and MinIO on your machine. For MinIO, also set `endpoints`, `use_path_style`, and the `skip_*` options on the backend, plus `MINIO_KMS_SECRET_KEY` so encryption works. To check locking, leave `terraform apply` waiting at its confirmation prompt and run `plan` in another terminal.\n\nSubmit a repo link with the `.tf` files, `.gitignore`, `.terraform.lock.hcl`, and a `README.md` showing real output with secrets redacted.",
+            "hintStartMd": "Start with one small resource, read `terraform plan` closely, and only then run `apply`. Create the state bucket (versioned, not public) before running `init` against it.",
+            "hintPitfallMd": "Committing `terraform.tfstate` to Git can leak database passwords and secrets in plain text. Add `*.tfstate` and `*.tfstate.*` to `.gitignore` before your first commit.",
             "criteria": [
               {
                 "title": "Destroy and apply bring the test environment back with no manual clicks",
@@ -648,9 +648,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Put two copies of your app behind Nginx with HTTPS. While a tool keeps sending requests, stop one copy and capture the result.",
-            "hintStartMd": "Let each copy return its own name, so that you can see how requests are shared.",
-            "hintPitfallMd": "Keeping sessions in one copy's memory, so users are signed out when they reach the other.",
+            "briefMd": "Registration spikes push `library-api` past one container, causing `502` errors when it hangs, while plain `http://` exposes cookies on café Wi-Fi. Put Nginx before two instances and enable HTTPS.\n\nYour setup needs to do these tasks:\n\n- Run two API instances on ports `8081` and `8082` behind Nginx `upstream` (`max_fails=2 fail_timeout=10s`), forwarding `Host` and `X-Forwarded-For`.\n- Poll `GET /health` in a loop and stop one instance mid-run; zero requests should fail.\n- Redirect port `80` to `443` with `301` (`curl -I http://...`), enable TLS, verify `certbot renew --dry-run`, and reach SSL Labs grade A or higher.\n\nWithout a free server and domain, test failover and the `301` redirect locally using `mkcert` or a self-signed cert, noting Certbot and SSL Labs need a public domain.\n\nSubmit a repo link with `nginx.conf`, `compose.yaml`, and a `README.md` showing failover output, `curl -I`, TLS renewal checks, and SSL Labs if public.",
+            "hintStartMd": "Have each API instance return its own name or port from `/health` before adding Nginx. That makes it obvious which backend handled each request.",
+            "hintPitfallMd": "Keeping login sessions inside one instance's memory signs users out whenever Nginx switches backends. Store sessions in the database or another shared store.",
             "criteria": [
               {
                 "title": "No request fails when one copy stops",
@@ -683,9 +683,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Run your app on local Kubernetes (kind or minikube). Submit a repo with the manifests and screenshots of three experiments: deleting a pod, hanging the app, updating to a new version.",
-            "hintStartMd": "Get one deployment and one service running first, then add probes.",
-            "hintPitfallMd": "Using one address for both liveness and readiness. A slow database then restarts the whole app.",
+            "briefMd": "Running two containers by hand gets messy once `library-api` needs more copies. Deploy it onto local Kubernetes (`kind` or `minikube`, free on your machine).\n\nYour manifests should achieve these points:\n\n- Create a `Deployment` with 3 replicas and a `Service`. Delete a pod via `kubectl delete pod <name>` and watch a replacement start.\n- Separate `readinessProbe` (`/health/ready`) from `livenessProbe` (`/health/live`), and set `resources.requests` and `limits`.\n- Use `RollingUpdate` (`maxSurge: 1`, `maxUnavailable: 0`). Roll out a new image tag while polling `/health`, with `0` failed requests.\n\nTest both faults: return `503` on `/health/ready` (removed from traffic without restart) and hang `/health/live` (pod restarts itself).\n\nSubmit a repo link with the YAML files and a `README.md` holding outputs or screenshots of all three tests plus why a deleted pod is recreated.",
+            "hintStartMd": "Get the `Deployment` and `Service` healthy first, then add probes and rollout settings. With `kind`, remember to run `kind load docker-image` for local images.",
+            "hintPitfallMd": "Pointing both `livenessProbe` and `readinessProbe` at a database check causes Kubernetes to restart every pod when the database merely slows down. Keep database checks in `readinessProbe` only.",
             "criteria": [
               {
                 "title": "You can explain why a new pod appears after you delete one",
@@ -722,9 +722,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Set up monitoring for your app: metrics, a dashboard, one service objective and an alert. Show the dashboard to someone who does not know the app, and note whether they can tell if it is healthy.",
-            "hintStartMd": "Start with four numbers: request rate, error rate, latency, resource use.",
-            "hintPitfallMd": "Alerting on everything. With too many emails, nobody reads them.",
+            "briefMd": "Readers report `library-api` feels slow in the morning, and plain logs hide the error rate and p95 latency. Set up Prometheus and Grafana locally with Docker Compose.\n\nYour setup needs to cover these items:\n\n- Expose `/metrics` (`http_requests_total`, `http_request_duration_seconds_bucket`), scrape every `15s` in `prometheus.yml`, and plot requests per second with `rate()`.\n- Build a Grafana RED dashboard (Rate, Errors %, Duration p50/p95/p99) with accurate Y-axis units and export it as JSON to the repo.\n- Define an SLO (like `99.9%` over 30 days), calculate monthly allowed downtime (`43.2` min), and write a Prometheus alert rule (`5xx` rate above `2%`).\n\nTrigger `500` responses until the alert flips to `FIRING`. Show the dashboard to someone unfamiliar with the app and note whether they call it healthy.\n\nSubmit a repo link with `compose.yaml`, `prometheus.yml`, alert rules, dashboard JSON, and a `README.md` containing the SLO math, `FIRING` screenshot, and their verdict.",
+            "hintStartMd": "Get `/metrics` working and confirm Prometheus shows the target as `UP` before building dashboards or alerts. Start with rate, errors, latency, and resource usage.",
+            "hintPitfallMd": "Alerting on every noisy metric, such as brief CPU spikes, quickly causes alert fatigue so real outages get missed. Page only on symptoms that hurt users.",
             "criteria": [
               {
                 "title": "/metrics opens and you can plot requests per second",
@@ -761,9 +761,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Rehearse losing a server: rebuild the app and database on an empty machine from backup, then write a one-page incident report.",
-            "hintStartMd": "Start a timer and write down each step as you do it.",
-            "hintPitfallMd": "Writing the report to blame a person. Look for where the process let the mistake through.",
+            "briefMd": "Before finals week, the `library-api` team wants CI to stop vulnerable images and proof you can recover if the server vanishes. Add Trivy scanning and rehearse a clean restore.\n\nComplete these three tasks:\n\n- Add Trivy (`--severity CRITICAL --ignore-unfixed --exit-code 1`) to GitHub Actions so CI blocks images with critical vulnerabilities that have a fix.\n- Run `pg_dump -Fc`, start an empty machine or container, restore via `pg_restore --no-owner`, launch the app, compare `books` and `loans` row counts, and time the minutes.\n- Write a one-page blameless postmortem covering timeline (with timezone), impact, root cause, and at least 2 action items with owners and due dates.\n\nScan an outdated base image in CI to confirm Trivy fails the run. Everything works free locally and on GitHub Actions.\n\nSubmit a repo link with the CI workflow, backup/restore commands, measured minutes, row-count output, and `POSTMORTEM.md`.",
+            "hintStartMd": "Start a timer the moment you begin restoring and jot down timestamps as you go. Make sure `pg_dump` and `pg_restore` match the major version of your PostgreSQL server.",
+            "hintPitfallMd": "Writing a postmortem to blame an individual makes people hide mistakes next time. Focus on why the process or CI allowed the failure through and turn fixes into concrete guardrails.",
             "criteria": [
               {
                 "title": "CI blocks images with a critical vulnerability that has a fix",
@@ -809,9 +809,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write an API that takes a text and returns its 10 most frequent words. Submit a repo that someone else can run using only the README.",
-            "hintStartMd": "Write and try the counting function alone, then wrap it with FastAPI.",
-            "hintPitfallMd": "Counting \"Word\" and \"word\" separately, or leaving commas attached to words.",
+            "briefMd": "Before adding AI features to `library-api`, build a small Python service that returns the top 10 keywords from reader book reviews.\n\nYour repo needs to cover these items:\n\n- Write typed `count_words(text: str) -> dict[str, int]` that lowercases text, strips punctuation, handles empty input cleanly, and returns top 10 words.\n- Lock dependencies with `uv` (`pyproject.toml`, `uv.lock`, `.venv/` in `.gitignore`). Delete `.venv` and rebuild via `uv sync --locked`.\n- Wrap it in FastAPI `POST /top-words` with a Pydantic `BaseModel` and `TestClient` tests; missing fields must return `422` naming the field.\n\nTest `\"\"` and send `{}` to `POST /top-words` to verify `422` names `[\"body\", \"text\"]`.\n\nSubmit a repo link with `main.py`, `test_main.py`, `pyproject.toml`, `uv.lock`, and a `README.md` showing rebuild steps, tests, and a `curl` example.",
+            "hintStartMd": "Finish and test the word-counting function on sample and empty strings before wrapping it in FastAPI. Keeping pure logic separate makes testing straightforward.",
+            "hintPitfallMd": "Counting \"Read\" and \"read\" separately or leaving commas attached to words skews the counts. Lowercase the text and strip punctuation before tallying.",
             "criteria": [
               {
                 "title": "The counting function has type hints and handles empty text",
@@ -848,9 +848,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Pick a public dataset and make a notebook: 3 observations about the data, one classification model, and a chart of train and validation scores. Score the test set only once, at the end.",
-            "hintStartMd": "First score the simplest guess: always pick the largest class.",
-            "hintPitfallMd": "Reporting only accuracy on unbalanced classes. 95% can be pure guessing.",
+            "briefMd": "The `library-api` team wants to flag late returns early, so rehearse EDA, baselines, and overfitting on a public dataset (or one built into `scikit-learn`).\n\nYour notebook or script should do these tasks:\n\n- Use Pandas (`shape`, `isna().sum()`, `duplicated().sum()`, `describe()`, `value_counts(normalize=True)`) to note 3 findings: missing rows, a skewed column, and the smallest class.\n- Split `train` / `val` / `test` (`stratify=y`, `random_state=42`). Score `DummyClassifier` first, beat it with `make_pipeline(StandardScaler(), LogisticRegression())`, and name the hardest class from the confusion matrix.\n- Sweep decision tree `max_depth`, plot `train` vs `val` scores, and mark where overfitting starts. Run `test` once at the very end.\n\nSubmit a repo link with the notebook (or script and charts) plus a `README.md` summarizing the 3 findings, scores, and overfitting mark.",
+            "hintStartMd": "Score a `DummyClassifier` that always picks the majority label first. Without that baseline, you cannot tell whether your real model learned anything useful.",
+            "hintPitfallMd": "Reporting raw `accuracy` on imbalanced classes can mislead badly, since blind guessing may hit `95%`. Read the confusion matrix and fit `StandardScaler` on `train` data only.",
             "criteria": [
               {
                 "title": "You state the missing rows, a skewed column and a small group",
@@ -882,9 +882,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write a short explanation for someone outside AI: how a language model reads text and predicts the next piece. About 500 words, with a table of token counts for the same passage in Vietnamese and English.",
-            "hintStartMd": "Count the tokens first with an existing tool, the numbers will suggest the story.",
-            "hintPitfallMd": "Saying the model \"understands\" and stopping there. Say what it computes.",
+            "briefMd": "Librarians working on `library-api` ask why Vietnamese prompts cost more than English and why whole books slow answers down. Write a ~500-word explainer for non-AI teammates.\n\nYour guide needs to cover these items:\n\n- Count real tokens for the same ~100-word `library-api` paragraph in Vietnamese and English (locally with a free tool like `tiktoken`), put numbers in a table, and explain the gap.\n- Explain `temperature` (e.g., `0.0` vs `0.8`) and why long context is slower and costlier (APIs bill per token, while attention compute grows with the square of the length).\n- Add a 1-minute self-attention section with one pronoun example (like how \"it\" links back to an earlier noun in a library sentence).\n\nDescribe what the model computes (weights and next-token probabilities) rather than saying it \"understands\". Submit a doc or repo link with the table and counting script.",
+            "hintStartMd": "Run your local token counter on both paragraphs first. Seeing the real gap between Vietnamese and English counts gives you concrete material to explain.",
+            "hintPitfallMd": "Saying the model simply \"understands\" text skips the actual mechanism. Explain how it splits text into tokens and scores relevance to predict the next token.",
             "criteria": [
               {
                 "title": "The token table has real numbers and the reason the two languages differ",
@@ -917,9 +917,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write a tool that turns free text into JSON, for example a job post into title, salary and location. Include scores for the first and final prompt on the same 20 samples.",
-            "hintStartMd": "Write the right answers for the 20 samples yourself before writing the prompt.",
-            "hintPitfallMd": "Putting the API key in the code. Use an environment variable and keep it out of Git.",
+            "briefMd": "Readers email free-text donation notes to `library-api`, making staff retype title, author, year, and condition. Build a Python extractor returning strict JSON.\n\nYour tool needs to do these tasks:\n\n- Prepare 20 samples with ground-truth answers. Score an initial prompt against a refined one (role, constraints, `null` for missing data, 2 examples) showing higher accuracy.\n- Validate all 20 outputs with Pydantic (`model_validate_json`) so missing fields become `null`.\n- Set a `timeout`, retry `429`/`5xx` with backoff and jitter (skip `400`/`401`), and log `input_tokens` and `output_tokens`.\n\nSimulate a `429` to verify retries wait and then fail clearly. Use a free tier or local Ollama; never commit API keys to the repo and set a spending cap before calling paid APIs.\n\nSubmit a repo link with code, 20 samples, the score table, and the simulated `429` log.",
+            "hintStartMd": "Write the expected JSON answers for all 20 samples before crafting your first prompt. A fixed answer key lets you score every prompt change fairly.",
+            "hintPitfallMd": "Hardcoding an API key in source files exposes it in Git and invites surprise charges. Load keys from environment variables and enable a hard spending cap first.",
             "criteria": [
               {
                 "title": "You have numbers showing the final prompt beats the first",
@@ -951,9 +951,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Let a model use one of your lookup functions, such as train times or stock. Submit a repo with a log of 10 questions: 5 that need the function and 5 that do not.",
-            "hintStartMd": "Describe the function as you would to a new colleague: when to use it and when not to.",
-            "hintPitfallMd": "Trusting the model's arguments and pasting them straight into SQL.",
+            "briefMd": "Readers ask the `library-api` assistant how many copies remain today, which a language model cannot know on its own. Let it call one read-only Python lookup over local JSON or SQLite data.\n\nYour code needs to meet these points:\n\n- Register one lookup tool (like `check_book_stock`) with a clear description and `MAX_STEPS` cap. Log 10 questions: 5 needing the tool (called) and 5 general (skipped).\n- Validate arguments with Pydantic (`extra=\"forbid\"`, type and range checks) before execution; return a short, safe error message instead of a stack trace.\n\nSend 5 bad arguments (negative number, empty string, `is_admin: true`, wrong type, SQL-like text) so all 5 are blocked with explanations back to the model.\n\nLocal Ollama runs free; with paid APIs, keep API keys out of the repo and set a spending cap first. Submit a repo link, 10-question log, and 5 blocked-arg logs.",
+            "hintStartMd": "Write the tool description as if briefing a new teammate on when to use it and when to skip it. Keep the function read-only for safety.",
+            "hintPitfallMd": "Trusting model-generated arguments and concatenating them straight into SQL creates SQL injection bugs. Validate strictly with Pydantic and use parameterized queries.",
             "criteria": [
               {
                 "title": "The function is called for the 5 that need it and not for the others",
@@ -986,9 +986,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Build an assistant that answers from your own documents with citations. Include a table comparing two ways of splitting them on the same 10 questions.",
-            "hintStartMd": "Check the search before you connect a model. With the wrong passage, every model answers wrong.",
-            "hintPitfallMd": "Not giving the model a \"not in the documents\" way out, so it makes things up.",
+            "briefMd": "Borrowing rules and FAQs for `library-api` are too long to paste into every prompt. Build a local RAG assistant on PostgreSQL with `pgvector` (Docker) that cites passages.\n\nYour assistant needs to hit these points:\n\n- Compare 2 chunking strategies (fixed-size vs Markdown headings with metadata) on the same 10 questions in a table showing which finds the right passage more often.\n- Store embeddings in `pgvector` (`CREATE EXTENSION IF NOT EXISTS vector;`, HNSW index) so paraphrased queries match in under `200 ms` (`EXPLAIN ANALYZE` or timed).\n- Label chunks `[S1]`, `[S2]`, verify cited IDs exist in code, and test 5 out-of-scope questions returning \"not found\".\n\nOllama runs embeddings and LLMs locally for free; with paid APIs, keep API keys out of the repo and set a spending cap first.\n\nSubmit a repo link with code, `compose.yaml`, chunking table, timing under `200 ms`, and the 5 out-of-scope logs.",
+            "hintStartMd": "Evaluate retrieval quality before connecting the LLM to answer. If search pulls the wrong chunk, even a strong model will give the wrong answer.",
+            "hintPitfallMd": "Without explicit permission to reply \"not found in the documents\", models tend to invent details. Add that rule to the prompt and verify every `[S#]` citation in code.",
             "criteria": [
               {
                 "title": "The table shows which split finds the right passage more often",
@@ -1025,9 +1025,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write a small MCP server that can read files in exactly one folder. Include half a page on three of your problems: which need an agent and which do not.",
-            "hintStartMd": "Make one read-only tool. Leave writing and deleting for later.",
-            "hintPitfallMd": "Only checking that the path starts with the folder name. ../ or a symbolic link gets around it.",
+            "briefMd": "Librarians want an AI tool reading `library-api` notes in one folder without risking `.env` or parent directories. Build a small read-only MCP server.\n\nYour project should cover these tasks:\n\n- Write a `FastMCP` server over `stdio` (log to `stderr`, never `print` to `stdout`) exposing read-only access inside one allowed folder.\n- Connect an MCP client or local MCP Inspector (free) to list and invoke the tool.\n- Enforce `resolve()` plus `is_relative_to(ALLOWED_ROOT)` with audit logging, blocking 5 escapes: `../`, `sub/../../`, absolute path, external symlink, and `%2e%2e` (or `\\0`).\n\nIf connecting a paid client, never commit API keys to the repo and set a spending cap first; MCP Inspector is free.\n\nSubmit a repo link, 5 blocked-attempt logs, a tool-call screenshot, and a half-page note on 3 `library-api` tasks: agent vs fixed workflow.",
+            "hintStartMd": "Start with a single read-only tool and verify it in MCP Inspector first, then harden path validation and add audit logs.",
+            "hintPitfallMd": "Checking `\"..\" not in path` is easily bypassed with symlinks or `%2e%2e` encoding. Always call `resolve()` on the real path before checking `is_relative_to`.",
             "criteria": [
               {
                 "title": "All three problems have a reason for using or not using an agent",
@@ -1064,9 +1064,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write a 20-question evaluation set for your week 6 assistant, then compare two models. Submit the results table and one sentence: which model you pick and why.",
-            "hintStartMd": "Take questions real users ask, then add a few hard ones and a few outside the documents.",
-            "hintPitfallMd": "Tuning the prompt until all 20 pass. You are then only memorising the set.",
+            "briefMd": "Editing week 6's `library-api` prompt by feel can fix one answer while breaking three others. Build a 20-question eval to compare prompts and models.\n\nYour eval needs to cover these items:\n\n- Write `eval_set.jsonl` with 20 questions (routine, hard, out-of-scope), reference answers, and grading rules so another grader gets the same score.\n- Run an eval script at `temperature=0` (if the model allows it) logging prompt versions (`v1.0`, `v1.1`), before/after scores, and question IDs that regressed or improved.\n- Run those 20 questions on 2 models (e.g., two sizes, or one hosted and one local Ollama) and tabulate score, cost per 1,000 queries, and p95 latency.\n\nKeep API keys out of the repo and set a spending cap before running paid batch calls.\n\nSubmit a repo link with `eval_set.jsonl`, script, changelog, model table, and a one-sentence model choice with reason.",
+            "hintStartMd": "Start from real questions readers ask, then mix in a few edge cases and out-of-scope questions so the set tests real weaknesses.",
+            "hintPitfallMd": "Tuning the prompt until it scores 20/20 on one small set overfits your wording to those exact questions. Keep a handful of unseen prompts aside as a sanity check.",
             "criteria": [
               {
                 "title": "Someone else grading with your answers gets the same result",
@@ -1104,9 +1104,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Get your assistant ready for real use: measure cost, attack it, and test it with the provider down. Submit a one-page report with numbers and screenshots.",
-            "hintStartMd": "First log tokens, cost and time for each question, the other parts need these numbers.",
-            "hintPitfallMd": "Only telling the model \"do not follow strange orders\". Limit its permissions in code.",
+            "briefMd": "The `library-api` assistant is nearly ready, so protect against runaway token bills, prompt injection inside notes, and provider outages.\n\nYour readiness check covers these items:\n\n- Log `input_tokens`, `output_tokens`, `estimated_cost_usd`, and `latency_ms` per request to report average cost, p95 latency, and a daily per-user quota.\n- Wrap untrusted text in `<untrusted_document>...</untrusted_document>` (escaping closing tags) and enforce permissions in code; 5 injection samples leak nothing and trigger no action.\n- Add a short timeout, circuit breaker (Closed, Open, Half-Open), and fallback. Block provider access: the app still opens and states which part is paused.\n\nNever commit API keys to the repo and set a spending cap before calling paid APIs (or use local Ollama). Submit a repo link and one-page `AI-READINESS.md` with data and screenshots.",
+            "hintStartMd": "Instrument token counts, cost, and latency logging first. Every quota check and p95 measurement later depends on those records.",
+            "hintPitfallMd": "Simply telling the model in the system prompt to ignore suspicious instructions does not stop prompt injection. Separate untrusted data and enforce permissions in code.",
             "criteria": [
               {
                 "title": "You have the cost of one question and the time within which 95% finish",
@@ -1154,9 +1154,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Record 1 minute: introduce yourself, describe your day, then act out ordering in a café. Put the file somewhere with a viewable link and paste the link.",
-            "hintStartMd": "Write your 5 introduction sentences, read them aloud 3 times, put the paper away and record.",
-            "hintPitfallMd": "Forgetting -s when you talk about someone else: she works, he goes.",
+            "briefMd": "It is your first morning at an international café workspace, where you meet a new teammate and order a drink.\n\nYour 1-minute recording (about 9 to 11 sentences) should cover these points:\n\n- Introduce your name, country, and job in 3 to 4 sentences without reading notes.\n- Describe your daily routine in 3 to 4 sentences using clock times and `always` or `usually`.\n- Act out ordering one item politely (`I'd like...` or `Could I have...`) and asking the price (`How much is...?`).\n\nPractise the sample sentences in LearnOps Speaking to work on final sounds, then record your own talk on your phone. Upload it to Drive and submit a viewable link.",
+            "hintStartMd": "Draft 5 quick intro lines, read them aloud three times, then put the notes away and record. Focus on clear words instead of speed.",
+            "hintPitfallMd": "Dropping the `-s` for he or she breaks the present simple, such as saying `she work`. Whenever you talk about another person, say `she works` or `he goes`.",
             "sampleMd": "I'm Lan. I'm from Vietnam. I'm a nurse. I usually get up at six. Can I have a coffee, please? How much is it?",
             "criteria": [
               {
@@ -1194,9 +1194,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write an email of about 120 words to a friend who is coming to visit: what you did last weekend, how to get from the bus station to your home, and the plan for the visit.",
-            "hintStartMd": "Use three paragraphs, one idea in each.",
-            "hintPitfallMd": "Using did with a past verb: say did you go, not did you went.",
+            "briefMd": "A friend is visiting next weekend and asks about last weekend, how to reach your home from the bus station, and your plans together.\n\nYour email (~120 words, 8 to 10 sentences) should do these tasks:\n\n- Recount last weekend with at least 5 accurate past-tense verbs (Past Simple, plus Past Continuous where natural).\n- Give directions from the bus station using landmarks (`go straight`, `turn left`, `walk past`).\n- Include 1 comparative (`faster than`, `more comfortable than`) and 1 plan with `be going to`.\n\nAsk a friend to trace your directions to confirm they lead to your door. Submit a viewable link to your email.",
+            "hintStartMd": "Split the email into three short paragraphs: last weekend, directions, and the visit plan. One topic per paragraph keeps the writing easy to follow.",
+            "hintPitfallMd": "Using a past verb after `did` or `didn't` creates double-past mistakes like `did you went`. Always keep the main verb in base form: `did you go`.",
             "sampleMd": "Last Saturday I went to the market and bought some fish. From the bus station, go straight and turn left at the bank. On Sunday we're going to visit the old town. It's quieter than the city centre.",
             "criteria": [
               {
@@ -1229,9 +1229,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write about 150 words giving your opinion: \"Should online study replace the classroom?\" Include 2 reasons, one example and at least 2 conditional sentences.",
-            "hintStartMd": "Write your opinion first, then two sentences with because.",
-            "hintPitfallMd": "Putting would after if: say If I had more time, I would study at home.",
+            "briefMd": "Your study group is debating whether online classes should replace meeting in a classroom and wants your short take before the next meetup.\n\nYour paragraph (~150 words, 7 to 9 sentences) should include these points:\n\n- State a clear opinion up front (such as `In my view,...`), supported by 2 distinct reasons and 1 concrete example.\n- Write 1 correct First Conditional (`If + present, will + base verb`) for a realistic possibility.\n- Write 1 correct Second Conditional (`If + past, would + base verb`) for an imagined scenario.\n\nScan every `if` clause to confirm neither `will` nor `would` follows `if`. Submit a viewable link to your 150-word paragraph.",
+            "hintStartMd": "Start with your one-sentence opinion, then draft two short lines beginning with `because`. Once your reasons are set, adding an example and conditionals is easy.",
+            "hintPitfallMd": "Putting `will` or `would` inside the `if` clause breaks the pattern. Write `If I had more time, I would study at home`, never `If I would have`.",
             "criteria": [
               {
                 "title": "There is a clear opinion, 2 reasons and one example",
@@ -1259,9 +1259,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Choose an English news story of about 400 words. Write a 2-sentence summary, then 100 words on what may happen next, reporting what one person in the story said.",
-            "hintStartMd": "Read the headline and the first sentence of each paragraph, then the whole story.",
-            "hintPitfallMd": "Copying sentences from the story. A summary uses your own words.",
+            "briefMd": "A coworker missed a ~400-word English news story you both follow and asks for a quick recap plus what might happen next.\n\nComplete these three points:\n\n- Link the original article and write a 2-sentence summary in your own words, copying zero sentences.\n- Write ~100 words (5 to 6 sentences) with 3 guesses at different certainty levels (`must`, `might`/`could`, `can't`).\n- Add 1 reported-speech sentence (like `She said that...`, tense shifted) quoting someone from the story.\n\nCompare your summary with the article to be sure nothing is lifted verbatim. Submit a viewable link with the article URL, summary, and paragraph.",
+            "hintStartMd": "Skim the headline, lead, and the first sentence of each paragraph before reading in full. That surfaces the core story fast.",
+            "hintPitfallMd": "Pasting whole sentences from the article defeats summarizing practice. Close the tab and write your 2 sentences from memory in plain words.",
             "criteria": [
               {
                 "title": "The 2-sentence summary has the main point and copies nothing",
@@ -1289,9 +1289,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Read a professional article of about 1,000 words in your field. Record a 5-minute talk about it, with a 5-bullet summary.",
-            "hintStartMd": "Turn the article into 5 bullets, then speak from the bullets.",
-            "hintPitfallMd": "Writing out the full talk and reading it. Listeners notice at once.",
+            "briefMd": "It is your turn to run Friday's 5-minute lightning talk, sharing a ~1,000-word specialist article with colleagues outside your field.\n\nComplete both parts:\n\n- Distill the article into 5 plain-language bullet points an outsider can understand.\n- Record a 5-minute talk from that outline (no full script), using at least 4 signposting phrases (`Today I'd like to walk you through...`, `Moving on to...`, `What matters most here is...`, `To sum up...`).\n\nRecord on your phone or computer, then listen back for natural pauses. Submit the article link, 5 bullets, and your 5-minute recording link.",
+            "hintStartMd": "Build a brief 5-bullet keyword outline and speak straight from it. Skipping a word-for-word script keeps your delivery conversational.",
+            "hintPitfallMd": "Reading a fully written script out loud flattens your intonation and listeners spot it right away. Keep only keywords on screen so you formulate sentences live.",
             "criteria": [
               {
                 "title": "You speak for 5 minutes from an outline with 4 different linking phrases",
@@ -1319,9 +1319,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write the same news (for example \"the project is two weeks late\") in two versions of about 150 words each: a formal letter to a client and a message to a close colleague.",
-            "hintStartMd": "Write the colleague version first, then change it sentence by sentence into a formal one.",
-            "hintPitfallMd": "Filling a formal letter with idioms. One in the wrong place is worse than none.",
+            "briefMd": "A project you are running has slipped by two weeks, and today you need to share that same update with both the client and a close teammate without mixing up the tone.\n\nYour two pieces (about 150 words, or 6 to 8 sentences each) should cover these points:\n\n- Write a formal email to the client in clear Plain English (for example `Please note there will be a short delay.`).\n- Write a casual message to a close colleague that works in at least 2 idioms accurately (such as `on the same page` or `cut corners`).\n\nHide the labels and let another reader guess which note is for the client and which is for your teammate. Submit a viewable link with both versions and their guess.",
+            "hintStartMd": "Draft the casual note to your colleague first to pin down the facts, then rewrite each point in calm, direct formal prose for the client.",
+            "hintPitfallMd": "Stuffing casual idioms into a client email can sound flippant or off-tone. Save idioms for the teammate message and stick to clear, plain wording with the client.",
             "criteria": [
               {
                 "title": "The informal version uses 2 idioms in the right situation",
@@ -1359,9 +1359,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Record yourself reading the 4 sounds mā, má, mǎ, mà, the word māma, and 10 pinyin syllables picked at random by someone else or from a pinyin chart. Paste the link.",
-            "hintStartMd": "Listen to one sound, repeat it at once, then compare the two recordings.",
-            "hintPitfallMd": "Rushing the third tone. It goes low first, then rises slightly.",
+            "briefMd": "You are starting Chinese and want a listener to tell your tones apart without relying on sentence context.\n\nYour recording (15 items) needs to cover these parts:\n\n- Read `mā`, `má`, `mǎ`, `mà` (e.g., `妈 (mā)` mother, `马 (mǎ)` horse) plus `妈妈 (māma)` ending in a light neutral tone.\n- Pick 10 random syllables from a pinyin chart (mixing `b`/`p`, `d`/`t`) and read them without hearing reference audio first.\n\nPractise in LearnOps Speaking and pinyin Typing, then record on your phone. Have a listener guess at least 3 of 4 tones. Submit a viewable audio link and your 10 syllables.",
+            "hintStartMd": "Listen to a sample once, shadow it out loud, then turn the audio off before recording your own take. Comparing the two sharpens your ear quickly.",
+            "hintPitfallMd": "Pronouncing the 3rd tone too high makes listeners mistake it for the 2nd tone. Dip low first before allowing only a slight rise at the end.",
             "criteria": [
               {
                 "title": "A listener guesses at least 3 of the 4 tones, and māma ends in a neutral tone",
@@ -1395,9 +1395,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write and record an 8-line conversation in a restaurant: greet, ask a name, order one dish, ask the price, agree on a time to meet again.",
-            "hintStartMd": "Combine the three lessons, taking 2 or 3 lines from each.",
-            "hintPitfallMd": "Putting 是 before an adjective. Say 我很好, not 我是好.",
+            "briefMd": "You meet a new friend at a small Chinese diner to introduce yourself, order a dish, and agree on a time to meet again.\n\nYour 8-line dialogue (written and recorded) should cover these points:\n\n- Greet (`你好 (nǐ hǎo)`), share your name (`我叫 (wǒ jiào)`), and give your country.\n- Order one dish (`我要这个 (wǒ yào zhège)`) and ask the price (`多少钱 (duōshao qián)`).\n- Set the meeting time in Chinese order: day, part of day, then hour.\n\nPractise sample sentences in LearnOps Speaking, record on your phone, and avoid `是 (shì)` before adjectives. Submit a viewable link with your 8-line script (Simplified Chinese with pinyin) and recording.",
+            "hintStartMd": "Pull 2 or 3 sample sentences from each lesson this week and stitch them into a short back-and-forth. Keep the pace calm so every tone lands cleanly.",
+            "hintPitfallMd": "Placing `是 (shì)` before an adjective (`我是好 (wǒ shì hǎo)`) translates directly from English and sounds wrong. Use `很 (hěn)` instead: `我很好 (wǒ hěn hǎo)`.",
             "sampleMd": "你好！你叫什么名字？ 我叫兰，我是越南人。 我要一碗面。多少钱？ 十五块。 明天下午三点见！",
             "criteria": [
               {
@@ -1430,9 +1430,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write an 8-sentence diary about yesterday: what you did, what you did not do, and a comparison of two things or two people.",
-            "hintStartMd": "List 5 things in your own language and mark the finished ones.",
-            "hintPitfallMd": "Using 没 together with 了. Say 我没去, not 我没去了.",
+            "briefMd": "You are jotting down a quick diary entry about yesterday's errands and comparing two cafes or items you recently picked out.\n\nYour 8-sentence diary should meet these points:\n\n- Include at least 3 sentences using `了 (le)` for finished actions or new states.\n- Write at least 1 negative sentence using `没 (méi)` properly.\n- Add 2 comparisons with `比 (bǐ)` without placing `很 (hěn)` before the adjective (put `一点儿 (yìdiǎnr)` or `得多 (de duō)` after the adjective if needed).\n\nInspect your `没 (méi)` sentence so `了 (le)` does not sneak in. Submit a viewable link with your 8-sentence diary in Simplified Chinese (pinyin optional).",
+            "hintStartMd": "Jot down 5 things from yesterday in your native language first and mark which ones happened or did not. Translating from a tiny list keeps each sentence focused.",
+            "hintPitfallMd": "Combining `没 (méi)` with `了 (le)` as in `我没去了 (wǒ méi qù le)` is a classic slip. For an action that did not happen, say `我没去 (wǒ méi qù)`.",
             "sampleMd": "昨天我买了一本书。我没去学校。这本书比那本贵。",
             "criteria": [
               {
@@ -1461,9 +1461,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write a note to your housemate before you leave for 3 days: 6 requests that use 把 and result complements.",
-            "hintStartMd": "Start with familiar tasks: close the window, wash the dishes, put the keys on the table.",
-            "hintPitfallMd": "Leaving the verb alone after 把. It needs a result or a destination.",
+            "briefMd": "You are leaving town for 3 days and want to leave a friendly note asking your housemate to handle a few chores before you return.\n\nYour 6-sentence note needs to cover these points:\n\n- Write 4 sentences using `把 (bǎ)` where every verb is followed by a clear result or destination (like `请把门打开 (qǐng bǎ mén dǎkāi)`).\n- Use at least 2 result complements accurately, such as `完 (wán)`, `懂 (dǒng)`, or `好 (hǎo)`.\n\nCheck each `把 (bǎ)` sentence so the verb never ends bare. Practise tricky characters in Writing characters. Submit a viewable link with the 6-sentence note and pinyin.",
+            "hintStartMd": "Pick everyday chores around the home like closing a window, washing dishes, or putting keys on the table. Specific objects make `把 (bǎ)` feel natural.",
+            "hintPitfallMd": "Leaving a bare verb at the end of a `把 (bǎ)` sentence makes it ungrammatical. Always state what happened to the object or where it ended up.",
             "sampleMd": "请把窗户关上。请把钥匙放在桌子上。碗要洗干净。",
             "criteria": [
               {
@@ -1492,9 +1492,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Find a passage of about 150 characters without pinyin. Write 3 questions and answers, then 6 sentences with your opinion about it.",
-            "hintStartMd": "Read once without a dictionary and underline only what blocks the main idea.",
-            "hintPitfallMd": "Using half of a pair. 虽然 usually goes with 但是.",
+            "briefMd": "It is time to read short Chinese passages without pinyin and link opinions across multi-clause sentences.\n\nYour work should cover three parts:\n\n- Pick a ~150-character Simplified Chinese passage with no pinyin; attach its link or screenshot.\n- Write 3 comprehension questions and answers matching the passage.\n- Write 6 opinion sentences using at least 4 conjunction pairs: `因为……所以…… (yīnwèi... suǒyǐ...)`, `虽然……但是…… (suīrán... dànshì...)`, `如果……就…… (rúguǒ... jiù...)`, `不但……而且…… (búdàn... érqiě...)`.\n\nCheck every pair keeps both halves. Submit a viewable link with the passage, 3 Q&As, and 6 sentences.",
+            "hintStartMd": "Read through the entire passage once without a dictionary, underlining only spots that block the main idea. That trains your eyes to read characters in chunks.",
+            "hintPitfallMd": "Dropping half of a paired conjunction breaks the flow. Whenever you open with `虽然 (suīrán)`, follow through with `但是 (dànshì)` in the next clause.",
             "sampleMd": "虽然学中文很难，但是很有意思。因为我每天练习，所以进步很快。",
             "criteria": [
               {
@@ -1523,9 +1523,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Choose a 1-minute clip in Chinese with subtitles to check against. Submit your transcript, your accuracy, and a 5-sentence summary of a news story on the same topic.",
-            "hintStartMd": "Listen to the whole clip twice, then pause sentence by sentence.",
-            "hintPitfallMd": "Turning subtitles on from the start. That practises reading, not listening.",
+            "briefMd": "You want sharper listening from Chinese film dialogue and faster reading on news filled with formal function words.\n\nComplete both parts:\n\n- Pick a 1-minute Chinese clip with subtitles. Listen twice with subtitles off, transcribe, then check captions, mark mistakes, and note accuracy (aim over `80%`).\n- Read a news story on the same topic (spotting `将 (jiāng)`, `被 (bèi)`, `于 (yú)`, `而 (ér)`) and write a 5-sentence summary.\n\nKeep captions off during the first two listens so you train listening, not reading. Submit clip URL, marked transcript with %, article URL, and summary.",
+            "hintStartMd": "Play the entire 1-minute clip twice for context before pausing line by line to transcribe. Knowing the scene helps catch fast syllables.",
+            "hintPitfallMd": "Leaving subtitles on from the start turns listening practice into a reading exercise. Hide the captions until your draft transcript is finished.",
             "criteria": [
               {
                 "title": "The 5 sentences give the main points of the news story",
@@ -1553,9 +1553,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write a formal letter of about 400 characters proposing cooperation between two schools or companies, in 4 paragraphs.",
-            "hintStartMd": "Outline 4 paragraphs: why you write, the proposal, benefits for both sides, next step.",
-            "hintPitfallMd": "Mixing in casual words. Use 您 and 贵公司, not 你 and 你们公司.",
+            "briefMd": "You are drafting a formal cooperation letter between two schools or companies, where casual phrasing would sound disrespectful.\n\nYour ~400-character Simplified Chinese letter needs these points:\n\n- Write 4 paragraphs: purpose, proposal, mutual benefits, and next steps.\n- Open each paragraph with a different link word: `此外 (cǐwài)`, `然而 (rán'ér)`, `因此 (yīncǐ)`, `综上所述 (zōngshàng suǒshù)`.\n- Follow formal letter form: greeting, closing, `您 (nín)`, `贵公司 (guì gōngsī)`, and formal verbs (`协助 (xiézhù)`, `调整 (tiáozhěng)`).\n\nScan for casual `你 (nǐ)` or `帮 (bāng)` and upgrade them. Submit a viewable link to your 4-paragraph letter.",
+            "hintStartMd": "Outline one sentence per paragraph before drafting the full letter. Knowing each paragraph's single job makes choosing transition words straightforward.",
+            "hintPitfallMd": "Mixing casual pronouns into business writing lowers your register. Use `您 (nín)` and `贵公司 (guì gōngsī)` instead of `你 (nǐ)` and `你们公司 (nǐmen gōngsī)`.",
             "sampleMd": "尊敬的王经理：您好！……此致 敬礼",
             "criteria": [
               {
@@ -1584,9 +1584,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Translate about 300 characters of Chinese into your language, from a text with at least 2 idioms. Add notes: where the idioms come from and 3 choices you hesitated over, with your reasons.",
-            "hintStartMd": "Translate it quickly, wait a day, then reread your version without the original.",
-            "hintPitfallMd": "Translating an idiom word by word. Find an expression with the same meaning.",
+            "briefMd": "A blog wants to publish a ~300-character Chinese passage with idioms, needing a natural translation instead of stiff word-for-word phrasing.\n\nYour submission should include these items:\n\n- Pick a ~300-character Simplified Chinese text containing at least 2 idioms (`成语 (chéngyǔ)`, like `一举两得 (yì jǔ liǎng dé)`, `半途而废 (bàn tú ér fèi)`) and translate it naturally.\n- Explain the origin and figurative meaning of both idioms.\n- Note 3 phrasing choices you hesitated over and why you picked your final words.\n\nRe-read your translation a day later without the source to catch stiffness. Submit source, translation, idiom notes, and 3 choices.",
+            "hintStartMd": "Produce one quick draft for meaning first, then step away for a day and polish the translation alone as a reader who never saw the source.",
+            "hintPitfallMd": "Translating idioms character by character usually reads awkwardly or loses the point. Look for an equivalent natural expression that carries the same image and tone.",
             "criteria": [
               {
                 "title": "You explain correctly where the 2 idioms come from",
@@ -1630,9 +1630,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write your name in katakana, 10 hiragana words and 10 katakana words by hand. Take a photo, then record yourself reading all 20. Paste a link to the folder with the photo and recording.",
-            "hintStartMd": "Choose words with voiced, combined and double sounds: がっこう, きょう, きって.",
-            "hintPitfallMd": "Mixing up similar letters: シ and ツ, ソ and ン.",
+            "briefMd": "You are making a handwritten name card and starter word sheet to read Japanese straight in kana without leaning on romaji.\n\nYour sheet and recording need to cover these items:\n\n- Handwrite 10 hiragana words without the chart, including voiced (`が`), combined (`きょう`), and double sounds (`がっこう`, `きって`).\n- Handwrite your name and 10 katakana words, keeping look-alikes distinct (`シ` vs `ツ`, `ソ` vs `ン`).\n- Record yourself reading all 20 words with accurate length for small `っ` and long vowels.\n\nPractise strokes in Writing characters and sounds in Speaking first, then record on your phone. Submit a viewable folder link holding the photo and recording.",
+            "hintStartMd": "Include compact examples like `がっこう`, `きょう`, and `きって` so you practise voiced, combined, and double sounds in one go.",
+            "hintPitfallMd": "Mixing up look-alike katakana pairs such as `シ` with `ツ` or `ソ` with `ン` changes the whole word. Check stroke direction carefully before writing.",
             "sampleMd": "がっこう, きょう, きって, でんわ / コーヒー, パン, テレビ",
             "criteria": [
               {
@@ -1671,9 +1671,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write and record 8 sentences: introduce yourself, say what you ate today and where, and ask a friend for 2 favours.",
-            "hintStartMd": "Take 2 or 3 sentences from each lesson and keep them short.",
-            "hintPitfallMd": "Reading the particle は as ha. As a particle it sounds like wa.",
+            "briefMd": "You chat with a Japanese classmate at a café: introduce yourself, mention what you ate today, and ask for two small favours.\n\nYour 8-sentence piece (written and recorded) should do the following:\n\n- Introduce your name, country, and job using `は` and `です`.\n- Say what you ate or drank today and where, placing `を` and `で` in the right spots.\n- Make 2 polite requests using the `て` form (`～てください`).\n\nPractise sample sentences in LearnOps Speaking, record on your phone, and verify you pronounce topic `は` as `wa` and `を` as `o`. Submit a viewable link with your 8-sentence kana script and audio recording.",
+            "hintStartMd": "Take 2 or 3 short lines from each lesson this week and keep the verb at the end of every sentence before linking them into a paragraph.",
+            "hintPitfallMd": "Reading the topic particle `は` as `ha` is a common beginner slip. Whenever `は` marks the topic, pronounce it `wa`, and pronounce `を` as `o`.",
             "sampleMd": "わたしはランです。ベトナムじんです。レストランでパンをたべました。ちょっとまってください。",
             "criteria": [
               {
@@ -1706,9 +1706,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write 10 sentences about giving presents: who gave what to whom, how you felt, and what you would do next time.",
-            "hintStartMd": "Draw an arrow from giver to receiver, then choose the verb.",
-            "hintPitfallMd": "Using あげる when someone gives to you. That should be くれる.",
+            "briefMd": "After a birthday gift exchange with friends and family, you jot down who gave what to whom, how you felt, and what you would do next time.\n\nYour 10-sentence text needs to cover these points:\n\n- Use all three verbs `あげる`, `くれる`, and `もらう` with the correct giving and receiving direction.\n- Include 2 sentences with `～たら` and 1 sentence with `～ば` used naturally for next time.\n\nDraw a quick arrow from giver to receiver next to each draft sentence to double-check the direction. Submit a viewable link with your 10 Japanese sentences.",
+            "hintStartMd": "Note who gives and who receives first, and draw an arrow pointing toward or away from you before picking `あげる`, `くれる`, or `もらう`.",
+            "hintPitfallMd": "Using `あげる` when someone gives a gift to you reverses the perspective in Japanese. If the giver is the subject and the gift comes to you, use `くれる`; if you are the subject, use `もらう`.",
             "sampleMd": "ともだちがわたしにほんをくれました。わたしはははにはなをあげました。じかんがあったら、てがみもかきます。",
             "criteria": [
               {
@@ -1737,9 +1737,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Write about 200 characters on an unlucky week with a good ending: 3 things that happened to you, then what you worked on and can do now.",
-            "hintStartMd": "Use familiar cases: caught in the rain, wallet stolen, something broken by a sibling.",
-            "hintPitfallMd": "The person who did it takes に, not が or を.",
+            "briefMd": "You had an unlucky week (rain, missed trains, small mishaps) that ended on a bright note thanks to a habit you built.\n\nYour piece of about 200 characters (6 to 8 sentences) should do the following:\n\n- Describe 3 unlucky things that happened to you in the passive (`～れる` or `～られる`), marking the cause with `に`.\n- Use both `～ようにする` (effort to keep a habit) and `～ようになる` (a change or ability you gained) with their distinct meanings.\n\nCheck all 3 passive sentences to make sure the person or thing causing the trouble takes `に`, not `が` or `を`. Submit a viewable link to your ~200-character text.",
+            "hintStartMd": "Pick familiar scenes like getting caught in the rain, losing a wallet, or having a sibling break something to draft your passive lines quickly.",
+            "hintPitfallMd": "Marking the doer with `が` or `を` in a passive sentence breaks the grammar. Always attach `に` to the person or thing that caused the event.",
             "sampleMd": "あめにふられました。まいにちれんしゅうして、およげるようになりました。",
             "criteria": [
               {
@@ -1768,9 +1768,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Read a news story of about 600 characters. Write a 3-sentence summary and 200 characters that gently disagree with one of its points.",
-            "hintStartMd": "Look for つまり or しかし, the main point is often nearby.",
-            "hintPitfallMd": "Using わけではない as a full denial. It only denies part of the idea.",
+            "briefMd": "You read a Japanese news story of about 600 characters (for instance from NHK) and want to brief a study partner with a calm counterpoint.\n\nYour submission needs to include these parts:\n\n- Paste the link to the original article and write a 3-sentence summary capturing its main point.\n- Write about 200 characters (5 to 6 sentences) gently questioning one point, using `わけではない` and `とは限らない (かぎらない)` correctly at least once each.\n\nConfirm your `わけではない` sentence expresses partial negation (\"not necessarily\") rather than total denial. Submit a viewable link with the article URL, summary, and 200-character response.",
+            "hintStartMd": "Scan the article for `つまり` or `しかし` first. The writer's core point and turn of argument usually sit right beside them.",
+            "hintPitfallMd": "Using `わけではない` as a flat denial distorts the tone and meaning. It softens into partial negation; a flat \"no way\" is `わけがない`.",
             "sampleMd": "安いからといって、悪いわけではない。高い物がいつもいいとは限らない。",
             "criteria": [
               {
@@ -1799,9 +1799,9 @@
             }
           ],
           "homework": {
-            "briefMd": "Read a Japanese short story in the public domain, for example on Aozora Bunko. Write about 400 characters on it, with 5 formal sentences from the story or a newspaper rewritten in everyday speech.",
-            "hintStartMd": "Read once for the story, then again asking: what does the character avoid saying?",
-            "hintPitfallMd": "Retelling the plot. The task asks what you noticed, not a summary.",
+            "briefMd": "You explore a public-domain Japanese short story (such as on `青空文庫 (あおぞらぶんこ)`, Aozora Bunko) to catch literary nuance and formal sentence patterns.\n\nComplete both items below:\n\n- Write a ~400-character reflection pointing to at least 2 things the story leaves unsaid, citing the exact lines where you noticed them.\n- Take 5 formal sentences from the story or a newspaper (patterns like `にあたって`, `を問わず (とわず)`, or `をもって`) and rewrite them into natural everyday Japanese with the same meaning.\n\nReview your reflection to make sure it unpacks subtext rather than summarizing the plot. Submit a viewable link with the story link, ~400-character piece, and 5 rewritten pairs.",
+            "hintStartMd": "Read once to follow the plot, then read a second time asking what the characters avoid saying out loud and bookmark those lines.",
+            "hintPitfallMd": "Retelling the plot fills your character count without answering what stays unspoken. Focus on your own reading and quote the lines that back it up.",
             "criteria": [
               {
                 "title": "The 5 rewritten sentences keep the meaning and sound natural",
