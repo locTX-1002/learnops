@@ -408,6 +408,8 @@ export const vi = {
   "play.retry": "Thử lại",
   "play.finish": "Xong bài",
   "play.homework": "Làm bài tập đang chờ",
+  "item.checkbox": "Việc trong danh sách",
+  "item.readingProgress": "Bạn đã đọc tới đâu",
   "item.loading": "Đang tải bài học",
   "item.toc": "Nội dung bài",
   "item.showDetails": "Xem cách làm",
