@@ -47,13 +47,13 @@
 }
 .heroBand::before {
   z-index: -2;
-  background: #0d1318 url("../shell/scenes/practice.webp") 62% 52% / cover no-repeat;
+  background: #0d1318 url("../shell/scenes/account.webp") 50% 0 / cover no-repeat;
 }
 .heroBand::after {
   z-index: -1;
   background:
-    linear-gradient(180deg, rgba(10, 14, 17, 0.78) 0%, rgba(10, 14, 17, 0.28) 46%, rgba(10, 14, 17, 0.78) 100%),
-    radial-gradient(ellipse 60% 80% at 88% 58%, rgba(255, 214, 128, 0.24) 0%, rgba(255, 214, 128, 0) 70%);
+    linear-gradient(#0d1318 0, #0d131800 22%),
+    linear-gradient(90deg, #0d1318e6 0, #0d1318a6 30%, #0d131800 66%);
 }
 .heroTitle {
   font-family: "Be Vietnam Pro", system-ui, sans-serif;
@@ -99,6 +99,9 @@
   border-radius: 8px 4px 4px 8px;
   box-shadow: var(--ticket-rim), var(--ticket-shadow);
   border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.activeTicket[data-plain] {
+  grid-template-columns: minmax(0, 1fr);
 }
 .sweepWrap {
   position: absolute;
@@ -348,12 +351,6 @@
 .ticketStub::after {
   display: none;
 }
-.stubFallback {
-  font-size: 0.92rem;
-  color: var(--ink-soft);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 .serratedRight {
   display: none;
 }
@@ -379,19 +376,39 @@
 .otherRow {
   display: grid;
   gap: 0.5rem;
-  padding: 0.9rem 1.05rem 0.9rem 1.3rem;
+  padding: 0.9rem 1.3rem;
   background: linear-gradient(255deg, var(--ticket-paper) 0%, var(--ticket-paper-2) 100%);
   color: var(--ink);
   border: 1px solid var(--line-subtle);
-  border-left: 5px solid var(--action);
   border-radius: 6px;
   box-shadow: var(--ticket-rim), -2px 4px 12px rgba(15, 20, 22, 0.1);
 }
-.otherRow[data-status="paused"] {
-  border-left-color: var(--line);
+.otherProgress {
+  appearance: none;
+  flex-basis: 100%;
+  width: 100%;
+  max-width: 24rem;
+  height: 6px;
+  margin-top: 0.3rem;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line-subtle);
+  overflow: hidden;
 }
-.otherRow[data-status="done"] {
-  border-left-color: var(--good);
+.otherProgress::-webkit-progress-bar {
+  background: var(--line-subtle);
+}
+.otherProgress::-webkit-progress-value {
+  background: var(--tone, var(--good));
+}
+.otherProgress::-moz-progress-bar {
+  background: var(--tone, var(--good));
+}
+.otherRow[data-status="paused"] .otherProgress::-webkit-progress-value {
+  background: var(--line);
+}
+.otherRow[data-status="paused"] .otherProgress::-moz-progress-bar {
+  background: var(--line);
 }
 .otherMain {
   display: flex;

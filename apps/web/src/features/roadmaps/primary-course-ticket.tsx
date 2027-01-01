@@ -69,6 +69,7 @@ export function PrimaryCourseTicket({
       className={`${styles.activeTicket} ${styles.paperGrain}`}
       aria-label={t("courses.primaryLabel")}
       data-status={status}
+      data-plain={template ? undefined : ""}
     >
       <div className={styles.sweepWrap} aria-hidden="true">
         <div className={styles.headlightSweep} />
@@ -168,6 +169,12 @@ export function PrimaryCourseTicket({
               </>
             )
           )}
+          {/* Khóa tự tạo không có cuống vé chọn tuần, nên lối vào lộ trình nằm cạnh nút học. */}
+          {roadmap && !template && (nextStep || roadmap.status === "paused") && (
+            <Link className={styles.btnQuietInline} href={`/roadmaps/${roadmap.id}`}>
+              {t("courses.viewRoadmap")}
+            </Link>
+          )}
         </div>
 
         {showError && actions.problem && (
@@ -177,20 +184,16 @@ export function PrimaryCourseTicket({
         )}
       </div>
 
-      <div className={styles.ticketStub}>
-        {template ? (
+      {template && (
+        <div className={styles.ticketStub}>
           <WeekPicker template={template} roadmap={roadmap} week={week} onWeek={onWeek} />
-        ) : (
-          roadmap && (
-            <p className={styles.stubFallback}>{itemsText ?? statusOf(roadmap)}</p>
-          )
-        )}
-        {roadmap && (
-          <Link className={styles.btnQuiet} href={`/roadmaps/${roadmap.id}`}>
-            {t("courses.viewRoadmap")}
-          </Link>
-        )}
-      </div>
+          {roadmap && (
+            <Link className={styles.btnQuiet} href={`/roadmaps/${roadmap.id}`}>
+              {t("courses.viewRoadmap")}
+            </Link>
+          )}
+        </div>
+      )}
     </article>
   );
 }

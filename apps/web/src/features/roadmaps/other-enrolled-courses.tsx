@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "./actions-menu";
 import { studyHref } from "./course-data";
+import switchStyles from "./course-switch.module.css";
 import styles from "./courses-hero.module.css";
 import { ProblemMessage } from "./problem-message";
 import type { RoadmapSummary } from "./roadmap-data";
@@ -26,12 +27,12 @@ export function OtherEnrolledCourses({
 
   return (
     <section className={styles.otherEnrolled} aria-label={t("courses.otherEnrolled")}>
-      <ul className={styles.otherList}>
+      <ul className={`${styles.otherList} ${switchStyles.tones}`}>
         {roadmaps.map((roadmap) => {
           const { id, title, status, nextStep, doneCount, totalCount } = roadmap;
           const hasError = Boolean(actions.problem && actions.problemTarget === id);
           return (
-            <li key={id} className={`${styles.otherRow} ${styles.paperGrain}`} data-status={status}>
+            <li key={id} className={`${styles.otherRow} ${styles.paperGrain}`} data-status={status} data-course={roadmap.templateId ?? undefined}>
               <div className={styles.otherMain}>
                 <div className={styles.otherInfo}>
                   <h3 id={`course-${id}`} className={styles.otherTitle}>
@@ -41,6 +42,7 @@ export function OtherEnrolledCourses({
                     {statusOf(roadmap)}
                     {totalCount > 0 ? ` · ${t("dashboard.itemsDone", { done: doneCount, total: totalCount })}` : ""}
                   </span>
+                  <progress className={styles.otherProgress} value={roadmap.percent ?? 0} max={100} aria-hidden="true" />
                 </div>
                 <div className={styles.otherActions}>
                   {status === "paused" ? (
