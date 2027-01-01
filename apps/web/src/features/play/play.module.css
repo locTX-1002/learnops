@@ -226,10 +226,10 @@
 @media (max-width: 33rem) {
   .play:has(.task),
   .play[data-playing] {
-    margin-inline: -0.75rem;
+    margin-inline: calc(-1 * var(--gutter));
     border-inline: 0;
     border-radius: 0;
-    padding: 0.65rem 0.5rem 0.85rem;
+    padding: 0.9rem var(--gutter) 1.1rem;
   }
   .canvas {
     height: 16rem;

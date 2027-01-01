@@ -154,6 +154,8 @@ export const en: Record<MessageKey, string> = {
   "error.serverWaking": "The server was asleep and is starting up. Give it about half a minute; the page will load by itself.",
   "error.notFoundTitle": "This page does not exist",
   "error.notFoundBody": "The address is wrong or the page has moved.",
+  "error.goneTitle": "No longer here",
+  "error.goneTrash": "Look in the trash",
   "error.goHome": "Go to the home page",
 
   "dashboard.pageTitle": "Dashboard, LearnOps",

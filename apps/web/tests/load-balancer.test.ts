@@ -20,7 +20,7 @@ import {
   type SimulationState,
 } from "@/features/load-balancer/load-balancer-data";
 import { LOAD_BALANCER_TEXTS } from "@/features/load-balancer/load-balancer-texts";
-import { buildQuickActions, filterHits } from "@/features/search/search-data";
+import { buildPracticeHits, buildQuickActions, filterHits } from "@/features/search/search-data";
 import { SEARCH_TEXTS } from "@/features/search/search-texts";
 
 const FEATURE_DIR = path.resolve(import.meta.dirname, "../src/features/load-balancer");
@@ -227,10 +227,10 @@ describe("load-balancer copy, search entry, and CSP hygiene", () => {
   });
 
   it("is reachable from Ctrl+K quick search without breaking roadmap queries", () => {
-    expect(filterHits(buildQuickActions("vi"), "load balancer").map((h) => h.href)).toEqual([
+    expect(filterHits(buildPracticeHits("vi"), "load balancer").map((h) => h.href)).toEqual([
       "/practice/load-balancer",
     ]);
-    expect(filterHits(buildQuickActions("en"), "dispatch").map((h) => h.href)).toEqual([
+    expect(filterHits(buildPracticeHits("en"), "dispatch").map((h) => h.href)).toEqual([
       "/practice/load-balancer",
     ]);
     expect(filterHits(buildQuickActions("vi"), "lo trinh").map((h) => h.href)).toEqual([

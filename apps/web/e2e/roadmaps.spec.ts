@@ -761,3 +761,15 @@ test("trang lộ trình có một nút vào thẳng bài đang học dở; lúc 
   await page.getByRole("button", { name: "Sửa lộ trình" }).click();
   await expect(go).toHaveCount(0);
 });
+
+test("màn hẹp: lời gợi ý của bản đồ 3D không đè lên tuần đầu", async ({ page, browserName }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 900, "Màn rộng đặt gợi ý trong cảnh");
+  test.skip(browserName === "firefox" && !!process.env.CI, "Firefox trên CI không có WebGL");
+  await allowSoftwareWebGl(page);
+  await fakeRoadmap(page, twoWeeks());
+  await page.goto("/roadmaps/r1");
+  const hint = page.locator(".journey-hint");
+  await expect(hint).toBeVisible({ timeout: 30_000 });
+  const [above, below] = [await hint.boundingBox(), await page.locator("#week-w1").boundingBox()];
+  expect(above!.y + above!.height).toBeLessThanOrEqual(below!.y);
+});

@@ -361,6 +361,16 @@ test("lỗi 503 khi bắt đầu khóa: báo lỗi ngay dưới nút trong màn 
   await catalogRows(page).filter({ hasText: "AI Engineer" }).click();
   const startBtn = catalog(page).getByRole("button", { name: "Bắt đầu khóa này" });
   await startBtn.scrollIntoViewIfNeeded();
+  // Trang có thể còn đang cuộn mượt: chờ nút đứng yên rồi mới đo.
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const { y } = (await startBtn.boundingBox())!;
+      const isStill = y === last;
+      last = y;
+      return isStill;
+    }, { intervals: [150] })
+    .toBe(true);
   const before = (await startBtn.boundingBox())!;
   await startBtn.click();
   const alert = catalog(page).getByRole("alert");
