@@ -187,26 +187,19 @@
   }
   .mobileBar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    right: 1rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
     z-index: 15;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.35rem 1rem calc(0.35rem + env(safe-area-inset-bottom));
-    background: var(--surface);
-    border-top: 1.5px solid var(--slip-border);
+    display: block;
   }
   .mobileWriteBtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    flex: 1 1 auto;
     min-height: 44px;
     padding: 0 1rem;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.16);
     border: 1.5px solid var(--slip-border);
     border-radius: var(--radius);
     background: var(--slip-paper);
@@ -217,8 +210,7 @@
 }
 @media (max-width: 899px) {
   .mobileBar {
-    bottom: calc(var(--tab-bar, 3.75rem) + env(safe-area-inset-bottom) + 1px);
-    padding-bottom: 0.35rem;
+    bottom: calc(var(--tab-bar, 3.75rem) + env(safe-area-inset-bottom) + 0.6rem);
   }
 }
 

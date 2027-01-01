@@ -48,6 +48,7 @@ async function setupLesson(
   page: Page,
   options: {
     descriptionMd?: string;
+    playKey?: string;
     notes?: FakeNote[];
     errorLogs?: FakeErrorLog[];
     notePostReply?: () => Reply | null;
@@ -81,6 +82,7 @@ async function setupLesson(
         roadmapId: "r1",
         title: "Tạo CRUD bằng ASP.NET Core",
         descriptionMd: options.descriptionMd ?? LONG_LESSON,
+        playKey: options.playKey ?? null,
         resourceUrl: null,
         status: "todo",
         version: 1,
@@ -442,4 +444,14 @@ test("h) mở phiếu trước khi nháp cũ tải xong: nháp cũ vẫn hiện 
   await page.reload();
   await openSlipDesktopOrMobile(page, 0);
   await expect(note).toHaveValue("chữ viết dở hôm qua");
+});
+
+test("i) màn chơi đang trên màn hình thì nút Ghi chú nổi không che; cuộn tới bài giảng thì nút hiện", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 1024, "Màn rộng không có nút nổi");
+  await setupLesson(page, { playKey: "tone-track" });
+  const write = page.getByRole("region", { name: "Ghi nhanh trong bài" });
+  await page.getByRole("slider", { name: "Cần khởi hành" }).scrollIntoViewIfNeeded();
+  await expect(write).toHaveCount(0);
+  await page.locator("[data-lesson-block]").last().scrollIntoViewIfNeeded();
+  await expect(write).toBeVisible();
 });

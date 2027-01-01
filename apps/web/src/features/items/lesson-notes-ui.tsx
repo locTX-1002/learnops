@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import type { LessonRecord, LessonSlipDraft } from "./in-lesson-types";
@@ -32,6 +32,19 @@ interface LessonNotesUiProps {
 
 const subscribeEmpty = () => () => {};
 
+/** Màn chơi đang trên màn hình thì cất nút nổi đi, vì nút từng che mất cần điều khiển của trò chơi. */
+function useGameInView() {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const game = document.querySelector("[data-lesson-play]");
+    if (!game) return;
+    const seeing = new IntersectionObserver(([entry]) => setInView(entry!.isIntersecting));
+    seeing.observe(game);
+    return () => seeing.disconnect();
+  }, []);
+  return inView;
+}
+
 export function LessonNotesUi({
   draft,
   slipOpen,
@@ -53,6 +66,7 @@ export function LessonNotesUi({
 }: LessonNotesUiProps) {
   const { t } = usePreferences();
   const isClient = useSyncExternalStore(subscribeEmpty, () => true, () => false);
+  const gameInView = useGameInView();
   if (!isClient) return null;
 
   return createPortal(
@@ -74,7 +88,7 @@ export function LessonNotesUi({
         </button>
       )}
 
-      {!slipOpen && !drawerOpen && (
+      {!slipOpen && !drawerOpen && !gameInView && (
         <div className={styles.mobileBar} role="region" aria-label={t("inLesson.mobileBarLabel")}>
           <button
             type="button"

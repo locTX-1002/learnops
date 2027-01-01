@@ -223,6 +223,7 @@ export function ItemPage({ id }: { id: string }) {
         </div>
       </article>
       <LessonNotesUi
+        key={`notes-${id}`}
         draft={inLesson.draft} slipOpen={inLesson.slipOpen} folding={inLesson.folding} drawerOpen={inLesson.drawerOpen}
         saving={inLesson.saving} validationError={inLesson.validationError} saveError={inLesson.saveError} statusMessage={inLesson.statusMessage}
         records={inLesson.records} quote={quote} quotePopRef={popRef} onClearQuote={clearQuote}
