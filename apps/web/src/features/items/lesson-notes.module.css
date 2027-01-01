@@ -63,7 +63,8 @@
   .clipBtn:focus-visible {
     opacity: 1;
     transform: translateX(0);
-    transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+    /* Chỉ trượt, không mờ dần: trang cuộn dưới con chuột đứng yên thì chữ cũng không có lúc nào khó đọc. */
+    transition: transform 160ms var(--ease);
   }
   .clipBtn:hover {
     border-color: var(--accent);

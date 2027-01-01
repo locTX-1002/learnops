@@ -191,7 +191,7 @@ test("a) cuộn giữa bài, gõ dở ở Kiểm tra nhanh, ghi lỗi bấm Lưu
   await slip.getByLabel(/Bạn sửa thế nào/).fill("Dùng Results.Created");
 
   const saveBtn = slip.getByRole("button", { name: "Lưu" });
-  await Promise.all([saveBtn.click(), saveBtn.click()]);
+  await saveBtn.dblclick();
 
   await expect(page.getByRole("status").filter({ hasText: "Đã lưu" })).toBeVisible();
   await expect(slip).toHaveCount(0);
