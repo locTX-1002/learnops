@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
+import { BufferGeometry, Float32BufferAttribute } from "three";
 import { heightOnSection, widthOnSection, type PerimeterSampler } from "./hull";
 import type { Section } from "./types";
 
@@ -28,25 +28,28 @@ export function noseDepth(shape: NoseShape, t: number, x: number, y: number): nu
 export function buildNose(shape: NoseShape): BufferGeometry {
   const { section, sampler, around, rings } = shape;
   const middle = (section.top + section.bottom) / 2;
-  const edge = Array.from({ length: around + 1 }, (_, j) => {
+  const edge = Array.from({ length: around }, (_, j) => {
     const spoke = sampler.spokeAt(sampler.angleAt(j / around), section);
     return [widthOnSection(section, spoke), heightOnSection(section, spoke)] as const;
   });
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
-  for (let i = 0; i <= rings; i++) {
+  const put = (t: number, x: number, y: number) => {
+    positions.push(x, y, noseDepth(shape, t, x, y));
+    uvs.push(0.5 + x / (section.width * 2), (y - section.bottom) / (section.top - section.bottom));
+  };
+  // Một đỉnh tâm duy nhất và vòng khép kín: đỉnh trùng nhau làm hướng sáng ở giữa kính bị hỏng.
+  put(0, 0, middle);
+  for (let i = 1; i <= rings; i++) {
     // Vòng ngoài dày hơn vì chỗ đó cong nhiều nhất.
     const t = 1 - (1 - i / rings) ** 1.7;
+    const row = 1 + (i - 1) * around;
     edge.forEach(([ex, ey], j) => {
-      const x = ex * t;
-      const y = middle + (ey - middle) * t;
-      positions.push(x, y, noseDepth(shape, t, x, y));
-      uvs.push(0.5 + x / (section.width * 2), (y - section.bottom) / (section.top - section.bottom));
-      if (i === rings || j === around) return;
-      const a = i * (around + 1) + j;
-      const b = a + around + 1;
-      indices.push(a, b, a + 1, a + 1, b, b + 1);
+      put(t, ex * t, middle + (ey - middle) * t);
+      const next = (j + 1) % around;
+      if (i === 1) indices.push(0, row + j, row + next);
+      else indices.push(row - around + j, row + j, row - around + next, row - around + next, row + j, row + next);
     });
   }
   const geo = new BufferGeometry();
@@ -54,28 +57,7 @@ export function buildNose(shape: NoseShape): BufferGeometry {
   geo.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
-  smoothSeams(geo, around, rings);
   return geo;
-}
-
-/** Tâm mũi là nhiều đỉnh chụm một chỗ, mép đầu và mép cuối mỗi vòng cũng trùng nhau: gộp hướng sáng để không lộ vết. */
-function smoothSeams(geo: BufferGeometry, around: number, rings: number): void {
-  const normals = geo.getAttribute("normal");
-  const row = around + 1;
-  const sum = new Vector3();
-  const one = new Vector3();
-  for (let i = 1; i <= rings; i++) {
-    sum.fromBufferAttribute(normals, i * row).add(one.fromBufferAttribute(normals, i * row + around)).normalize();
-    for (const at of [i * row, i * row + around]) normals.setXYZ(at, sum.x, sum.y, sum.z);
-  }
-  sum.set(0, 0, 0);
-  for (let j = 0; j < around; j++) sum.add(one.fromBufferAttribute(normals, 2 * row + j));
-  sum.normalize();
-  for (let j = 0; j <= around; j++) {
-    normals.setXYZ(j, sum.x, sum.y, sum.z);
-    one.fromBufferAttribute(normals, 2 * row + j).add(sum).normalize();
-    normals.setXYZ(row + j, one.x, one.y, one.z);
-  }
 }
 
 /** Tỉ lệ từ tâm (0) tới mép (1) của một điểm trên mặt trước, để đặt đèn và cần gạt đúng bề mặt. */
