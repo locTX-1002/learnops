@@ -535,6 +535,12 @@
   padding: 1.4rem 2rem 2rem;
 }
 /* Đang chơi thì tờ bài học giãn hết bề ngang, để cảnh chơi không bị ép vào nửa màn hình. */
+@media (min-width: 1024px) {
+  .lesson .journey-sheet:has([data-in-lesson-notes]):not(:has([data-playing])) {
+    justify-self: center;
+    width: min(70rem, calc(100vw - 2rem));
+  }
+}
 @media (min-width: 900px) {
   .lesson .journey-sheet:has([data-playing]) {
     justify-self: stretch;
@@ -565,7 +571,22 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 1rem;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.35rem;
+}
+@media (max-width: 599px) {
+  .lesson-place > [data-notebook-trigger] {
+    order: 2;
+    margin-left: auto;
+  }
+  .lesson-place > span {
+    order: 3;
+    flex-basis: 55%;
+  }
+  .lesson-place > .course-switcher {
+    order: 4;
+    margin-left: auto;
+  }
 }
 .lesson-place > span {
   color: var(--ink-soft);

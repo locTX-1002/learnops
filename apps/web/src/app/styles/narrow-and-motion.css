@@ -122,6 +122,9 @@
   .in-app .app {
     padding-bottom: calc(var(--tab-bar) + 3rem + env(safe-area-inset-bottom));
   }
+  .in-app:has([data-in-lesson-notes]) .app {
+    padding-bottom: calc(var(--tab-bar) + 6.5rem + env(safe-area-inset-bottom));
+  }
   .undo-place {
     bottom: calc(var(--tab-bar) + 1rem + env(safe-area-inset-bottom));
   }
