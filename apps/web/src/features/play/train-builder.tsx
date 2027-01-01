@@ -149,30 +149,42 @@ export function TrainBuilder({
   );
 }
 
-/** Đầu máy LO 101 nhìn ngang, mũi quay sang trái. */
+/** Đầu máy LO 101 nhìn ngang, mũi quay sang trái: cùng dáng với mẫu 3D trong `journey/train`. */
 function Locomotive() {
+  const ink = "#2a1c33";
   return (
     <svg className={styles.loco} viewBox="0 0 190 104" aria-hidden="true">
-      <path d="M96 20 L112 6 L134 6 L120 20 M104 6 H142" fill="none" stroke="#2a1c33" strokeWidth="3" />
-      <path d="M14 84 V58 Q18 30 44 22 H186 V84 Z" fill="#c3161c" stroke="#2a1c33" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M44 22 H186 V31 H34 Q38 25 44 22 Z" fill="#8d8fa6" />
-      <path d="M14 66 H186 V76 H14 Z" fill="#f4f1ea" />
-      <path d="M14 62 H186 V66 H14 Z" fill="#eeb020" />
-      <path d="M24 54 Q28 38 42 36 H58 V56 H23 Z" fill="#22304c" stroke="#2a1c33" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M30 52 L40 39 H47 L36 54 Z" fill="#7f9cc9" opacity="0.7" />
-      <rect x="68" y="36" width="15" height="40" rx="2" fill="#a91217" stroke="#2a1c33" strokeWidth="2" />
-      <rect x="71" y="40" width="9" height="14" fill="#ffd98a" />
-      <g fill="#ffd98a" stroke="#2a1c33" strokeWidth="2">
-        <rect x="94" y="38" width="22" height="17" rx="3" />
-        <rect x="123" y="38" width="22" height="17" rx="3" />
-        <rect x="152" y="38" width="22" height="17" rx="3" />
+      <path d="M112 20 L126 7 M130 20 L118 7 M102 6 H142" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" />
+      <path d="M88 22 V17 H150 V22" fill="#8d8fa6" stroke={ink} strokeWidth="2.5" />
+      <clipPath id="loco-shell">
+        <path d="M12 80 Q8 66 13 54 Q21 27 50 22 H187 V80 Z" />
+      </clipPath>
+      <g clipPath="url(#loco-shell)">
+        <path d="M0 18 H190 V82 H0 Z" fill="#c3161c" />
+        <path d="M0 18 H190 V27 H0 Z" fill="#e2483c" />
+        <path d="M0 33 H190 V57 H0 Z" fill="#15131c" />
+        <path d="M0 62 H190 V65 H0 Z" fill="#e2a93b" />
+        <path d="M0 66 H190 V82 H0 Z" fill="#f4efe3" />
+        <path d="M12 54 Q19 35 38 33 H52 L44 54 Z" fill="#5f83bb" />
+        <path d="M27 54 L38 33 H43 L32 54 Z M36 54 L46 33 H48 L38 54 Z" fill="#dbe7fa" opacity="0.75" />
+        <path d="M8 66 H31 L27 75 H8 Z" fill="#15131c" />
       </g>
-      <circle cx="21" cy="71" r="4.5" fill="#fff6d8" stroke="#2a1c33" strokeWidth="2" />
-      <path d="M8 84 H188 V89 H8 Z" fill="#2a1c33" />
-      {[42, 68, 138, 164].map((x) => (
+      <path d="M12 80 Q8 66 13 54 Q21 27 50 22 H187 V80 Z" fill="none" stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+      <circle cx="17" cy="70.5" r="3.4" fill="#fff6d8" />
+      <circle cx="25" cy="70.5" r="2.7" fill="#fff6d8" />
+      <rect x="66" y="31" width="14" height="48" rx="1.5" fill="#c3161c" stroke={ink} strokeWidth="2" />
+      <rect x="69.5" y="36" width="7" height="17" fill="#ffd98a" />
+      <g fill="#ffd98a">
+        <rect x="92" y="36" width="24" height="18" rx="2.5" />
+        <rect x="123" y="36" width="24" height="18" rx="2.5" />
+        <rect x="154" y="36" width="24" height="18" rx="2.5" />
+      </g>
+      <path d="M11 81 H42 V94 H19 Q12 92 11 81 Z" fill="#4a4150" stroke={ink} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M42 81 H188 V87 H42 Z" fill={ink} />
+      {[58, 82, 142, 166].map((x) => (
         <g key={x} className={styles.wheel}>
-          <circle cx={x} cy="91" r="10" fill="#6f7390" stroke="#2a1c33" strokeWidth="3" />
-          <path d={`M${x - 7} 91 H${x + 7} M${x} 84 V98`} stroke="#2a1c33" strokeWidth="2" />
+          <circle cx={x} cy="91" r="10" fill="#6f7390" stroke={ink} strokeWidth="3" />
+          <path d={`M${x - 7} 91 H${x + 7} M${x} 84 V98`} stroke={ink} strokeWidth="2" />
         </g>
       ))}
     </svg>
