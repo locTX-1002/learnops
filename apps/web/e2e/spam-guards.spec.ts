@@ -109,7 +109,7 @@ test("chống spam bấm đúp: review grade cùng tick chỉ gửi 1 POST", asy
   });
 
   await page.goto("/review");
-  await page.getByRole("button", { name: "Hiện đáp án" }).click();
+  await page.getByRole("button", { name: "Lật thẻ" }).click();
   const goodBtn = page.locator("button", { hasText: "Nhớ" }).first();
   await expect(goodBtn).toBeVisible();
   await page.evaluate(() => {
