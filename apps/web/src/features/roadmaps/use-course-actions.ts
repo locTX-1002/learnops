@@ -58,7 +58,11 @@ export function useCourseActions(reload?: () => void) {
     if (result.problem.code === "not_found") reload?.();
   }
 
-  const open = (id: string) => router.push(`/roadmaps/${id}`);
+  const open = (id: string) => {
+    // Danh sách khóa dài, bấm ở hàng cuối thì trang khóa mới cũng mở ra ở giữa chừng.
+    window.scrollTo({ top: 0, behavior: "instant" });
+    router.push(`/roadmaps/${id}`);
+  };
   return {
     problem,
     problemTarget,

@@ -123,6 +123,13 @@
   display: inline-block;
   margin-top: 0.8rem;
 }
+/* Tên bài kế tiếp có thể dài hơn màn hình điện thoại. */
+.homework-next {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
 .homework-page section > .button {
   margin-top: 0.8rem;
 }

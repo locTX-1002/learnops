@@ -217,6 +217,15 @@ export function ReviewPage() {
     }
   }, [current, revealed, index, queue.length]);
 
+  /** Vẫn chưa nhớ thì câu này quay lại ở cuối lượt, lịch ôn không đổi. */
+  const repeatRetryCard = useCallback(() => {
+    if (!current || !current.localRetry || !revealed) return;
+    shouldFocusCardRef.current = true;
+    setQueue([...queue, current]);
+    setRevealed(false);
+    setIndex(index + 1);
+  }, [current, revealed, queue, index]);
+
   const submitGrade = useCallback(
     async (rating: ReviewRating) => {
       if (!current || current.localRetry || !revealed || submitting || submittingRef.current || turnComplete || loading) return;
@@ -353,7 +362,7 @@ export function ReviewPage() {
               <CourseName id={activeRoadmapId!} />
             )}
           </span>
-          <button type="button" className={styles.secondaryBtn} disabled={submitting} onClick={showAllCards}>
+          <button type="button" className="text-link" disabled={submitting} onClick={showAllCards}>
             {reviewText(locale, "clearFilters")}
           </button>
         </div>
@@ -440,11 +449,11 @@ export function ReviewPage() {
               </button>
             ) : (
               <>
-                <Link href="/error-logs" className={`button ${styles.actionBtn}`}>
-                  {reviewText(locale, "openErrorLogs")}
+                <Link href="/roadmaps" className={`button ${styles.actionBtn}`}>
+                  {reviewText(locale, "openCourses")}
                 </Link>
-                <Link href="/notes" className={styles.secondaryBtn}>
-                  {reviewText(locale, "openNotes")}
+                <Link href="/error-logs" className={styles.secondaryBtn}>
+                  {reviewText(locale, "openErrorLogs")}
                 </Link>
               </>
             )}
@@ -470,6 +479,7 @@ export function ReviewPage() {
           onReveal={revealCard}
           onGrade={(rating) => void submitGrade(rating)}
           onRetryDone={finishRetryCard}
+          onRetryAgain={repeatRetryCard}
         />
       )}
 

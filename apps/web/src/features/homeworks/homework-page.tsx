@@ -332,7 +332,7 @@ function KeepGoing({ roadmapId }: { roadmapId: string }) {
   const roadmap = data?.items.find((item) => item.id === roadmapId);
   const title = roadmap?.nextStep?.title;
   return (
-    <Link className="button" href={studyHref(roadmap ?? { id: roadmapId })}>
+    <Link className="button homework-next" href={studyHref(roadmap ?? { id: roadmapId })}>
       {title ? t("homework.nextStep", { title }) : t("homework.keepGoing")}
     </Link>
   );

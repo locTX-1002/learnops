@@ -204,15 +204,33 @@
   font-size: 0.9rem;
 }
 
+/* Đáp án dài tới đâu thì hàng chấm vẫn nằm trong tầm tay. */
 .grading {
+  position: sticky;
+  z-index: 2;
+  bottom: calc(var(--tab-bar, 0px) + env(safe-area-inset-bottom));
   display: grid;
-  gap: 0.7rem;
+  gap: 0.5rem;
+  margin-inline: -0.5rem;
+  padding: 0.6rem 0.5rem 0.75rem;
+  background: var(--ground);
 }
 
-.grading h3 {
+.grading :is(h3, p) {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
+  line-height: 1.4;
   text-align: center;
+}
+
+.again {
+  min-height: 2.75rem;
+  padding: 0.6rem 1.1rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .grades {
@@ -284,8 +302,7 @@
   --text: var(--rv-easy-ink);
 }
 
-.error {
-  margin: 0;
+.grading .error {
   color: var(--bad);
   font-weight: 600;
 }
@@ -307,19 +324,29 @@
     min-height: 0;
   }
 
-  /* Hai mức hay dùng nhất to hơn và nằm ở hàng gần ngón cái. */
+  /* Bốn mức một hàng, đúng thứ tự từ Quên tới Dễ như phím 1 đến 4. */
   .grades {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
   }
 
-  .grades [data-rating="2"],
-  .grades [data-rating="4"] {
-    min-height: 3rem;
+  .grades button {
+    min-height: 3.75rem;
   }
 
-  .grades [data-rating="1"],
-  .grades [data-rating="3"] {
-    order: 1;
+  .grades kbd {
+    top: 0.15rem;
+    left: 0.35rem;
+    padding: 0;
+    font-size: 0.68rem;
+  }
+
+  .lead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 }
 

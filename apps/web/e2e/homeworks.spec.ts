@@ -261,3 +261,16 @@ test("sửa bài tập: gửi lại id tiêu chí để giữ dấu tích; xóa 
     await expect(box).toBeDisabled({ timeout: 1000 });
   }).toPass({ timeout: 10_000 });
 });
+
+test("nộp xong mà tên bài kế tiếp rất dài: nút Học tiếp xuống dòng, trang không cuộn ngang", async ({ page }) => {
+  await fakeHomework(page, { submittedAt: "2026-12-28T00:00:00Z", submissionUrl: "https://github.com/a/b" });
+  const title = "Viết truy vấn có nhiều điều kiện lồng nhau và đọc kế hoạch chạy của từng truy vấn";
+  await page.route("**/bff/api/roadmaps", (route) =>
+    route.fulfill({
+      json: { items: [{ id: "r1", title: "SQL cơ bản", status: "studying", nextStep: { type: "item", id: "i2", title, weekPosition: 2 } }] },
+    }),
+  );
+  await page.goto("/homeworks/h1");
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});

@@ -7,6 +7,7 @@ import { NotebookBlank } from "@/features/records/course-notebook";
 import type { NotebookMistake } from "@/features/records/notebook-data";
 import { notebookText } from "@/features/records/notebook-texts";
 import styles from "@/features/records/notebook.module.css";
+import { studyHref } from "@/features/roadmaps/course-data";
 import type { RoadmapSummary } from "@/features/roadmaps/roadmap-data";
 
 const SHOWN_FIRST = 10;
@@ -21,7 +22,7 @@ export function MistakeSheet({ mistakes, course }: { mistakes: NotebookMistake[]
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (mistakes.length === 0) {
-    return <NotebookBlank text={text("noMistake")} href={`/practice?course=${course.id}`} action={text("playNow")} />;
+    return <NotebookBlank text={text("noMistake")} href={studyHref(course)} action={text("playNow")} />;
   }
   const weak = mistakes.filter((mistake) => !mistake.isRemembered);
   const remembered = mistakes.filter((mistake) => mistake.isRemembered);
