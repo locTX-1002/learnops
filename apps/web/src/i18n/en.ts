@@ -423,6 +423,7 @@ export const en: Record<MessageKey, string> = {
   "play.homework": "Go to the waiting homework",
   "item.checkbox": "Checklist item",
   "item.readingProgress": "Reading progress",
+  "item.readOn": "Pick up where you left off",
   "item.loading": "Loading the item",
   "item.toc": "On this page",
   "item.showDetails": "Show how",

@@ -137,7 +137,16 @@ export function LessonSlip({
           </button>
         </div>
 
-        <form className={styles.slipForm} noValidate onSubmit={handleSubmit}>
+        <form
+          className={styles.slipForm}
+          noValidate
+          onSubmit={handleSubmit}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+            event.preventDefault();
+            onSave();
+          }}
+        >
           <div className={styles.slipScroll}>
             {draft.quote && (
               <div className={styles.slipQuote}>
@@ -207,7 +216,7 @@ export function LessonSlip({
           </div>
 
           <div className={styles.slipFooter}>
-            <button type="submit" className={styles.saveBtn} aria-disabled={saving}>
+            <button type="submit" className={styles.saveBtn} aria-disabled={saving} aria-keyshortcuts="Control+Enter">
               {saving ? t("inLesson.saving") : t("inLesson.save")}
             </button>
           </div>

@@ -32,6 +32,7 @@ import { LessonPractice } from "./lesson-practice";
 import { LessonStepper, stepId, type LessonStep } from "./lesson-stepper";
 import { LessonResource, LessonText } from "./lesson-text";
 import { LessonToc } from "./lesson-toc";
+import { ReadingPlace } from "./reading-place";
 import { ReadingProgress } from "./reading-progress";
 import { useInLessonNotes } from "./use-in-lesson-notes";
 import { useLessonPlace } from "./use-lesson-place";
@@ -173,6 +174,7 @@ export function ItemPage({ id }: { id: string }) {
           </div>
           {locked && <LockedNotice id="week-locked" homeworkId={item.blockingHomeworkId!} />}
           <ItemSyncBanner roadmapId={item.roadmapId} itemTitle={item.title} descriptionMd={item.descriptionMd} resourceUrl={item.resourceUrl} onSynced={reload} />
+          {item.descriptionMd && <ReadingPlace key={`place-${id}`} itemId={id} isRead={isDone || finished.has("lecture")} />}
           {(canPractise || canCheck) && <LessonStepper steps={steps} onJump={(step) => step !== "lecture" && finishStep("lecture")} />}
           <LessonPlay key={id} itemId={id} playKey={item.playKey} lastResults={item.lastPlay?.results ?? null} isDone={isDone}>
             {locked ? (

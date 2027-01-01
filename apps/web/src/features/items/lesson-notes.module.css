@@ -215,6 +215,11 @@
   }
 }
 
+/* Thanh Hoàn tác chỉ hiện vài giây ở đúng chỗ này, nên nhường chỗ cho nó. */
+:root:has(:global(.undo)) .mobileBar {
+  display: none;
+}
+
 .statusToast {
   position: fixed;
   bottom: 1.5rem;

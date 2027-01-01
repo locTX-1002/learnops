@@ -49,6 +49,7 @@ async function setupLesson(
   options: {
     descriptionMd?: string;
     playKey?: string;
+    blockingHomeworkId?: string;
     notes?: FakeNote[];
     errorLogs?: FakeErrorLog[];
     notePostReply?: () => Reply | null;
@@ -83,6 +84,7 @@ async function setupLesson(
         title: "Tạo CRUD bằng ASP.NET Core",
         descriptionMd: options.descriptionMd ?? LONG_LESSON,
         playKey: options.playKey ?? null,
+        blockingHomeworkId: options.blockingHomeworkId ?? null,
         resourceUrl: null,
         status: "todo",
         version: 1,
@@ -454,4 +456,44 @@ test("i) màn chơi đang trên màn hình thì nút Ghi chú nổi không che; 
   await expect(write).toHaveCount(0);
   await page.locator("[data-lesson-block]").last().scrollIntoViewIfNeeded();
   await expect(write).toBeVisible();
+});
+
+test("k) tuần chưa mở: nút Ghi chú nổi không che link mở bài tập", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 1024, "Màn rộng không có nút nổi");
+  await setupLesson(page, { blockingHomeworkId: "h1" });
+  const write = page.getByRole("region", { name: "Ghi nhanh trong bài" });
+  await page.locator(".locked-notice").scrollIntoViewIfNeeded();
+  await expect(write).toHaveCount(0);
+  await page.locator("[data-lesson-block]").last().scrollIntoViewIfNeeded();
+  await expect(write).toBeVisible();
+});
+
+test("l) Ctrl+Enter trong ô ghi chú thì lưu, đúng 1 POST", async ({ page }) => {
+  const server = await setupLesson(page);
+  await openSlipDesktopOrMobile(page, 0);
+  const note = page.getByLabel("Nội dung ghi chú");
+  await note.fill("201 là tạo mới");
+  await note.press("Control+Enter");
+  await expect(note).toBeHidden();
+  expect(server.notePosts).toHaveLength(1);
+  expect(server.notePosts[0]).toMatchObject({ contentMd: "201 là tạo mới" });
+});
+
+test("m) đọc dở giữa bài, mở lại thì có nút về đúng đoạn; đọc hết thì không mời nữa", async ({ page }) => {
+  await setupLesson(page, { descriptionMd: Array.from({ length: 40 }, (_, i) => `Đoạn giảng số ${i + 1}: kiểm tra mã trạng thái khi gọi API thật.`).join("\n\n") });
+  const readOn = page.getByRole("button", { name: "Đọc tiếp chỗ đang dở" });
+  const saved = () => page.evaluate(() => localStorage.getItem("learnops.reading.i1"));
+  await expect(readOn).toHaveCount(0);
+  await page.locator("[data-lesson-block]").nth(8).evaluate((block) => block.scrollIntoView({ block: "start" }));
+  await expect.poll(saved).not.toBeNull();
+  const place = await saved();
+
+  await page.reload();
+  await readOn.click();
+  await expect(page.locator(`[data-lesson-block="${place}"]`)).toBeFocused();
+  await expect(page.locator(`[data-lesson-block="${place}"]`)).toBeInViewport();
+  await expect(readOn).toHaveCount(0);
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(saved).toBeNull();
 });

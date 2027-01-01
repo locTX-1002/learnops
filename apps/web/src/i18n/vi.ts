@@ -421,6 +421,7 @@ export const vi = {
   "play.homework": "Làm bài tập đang chờ",
   "item.checkbox": "Việc trong danh sách",
   "item.readingProgress": "Bạn đã đọc tới đâu",
+  "item.readOn": "Đọc tiếp chỗ đang dở",
   "item.loading": "Đang tải bài học",
   "item.toc": "Nội dung bài",
   "item.showDetails": "Xem cách làm",
