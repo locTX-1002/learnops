@@ -1,0 +1,337 @@
+/* Sổ tay app tự ghi: quyển vở ở trang Ghi chú, tờ bài đã chữa ở trang Nhật ký lỗi. */
+.page,
+.auto {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+/* Hàng chọn khóa nằm hẳn dưới ảnh đầu trang, không đè lên mép ảnh. */
+.auto > [role="group"] {
+  margin-top: 2.2rem;
+}
+.loading {
+  min-height: 30rem;
+}
+.blank {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1.2rem;
+  min-height: 15rem;
+  border-radius: var(--radius-lg);
+  background: var(--slip-paper);
+  padding: 2rem;
+  box-shadow: var(--shadow-sm);
+}
+.blank p {
+  max-width: 48ch;
+  font-size: 1.15rem;
+  line-height: 1.55;
+}
+
+/* Quyển vở: hai trang chung một gáy */
+.book {
+  display: grid;
+  grid-template-columns: minmax(14rem, 3fr) minmax(0, 7fr);
+  border-radius: var(--radius-lg);
+  background: var(--slip-paper);
+  box-shadow: var(--shadow-md);
+}
+.index {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--slip-fold);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: linear-gradient(to left, color-mix(in srgb, var(--slip-fold) 45%, transparent), transparent 2.2rem);
+  padding: 1.6rem 1.4rem 1.6rem 1.5rem;
+}
+.index h2 {
+  margin-bottom: 0.9rem;
+  font-size: 1.05rem;
+}
+.index ul {
+  display: grid;
+  flex: 1 1 0;
+  align-content: start;
+  gap: 0.15rem;
+  /* Mục lục cao bằng trang bên phải, dài hơn thì cuộn bên trong. */
+  min-height: 24rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.2rem;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.index li p {
+  margin: 0.7rem 0 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.index li:first-child p {
+  margin-top: 0;
+}
+.index button {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: 0.5rem 0.75rem;
+  color: var(--ink);
+  line-height: 1.35;
+  text-align: left;
+  transition: background-color 0.16s;
+}
+.index button:hover {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.index button[aria-current] {
+  background: var(--tone);
+  color: var(--on-tone);
+  font-weight: 650;
+}
+.pick {
+  display: none;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 30rem;
+  padding: 2rem clamp(1.3rem, 3.5vw, 3rem) 1.5rem;
+  animation: turn 0.34s var(--ease);
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateX(0.9rem);
+  }
+}
+.sheet h2 {
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.sheet h3 {
+  margin: 1.7rem 0 0.8rem;
+  font-size: 1.1rem;
+}
+.lead {
+  max-width: 65ch;
+  margin-top: 0.8rem;
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+.pitfalls,
+.added {
+  display: grid;
+  gap: 1rem;
+  max-width: 65ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Gạch bút dạ quang bằng màu của khóa */
+.pitfalls mark {
+  background: linear-gradient(transparent 52%, color-mix(in srgb, var(--tone) 32%, transparent) 52%);
+  color: inherit;
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  overflow-wrap: anywhere;
+}
+.pitfalls p {
+  margin-top: 0.25rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.added {
+  gap: 0.1rem;
+}
+.added a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sheetFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.4rem;
+  margin-top: auto;
+  padding-top: 2rem;
+}
+.turn {
+  display: flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+.turn button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1.5px solid var(--slip-border);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+}
+.turn button:hover:not([aria-disabled="true"]) {
+  border-color: var(--ink);
+}
+.turn button[aria-disabled="true"] {
+  opacity: 0.4;
+}
+.turn svg {
+  width: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.turn [data-turn="previous"] svg {
+  transform: scaleX(-1);
+}
+
+/* Tờ bài đã chữa */
+.test {
+  display: grid;
+  gap: 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--slip-paper);
+  padding: 1.7rem clamp(1.2rem, 3vw, 2.4rem);
+  box-shadow: var(--shadow-md);
+}
+.testHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.4rem;
+  margin-bottom: 0.6rem;
+}
+.testHead h2 {
+  font-size: 1.35rem;
+}
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.6rem 2.5rem;
+  border-top: 1px solid var(--slip-fold);
+  padding: 1.15rem 0;
+}
+.prompt {
+  font-size: 1.1rem;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.rows a,
+.rows div > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+.rows a:hover {
+  color: var(--ink);
+}
+.answer {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.answer b {
+  display: block;
+  color: var(--good);
+  font-size: 0.95rem;
+}
+.remembered summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Phần tự viết, đặt dưới phần app tự ghi */
+.own {
+  margin-top: 1.2rem;
+}
+.ownHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.4rem;
+}
+.ownHead h2 {
+  font-size: 1.35rem;
+}
+.secondary {
+  display: inline-grid;
+  place-items: center;
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0 1rem;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.secondary:hover {
+  border-color: var(--ink);
+}
+
+@media (max-width: 56rem) {
+  .book {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .index {
+    display: none;
+  }
+  .pick {
+    display: grid;
+    gap: 0.35rem;
+    border-bottom: 1px solid var(--slip-fold);
+    padding: 1.1rem 1.3rem;
+    font-weight: 600;
+  }
+  .pick select {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    border: 1.5px solid var(--slip-border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 0 0.7rem;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 400;
+    text-overflow: ellipsis;
+  }
+  .sheet {
+    min-height: 0;
+    padding-top: 1.4rem;
+  }
+}
+@media (max-width: 40rem) {
+  .rows li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+}

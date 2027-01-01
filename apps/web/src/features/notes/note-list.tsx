@@ -2,20 +2,23 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useListPlace } from "@/features/api/list-place";
 import { usePagedList } from "@/features/api/use-paged-list";
 import { useDrafts } from "@/features/drafts/drafts-provider";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { SceneHead } from "@/features/shell/scene-head";
+import { CourseNotebook } from "@/features/records/course-notebook";
 import { ItemFilter } from "@/features/records/item-filter";
+import book from "@/features/records/notebook.module.css";
+import { notebookText } from "@/features/records/notebook-texts";
 import { NotebookTabs } from "@/features/records/notebook-tabs";
 import { RecordTime } from "@/features/records/record-time";
-import { RecordsExample } from "@/features/records/records-intro";
 import { SearchBox } from "@/features/records/search-box";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
 import { NotesListSkeleton } from "@/features/shell/page-skeleton";
 import { useUndo } from "@/features/undo/undo-provider";
+import { LessonBook } from "./lesson-book";
 import { noteDraftKey, type NoteSummary } from "./note-data";
 import { NoteImportButton } from "./note-import-button";
 import styles from "./note-io.module.css";
@@ -32,14 +35,17 @@ export function plainExcerpt(markdown: string) {
 }
 
 export function NoteList() {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const { undoneCount } = useUndo();
   const drafts = useDrafts();
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const itemId = params.get("itemId");
   const [count, setCount] = useState<number | null>(null);
-  const { firstCount, setQuery } = useListPlace("/notes", count);
+  // Sổ tay ở trên hiện xong mới cuộn về chỗ cũ, cuộn sớm thì nó đẩy danh sách đi mất.
+  const [isBookSettled, setIsBookSettled] = useState(false);
+  const settle = useCallback(() => setIsBookSettled(true), []);
+  const { firstCount, setQuery } = useListPlace("/notes", isBookSettled ? count : null);
   const { items, hasMore, problem, busy, reload, loadMore } = usePagedList<NoteSummary>(
     "notes",
     toQuery(q, itemId).toString(),
@@ -57,65 +63,77 @@ export function NoteList() {
 
   const filtered = q.trim() !== "" || itemId !== null;
   const newNote = (
-    <button type="button" className="button" aria-disabled={creating} aria-busy={creating} onClick={() => create(null)}>
+    <button type="button" className={book.secondary} aria-disabled={creating} aria-busy={creating} onClick={() => create(null)}>
       {t("notes.add")}
     </button>
   );
 
   return (
-    <div className="records">
+    <div className={book.page}>
       <title>{t("notes.pageTitle")}</title>
       <SceneHead scene="notebook">
         <NotebookTabs current="notes" />
         <h1>{t("notes.heading")}</h1>
         <p>{t("notes.intro")}</p>
-        <div className={styles.headActions}>
-          {newNote}
-          <NoteImportButton itemId={itemId} onError={setImportError} />
-        </div>
       </SceneHead>
-      {importError && (
-        <p role="alert" className={styles.ioError}>
-          {importError}
+      <CourseNotebook onPick={(course) => setQuery({ course })} onSettled={settle}>
+        {({ lessons }, course) => (
+          <LessonBook lessons={lessons} course={course} itemId={itemId} isCreating={creating} onWrite={create} />
+        )}
+      </CourseNotebook>
+      <section className={`records ${book.own}`} aria-labelledby="own-title">
+        <div className={book.ownHead}>
+          <h2 id="own-title">{notebookText(locale, "ownNotes")}</h2>
+          <div className={styles.headActions}>
+            {newNote}
+            <NoteImportButton itemId={itemId} onError={setImportError} />
+          </div>
+        </div>
+        {importError && (
+          <p role="alert" className={styles.ioError}>
+            {importError}
+          </p>
+        )}
+        {createProblem && <ProblemMessage problem={createProblem} />}
+        {/* Chưa có ghi chú nào thì không có gì để tìm. */}
+        {(items?.length !== 0 || filtered) && (
+          <div className="records-tools">
+            <SearchBox label={t("notes.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
+            <ItemFilter
+              itemId={itemId}
+              describe={(name) => t("notes.onlyItem", { name })}
+              onChange={(id) => setQuery({ itemId: id })}
+            />
+          </div>
+        )}
+        {problem && <ProblemMessage problem={problem} onReload={reload} />}
+        {!items && !problem && <NotesListSkeleton label={t("notes.loading")} showHeader={false} />}
+        {items && items.length > 0 && (
+          <ul aria-busy={busy}>
+            {items.map((note) => (
+              <li key={note.id}>
+                <Link href={`/notes/${note.id}`} data-untitled={!note.hasTitle}>
+                  {note.displayTitle || t("notes.blank")}
+                </Link>
+                {note.excerpt && <p>{plainExcerpt(note.excerpt)}</p>}
+                <p className="note">
+                  {unsaved.has(noteDraftKey(note.id)) && <strong>{t("notes.hasDraft")}</strong>}
+                  {note.itemTitle && <span>{note.itemTitle}</span>}
+                  <RecordTime iso={note.updatedAt} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="records-empty" role="status">
+          {items?.length === 0 && !busy && t(filtered ? "notes.noMatch" : "notes.empty")}
         </p>
-      )}
-      {createProblem && <ProblemMessage problem={createProblem} />}
-      {items?.length === 0 && !filtered && <RecordsExample example="notes.example" />}
-      <div className="records-tools">
-        <SearchBox label={t("notes.search")} value={q} onSearch={(text) => setQuery({ q: text })} />
-        <ItemFilter
-          itemId={itemId}
-          describe={(name) => t("notes.onlyItem", { name })}
-          onChange={(id) => setQuery({ itemId: id })}
-        />
-      </div>
-      {problem && <ProblemMessage problem={problem} onReload={reload} />}
-      {!items && !problem && <NotesListSkeleton label={t("notes.loading")} showHeader={false} />}
-      {items && items.length > 0 && (
-        <ul aria-busy={busy}>
-          {items.map((note) => (
-            <li key={note.id}>
-              <Link href={`/notes/${note.id}`} data-untitled={!note.hasTitle}>
-                {note.displayTitle || t("notes.blank")}
-              </Link>
-              {note.excerpt && <p>{plainExcerpt(note.excerpt)}</p>}
-              <p className="note">
-                {unsaved.has(noteDraftKey(note.id)) && <strong>{t("notes.hasDraft")}</strong>}
-                {note.itemTitle && <span>{note.itemTitle}</span>}
-                <RecordTime iso={note.updatedAt} />
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="records-empty" role="status">
-        {items?.length === 0 && !busy && t(filtered ? "notes.noMatch" : "notes.empty")}
-      </p>
-      {hasMore && (
-        <button type="button" className="text-link" aria-disabled={busy} onClick={loadMore}>
-          {t("notes.more")}
-        </button>
-      )}
+        {hasMore && (
+          <button type="button" className="text-link" aria-disabled={busy} onClick={loadMore}>
+            {t("notes.more")}
+          </button>
+        )}
+      </section>
     </div>
   );
 }

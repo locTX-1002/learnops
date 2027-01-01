@@ -15,8 +15,12 @@ interface FakeLog {
 
 const ITEMS: Record<string, string> = { i1: "Quan hệ một-nhiều" };
 
+const mistake = (prompt: string, answer: string, isRemembered = false) => ({
+  sourceType: "play_mistake", itemId: "i1", contextTitle: ITEMS.i1, prompt, answer, isRemembered, lastWrongAt: "2026-12-30T03:00:00Z",
+});
+
 /** API nhật ký lỗi giả: 409 không kèm bản đang có, POST từ chối mục không còn, như API thật. */
-async function fakeErrorLogs(page: Page, logs: Partial<FakeLog>[] = []) {
+async function fakeErrorLogs(page: Page, logs: Partial<FakeLog>[] = [], mistakes: ReturnType<typeof mistake>[] = []) {
   const server = {
     logs: logs.map((log, index) => ({
       id: `e${index + 1}`, symptom: `Lỗi ${index + 1}`, rootCauseMd: null, fixMd: null, tags: [], itemId: null, itemTitle: null,
@@ -29,6 +33,12 @@ async function fakeErrorLogs(page: Page, logs: Partial<FakeLog>[] = []) {
     deleted: null as FakeLog | null,
   };
   await fakeSession(page);
+  await page.route("**/bff/api/roadmaps", (route) =>
+    route.fulfill({ json: { items: ["r1", "r2"].map((id) => ({ id, title: id === "r1" ? "Backend .NET" : "Tiếng Trung", status: "studying", percent: 0, doneCount: 0, totalCount: 2 })) } }),
+  );
+  await page.route("**/bff/api/roadmaps/*/notebook", (route) =>
+    route.fulfill({ json: { lessons: [], mistakes: route.request().url().includes("/r1/") ? mistakes : [] } }),
+  );
   await page.route("**/bff/api/items/*", (route) => {
     const id = new URL(route.request().url()).pathname.split("/").at(-1)!;
     if (!ITEMS[id]) return route.fulfill({ status: 404, json: problem(404, "not_found").body });
@@ -115,15 +125,39 @@ test("chưa có lỗi nào thì hướng dẫn cách ghi; tìm không ra thì n�
   await fakeErrorLogs(page);
   await page.goto("/error-logs");
   await expect(page.getByText("Chưa có lỗi nào.")).toBeVisible();
-  // TC-211: ví dụ chỉ hiện khi trang trống, tìm không ra thì không hiện.
-  const example = page.getByRole("figure", { name: "Ví dụ" });
-  await expect(example).toContainText("Blocked by CORS policy");
+  await expect(page.getByText("Khóa này chưa có câu nào sai.")).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
   await expectNoAxeViolations(page);
   await expectNoSidewaysScroll(page);
   await page.goto("/error-logs?q=khong-co");
   await expect(page.getByText("Không tìm thấy lỗi nào.")).toBeVisible();
-  await expect(example).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toHaveValue("khong-co");
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`câu chơi sai và câu đã quên tự vào đây kèm đáp án đúng ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await fakeErrorLogs(page, [], [
+      ...Array.from({ length: 12 }, (_, i) => mistake(`Câu sai ${i + 1}`, `Đáp án ${i + 1}`)),
+      mistake("Câu `COUNT(*)` đếm gì?", "Đếm mọi dòng", true),
+    ]);
+    await page.goto("/error-logs");
+    await expect(page.getByRole("heading", { name: "Chưa nhớ chắc (12)" })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: /^Câu sai 1\D/ })).toContainText("Đáp án đúng Đáp án 1");
+    await expect(page.getByRole("link", { name: "Ôn thẻ của khóa này" })).toHaveAttribute("href", "/review?roadmapId=r1");
+    await expect(page.getByText("Câu sai 11")).toHaveCount(0);
+    await page.getByRole("button", { name: "Xem cả 12 câu" }).click();
+    await expect(page.getByText("Câu sai 12")).toBeVisible();
+    await page.getByText("Đã nhớ lại được (1)").click();
+    await expect(page.getByText("Câu COUNT(*) đếm gì?")).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoSidewaysScroll(page);
+
+    await page.getByRole("group", { name: "Chọn khóa" }).getByRole("button", { name: "Tiếng Trung" }).click();
+    await expect(page.getByText("Khóa này chưa có câu nào sai.")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Sổ tay" }).getByRole("link", { name: "Ghi chú" })).toHaveAttribute("href", "/notes?course=r2");
+  });
+}
 
 test("TC-22 tìm và lọc theo tag, mục học ghi vào địa chỉ trang; Quay lại giữ nguyên", async ({ page }) => {
   const server = await fakeErrorLogs(page, [

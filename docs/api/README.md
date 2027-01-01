@@ -184,6 +184,7 @@ Tạo, xem, đổi tên, tạm dừng, xóa lộ trình; lên tàu, xem thử v�
 | 16 | `GET /api/roadmaps` | `ListRoadmaps` | [Danh sách lộ trình kèm %](lo-trinh/danh-sach.md) | Đã duyệt |
 | 17 | `POST /api/roadmaps` | `CreateRoadmap` | [Tạo lộ trình](lo-trinh/tao.md) | Đã duyệt |
 | 18 | `GET /api/roadmaps/{id}` | `GetRoadmap` | [Lộ trình kèm tuần, mục học, %](lo-trinh/chi-tiet.md) | Đã duyệt |
+| 76 | `GET /api/roadmaps/{id}/notebook` | `GetRoadmapNotebook` | [Sổ tay app tự ghi: ý chính bài đã xong, câu từng sai](lo-trinh/so-tay.md) | Đã viết |
 | 19 | `PATCH /api/roadmaps/{id}` | `RenameRoadmap` | [Đổi tên lộ trình](lo-trinh/doi-ten.md) | Đã duyệt |
 | 20 | `DELETE /api/roadmaps/{id}` | `TrashRoadmap` | [Cho lộ trình vào thùng rác](lo-trinh/xoa.md) | Đã viết |
 | 45 | `GET /api/roadmap-templates` | `ListRoadmapTemplates` | [Danh sách lộ trình mẫu, xem trước](lo-trinh/mau-danh-sach.md) | Đã viết |
