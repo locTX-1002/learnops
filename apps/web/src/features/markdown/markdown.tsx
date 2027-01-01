@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { usePreferences } from "@/features/preferences/preferences-provider";
 import { CodeBlock } from "./code-block";
 import { safeMarkdownHref } from "./links";
 
@@ -20,11 +21,13 @@ const COMPONENTS: Components = {
     </div>
   ),
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-  input: ({ type, checked, disabled }) =>
-    type === "checkbox" ? (
-      <input type="checkbox" checked={Boolean(checked)} disabled={disabled} readOnly aria-label="Checklist item" />
-    ) : null,
+  input: ({ type, checked, disabled }) => (type === "checkbox" ? <Checkbox checked={Boolean(checked)} disabled={disabled} /> : null),
 };
+
+function Checkbox({ checked, disabled }: { checked: boolean; disabled?: boolean }) {
+  const { t } = usePreferences();
+  return <input type="checkbox" checked={checked} disabled={disabled} readOnly aria-label={t("item.checkbox")} />;
+}
 
 function SafeLink({ href, children }: { href?: string; children: ReactNode }) {
   const safe = safeMarkdownHref(href);

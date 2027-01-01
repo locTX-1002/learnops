@@ -89,7 +89,7 @@
 }
 
 .tabBtn {
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0.45rem 0.95rem;
   border-radius: 999px;
   border: 1px solid var(--line);
