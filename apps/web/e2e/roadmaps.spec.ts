@@ -630,6 +630,7 @@ test.describe("cảnh 3D", () => {
   });
 
   test("chọn tàu thì đèn chiếu cả lộ trình; chỉ vào một tuần trên sàn hiện bài của tuần đó", async ({ page }) => {
+    test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await allowSoftwareWebGl(page);
     await openYard(page);
@@ -643,12 +644,13 @@ test.describe("cảnh 3D", () => {
     const { width, height } = (await canvas.boundingBox())!;
     const ticketBox = await page.locator(".journey-sheet").boundingBox();
     const lane = width > 899 && ticketBox ? ticketBox.x / 2 : width / 2;
+    // Máy CI vẽ bằng CPU nên mỗi lần bấm mất khoảng một giây.
     await expect(async () => {
       for (let y = height * 0.85; y > height * 0.25 && (await lessons.count()) === 0; y -= 14) {
         await canvas.click({ position: { x: lane, y }, force: true });
       }
       await expect(lessons).toHaveCount(1, { timeout: 500 });
-    }).toPass({ timeout: 20_000 });
+    }).toPass({ timeout: 60_000 });
     await expect(lessons).toHaveText("Kết thúc 2");
     await expect(page.getByRole("button", { name: "Tuần 2: Kết thúc" })).toHaveAttribute("aria-pressed", "true");
     await expectNoAxeViolations(page);
