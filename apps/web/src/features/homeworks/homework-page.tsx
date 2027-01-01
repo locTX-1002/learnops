@@ -14,7 +14,8 @@ import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { CourseSwitcher } from "@/features/roadmaps/course-switcher";
 import { ProblemMessage } from "@/features/roadmaps/problem-message";
-import type { RoadmapDetail } from "@/features/roadmaps/roadmap-data";
+import { studyHref } from "@/features/roadmaps/course-data";
+import type { RoadmapDetail, RoadmapSummary } from "@/features/roadmaps/roadmap-data";
 import { useWeekTitle } from "@/features/roadmaps/use-week-title";
 import { useUndo, type TrashedBatch } from "@/features/undo/undo-provider";
 import { HomeworkErrorPreflight } from "./error-preflight";
@@ -306,9 +307,7 @@ function Submission({
               <strong>{t("homework.submittedAt", { date: formatMoment(homework.submittedAt!, locale) })}</strong>
             </p>
             <p>{t("homework.canChangeLink")}</p>
-            <Link className="button" href={`/roadmaps/${homework.roadmapId}`}>
-              {t("homework.keepGoing")}
-            </Link>
+            <KeepGoing roadmapId={homework.roadmapId} />
           </div>
         ) : (
           <button type="button" className="button" aria-disabled={busy} onClick={() => void submit()}>
@@ -322,3 +321,16 @@ function Submission({
 
 const formatMoment = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+
+/** Nộp xong thì mở thẳng việc kế tiếp của khóa; chưa biết việc kế tiếp thì về trang lộ trình. */
+function KeepGoing({ roadmapId }: { roadmapId: string }) {
+  const { t } = usePreferences();
+  const { data } = useApiData<{ items: RoadmapSummary[] }>("roadmaps");
+  const roadmap = data?.items.find((item) => item.id === roadmapId);
+  const title = roadmap?.nextStep?.title;
+  return (
+    <Link className="button" href={studyHref(roadmap ?? { id: roadmapId })}>
+      {title ? t("homework.nextStep", { title }) : t("homework.keepGoing")}
+    </Link>
+  );
+}

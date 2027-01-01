@@ -190,7 +190,7 @@ test("Ctrl+K tìm thấy Ôn tập thẻ và mở /review", async ({ page }) => 
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Tìm nhanh trong LearnOps" });
   await expect(dialog).toBeVisible();
-  const box = page.getByRole("combobox", { name: "Tìm lộ trình, ghi chú" });
+  const box = page.getByRole("combobox", { name: "Tìm bài học, trò chơi" });
   await box.fill("on tap the");
   const option = page.getByRole("option", { name: "Ôn tập thẻ" });
   await expect(option).toBeVisible();

@@ -68,7 +68,7 @@ test("tìm nhanh Ctrl+K mở được màn Điều độ ga tàu", async ({ page
   await expect(page.getByText("Chưa có ghi chú nào.")).toBeVisible();
 
   await page.keyboard.press("Control+k");
-  const combobox = page.getByRole("combobox", { name: "Tìm lộ trình, ghi chú" });
+  const combobox = page.getByRole("combobox", { name: "Tìm bài học, trò chơi" });
   await combobox.fill("load balancer");
   const hit = page.getByRole("option", { name: /Điều độ ga tàu/ });
   await expect(hit).toBeVisible();

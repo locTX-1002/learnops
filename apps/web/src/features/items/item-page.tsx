@@ -74,7 +74,7 @@ function LectureEnd({ onReach }: { onReach: () => void }) {
 export function ItemPage({ id }: { id: string }) {
   const { t, locale } = usePreferences();
   const router = useRouter();
-  const { offerUndo } = useUndo();
+  const { offerUndo, offerUndoDone } = useUndo();
   const { create, busy: creating, problem: createProblem } = useCreateNote();
   const { data: item, problem, reload, change } = useEditable<ItemDetail>(`items/${id}`);
   const place = useLessonPlace(id, item?.roadmapId, item?.place);
@@ -127,7 +127,11 @@ export function ItemPage({ id }: { id: string }) {
   const locked = !isDone && !!item.blockingHomeworkId;
 
   async function finish() {
-    if (!isDone && !locked && !(await update({ status: "done" }))) return;
+    if (!isDone && !locked) {
+      const { title, status } = item!;
+      if (!(await update({ status: "done" }))) return;
+      offerUndoDone(title, id, status);
+    }
     if (place?.homeworkId && !locked) return router.push(`/homeworks/${place.homeworkId}`);
     router.push(place?.next ? `/items/${place.next.id}` : roadmapHref);
   }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { slugifyHeading } from "@/features/items/lesson-toc";
-import { buildPreferenceCommands, buildQuickActions, filterHits } from "@/features/search/search-data";
+import { PRACTICES } from "@/features/practice/practice-data";
+import { buildLessonHits, buildPracticeHits, buildPreferenceCommands, buildQuickActions, filterHits } from "@/features/search/search-data";
+import type { RoadmapDetail } from "@/features/roadmaps/roadmap-data";
 import { SEARCH_TEXTS } from "@/features/search/search-texts";
 import { pickAvatarInitial } from "@/features/shell/user-avatar-event";
 
@@ -16,13 +18,7 @@ describe("command palette destinations and preference commands", () => {
       "/profile",
       "/settings",
       "/trash",
-      "/practice/bug-hunt",
-      "/practice/speaking",
-      "/practice/writing",
-      "/practice/typing",
       "/practice",
-      "/practice/http-microscope",
-      "/practice/load-balancer",
     ]) {
       expect(hrefs.has(route), route).toBe(true);
     }
@@ -32,11 +28,23 @@ describe("command palette destinations and preference commands", () => {
     expect(filterHits(buildQuickActions("vi"), "pdf")).toEqual([]);
     expect(filterHits(buildQuickActions("en"), "import pdf")).toEqual([]);
     expect(filterHits(buildQuickActions("vi"), "lo trinh").map((hit) => hit.href)).toEqual(["/roadmaps"]);
-    expect(filterHits(buildQuickActions("vi"), "luyen noi").map((hit) => hit.href)).toEqual(["/practice/speaking"]);
-    expect(filterHits(buildQuickActions("en"), "shadowing").map((hit) => hit.href)).toEqual(["/practice/speaking"]);
-    expect(filterHits(buildQuickActions("vi"), "luyen go").map((hit) => hit.href)).toEqual(["/practice/typing"]);
-    expect(filterHits(buildQuickActions("en"), "pinyin").map((hit) => hit.href)).toEqual(["/practice/typing"]);
     expect(filterHits(buildQuickActions("en"), "arcade").map((hit) => hit.href)).toEqual(["/practice"]);
+  });
+
+  it("finds every practice from the words learners actually type", () => {
+    const find = (query: string, locale: "vi" | "en" = "vi") => filterHits(buildPracticeHits(locale), query).map((hit) => hit.href);
+    expect(find("game")).toHaveLength(PRACTICES.length);
+    expect(find("luyen noi")).toEqual(["/practice/speaking"]);
+    expect(find("luyen go")).toEqual(["/practice/typing"]);
+    expect(find("sql")).toEqual(["/practice/games/sql-optimizer", "/practice/games/erd-stations"]);
+    expect(find("domino", "en")).toEqual(["/practice/games/ci-domino"]);
+    expect(find("phat am")).toContain("/practice/games/minimal-pairs");
+  });
+
+  it("finds a lesson by its title and says which course it belongs to", () => {
+    const item = { id: "i1", title: "Integration test với Testcontainers" };
+    const roadmap = { title: "Fullstack .NET", weeks: [{ items: [item, { id: "i2", title: "Docker" }] }] } as unknown as RoadmapDetail;
+    expect(filterHits(buildLessonHits(roadmap), "testcontainers")).toMatchObject([{ href: "/items/i1", subtitle: "Fullstack .NET" }]);
   });
 
   it("builds theme and language commands matching current preferences", () => {

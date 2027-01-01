@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { callApi } from "@/features/api/api-client";
+import { callApi, type ApiResult } from "@/features/api/api-client";
 import { problemKey, problemParams } from "@/features/auth/auth-client";
+import type { Locale } from "@/i18n";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 
 const UNDO_MS = 10_000;
@@ -21,13 +22,15 @@ interface UndoContextValue {
   offerUndo: (name: string, batch: TrashedBatch) => void;
   /** Hoàn tác tạm dừng khóa: cho khóa học trở lại (FR-18). */
   offerUndoPause: (title: string, roadmapId: string) => void;
+  /** Báo đã xong bài ở trang kế tiếp, lỡ tay thì đưa bài về trạng thái trước. */
+  offerUndoDone: (title: string, itemId: string, before: string) => void;
 }
 
 interface Offer {
   /** Lần đề nghị thứ mấy: tạm dừng lại đúng khóa vừa hoàn tác thì đồng hồ vẫn chạy lại từ đầu. */
   key: number;
   message: string;
-  path: string;
+  send: (locale: Locale) => Promise<ApiResult<unknown>>;
   tooLate: string;
 }
 
@@ -57,7 +60,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       const facts = unlinked.length > 0 ? ` ${t("undo.unlinked", { facts: unlinked.join(", ") })}` : "";
       show({
         message: t("undo.trashed", { name }) + facts,
-        path: `trash/batches/${batchId}/undo`,
+        send: (locale) => callApi("POST", `trash/batches/${batchId}/undo`, locale),
         tooLate: t("undo.tooLate"),
       });
     },
@@ -65,11 +68,24 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   );
   const offerUndoPause = useCallback(
     (name: string, roadmapId: string) =>
-      show({ message: t("undo.paused", { name }), path: `roadmaps/${roadmapId}/resume`, tooLate: t("roadmap.gone") }),
+      show({ message: t("undo.paused", { name }), send: (locale) => callApi("POST", `roadmaps/${roadmapId}/resume`, locale), tooLate: t("roadmap.gone") }),
+    [show, t],
+  );
+  const offerUndoDone = useCallback(
+    (name: string, itemId: string, before: string) =>
+      show({
+        message: t("undo.done", { name }),
+        // Lấy số phiên bản mới nhất, vì bài vừa đổi trạng thái.
+        send: async (locale) => {
+          const latest = await callApi<{ version: number }>("GET", `items/${itemId}`, locale);
+          return latest.ok ? callApi("PATCH", `items/${itemId}`, locale, { version: latest.data.version, status: before }) : latest;
+        },
+        tooLate: t("roadmap.gone"),
+      }),
     [show, t],
   );
   return (
-    <UndoContext value={{ undoneCount, offerUndo, offerUndoPause }}>
+    <UndoContext value={{ undoneCount, offerUndo, offerUndoPause, offerUndoDone }}>
       {children}
       <div className="undo-place" role="status">
         {offer && (
@@ -121,7 +137,7 @@ function UndoBar({
   async function undo() {
     if (busy) return;
     setBusy(true);
-    const result = await callApi("POST", offer.path, locale);
+    const result = await offer.send(locale);
     if (result.ok) {
       onUndone();
       onClose();

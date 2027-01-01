@@ -115,6 +115,7 @@ export function ReviewPage() {
   const cardTitleRef = useRef<HTMLHeadingElement>(null);
   const answerRef = useRef<HTMLDivElement>(null);
   const summaryTitleRef = useRef<HTMLHeadingElement>(null);
+  const gradeErrorRef = useRef<HTMLParagraphElement>(null);
   const shouldFocusCardRef = useRef(false);
   const shouldFocusAnswerRef = useRef(false);
   const shouldFocusSummaryRef = useRef(false);
@@ -201,6 +202,11 @@ export function ReviewPage() {
       summaryTitleRef.current?.focus();
     }
   }, [turnComplete]);
+
+  // Trên điện thoại câu báo nằm ngay dưới hàng nút, dễ khuất sau thanh điều hướng.
+  useEffect(() => {
+    if (gradeError) gradeErrorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [gradeError]);
 
   const requestReload = useCallback((preserveNotice: boolean) => {
     generationRef.current += 1;
@@ -587,7 +593,7 @@ export function ReviewPage() {
                   </div>
                   {/* Nằm dưới hàng nút: hiện ở trên thì nút trôi xuống, bấm lại đúng chỗ cũ lại trúng mức "Quên". */}
                   {gradeError && (
-                    <p role="alert" className={styles.errorText}>
+                    <p ref={gradeErrorRef} role="alert" className={styles.errorText}>
                       {gradeError}
                     </p>
                   )}
