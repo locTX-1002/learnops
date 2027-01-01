@@ -11,6 +11,7 @@ import { LessonScene } from "@/features/journey/lesson-scene";
 import { toResourceUrl } from "@/features/markdown/links";
 import { LessonPlay } from "@/features/play/lesson-play";
 import { usePreferences } from "@/features/preferences/preferences-provider";
+import { GonePage } from "@/features/shell/gone-page";
 import { ActionsMenu } from "@/features/roadmaps/actions-menu";
 import { CourseSwitcher } from "@/features/roadmaps/course-switcher";
 import { InlineEdit } from "@/features/roadmaps/inline-edit";
@@ -60,9 +61,11 @@ export function ItemPage({ id }: { id: string }) {
   const { quote, popRef, clearQuote } = useTextQuote(Boolean(item) && editing !== "description");
 
   if (!item) {
-    return problem ? (
+    return problem?.code === "not_found" ? (
+      <GonePage href="/roadmaps" back={t("roadmap.backToList")} />
+    ) : problem ? (
       <>
-        <ProblemMessage problem={problem} onReload={problem.code === "not_found" ? undefined : reload} />
+        <ProblemMessage problem={problem} onReload={reload} />
         <Link href="/roadmaps">{t("roadmap.backToList")}</Link>
       </>
     ) : (

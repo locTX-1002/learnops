@@ -288,8 +288,8 @@
     width: auto;
     margin: -1rem 1rem 0;
   }
-  .journey-stage:has(.journey-hint) ~ .journey-sheet {
-    margin-top: 5rem;
+  .journey-stage:has(.journey-hint) {
+    margin-bottom: 6rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

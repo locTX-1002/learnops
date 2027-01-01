@@ -73,7 +73,7 @@ export function ShadowingBeatLesson({
   if (results) {
     return (
       <div className={styles.card}>
-        <h3 className={styles.title}>{locale === "vi" ? "Hoàn thành Shadowing Rhythm Beat!" : "Shadowing Rhythm Beat complete!"}</h3>
+        <h3 className={styles.title}>{locale === "vi" ? "Bạn đã bắt nhịp xong mọi câu!" : "You caught every beat!"}</h3>
         <ShadowingBeatResults results={results} />
         {children}
       </div>
@@ -84,7 +84,7 @@ export function ShadowingBeatLesson({
     <div className={styles.shell}>
       <div className={styles.hud}>
         <span className={styles.stepBadge}>{index + 1} / {SHADOWING_BEAT_ITEMS.length}</span>
-        <span>{locale === "vi" ? "Chạm đúng các từ mang trọng âm nhịp" : "Tap the stressed rhythm beats"}</span>
+        <span>{locale === "vi" ? "Chạm vào những từ được nhấn mạnh" : "Tap the stressed rhythm beats"}</span>
       </div>
 
       <div className={styles.card}>

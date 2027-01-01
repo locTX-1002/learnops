@@ -82,6 +82,12 @@
   min-height: 0;
   padding-block: 1.75rem;
 }
+/* Trang chi tiết có nội dung đã bị xóa: nằm trong khung của app nên thẳng lề với menu, không cao hết màn hình. */
+.head[data-scene="lost"][data-low] {
+  min-height: min(30rem, 70dvh);
+  margin-top: calc(-1 * clamp(1rem, 4vh, 3rem));
+  padding: 2rem 0;
+}
 .head[data-low] h1 {
   font-size: clamp(2rem, 4vw, 3.2rem);
 }
