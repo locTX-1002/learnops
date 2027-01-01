@@ -62,73 +62,27 @@ test("lỗi đang hiện cũng đổi theo ngôn ngữ", async ({ page }) => {
   await expect(page.getByText("Wrong email or password.")).toBeVisible();
 });
 
-test("phim 3D vẽ được trên trang giới thiệu và chuyển sang cảnh dây ở trang đăng ký", async ({ page, browserName }) => {
+test("từ trang giới thiệu bấm Bắt đầu học thì sang đăng ký và hiện cảnh dây", async ({ page, browserName }) => {
   test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
   await allowSoftwareWebGl(page);
   await page.goto("/");
-  const film = page.locator("canvas.film-canvas");
-  await expect(film).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
-  await expect(film).toHaveAttribute("data-scene", "landing");
-
-  await page.evaluate(() => {
-    const story = document.querySelector<HTMLElement>("[data-film-story]")!;
-    scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
-  });
-  await page.locator('[data-film-shot="3"]').getByRole("link", { name: "Bắt đầu" }).click();
+  await page.getByRole("link", { name: "Bắt đầu học" }).click();
   await expect(page).toHaveURL(/\/signup$/);
   await expect(page.locator("canvas.ropes")).toHaveAttribute("data-scene", "coil", { timeout: 15_000 });
 });
 
-test("trang giới thiệu: chưa đăng nhập có Bắt đầu và Đăng nhập ở cảnh cuối, còn phiên thì mời Học tiếp", async ({ page }) => {
+test("trang giới thiệu: chưa đăng nhập có Bắt đầu học và Đăng nhập, còn phiên thì mời Học tiếp", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
-  await page.evaluate(() => {
-    const story = document.querySelector<HTMLElement>("[data-film-story]")!;
-    scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
-  });
-  await expect(main.getByRole("link", { name: "Bắt đầu" }).last()).toHaveAttribute("href", "/signup");
-  await expect(main.getByRole("link", { name: "Đăng nhập" }).last()).toHaveAttribute("href", "/login");
+  await expect(main.getByRole("link", { name: "Bắt đầu học" })).toHaveAttribute("href", "/signup");
+  await expect(main.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute("href", "/login");
+  await expect(main.getByRole("link", { name: "Tạo tài khoản miễn phí" })).toHaveAttribute("href", "/signup");
 
   await fakeSession(page);
   await page.goto("/");
-  await page.evaluate(() => {
-    const story = document.querySelector<HTMLElement>("[data-film-story]")!;
-    scrollTo({ top: story.offsetHeight - innerHeight, behavior: "instant" });
-  });
-  await expect(main.getByRole("link", { name: "Học tiếp" }).last()).toHaveAttribute("href", "/dashboard");
+  await expect(main.getByRole("link", { name: "Học tiếp" })).toHaveCount(2);
+  await expect(main.getByRole("link", { name: "Học tiếp" }).first()).toHaveAttribute("href", "/dashboard");
   await expect(page.getByRole("link", { name: "Đăng nhập" })).toHaveCount(0);
-});
-
-test("cuộn trang giới thiệu lần lượt hiện bốn cảnh phim", async ({ page, browserName }) => {
-  test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
-  await allowSoftwareWebGl(page);
-  await page.goto("/");
-  await expect(page.locator("canvas.film-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
-  for (const [progress, title] of [
-    [0.36, "Mỗi tuần một chặng, mở ra là biết học gì."],
-    [0.67, "Học xong là bắt tay vào làm ngay."],
-    [1, "Học tới đâu, ôn chắc tới đó."],
-  ] as const) {
-    await page.evaluate((p) => {
-      const story = document.querySelector<HTMLElement>("[data-film-story]")!;
-      scrollTo({ top: (story.offsetHeight - innerHeight) * p, behavior: "instant" });
-    }, progress);
-    await expect(page.getByRole("heading", { name: title })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
-  }
-});
-
-test("không có WebGL: trang vẫn đọc đủ bốn cảnh phim, nút dừng chuyển động ẩn đi", async ({ page }) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-ropes", "off", { timeout: 20_000 });
-  const filmHeadings = page.locator("[data-film-story]").getByRole("heading");
-  for (const heading of await filmHeadings.all()) await expect(heading).toBeVisible();
-  await expect(filmHeadings).toHaveCount(4);
-  await expect(page.locator(".film-showcase").getByRole("heading", { level: 2 })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Dừng chuyển động" })).toBeHidden();
 });
 
 test("nút dừng chuyển động nhớ qua lần tải lại", async ({ page, browserName }) => {

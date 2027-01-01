@@ -185,7 +185,7 @@
     display: block;
     margin: 1rem auto 0;
   }
-  html:not([data-ropes="off"]) .public:has(.film-page) .motion-toggle {
+  .public:has(.film-page) .motion-toggle {
     position: relative;
     right: auto;
     bottom: auto;

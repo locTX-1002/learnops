@@ -1,0 +1,299 @@
+/* Trang giới thiệu: bảng màu lấy từ chính khung phim (trời, tàu đỏ, đồng lúa). Trang này luôn sáng. */
+.page {
+  color-scheme: light;
+  --navy: #14233b;
+  --navy-soft: #43536c;
+  --red: #c8190f;
+  --sky: #e9f3fb;
+  background: var(--sky);
+  color: var(--navy);
+}
+.page :is(h1, h2, h3) {
+  font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.page h2 {
+  font-size: clamp(2.4rem, 5.2vw, 4.2rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+/* Phim */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: clip;
+  background: #6fa7dc;
+  color: #ffffff;
+}
+.film,
+.film img,
+.film video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.film img,
+.film video {
+  object-fit: cover;
+  object-position: 50% 38%;
+}
+.film video {
+  opacity: 0;
+}
+.film video[data-playing] {
+  opacity: 1;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, rgba(10, 24, 30, 0.5) 45%, rgba(8, 20, 26, 0.86));
+  pointer-events: none;
+}
+.lowerThird {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  width: 100%;
+  padding: 0 var(--gutter) clamp(2rem, 6vh, 4rem);
+}
+.lowerThird h1 {
+  font-size: clamp(5rem, 15vw, 13rem);
+  line-height: 0.82;
+}
+.lowerThird p {
+  margin-top: 0.9rem;
+  font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.4rem;
+}
+.go {
+  display: inline-grid;
+  place-items: center;
+  min-height: 3.5rem;
+  border-radius: var(--radius);
+  background: #f5b700;
+  padding: 0 1.9rem;
+  color: #14233b;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.16s, transform 0.16s var(--ease);
+}
+.go:hover {
+  background: #ffcb2e;
+}
+.go:active {
+  transform: translateY(2px);
+}
+.login {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: #ffffff;
+  font-weight: 600;
+  text-underline-offset: 0.3em;
+}
+
+/* Một buổi học: ba ga trên cùng một đường ray, tàu đi theo khi cuộn */
+.day {
+  padding: clamp(4.5rem, 10vw, 8rem) var(--gutter);
+}
+.line {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: clamp(1.4rem, 4vw, 4rem);
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+.rail {
+  border-inline: 4px solid #6c5a52;
+  background: repeating-linear-gradient(#a08a7c 0 7px, transparent 7px 24px);
+  background-position: 0 4px;
+}
+.train {
+  position: sticky;
+  top: 42vh;
+  display: block;
+  width: 1.75rem;
+  margin-inline: auto;
+}
+.stops {
+  display: grid;
+  gap: clamp(4rem, 9vw, 7.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stops li {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+.stops h3 {
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.stops p {
+  margin-top: 0.9rem;
+  max-width: 42ch;
+  color: var(--navy-soft);
+  font-size: 1.12rem;
+  line-height: 1.6;
+}
+.stops img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 2px 6px rgba(20, 35, 59, 0.1), 0 26px 60px rgba(20, 35, 59, 0.16);
+}
+
+/* Bảng khởi hành */
+.board {
+  background: #14233b;
+  padding: clamp(4rem, 9vw, 7rem) var(--gutter);
+  color: #f4f8fc;
+}
+.board > div > p {
+  margin-top: 0.8rem;
+  color: #c3d0e0;
+  font-size: 1.15rem;
+}
+.board ul {
+  margin: clamp(2rem, 4vw, 3rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.board li {
+  --tone: #7fb0ff;
+  display: grid;
+  grid-template-columns: 0.9rem minmax(9rem, 3fr) minmax(0, 6fr) 5.5rem 5rem;
+  align-items: center;
+  gap: 0.3rem 1.6rem;
+  border-top: 1px solid #2f4262;
+  padding: 1.25rem 0;
+}
+.board li::before {
+  content: "";
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.board [data-course="devops"] {
+  --tone: #4fd1c2;
+}
+.board [data-course="ai-engineer"] {
+  --tone: #b79bff;
+}
+.board [data-course="chinese"] {
+  --tone: #ff7a6b;
+}
+.board [data-course="english"] {
+  --tone: #ffc93d;
+}
+.board [data-course="japanese"] {
+  --tone: #ff9dbf;
+}
+.board h3 {
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+}
+.board li p {
+  color: #d5deea;
+}
+.board li span {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Hoàng hôn */
+.end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: min(46rem, 92svh);
+  overflow: clip;
+  background: #e9c4b4;
+  padding: clamp(6rem, 14vw, 9rem) var(--gutter);
+}
+.end > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 42% 40%;
+}
+.end::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(255, 247, 236, 0.94) 22%, rgba(255, 247, 236, 0.72) 42%, transparent 66%);
+}
+.end > div {
+  position: relative;
+  z-index: 2;
+  max-width: 34rem;
+}
+.end p {
+  margin: 1.1rem 0 2rem;
+  font-size: 1.18rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 56rem) {
+  .line {
+    grid-template-columns: 1.9rem minmax(0, 1fr);
+    gap: 1.2rem;
+  }
+  .rail {
+    border-inline-width: 3px;
+  }
+  .train {
+    width: 1.15rem;
+  }
+  .stops li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board li {
+    grid-template-columns: 0.9rem minmax(0, 1fr) auto auto;
+    gap: 0.35rem 1rem;
+  }
+  .board li p {
+    grid-area: 2 / 2 / auto / -1;
+  }
+  .lowerThird {
+    padding-bottom: 2rem;
+  }
+  .end {
+    align-items: flex-start;
+    padding-block: 5rem 17rem;
+  }
+  .end::before {
+    background: linear-gradient(rgba(255, 247, 236, 0.95) 45%, transparent 85%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go {
+    transition: none;
+  }
+}
