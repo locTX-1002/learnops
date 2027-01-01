@@ -226,6 +226,14 @@ export class YardScene implements StageScene {
     this.departedAt = now;
   }
 
+  /** Đưa đoàn tàu về lại sân ga nếu lệnh bắt đầu khóa lỗi. */
+  resetDepart() {
+    this.departedAt = -1;
+    this.trains.forEach((train) => {
+      train.group.position.z = train.glow * 1.1;
+    });
+  }
+
   /** Tàu nằm dưới con trỏ, hoặc -1. Tọa độ tính theo điểm ảnh trên canvas. */
   pick(x: number, y: number): number {
     const ray = this.rayAt(x, y);
@@ -472,7 +480,7 @@ export class YardScene implements StageScene {
     const mesh = new MeshBuilder();
     const lamps = new MeshBuilder();
     const middle = TRACK_END - TRACK_LENGTH / 2;
-    mesh.box([200, 0.1, 160], "#262b31", [0, -0.62, -40]);
+    mesh.box([1200, 0.1, 260], "#262b31", [0, -0.62, 10]);
     for (let i = 0; i < count; i++) {
       const x = this.trackX(i);
       mesh.box([3.6, 0.2, TRACK_LENGTH], "#4a4641", [x, -0.5, middle]);

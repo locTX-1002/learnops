@@ -63,3 +63,6 @@ export function weekStates(template: RoadmapTemplate, roadmap: RoadmapSummary | 
 export function firstLessonNumber(template: RoadmapTemplate, weekIndex: number): number {
   return template.weeks.slice(0, weekIndex).reduce((sum, week) => sum + week.items.length, 1);
 }
+
+/** Đường dẫn xem thử một bài học của khóa mẫu. */
+export const previewHref = (templateId: string, number: number) => `/roadmaps/preview/${templateId}/${number}`;

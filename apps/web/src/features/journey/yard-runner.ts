@@ -80,6 +80,10 @@ export function startYard({ canvas, state, onSelect, onWeek, onLost, ...options 
       world.depart(performance.now());
       stage.redraw();
     },
+    resetDepart() {
+      world.resetDepart();
+      stage.redraw();
+    },
     stop: stage.stop,
   };
 }

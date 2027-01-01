@@ -6,7 +6,7 @@ import { LessonResource, LessonText } from "@/features/items/lesson-text";
 import { LessonScene } from "@/features/journey/lesson-scene";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { ProblemMessage } from "./problem-message";
-import { previewHref } from "./station";
+import { previewHref } from "./course-data";
 import { useCourseActions } from "./use-course-actions";
 import { useWeekTitle } from "./use-week-title";
 
@@ -67,7 +67,7 @@ export function LessonPreview({ templateId, number }: { templateId: string; numb
             aria-disabled={actions.busy}
             onClick={() => void actions.board(lesson.templateId)}
           >
-            {t("templates.use")}
+            {t("courses.startCourse")}
           </button>
         </div>
         {actions.problem && <ProblemMessage problem={actions.problem} />}
