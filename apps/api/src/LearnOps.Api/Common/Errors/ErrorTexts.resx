@@ -471,4 +471,46 @@
   <data name="review.ai_default_title" xml:space="preserve">
     <value>Câu hỏi ôn tập</value>
   </data>
+  <data name="validation.ai.settings_required" xml:space="preserve">
+    <value>Cần truyền acceptConsent hoặc enabled.</value>
+  </data>
+  <data name="validation.ai.text_length" xml:space="preserve">
+    <value>Nội dung tài liệu cần từ 100 đến 80.000 ký tự.</value>
+  </data>
+  <data name="validation.ai.target_weeks" xml:space="preserve">
+    <value>Số tuần phải nằm trong khoảng 1–12.</value>
+  </data>
+  <data name="validation.ai.goal_note" xml:space="preserve">
+    <value>Ghi chú mục tiêu tối đa 300 ký tự.</value>
+  </data>
+  <data name="validation.ai.pdf_form" xml:space="preserve">
+    <value>Cần tải lên file PDF theo định dạng multipart/form-data.</value>
+  </data>
+  <data name="validation.ai.pdf_empty" xml:space="preserve">
+    <value>Chưa chọn file PDF hoặc file rỗng.</value>
+  </data>
+  <data name="validation.ai.pdf_invalid" xml:space="preserve">
+    <value>File tải lên không phải định dạng PDF hợp lệ.</value>
+  </data>
+  <data name="validation.roadmap.weeks_count" xml:space="preserve">
+    <value>Lộ trình cần từ 1 đến 12 tuần.</value>
+  </data>
+  <data name="validation.roadmap.week_name" xml:space="preserve">
+    <value>Tên tuần cần từ 1 đến 100 ký tự.</value>
+  </data>
+  <data name="validation.roadmap.items_count" xml:space="preserve">
+    <value>Mỗi tuần cần từ 1 đến 8 bài học.</value>
+  </data>
+  <data name="validation.roadmap.item_name" xml:space="preserve">
+    <value>Tên bài học cần từ 1 đến 120 ký tự.</value>
+  </data>
+  <data name="validation.roadmap.item_description" xml:space="preserve">
+    <value>Mô tả bài học tối đa 2.000 ký tự và không chứa ký tự lạ.</value>
+  </data>
+  <data name="pdf_too_large.title" xml:space="preserve">
+    <value>File PDF quá lớn</value>
+  </data>
+  <data name="pdf_too_large.detail" xml:space="preserve">
+    <value>File PDF vượt quá giới hạn 15 MB.</value>
+  </data>
 </root>

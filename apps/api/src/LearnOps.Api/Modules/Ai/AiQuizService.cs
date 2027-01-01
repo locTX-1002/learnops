@@ -1,5 +1,6 @@
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Data;
+using LearnOps.Api.Modules.Accounts.Contracts;
 using LearnOps.Api.Modules.Notes.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -47,6 +48,8 @@ public sealed record AiChatRequest(string? Message, string? ContextText, string?
 public sealed class AiQuizService(
     LearnOpsDbContext db,
     INoteContentReader notes,
+    IUserAiSettings userSettings,
+    IUserLanguageReader userLanguages,
     AiQuotaService quota,
     IAiServiceClient client,
     AiOptions options,
@@ -56,10 +59,7 @@ public sealed class AiQuizService(
 
     public async Task<AiStatusResponse?> GetStatusAsync(Guid userId, bool regionBlocked, CancellationToken cancellationToken = default)
     {
-        var user = await db.Users.AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => new { u.AiConsentAt, u.AiEnabled })
-            .FirstOrDefaultAsync(cancellationToken);
+        var user = await userSettings.GetAsync(userId, cancellationToken);
         if (user is null)
         {
             return null;
@@ -69,8 +69,8 @@ public sealed class AiQuizService(
         var pausedUntil = await quota.GetPausedUntilAsync(cancellationToken);
 
         return new AiStatusResponse(
-            user.AiConsentAt is not null,
-            user.AiEnabled,
+            user.ConsentAt is not null,
+            user.Enabled,
             options.DailyTokenLimit,
             used,
             AiQuotaService.ComputePercent(used, options.DailyTokenLimit),
@@ -83,24 +83,8 @@ public sealed class AiQuizService(
         Guid userId, UpdateAiSettingsRequest request, CancellationToken cancellationToken = default)
     {
         var now = time.GetUtcNow();
-        var updated = await db.Users
-            .Where(u => u.Id == userId)
-            .ExecuteUpdateAsync(s =>
-            {
-                if (request.AcceptConsent == true)
-                {
-                    s.SetProperty(u => u.AiConsentAt, now);
-                }
-
-                if (request.Enabled is { } enabled)
-                {
-                    s.SetProperty(u => u.AiEnabled, enabled);
-                }
-
-                s.SetProperty(u => u.UpdatedAt, now);
-            }, cancellationToken);
-
-        return updated > 0;
+        return await userSettings.UpdateAsync(
+            userId, request.AcceptConsent == true, request.Enabled, now, cancellationToken);
     }
 
     public async Task<IReadOnlyList<AiQuestionSetResponse>?> ListForNoteAsync(
@@ -146,21 +130,18 @@ public sealed class AiQuizService(
             return new AiQuizOutcome(ApiError.AiRegionBlocked, null);
         }
 
-        var user = await db.Users.AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => new { u.AiConsentAt, u.AiEnabled, u.UiLanguage })
-            .FirstOrDefaultAsync(cancellationToken);
+        var user = await userSettings.GetAsync(userId, cancellationToken);
         if (user is null)
         {
             return new AiQuizOutcome(ApiError.Unauthenticated, null);
         }
 
-        if (user.AiConsentAt is null)
+        if (user.ConsentAt is null)
         {
             return new AiQuizOutcome(ApiError.AiConsentRequired, null);
         }
 
-        if (!user.AiEnabled)
+        if (!user.Enabled)
         {
             return new AiQuizOutcome(ApiError.AiDisabled, null);
         }
@@ -220,7 +201,7 @@ public sealed class AiQuizService(
             Provider = options.Provider,
             Model = "pending",
             PromptVersion = options.PromptVersion,
-            Language = user.UiLanguage == Common.UiLanguage.En ? "en" : "vi",
+            Language = await userLanguages.GetUiLanguageAsync(userId, cancellationToken) == Common.UiLanguage.En ? "en" : "vi",
             Status = "pending",
             CreatedAt = now,
         };

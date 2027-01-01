@@ -124,8 +124,8 @@ describe("cổng streaming /bff/ai", () => {
     expect(noBody.status).toBe(400);
 
     const huge = await forwardAiStream(
-      makeRequest("quiz/generate", { body: { note: "x".repeat(260 * 1024) } }),
-      ["quiz", "generate"],
+      makeRequest("roadmap/from-text", { body: { note: "x".repeat(260 * 1024) } }),
+      ["roadmap", "from-text"],
       getBffRuntime(),
     );
     expect(huge.status).toBe(413);
@@ -244,8 +244,8 @@ describe("cổng streaming /bff/ai", () => {
       res.end(JSON.stringify({ status: 429, code: "rate_limited", title: "Quá nhanh", detail: "Chờ" }));
     };
     const limited = await forwardAiStream(
-      makeRequest("quiz/generate", { body: { note: "hello" } }),
-      ["quiz", "generate"],
+      makeRequest("roadmap/from-text", { body: { note: "hello" } }),
+      ["roadmap", "from-text"],
       getBffRuntime(),
     );
     expect(limited.status).toBe(429);
@@ -276,8 +276,8 @@ describe("cổng streaming /bff/ai", () => {
       res.end(JSON.stringify({ questions: [] }));
     };
     const jsonOk = await forwardAiStream(
-      makeRequest("quiz/generate", { body: { note: "abc" } }),
-      ["quiz", "generate"],
+      makeRequest("roadmap/from-text", { body: { note: "abc" } }),
+      ["roadmap", "from-text"],
       getBffRuntime(),
     );
     expect(jsonOk.status).toBe(200);

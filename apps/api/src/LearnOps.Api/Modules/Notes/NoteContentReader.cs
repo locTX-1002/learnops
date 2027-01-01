@@ -27,20 +27,11 @@ public sealed class NoteContentReader(LearnOpsDbContext db) : INoteContentReader
             query = query.Where(n => n.Id == noteId.Value);
         }
 
+        // Chỉ tải phần đầu đủ dựng tiêu đề: nội dung ghi chú tới 200 KB mà màn ôn thẻ gọi ở mọi lượt.
         var rows = await query
-            .Select(n => new { n.Id, n.Title, n.ContentMd })
+            .Select(n => new { n.Id, n.Title, Preview = n.ContentMd.TrimStart().Substring(0, NotePolicy.ContentPreviewChars) })
             .ToListAsync(cancellationToken);
 
-        return rows.ToDictionary(
-            r => r.Id,
-            r =>
-            {
-                var trimmed = r.ContentMd.TrimStart();
-                return NotePolicy.BuildDisplayTitle(
-                    r.Title,
-                    trimmed.Length > NotePolicy.ContentPreviewChars
-                        ? trimmed[..NotePolicy.ContentPreviewChars]
-                        : trimmed);
-            });
+        return rows.ToDictionary(r => r.Id, r => NotePolicy.BuildDisplayTitle(r.Title, r.Preview));
     }
 }

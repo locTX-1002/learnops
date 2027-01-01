@@ -2,6 +2,7 @@ using LearnOps.Api.Common;
 using LearnOps.Api.Common.Logging;
 using LearnOps.Api.Data;
 using LearnOps.Api.Modules.Accounts;
+using LearnOps.Api.Modules.Ai;
 using LearnOps.Api.Modules.ErrorLogs;
 using LearnOps.Api.Modules.Notes;
 using LearnOps.Api.Modules.Platform;
@@ -55,6 +56,7 @@ public static class JobHost
         builder.Services.AddNotesCleanup();
         builder.Services.AddRoadmapsCleanup();
         builder.Services.AddReviewCleanup();
+        builder.Services.AddAiQuestionLookup();
         builder.Services.AddAccountsCleanup();
         builder.Services.AddScoped<ICleanupStep, BffSessionCleanup>();
 

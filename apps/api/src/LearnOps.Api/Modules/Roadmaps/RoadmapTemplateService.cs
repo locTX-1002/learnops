@@ -1,5 +1,6 @@
 using LearnOps.Api.Common;
 using LearnOps.Api.Data;
+using LearnOps.Api.Modules.Accounts.Contracts;
 using LearnOps.Api.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,12 +29,13 @@ public sealed record CreateFromTemplateResult(CreateFromTemplateStatus Status, C
 public sealed class RoadmapTemplateService(
     LearnOpsDbContext db,
     RoadmapTemplateCatalog catalog,
+    IUserLanguageReader userLanguages,
     IActivityLog activityLog,
     TimeProvider time)
 {
     public async Task<RoadmapTemplateListResponse?> ListAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var language = await GetUserLanguageAsync(userId, cancellationToken);
+        var language = await userLanguages.GetUiLanguageAsync(userId, cancellationToken);
         return language is null ? null : new RoadmapTemplateListResponse(catalog.GetAll(language.Value));
     }
 
@@ -41,7 +43,7 @@ public sealed class RoadmapTemplateService(
     public async Task<RoadmapTemplateLessonResponse?> GetLessonAsync(
         Guid userId, string templateId, int number, CancellationToken cancellationToken = default)
     {
-        var language = await GetUserLanguageAsync(userId, cancellationToken) ?? UiLanguage.Vi;
+        var language = await userLanguages.GetUiLanguageAsync(userId, cancellationToken) ?? UiLanguage.Vi;
         if (!catalog.TryGet(language, templateId, out var template) || template is null)
         {
             return null;
@@ -61,7 +63,7 @@ public sealed class RoadmapTemplateService(
     public async Task<CreateFromTemplateResult> CreateFromTemplateAsync(
         Guid userId, string normalizedTemplateId, CancellationToken cancellationToken = default)
     {
-        var language = await GetUserLanguageAsync(userId, cancellationToken);
+        var language = await userLanguages.GetUiLanguageAsync(userId, cancellationToken);
         if (language is null)
         {
             return CreateFromTemplateResult.Unauthenticated();
@@ -105,7 +107,7 @@ public sealed class RoadmapTemplateService(
     public async Task<CreateFromTemplateResult> RestartAsync(
         Guid userId, Guid roadmapId, CancellationToken cancellationToken = default)
     {
-        var language = await GetUserLanguageAsync(userId, cancellationToken);
+        var language = await userLanguages.GetUiLanguageAsync(userId, cancellationToken);
         if (language is null)
         {
             return CreateFromTemplateResult.Unauthenticated();
@@ -262,7 +264,7 @@ public sealed class RoadmapTemplateService(
         Guid roadmapId,
         CancellationToken cancellationToken = default)
     {
-        var language = await GetUserLanguageAsync(userId, cancellationToken) ?? UiLanguage.Vi;
+        var language = await userLanguages.GetUiLanguageAsync(userId, cancellationToken) ?? UiLanguage.Vi;
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
 
         var locked = await db.LockRoadmapAsync(userId, roadmapId, cancellationToken);
@@ -388,11 +390,4 @@ public sealed class RoadmapTemplateService(
             ItemId = criterion.Item is { } number ? itemIds[number - 1] : null,
         }));
     }
-
-    // Đọc qua DbContext.Users để giữ ranh giới module (ADR-0001), không phụ thuộc phần trong của module tài khoản.
-    private Task<UiLanguage?> GetUserLanguageAsync(Guid userId, CancellationToken cancellationToken) =>
-        db.Users.AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => (UiLanguage?)u.UiLanguage)
-            .FirstOrDefaultAsync(cancellationToken);
 }

@@ -49,6 +49,8 @@ public static class AccountsSetup
         services.AddScoped<PasswordChangeService>();
         services.AddScoped<MeService>();
         services.AddScoped<IUserDailyGoalReader, UserDailyGoalReader>();
+        services.AddScoped<IUserAiSettings, UserSettings>();
+        services.AddScoped<IUserLanguageReader, UserSettings>();
         services.AddScoped<DataExportService>();
         services.AddScoped<AccountDeletionService>();
     }

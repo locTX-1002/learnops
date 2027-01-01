@@ -1,11 +1,12 @@
 using LearnOps.Api.Data;
+using LearnOps.Api.Modules.Ai.Contracts;
 using LearnOps.Api.Modules.Review.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace LearnOps.Api.Modules.Review;
 
 /// <summary>Xóa cứng review_cards (và review_logs theo FK cascade) khi bản ghi nguồn bị xóa vĩnh viễn (BR-67).</summary>
-public sealed class ReviewCardCleanup(LearnOpsDbContext db) : IReviewCardCleanup
+public sealed class ReviewCardCleanup(LearnOpsDbContext db, IAiNoteQuestionReader aiQuestions) : IReviewCardCleanup
 {
     public async Task DeleteForSourcesAsync(
         Guid userId,
@@ -35,18 +36,7 @@ public sealed class ReviewCardCleanup(LearnOpsDbContext db) : IReviewCardCleanup
         Guid noteId,
         CancellationToken cancellationToken = default)
     {
-        await db.Database.ExecuteSqlAsync(
-            $"""
-            DELETE FROM review_cards
-            WHERE user_id = {userId}
-              AND source_type = {ReviewPolicy.AiQuestionSource}
-              AND source_id IN (
-                  SELECT aq.id
-                  FROM ai_questions aq
-                  JOIN ai_question_sets s ON s.id = aq.question_set_id
-                  WHERE s.user_id = {userId} AND s.note_id = {noteId}
-              )
-            """,
-            cancellationToken);
+        var questionIds = await aiQuestions.GetQuestionIdsAsync(userId, noteId, cancellationToken);
+        await DeleteForSourcesAsync(userId, ReviewPolicy.AiQuestionSource, questionIds, cancellationToken);
     }
 }

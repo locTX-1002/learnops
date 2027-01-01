@@ -7,13 +7,6 @@ export interface BiText {
   en: string;
 }
 
-export const STROKE_RACE_KEY = "stroke-race" as const;
-export const SHADOWING_BEAT_KEY = "shadowing-beat" as const;
-export const SENTENCE_SWITCHYARD_KEY = "sentence-switchyard" as const;
-export const GIT_CONFLICT_KEY = "git-conflict" as const;
-export const SQL_OPTIMIZER_KEY = "sql-optimizer" as const;
-export const CI_DOMINO_KEY = "ci-domino" as const;
-
 /* -------------------------------------------------------------------------- */
 /*  1. Stroke Race (Hanzi / Katakana)                                         */
 /* -------------------------------------------------------------------------- */

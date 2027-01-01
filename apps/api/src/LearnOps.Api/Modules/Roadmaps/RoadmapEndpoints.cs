@@ -68,7 +68,7 @@ public static class RoadmapEndpoints
             if (request.Weeks is null || request.Weeks.Count is 0 or > 12)
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["weeks"] = ["Lộ trình cần từ 1 đến 12 tuần."] });
+                    new Dictionary<string, string[]> { ["weeks"] = [texts["validation.roadmap.weeks_count"]] });
             }
 
             foreach (var week in request.Weeks)
@@ -76,13 +76,13 @@ public static class RoadmapEndpoints
                 if (week is null || !IsValidDraftName(week.Title, RoadmapPolicy.MaxWeekNameLength))
                 {
                     return ApiProblemWriter.ToValidationResult(
-                        new Dictionary<string, string[]> { ["weeks"] = ["Tên tuần cần từ 1 đến 100 ký tự."] });
+                        new Dictionary<string, string[]> { ["weeks"] = [texts["validation.roadmap.week_name"]] });
                 }
 
                 if (week.Items is null || week.Items.Count is 0 or > 8)
                 {
                     return ApiProblemWriter.ToValidationResult(
-                        new Dictionary<string, string[]> { ["items"] = ["Mỗi tuần cần từ 1 đến 8 bài học."] });
+                        new Dictionary<string, string[]> { ["items"] = [texts["validation.roadmap.items_count"]] });
                 }
 
                 foreach (var item in week.Items)
@@ -90,14 +90,14 @@ public static class RoadmapEndpoints
                     if (item is null || !IsValidDraftName(item.Title, 120))
                     {
                         return ApiProblemWriter.ToValidationResult(
-                            new Dictionary<string, string[]> { ["items"] = ["Tên bài học cần từ 1 đến 120 ký tự."] });
+                            new Dictionary<string, string[]> { ["items"] = [texts["validation.roadmap.item_name"]] });
                     }
 
                     if (item.DescriptionMd is { } description
                         && (description.Length > 2_000 || RoadmapPolicy.ContainsNul(description)))
                     {
                         return ApiProblemWriter.ToValidationResult(
-                            new Dictionary<string, string[]> { ["items"] = ["Mô tả bài học tối đa 2.000 ký tự và không chứa ký tự lạ."] });
+                            new Dictionary<string, string[]> { ["items"] = [texts["validation.roadmap.item_description"]] });
                     }
                 }
             }
