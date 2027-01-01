@@ -151,9 +151,10 @@ export function CiDominoLesson({
 }
 
 export function CiDominoResults({ results }: { results: PlayResult[] }) {
+  const { locale } = usePreferences();
   const rows = CI_DOMINO_ITEMS.flatMap((it) => {
     const found = results.find((r) => r.key === it.key);
-    return found ? [{ key: it.key, label: it.key, misses: found.misses }] : [];
+    return found ? [{ key: it.key, label: it.prompt[locale], misses: found.misses }] : [];
   });
   return <ResultList rows={rows} />;
 }

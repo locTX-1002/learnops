@@ -157,9 +157,10 @@ export function SentenceSwitchyardLesson({
 }
 
 export function SentenceSwitchyardResults({ results }: { results: PlayResult[] }) {
+  const { locale } = usePreferences();
   const rows = SWITCHYARD_ITEMS.flatMap((it) => {
     const found = results.find((r) => r.key === it.key);
-    return found ? [{ key: it.key, label: it.meaning.vi, misses: found.misses }] : [];
+    return found ? [{ key: it.key, label: it.meaning[locale], misses: found.misses }] : [];
   });
   return <ResultList rows={rows} />;
 }

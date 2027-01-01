@@ -1,8 +1,9 @@
 using System.Globalization;
 using LearnOps.Api.Common.Errors;
 using LearnOps.Api.Common.Http;
-using LearnOps.Api.Data;
+using LearnOps.Api.Modules.Accounts.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace LearnOps.Api.Modules.Ai;
 
@@ -33,6 +34,7 @@ public static class AiEndpoints
         endpoints.MapPatch("/api/ai/settings", async (
             UpdateAiSettingsRequest request,
             AiQuizService service,
+            IStringLocalizer<ErrorTexts> texts,
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
@@ -44,7 +46,7 @@ public static class AiEndpoints
             if (request.AcceptConsent is null && request.Enabled is null)
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["ai"] = ["Cần truyền acceptConsent hoặc enabled."] });
+                    new Dictionary<string, string[]> { ["ai"] = [texts["validation.ai.settings_required"]] });
             }
 
             var updated = await service.UpdateSettingsAsync(userId, request, cancellationToken);
@@ -104,7 +106,7 @@ public static class AiEndpoints
 
         endpoints.MapPost("/api/ai/chat/stream", async (
             AiChatRequest request,
-            LearnOpsDbContext db,
+            IUserAiSettings userSettings,
             AiQuotaService quota,
             IAiServiceClient client,
             AiOptions options,
@@ -124,23 +126,20 @@ public static class AiEndpoints
                 return;
             }
 
-            var user = await db.Users.AsNoTracking()
-                .Where(u => u.Id == userId)
-                .Select(u => new { u.AiConsentAt, u.AiEnabled })
-                .FirstOrDefaultAsync(cancellationToken);
+            var user = await userSettings.GetAsync(userId, cancellationToken);
             if (user is null)
             {
                 await ApiProblemWriter.WriteAsync(http, ApiError.Unauthenticated);
                 return;
             }
 
-            if (user.AiConsentAt is null)
+            if (user.ConsentAt is null)
             {
                 await ApiProblemWriter.WriteAsync(http, ApiError.AiConsentRequired);
                 return;
             }
 
-            if (!user.AiEnabled)
+            if (!user.Enabled)
             {
                 await ApiProblemWriter.WriteAsync(http, ApiError.AiDisabled);
                 return;
@@ -229,15 +228,16 @@ public static class AiEndpoints
 
         endpoints.MapPost("/api/ai/roadmap/from-text", async (
             AiRoadmapFromTextRequest request,
-            LearnOpsDbContext db,
+            IUserAiSettings userSettings,
             AiQuotaService quota,
             IAiServiceClient client,
             AiOptions options,
             TimeProvider time,
+            IStringLocalizer<ErrorTexts> texts,
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (await CheckAiAccessAsync(db, quota, time, http, cancellationToken) is not { } userId)
+            if (await CheckAiAccessAsync(userSettings, quota, time, http, cancellationToken) is not { } userId)
             {
                 return Results.Empty;
             }
@@ -246,20 +246,20 @@ public static class AiEndpoints
             if (text.Length < 100 || text.Length > 80_000)
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["text"] = ["Nội dung tài liệu cần từ 100 đến 80.000 ký tự."] });
+                    new Dictionary<string, string[]> { ["text"] = [texts["validation.ai.text_length"]] });
             }
 
             if (request.TargetWeeks is < 1 or > 12)
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["targetWeeks"] = ["Số tuần phải nằm trong khoảng 1–12."] });
+                    new Dictionary<string, string[]> { ["targetWeeks"] = [texts["validation.ai.target_weeks"]] });
             }
 
             var goalNote = string.IsNullOrWhiteSpace(request.GoalNote) ? null : request.GoalNote.Trim();
             if (goalNote is { Length: > 300 })
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["goalNote"] = ["Ghi chú mục tiêu tối đa 300 ký tự."] });
+                    new Dictionary<string, string[]> { ["goalNote"] = [texts["validation.ai.goal_note"]] });
             }
 
             var estimatedInput = AiQuotaService.EstimateTokens(text);
@@ -293,18 +293,19 @@ public static class AiEndpoints
 
         endpoints.MapPost("/api/ai/roadmap/from-pdf", async (
             HttpRequest req,
-            LearnOpsDbContext db,
+            IUserAiSettings userSettings,
             AiQuotaService quota,
             IAiServiceClient client,
             AiOptions options,
             TimeProvider time,
+            IStringLocalizer<ErrorTexts> texts,
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
             const int maxPdfBytes = 15 * 1024 * 1024;
             const int minPdfEstimateTokens = 2_000;
 
-            if (await CheckAiAccessAsync(db, quota, time, http, cancellationToken) is not { } userId)
+            if (await CheckAiAccessAsync(userSettings, quota, time, http, cancellationToken) is not { } userId)
             {
                 return Results.Empty;
             }
@@ -312,7 +313,7 @@ public static class AiEndpoints
             if (!req.HasFormContentType)
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["file"] = ["Cần tải lên file PDF theo định dạng multipart/form-data."] });
+                    new Dictionary<string, string[]> { ["file"] = [texts["validation.ai.pdf_form"]] });
             }
 
             var form = await req.ReadFormAsync(cancellationToken);
@@ -320,15 +321,13 @@ public static class AiEndpoints
             if (file is null || file.Length == 0)
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["file"] = ["Chưa chọn file PDF hoặc file rỗng."] });
+                    new Dictionary<string, string[]> { ["file"] = [texts["validation.ai.pdf_empty"]] });
             }
 
             if (file.Length > maxPdfBytes)
             {
                 return Results.Problem(
                     statusCode: StatusCodes.Status413PayloadTooLarge,
-                    title: "Payload too large",
-                    detail: "File PDF vượt quá giới hạn 15 MB.",
                     extensions: new Dictionary<string, object?> { ["code"] = "pdf_too_large" });
             }
 
@@ -339,7 +338,7 @@ public static class AiEndpoints
                     || parsedWeeks is < 1 or > 12)
                 {
                     return ApiProblemWriter.ToValidationResult(
-                        new Dictionary<string, string[]> { ["targetWeeks"] = ["Số tuần phải nằm trong khoảng 1–12."] });
+                        new Dictionary<string, string[]> { ["targetWeeks"] = [texts["validation.ai.target_weeks"]] });
                 }
 
                 targetWeeks = parsedWeeks;
@@ -352,7 +351,7 @@ public static class AiEndpoints
             if (goalNote is { Length: > 300 })
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["goalNote"] = ["Ghi chú mục tiêu tối đa 300 ký tự."] });
+                    new Dictionary<string, string[]> { ["goalNote"] = [texts["validation.ai.goal_note"]] });
             }
 
             var usedToday = await quota.GetTokensUsedTodayAsync(userId, cancellationToken);
@@ -370,8 +369,6 @@ public static class AiEndpoints
                 {
                     return Results.Problem(
                         statusCode: StatusCodes.Status413PayloadTooLarge,
-                        title: "Payload too large",
-                        detail: "File PDF vượt quá giới hạn 15 MB.",
                         extensions: new Dictionary<string, object?> { ["code"] = "pdf_too_large" });
                 }
 
@@ -386,7 +383,7 @@ public static class AiEndpoints
                 || pdfBytes[4] != (byte)'-')
             {
                 return ApiProblemWriter.ToValidationResult(
-                    new Dictionary<string, string[]> { ["file"] = ["File tải lên không phải định dạng PDF hợp lệ."] });
+                    new Dictionary<string, string[]> { ["file"] = [texts["validation.ai.pdf_invalid"]] });
             }
 
             try
@@ -415,7 +412,7 @@ public static class AiEndpoints
     }
 
     private static async Task<Guid?> CheckAiAccessAsync(
-        LearnOpsDbContext db,
+        IUserAiSettings userSettings,
         AiQuotaService quota,
         TimeProvider time,
         HttpContext http,
@@ -433,23 +430,20 @@ public static class AiEndpoints
             return null;
         }
 
-        var user = await db.Users.AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => new { u.AiConsentAt, u.AiEnabled })
-            .FirstOrDefaultAsync(cancellationToken);
+        var user = await userSettings.GetAsync(userId, cancellationToken);
         if (user is null)
         {
             await ApiProblemWriter.WriteAsync(http, ApiError.Unauthenticated);
             return null;
         }
 
-        if (user.AiConsentAt is null)
+        if (user.ConsentAt is null)
         {
             await ApiProblemWriter.WriteAsync(http, ApiError.AiConsentRequired);
             return null;
         }
 
-        if (!user.AiEnabled)
+        if (!user.Enabled)
         {
             await ApiProblemWriter.WriteAsync(http, ApiError.AiDisabled);
             return null;
