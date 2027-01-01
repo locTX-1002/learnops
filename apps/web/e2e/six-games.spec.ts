@@ -150,3 +150,25 @@ test("ghép tàu: kéo toa vào đúng chỗ, bấm để tháo, chạy rồi th
   await expect(train.getByRole("button")).toHaveCount(4);
   await expectNoSidewaysScroll(page);
 });
+
+test("bắt nhịp câu: sai lần đầu chỉ báo số từ, sai lần hai mới gợi ý, đúng thì sang câu sau", async ({ page }) => {
+  await fakeSession(page);
+  await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.goto("/practice/games/shadowing-beat");
+  const words = page.getByRole("group", { name: "I wake up early every morning." });
+  const check = page.getByRole("button", { name: "Kiểm tra nhịp nhấn" });
+  const notice = page.getByText("Chưa đúng. Câu này có 4 từ được nhấn.");
+  await words.getByRole("button", { name: "wake" }).click();
+  await check.click();
+  await expect(notice).toBeVisible();
+  await expect(notice).not.toContainText("Nhấn wake");
+  await check.click();
+  await expect(notice).toContainText("Nhấn wake, early, every, morning");
+  for (const name of ["early", "every", "morning."]) await words.getByRole("button", { name }).click();
+  await check.click();
+  await expect(page.getByText(/^Đúng nhịp!/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Câu tiếp theo" }).click();
+  await expect(page.getByRole("group", { name: "I take the train to the office." })).toBeVisible();
+});

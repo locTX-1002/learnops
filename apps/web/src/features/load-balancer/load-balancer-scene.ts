@@ -20,7 +20,6 @@ import {
   OctahedronGeometry,
   PCFShadowMap,
   PerspectiveCamera,
-  PlaneGeometry,
   Quaternion,
   Raycaster,
   RingGeometry,
@@ -36,6 +35,7 @@ import {
   type Texture,
 } from "three";
 import type { ControlState, PropId, SimPhase, SimulationMetrics, SwitchMode } from "./load-balancer-data";
+import { buildDuskLand } from "@/features/journey/dusk-land";
 
 export interface SceneSnapshot {
   phase: SimPhase;
@@ -105,34 +105,32 @@ interface ServerRig {
 }
 
 const DAY_THEME = {
-  sky: "#d9e6de",
-  fog: "#d9e6de",
-  sun: 2.8,
-  sunColor: "#fff0d6",
-  ambientSky: "#f4faf6",
-  ambientGround: "#8f9e8c",
-  ambient: 1.55,
-  ground: "#b8c9bc",
-  plinth: "#d8dfd9",
-  ballast: "#8e968f",
-  sleeper: "#6b5a4b",
-  rail: "#4a5661",
-  lampGlow: 0.15,
+  sky: "#8f86b0",
+  fog: "#8f86b0",
+  sun: 3.1,
+  sunColor: "#ffd2a8",
+  ambientSky: "#b9c0f2",
+  ambientGround: "#5a4a48",
+  ambient: 1.7,
+  plinth: "#8d8c9c",
+  ballast: "#857b88",
+  sleeper: "#6e4a35",
+  rail: "#c3c8d8",
+  lampGlow: 1.6,
 };
 
 const NIGHT_THEME = {
-  sky: "#16222d",
-  fog: "#1b2a36",
-  sun: 2.2,
-  sunColor: "#ffe9b8",
-  ambientSky: "#a9c1d6",
-  ambientGround: "#3a4650",
-  ambient: 1.9,
-  ground: "#2f424f",
-  plinth: "#4a5f6e",
-  ballast: "#4a5a66",
-  sleeper: "#7a5c46",
-  rail: "#d5dee3",
+  sky: "#8f86b0",
+  fog: "#8f86b0",
+  sun: 1.9,
+  sunColor: "#ffd2a8",
+  ambientSky: "#b9c0f2",
+  ambientGround: "#5a4a48",
+  ambient: 1.25,
+  plinth: "#8d8c9c",
+  ballast: "#857b88",
+  sleeper: "#6e4a35",
+  rail: "#c3c8d8",
   lampGlow: 3.1,
 };
 
@@ -230,7 +228,7 @@ export function startLoadBalancerScene(
 
   const scene = new Scene();
   const bgColor = new Color(DAY_THEME.sky);
-  const sceneFog = new Fog(DAY_THEME.fog, 28, 72);
+  const sceneFog = new Fog(DAY_THEME.fog, 34, 120);
   scene.background = bgColor;
   scene.fog = sceneFog;
   const camera = new PerspectiveCamera(34, 16 / 9, 0.5, 140);
@@ -270,7 +268,6 @@ export function startLoadBalancerScene(
   scene.add(ambient, sun);
 
   // Shared themed materials
-  const groundMat = trackMat(new MeshStandardMaterial({ color: DAY_THEME.ground, roughness: 0.92 }));
   const plinthMat = trackMat(new MeshStandardMaterial({ color: DAY_THEME.plinth, roughness: 0.82 }));
   const ballastMat = trackMat(new MeshStandardMaterial({ color: DAY_THEME.ballast, roughness: 0.95 }));
   const sleeperMat = trackMat(new MeshStandardMaterial({ color: DAY_THEME.sleeper, roughness: 0.9 }));
@@ -282,11 +279,10 @@ export function startLoadBalancerScene(
   const lightTrimMat = trackMat(new MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.55 }));
 
   // Ground apron & yard platform
-  const ground = new Mesh(trackGeo(new PlaneGeometry(90, 70)), groundMat);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.35;
-  ground.receiveShadow = true;
-  scene.add(ground);
+  const land = buildDuskLand(-0.35, () => {
+    if (!stopped) requestDraw();
+  });
+  scene.add(land.group);
 
   const deck = new Mesh(trackGeo(new BoxGeometry(26.5, 0.36, 12.2)), plinthMat);
   deck.position.set(-0.2, -0.18, 0);
@@ -834,7 +830,6 @@ export function startLoadBalancerScene(
     ambient.intensity = mood.ambient;
     sun.color.set(mood.sunColor);
     sun.intensity = mood.sun;
-    groundMat.color.set(mood.ground);
     plinthMat.color.set(mood.plinth);
     ballastMat.color.set(mood.ballast);
     sleeperMat.color.set(mood.sleeper);
@@ -917,7 +912,7 @@ export function startLoadBalancerScene(
     camera.aspect = width / height;
     // Lùi camera sớm ở khung dọc/hẹp để thấy trọn 4 thiết bị tương tác.
     const narrow = camera.aspect < 1.5;
-    camera.position.set(0.2, narrow ? 15.6 : 12.2, narrow ? 25.5 : 19.0);
+    camera.position.set(0.2, narrow ? 17.6 : 12.2, narrow ? 29 : 19.0);
     camera.lookAt(0, 0.7, -0.2);
     camera.updateProjectionMatrix();
     requestDraw();
@@ -1327,6 +1322,7 @@ export function startLoadBalancerScene(
     },
     stop() {
       stopped = true;
+      land.dispose();
       cancelDraw();
       abort.abort();
       observer.disconnect();
