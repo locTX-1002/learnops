@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { ropeBus } from "@/features/ropes/rope-bus";
-import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
 import { postAuth, problemKey, problemParams, type Problem } from "./auth-client";
 import { FinishForm } from "./finish-form";
@@ -97,7 +95,6 @@ function EmailStep({ requestCode }: { requestCode: RequestCode }) {
   const [wrong, setWrong] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
-  useRopeScene("coil");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -105,7 +102,6 @@ function EmailStep({ requestCode }: { requestCode: RequestCode }) {
     setProblem(null);
     if (!EMAIL_PATTERN.test(email.trim())) {
       setWrong(true);
-      ropeBus.mistake();
       inputRef.current?.focus();
       return;
     }
@@ -114,7 +110,6 @@ function EmailStep({ requestCode }: { requestCode: RequestCode }) {
     if (failure) {
       setBusy(false);
       setProblem(failure);
-      ropeBus.mistake();
     }
   }
 
@@ -134,7 +129,6 @@ function EmailStep({ requestCode }: { requestCode: RequestCode }) {
           onValue={(value) => {
             setEmail(value);
             setWrong(false);
-            ropeBus.typed();
           }}
           error={wrong ? t("error.emailInvalid") : null}
         />
@@ -177,20 +171,17 @@ function CodeStep({
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
-  useRopeScene("code");
   useEffect(() => (askEmail ? emailRef : codeRef).current?.focus(), [askEmail]);
 
   function changeCode(value: string) {
     const digits = value.replace(/\D/g, "").slice(0, 6);
     setCode(digits);
     setWrong(null);
-    ropeBus.set({ digits });
   }
 
   function emailIsFine() {
     if (EMAIL_PATTERN.test(email.trim())) return true;
     setWrong("email");
-    ropeBus.mistake();
     emailRef.current?.focus();
     return false;
   }
@@ -203,7 +194,6 @@ function CodeStep({
     if (!emailIsFine()) return;
     if (!CODE_PATTERN.test(code)) {
       setWrong("code");
-      ropeBus.mistake();
       codeRef.current?.focus();
       return;
     }
@@ -219,7 +209,6 @@ function CodeStep({
     }
     setBusy(false);
     setProblem(result.problem);
-    ropeBus.mistake();
     codeRef.current?.focus();
     codeRef.current?.select();
   }

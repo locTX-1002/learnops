@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ComponentProps, type ReactNode } from "react";
 import { useApiData } from "@/features/api/use-api-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { CourseSwitch, tones } from "@/features/roadmaps/course-switch";
@@ -36,7 +36,7 @@ function Courses({ onPick, onSettled, children }: Parameters<typeof CourseNotebo
     if (isOver) onSettled();
   }, [isOver, onSettled]);
 
-  if (problem) return <ProblemMessage problem={problem} onReload={() => void reload()} />;
+  if (problem) return <Failed problem={problem} onReload={() => void reload()} />;
   if (!isReady) return <Loading />;
   if (!course) {
     return (
@@ -72,8 +72,17 @@ function Body({
   useEffect(() => {
     if (isOver) onSettled();
   }, [isOver, onSettled]);
-  if (problem) return <ProblemMessage problem={problem} onReload={() => void load()} />;
+  if (problem) return <Failed problem={problem} onReload={() => void load()} />;
   return data ? children(data, course) : <Loading />;
+}
+
+/** Khung đầu tiên nằm gối lên ảnh đầu trang, nên câu báo lỗi phải có nền riêng mới đọc được. */
+function Failed(props: ComponentProps<typeof ProblemMessage>) {
+  return (
+    <div className={styles.blank}>
+      <ProblemMessage {...props} />
+    </div>
+  );
 }
 
 function Loading() {

@@ -62,7 +62,7 @@ Mở trang là một đoạn phim nét anime: đoàn tàu đỏ LO 101 chạy qu
 - **Nội dung:** ba chặng của một buổi học, kèm ảnh chụp app thật; sau đó là sáu khóa với số tuần và số bài, có test đối chiếu với tệp khóa học.
 - **Chữ:** tiêu đề dùng Barlow Condensed, giống biển tên ga trong ứng dụng.
 
-Phần "gỡ rối" bên dưới vẫn đúng cho cảnh dây ở trang đăng nhập, đăng ký và cho màu trong ứng dụng.
+Trang đăng nhập, đăng ký, quên mật khẩu dùng lại ảnh đoàn tàu của phim. Phần "gỡ rối" bên dưới chỉ còn đúng cho màu trong ứng dụng; cảnh dây đã bỏ ngày 02/01/2027.
 
 ## Ý "gỡ rối" (Lộc chốt 26/12/2026)
 

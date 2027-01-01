@@ -14,12 +14,12 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("vào chính sách từ trang giới thiệu: dây rối không theo sang đè lên chữ, quay lại thì dây còn", async ({ page }) => {
+test("vào chính sách từ trang giới thiệu: phim không theo sang đè lên chữ, quay lại thì phim còn", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".film-story video")).toHaveCount(1);
   await page.locator('footer a[href="/privacy"]').click();
   await expect(page.getByRole("heading", { name: "Chính sách quyền riêng tư" })).toBeVisible();
-  await expect(page.locator(".film-story video, canvas.ropes")).toHaveCount(0);
+  await expect(page.locator(".film-story video")).toHaveCount(0);
   const header = await page.locator("header").first().boundingBox();
   const title = await page.getByRole("heading", { level: 1 }).boundingBox();
   expect(title!.y).toBeGreaterThanOrEqual(header!.y + header!.height);

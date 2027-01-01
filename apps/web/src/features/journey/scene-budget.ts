@@ -5,14 +5,14 @@ interface DeviceHints {
   connection?: { saveData?: boolean; effectiveType?: string };
 }
 
-/** Dây 3D chỉ để trang trí, nên máy yếu, mạng chậm hoặc đang tiết kiệm dữ liệu thì bỏ. */
+/** Cảnh 3D chỉ để trang trí, nên máy yếu, mạng chậm hoặc đang tiết kiệm dữ liệu thì bỏ. */
 export function isWeakDevice({ hardwareConcurrency = 8, deviceMemory = 8, connection }: DeviceHints): boolean {
   const slowNetwork = connection?.effectiveType !== undefined && connection.effectiveType !== "4g";
   return hardwareConcurrency <= 2 || deviceMemory <= 2 || connection?.saveData === true || slowNetwork;
 }
 
 /** Thử WebGL trước khi tải: máy không có GPU thì khỏi tốn 140 KB cho three.js. */
-export function canAffordRopes(): boolean {
+export function canAffordScene(): boolean {
   if (isWeakDevice(navigator as DeviceHints)) return false;
   const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
   context?.getExtension("WEBGL_lose_context")?.loseContext();

@@ -9,7 +9,7 @@ import { WeekHomeworkRow } from "@/features/homeworks/week-homework";
 import { useWeekTitle } from "@/features/roadmaps/use-week-title";
 import { weekFact } from "@/features/roadmaps/week-fact";
 import { JourneyMap } from "@/features/journey/journey-map";
-import { canAffordRopes } from "@/features/ropes/rope-budget";
+import { canAffordScene } from "@/features/journey/scene-budget";
 import type { DashboardItem, DashboardRoadmap, DashboardWeek } from "./dashboard-data";
 import { TrackLine } from "./track-line";
 
@@ -40,7 +40,7 @@ export function RoadmapProgress({
   const weekDone = currentWeek !== null && weeks.find((week) => week.id === currentWeek.id)?.state === "done";
 
   // Trang chỉ vẽ phần này sau khi có dữ liệu ở trình duyệt, nên hỏi máy ngay lần đầu mà không lệch với bản máy chủ.
-  const [drawn, setDrawn] = useState(() => weeks.length > 0 && canAffordRopes());
+  const [drawn, setDrawn] = useState(() => weeks.length > 0 && canAffordScene());
   const [hasRetried, setHasRetried] = useState(false);
   // Cùng thứ tự với API (BR-57): mục đang làm trước, rồi mục chưa làm.
   const next =

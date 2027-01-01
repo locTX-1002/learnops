@@ -2,8 +2,6 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { ropeBus } from "@/features/ropes/rope-bus";
-import { useRopeScene } from "@/features/ropes/rope-canvas";
 import { SceneLink } from "@/features/shell/scene-link";
 import { postAuth, problemKey, problemParams, type Problem } from "./auth-client";
 import { carriedEmail } from "./carried-email";
@@ -19,7 +17,6 @@ export function ForgotPassword({ turnstileSiteKey }: { turnstileSiteKey: string 
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [challengeRef, takeToken] = useTurnstile(turnstileSiteKey, true);
-  useRopeScene("coil");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -27,7 +24,6 @@ export function ForgotPassword({ turnstileSiteKey }: { turnstileSiteKey: string 
     setProblem(null);
     if (!EMAIL_PATTERN.test(email.trim())) {
       setWrong(true);
-      ropeBus.mistake();
       inputRef.current?.focus();
       return;
     }
@@ -40,7 +36,6 @@ export function ForgotPassword({ turnstileSiteKey }: { turnstileSiteKey: string 
       return;
     }
     setProblem(result.problem);
-    ropeBus.mistake();
   }
 
   return (
@@ -73,7 +68,6 @@ export function ForgotPassword({ turnstileSiteKey }: { turnstileSiteKey: string 
               onValue={(value) => {
                 setEmail(value);
                 setWrong(false);
-                ropeBus.typed();
               }}
               error={wrong ? t("error.emailInvalid") : null}
             />

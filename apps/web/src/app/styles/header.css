@@ -25,7 +25,7 @@
   align-items: center;
   gap: clamp(0rem, 1vw, 0.75rem);
 }
-/* Nền đặc để chữ không chìm khi dây chạy phía sau. */
+/* Nền đặc để chữ không chìm trên ảnh đoàn tàu. */
 .public .brand,
 .public .site-tools {
   border-radius: var(--radius);

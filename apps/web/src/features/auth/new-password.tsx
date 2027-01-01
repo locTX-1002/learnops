@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import type { MessageKey } from "@/i18n";
 import { usePreferences } from "@/features/preferences/preferences-provider";
-import { OPEN_GAP, ropeBus } from "@/features/ropes/rope-bus";
 import { Field, RevealButton } from "./form-parts";
 import {
   compareRepeat,
@@ -24,21 +23,6 @@ const LEVEL_KEYS: readonly MessageKey[] = [
   "password.level3",
   "password.level4",
 ];
-const LEVEL_STRENGTH = [0, 0, 0.5, 0.78, 1] as const;
-
-function ropeStrength(password: string): number {
-  const level = passwordLevel(password);
-  return level === 1
-    ? Math.min(0.3, (password.length / MIN_PASSWORD_LENGTH) * 0.3)
-    : LEVEL_STRENGTH[level];
-}
-
-/** Hai đầu dây xích lại theo số ký tự khớp, chỉ nối liền khi giống hoàn toàn. */
-function ropeGap(password: string, repeat: string, check: RepeatCheck): number {
-  if (check.state === "same") return 0;
-  if (check.state !== "remaining") return OPEN_GAP;
-  return OPEN_GAP + (0.035 - OPEN_GAP) * (repeat.length / password.length);
-}
 
 /** Trạng thái của cặp ô đặt mật khẩu mới, dùng cho đăng ký và đặt lại mật khẩu. */
 export function useNewPassword() {
@@ -54,8 +38,6 @@ export function useNewPassword() {
     if (nextPassword !== password) setLeaked(false);
     setPassword(nextPassword);
     setRepeat(nextRepeat);
-    const check = compareRepeat(nextPassword, nextRepeat);
-    ropeBus.set({ strength: ropeStrength(nextPassword), gap: ropeGap(nextPassword, nextRepeat, check) });
   }
 
   return {
@@ -71,7 +53,6 @@ export function useNewPassword() {
     firstWrong: !longEnough || leaked ? passwordRef : repeatCheck.state !== "same" ? repeatRef : null,
     markLeaked() {
       setLeaked(true);
-      ropeBus.set({ strength: 0.15 });
       passwordRef.current?.focus();
     },
   };

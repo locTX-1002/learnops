@@ -62,13 +62,12 @@ test("lỗi đang hiện cũng đổi theo ngôn ngữ", async ({ page }) => {
   await expect(page.getByText("Wrong email or password.")).toBeVisible();
 });
 
-test("từ trang giới thiệu bấm Bắt đầu học thì sang đăng ký và hiện cảnh dây", async ({ page, browserName }) => {
-  test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
-  await allowSoftwareWebGl(page);
+test("từ trang giới thiệu bấm Bắt đầu học thì sang đăng ký, đoàn tàu vẫn còn bên cạnh", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Bắt đầu học" }).click();
   await expect(page).toHaveURL(/\/signup$/);
-  await expect(page.locator("canvas.ropes")).toHaveAttribute("data-scene", "coil", { timeout: 15_000 });
+  const train = () => page.evaluate(() => getComputedStyle(document.querySelector(".public")!, "::before").backgroundImage);
+  await expect.poll(train).toContain("wide");
 });
 
 test("trang giới thiệu: chưa đăng nhập có Bắt đầu học và Đăng nhập, còn phiên thì mời Học tiếp", async ({ page }) => {
@@ -88,7 +87,7 @@ test("trang giới thiệu: chưa đăng nhập có Bắt đầu học và Đăn
 test("nút dừng chuyển động nhớ qua lần tải lại", async ({ page, browserName }) => {
   test.skip(browserName === "firefox" && Boolean(process.env.CI), NO_GPU_FIREFOX);
   await allowSoftwareWebGl(page);
-  await page.goto("/login");
+  await page.goto("/");
   await page.getByRole("button", { name: "Dừng chuyển động" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
   await page.reload();
@@ -135,12 +134,22 @@ test("điện thoại: nút dừng chuyển động không che link ở chân tr
   // Không có WebGL thì nút này tự ẩn.
   await allowSoftwareWebGl(page);
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/", "/login"]) {
-    await page.goto(path);
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    const link = (await page.getByRole("contentinfo").getByRole("link").boundingBox())!;
-    const button = (await page.locator(".motion-toggle").boundingBox())!;
-    const apart = link.y + link.height <= button.y || button.y + button.height <= link.y || link.x + link.width <= button.x || button.x + button.width <= link.x;
-    expect(apart, path).toBe(true);
-  }
+  await page.goto("/");
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const link = (await page.getByRole("contentinfo").getByRole("link").boundingBox())!;
+  const button = (await page.locator(".motion-toggle").boundingBox())!;
+  const apart = link.y + link.height <= button.y || button.y + button.height <= link.y || link.x + link.width <= button.x || button.x + button.width <= link.x;
+  expect(apart).toBe(true);
+  // Trang đăng nhập chỉ có ảnh tĩnh nên không còn gì để dừng.
+  await page.goto("/login");
+  await expect(page.locator(".motion-toggle")).toBeHidden();
+});
+
+test("màn 360: thanh đầu trang giới thiệu nằm trọn trong màn hình", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  const login = page.getByRole("banner").getByRole("link", { name: "Đăng nhập" });
+  await expect(login).toBeInViewport({ ratio: 1 });
+  // Trang này lúc nào cũng sáng theo phim, nên không có nút đổi nền.
+  await expect(page.getByRole("banner").getByRole("button", { name: /^Nền/ })).toHaveCount(0);
 });

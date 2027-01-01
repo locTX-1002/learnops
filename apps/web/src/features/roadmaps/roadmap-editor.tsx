@@ -9,7 +9,7 @@ import { TrackLine } from "@/features/dashboard/track-line";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import { GonePage } from "@/features/shell/gone-page";
 import { JourneyMap } from "@/features/journey/journey-map";
-import { canAffordRopes } from "@/features/ropes/rope-budget";
+import { canAffordScene } from "@/features/journey/scene-budget";
 import { RoadmapDetailSkeleton } from "@/features/shell/page-skeleton";
 import { downloadMarkdown, roadmapToMarkdown, safeFilename } from "@/features/study/export-markdown";
 import { studyText } from "@/features/study/study-texts";
@@ -45,7 +45,7 @@ export function RoadmapEditor({ id }: { id: string }) {
   const [renaming, setRenaming] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
-  const [drawn, setDrawn] = useState(() => typeof window !== "undefined" && canAffordRopes());
+  const [drawn, setDrawn] = useState(() => typeof window !== "undefined" && canAffordScene());
   const [deleting, setDeleting] = useState<RoadmapWeek | null>(null);
   /** Chưa bấm gì thì lộ trình có bài mở ra để học, lộ trình trống mở ra để soạn. */
   const [editChoice, setEditChoice] = useState<boolean | null>(null);

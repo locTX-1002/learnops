@@ -203,26 +203,15 @@ main:focus {
   white-space: nowrap;
 }
 
-/* Lớp: 0 dây, 1 nội dung, 2 thanh đầu trang và nút chuyển động. */
+/* Lớp: 0 đoàn tàu, 1 nội dung, 2 thanh đầu trang và nút chuyển động. */
 .public {
   position: relative;
   min-height: 100dvh;
   background: var(--paper);
   transition: background-color 0.4s var(--ease);
 }
-.ropes {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 0;
-  width: 100%;
-  height: 100vh;
-  pointer-events: none;
-}
-.ropes[data-scene="landing"] {
-  position: fixed;
-}
-/* Trang không có dây và không có phim 3D thì không còn gì để tắt. */
-.public:not(:has(.ropes, .film-page)) .motion-toggle {
+/* Trang không có phim thì không còn gì để tắt. */
+.public:not(:has(.film-page)) .motion-toggle {
   display: none;
 }
 main {

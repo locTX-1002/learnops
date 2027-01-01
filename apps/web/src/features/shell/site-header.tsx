@@ -11,7 +11,8 @@ import { NavIcon } from "./nav-icon";
 import { SceneLink } from "./scene-link";
 import { useLogout } from "./use-logout";
 
-export function DisplayControls({ signedIn }: { signedIn: boolean }) {
+/** Trang giới thiệu lúc nào cũng sáng theo phim, nên ở đó không có nút đổi nền. */
+export function DisplayControls({ signedIn, hasTheme = true }: { signedIn: boolean; hasTheme?: boolean }) {
   const { t, locale, isDark, setLocale, setTheme } = usePreferences();
   const next = locale === "vi" ? "en" : "vi";
 
@@ -31,9 +32,11 @@ export function DisplayControls({ signedIn }: { signedIn: boolean }) {
       <button type="button" className="quiet" aria-label={t("common.languageLabel")} onClick={changeLanguage}>
         {next === "en" ? "English" : "Tiếng Việt"}
       </button>
-      <button type="button" className="quiet" onClick={changeTheme}>
-        {t(isDark ? "common.themeLight" : "common.themeDark")}
-      </button>
+      {hasTheme && (
+        <button type="button" className="quiet" onClick={changeTheme}>
+          {t(isDark ? "common.themeLight" : "common.themeDark")}
+        </button>
+      )}
     </div>
   );
 }
@@ -74,7 +77,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
         LearnOps
       </SceneLink>
       <div className="site-tools">
-        <DisplayControls signedIn={signedIn} />
+        <DisplayControls signedIn={signedIn} hasTheme={pathname !== "/"} />
         {pathname === "/" && (signedIn ? <PublicAccountMenu /> : <SceneLink href="/login">{t("nav.login")}</SceneLink>)}
       </div>
     </header>
