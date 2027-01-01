@@ -31,13 +31,15 @@ export function prefersInstantScroll(): boolean {
 }
 
 /**
- * Mục lục gấp gọn ở đầu bài giảng, chỉ hiện khi có ít nhất 2 đề mục. Lề phải dành cho mẩu ghi chú.
+ * Mục lục của bài, chỉ hiện khi có ít nhất 2 đề mục: cột trái trên màn rộng, gấp gọn ở đầu bài trên màn hẹp.
  * Đọc trực tiếp h3 / h4 (tương ứng # / ## trong Markdown bài học).
  */
 export function LessonToc({ containerSelector, sourceKey }: { containerSelector: string; sourceKey: string }) {
   const { t } = usePreferences();
   const [entries, setEntries] = useState<TocEntry[]>([]);
   const [activeId, setActiveId] = useState<string>("");
+  /** Màn rộng có cột riêng cho mục lục nên mở sẵn; màn hẹp thì gấp lại để bài lên trước. */
+  const [startsOpen, setStartsOpen] = useState(false);
 
   useEffect(() => {
     let observer: IntersectionObserver | null = null;
@@ -67,6 +69,7 @@ export function LessonToc({ containerSelector, sourceKey }: { containerSelector:
       }
 
       setEntries(next);
+      setStartsOpen(window.matchMedia("(min-width: 1200px)").matches);
       if (next.length < 2) {
         setActiveId("");
         return;
@@ -112,7 +115,7 @@ export function LessonToc({ containerSelector, sourceKey }: { containerSelector:
   if (entries.length < 2) return null;
 
   return (
-    <details className={styles.toc} data-lesson-toc="">
+    <details className={styles.toc} data-lesson-toc="" open={startsOpen}>
       <summary>{t("item.toc")}</summary>
       <ul className={styles.list}>
         {entries.map((entry) => (

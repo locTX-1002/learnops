@@ -182,6 +182,15 @@
 .mobileBar {
   display: none;
 }
+@media (min-width: 1200px) {
+  .lessonBlock {
+    grid-template-columns: minmax(0, 39.5rem) minmax(0, 1fr);
+    column-gap: 1.25rem;
+  }
+  .marginGutter {
+    padding-left: 0.75rem;
+  }
+}
 @media (max-width: 1023px) {
   .marginGutter:has(.foldedStub) {
     margin-bottom: 0.8rem;
@@ -212,6 +221,25 @@
 @media (max-width: 899px) {
   .mobileBar {
     bottom: calc(var(--tab-bar, 3.75rem) + env(safe-area-inset-bottom) + 0.6rem);
+  }
+}
+/* Màn nhỏ chỉ để biểu tượng, chữ vẫn có cho trình đọc màn hình, để nút không che bài. */
+@media (max-width: 599px) {
+  .mobileBar {
+    right: 0.6rem;
+  }
+  .mobileWriteBtn {
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .mobileWriteBtn > span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 }
 

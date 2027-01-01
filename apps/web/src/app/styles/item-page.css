@@ -16,6 +16,29 @@
     max-width: 45rem;
   }
 }
+/* Ba cột như một cuốn vở: mục lục đi theo bên trái, bài ở giữa, mẩu ghi chú bên phải. */
+@media (min-width: 1200px) {
+  .item-page[data-in-lesson-notes]:not(:has([data-playing])) > .item-main {
+    display: grid;
+    grid-template-columns: 11.5rem minmax(0, 39.5rem) minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+  .item-page[data-in-lesson-notes]:not(:has([data-playing])) > .item-main > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .item-page[data-in-lesson-notes]:not(:has([data-playing])) > .item-main > .lesson-place {
+    grid-column: 1 / -1;
+  }
+  .item-page[data-in-lesson-notes]:not(:has([data-playing])) > .item-main > [data-lesson-body] {
+    grid-column: 2 / -1;
+  }
+  /* Trải qua nhiều hàng để có chỗ đi theo lúc cuộn. */
+  .item-page[data-in-lesson-notes]:not(:has([data-playing])) > .item-main > [data-lesson-toc] {
+    grid-row: 2 / span 40;
+    grid-column: 1;
+  }
+}
 .item-page:has([data-playing]) [data-lesson-toc] {
   display: none;
 }
@@ -121,6 +144,23 @@
 .lesson-tools summary > * + * {
   margin-left: 0.4rem;
 }
+/* Ba nút trạng thái và đồng hồ vừa một dòng ở màn 360. */
+@media (max-width: 599px) {
+  .status-pill {
+    padding: 0 0.45rem;
+    font-size: 0.84rem;
+  }
+  .item-page .lesson-tools > section:not(:has([open])) summary > span:first-child {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .item-page .lesson-tools > section:not(:has([open])) summary > * + * {
+    margin-left: 0.2rem;
+  }
+}
 .lesson-actions {
   display: flex;
   flex-wrap: wrap;
@@ -223,6 +263,27 @@
 .markdown .table {
   overflow-x: auto;
 }
+/* Bảng rộng hơn màn hình thì mép phải mờ dần, cuộn tới cuối là hết mờ. */
+@property --table-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .markdown .table {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--table-fade)), transparent);
+    animation: table-edge linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes table-edge {
+  from {
+    --table-fade: 3rem;
+  }
+  to {
+    --table-fade: 0px;
+  }
+}
 .markdown pre {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -241,6 +302,14 @@
   border-bottom: 1px solid var(--line);
   padding: 0.4rem 1rem 0.4rem 0;
   text-align: left;
+  /* Cột hẹp quá thì bảng tự cuộn ngang, chữ không bị bẻ giữa từ. */
+  overflow-wrap: normal;
+}
+.markdown :is(th, td):not(:last-child) {
+  min-width: 6rem;
+}
+.markdown :is(th, td):last-child {
+  min-width: 9rem;
 }
 .markdown blockquote {
   margin-left: 0;

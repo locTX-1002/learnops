@@ -108,8 +108,9 @@ export async function stubDestination(page: Page, path = "/dashboard") {
 export async function expectNoAxeViolations(page: Page, within = "html") {
   // Chờ hiệu ứng vào xong, nếu không axe đo tương phản lúc chữ còn mờ.
   // Bỏ qua phần đang ẩn: hiệu ứng nằm trong mục thu gọn chỉ chạy khi mở mục đó, chờ nó là chờ mãi.
+  // Hiệu ứng chạy theo cuộn (mép bảng) cũng không có lúc nào xong.
   await page.evaluate(() =>
-    Promise.allSettled(document.querySelectorAll("*").values().filter((e) => e.checkVisibility()).flatMap((e) => e.getAnimations()).map((a) => a.finished)),
+    Promise.allSettled(document.querySelectorAll("*").values().filter((e) => e.checkVisibility()).flatMap((e) => e.getAnimations()).filter((a) => a.timeline === document.timeline).map((a) => a.finished)),
   );
   const { violations } = await new AxeBuilder({ page })
     .include(within)
