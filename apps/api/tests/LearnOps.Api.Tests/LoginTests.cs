@@ -906,7 +906,7 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
         try
         {
             using var response = await PostLoginAsync(ip, email, ValidPassword);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
         finally
         {
@@ -918,6 +918,46 @@ public sealed class LoginTests : IClassFixture<LoginTests.LoginApiHost>
             var updated = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, Ct);
             Assert.Equal(concurrentNewHash, updated.PasswordHash);
         }
+    }
+
+    // Bỏ bước so lại mật khẩu trong transaction thì đỏ: mật khẩu cũ mở được phiên sau khi đã đặt lại.
+    [Fact]
+    public async Task Mat_khau_doi_giua_luc_kiem_va_luc_tao_phien_thi_401_va_khong_co_phien()
+    {
+        var email = NewEmail();
+        var ip = TestIpGenerator.NextIpv4();
+        await AddUserWithPasswordAsync(email, ValidPassword, UiLanguage.Vi, UiTheme.System, "Lộc");
+        host.Hasher.SetOnVerify(verifiedUser =>
+        {
+            if (verifiedUser.Email != email)
+            {
+                return;
+            }
+
+            using var concurrentDb = database.CreateContext();
+            var newHash = new PasswordHasher<User>().HashPassword(verifiedUser, "MatKhauMoi!456");
+            concurrentDb.Users
+                .Where(u => u.Email == email)
+                .ExecuteUpdate(s => s.SetProperty(u => u.PasswordHash, newHash));
+        });
+
+        try
+        {
+            using var response = await PostLoginAsync(ip, email, ValidPassword);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+        finally
+        {
+            host.Hasher.Reset();
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            Assert.False(await db.Sessions.AnyAsync(s => db.Users.Any(u => u.Id == s.UserId && u.Email == email), Ct));
+        }
+
+        using var retry = await PostLoginAsync(ip, email, "MatKhauMoi!456");
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
     }
 
     private async Task FailThreeTimesAsync(string email, string ip)

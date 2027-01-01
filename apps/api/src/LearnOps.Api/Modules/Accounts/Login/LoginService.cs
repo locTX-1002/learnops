@@ -81,17 +81,31 @@ public sealed class LoginService(
             return LoginResult.InvalidCredentials(failures >= LoginLockoutService.TurnstileThreshold);
         }
 
+        var verifiedHash = user.PasswordHash;
         if (passwordResult == PasswordVerificationResult.SuccessRehashNeeded)
         {
             var newHash = passwordHasher.HashPassword(user, password);
             // Chỉ ghi đè khi hash trong DB chưa đổi so với lúc đọc (CAS), tránh ghi đè mật khẩu mới đổi/đặt lại song song.
-            await db.Users
+            var rehashed = await db.Users
                 .Where(u => u.Id == user.Id && u.PasswordHash == user.PasswordHash)
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, newHash), cancellationToken);
+            verifiedHash = rehashed == 1 ? newHash : verifiedHash;
         }
 
         // Tạo phiên và xóa bộ đếm khóa trong cùng transaction để lỗi khi tạo phiên không vô tình xóa mất khóa đăng nhập.
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Mật khẩu có thể vừa được đổi hoặc đặt lại sau lúc kiểm ở trên. Khóa dòng user rồi so lại, để mật khẩu cũ
+        // không mở được phiên sau khi lệnh đổi đã thu hồi hết phiên. Thứ tự khóa users -> sessions giống PasswordResetService.
+        var currentHash = await db.Database
+            .SqlQuery<string?>($"SELECT password_hash AS \"Value\" FROM users WHERE id = {user.Id} FOR SHARE")
+            .ToListAsync(cancellationToken);
+        if (currentHash.Count == 0 || currentHash[0] != verifiedHash)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return LoginResult.InvalidCredentials(lockout.RequiresTurnstile);
+        }
+
         var tokens = await sessions.CreateAsync(user.Id, userAgent, clientIp, cancellationToken);
         await lockouts.ResetAsync(normalizedEmail, clientIp, cancellationToken);
         await tx.CommitAsync(cancellationToken);

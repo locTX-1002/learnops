@@ -73,6 +73,8 @@ export class DraftBox {
   private async sendLeftovers() {
     if (!navigator.locks) return;
     for (const draft of await this.list()) {
+      // Tab khác có thể đã đổi tài khoản trên cùng trình duyệt: gửi lúc này là đưa nháp sang sổ người khác.
+      if (!(await this.isStillSignedIn(draft.userId))) return;
       await navigator.locks.request(lockName(draft.key), { ifAvailable: true }, async (lock) => {
         // Đọc lại sau khi có khóa: tab khác có thể vừa lưu xong nháp này.
         const latest = lock && (await this.get(draft.key));
@@ -81,6 +83,10 @@ export class DraftBox {
         if (outcome?.kind === "saved") await this.remove(draft.key);
       });
     }
+  }
+
+  private async isStillSignedIn(userId: string): Promise<boolean> {
+    return (await askWhoAmI()) === userId;
   }
 
   /** Trước khi đăng xuất: lưu nốt mọi thứ, trả về số bản còn chưa lên được máy chủ. */
@@ -113,10 +119,7 @@ export class DraftBox {
   private async whoAmI(): Promise<string | null> {
     // Hỏi hỏng thì nghỉ một lúc, không hỏi lại theo từng phím gõ.
     if (!this.owner && Date.now() < this.askAgainAt) return null;
-    this.owner ??= fetch("/bff/session")
-      .then((response) => (response.ok ? (response.json() as Promise<{ userId?: unknown }>) : {}))
-      .then(({ userId }: { userId?: unknown }) => (typeof userId === "string" ? userId : null))
-      .catch(() => null);
+    this.owner ??= askWhoAmI();
     const userId = await this.owner;
     if (userId === null) {
       this.owner = null;
@@ -127,4 +130,9 @@ export class DraftBox {
 }
 
 const ASK_AGAIN_MS = 10_000;
+const askWhoAmI = (): Promise<string | null> =>
+  fetch("/bff/session")
+    .then((response) => (response.ok ? (response.json() as Promise<{ userId?: unknown }>) : {}))
+    .then(({ userId }: { userId?: unknown }) => (typeof userId === "string" ? userId : null))
+    .catch(() => null);
 const lockName = (key: string) => `learnops-draft:${key}`;

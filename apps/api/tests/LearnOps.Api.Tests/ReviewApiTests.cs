@@ -116,6 +116,24 @@ public sealed class ReviewApiTests(TrashTestBase.TrashHost host) : TrashTestBase
         Assert.Equal(2, queue.GetProperty("newCount").GetInt32());
         Assert.Equal(0, queue.GetProperty("cards").GetArrayLength());
 
+        // Tab cũ còn mở thẻ mới thứ 11: không chấm được và không tạo lịch.
+        using (var overLimit = await SendAsync(user, HttpMethod.Post, "/api/review/grade", new
+        {
+            sourceType = "error_log",
+            sourceId = ids[10],
+            sourceKey = "",
+            rating = 3,
+            version = (int?)null,
+        }))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, overLimit.StatusCode);
+        }
+
+        await using (var db = Database.CreateContext())
+        {
+            Assert.Equal(10, await db.ReviewCards.CountAsync(c => c.UserId == user.Id, Ct));
+        }
+
         // Đưa 1 thẻ đã có lịch về quá hạn: vẫn phải hiện dù đã hết hạn mức thẻ mới.
         await using (var db = Database.CreateContext())
         {
