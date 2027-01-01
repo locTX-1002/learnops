@@ -1,42 +1,87 @@
-import { Group, Mesh } from "three";
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, Quaternion, Vector3 } from "three";
 import { MeshBuilder } from "../../journey-mesh";
 import { buildLoftedShell, clamp01, createPerimeterSampler, smoothstep } from "../hull";
 import { paintLiveryMaterial } from "../livery";
-import { addBogie, addGangway, addGrabIron, addHorn, addPantograph, addRoundLamp, addUnderframe, addWiper, createTrainMaterials } from "../parts";
-import type { Section, Spoke, TrainCar, TrainColors, TrainDetail, WindowDef } from "../types";
+import { buildNose, noseDepth, noseSpread, type NoseShape } from "../nose";
+import { paintNose } from "../nose-paint";
+import { addBogie, addGangway, addGrabIron, addHorn, addPantograph, addRoundLamp, addUnderframe, createTrainMaterials } from "../parts";
+import type { LiverySpec, Section, TrainCar, TrainColors, TrainDetail, WindowDef } from "../types";
 
 const LEAD_LEN = 24;
 const COACH_LEN = 17.8;
-const RAKE = 0.315; // ~17.5° mặt trước nghiêng về sau
-const TILT_X = -Math.atan(RAKE);
+const RAKE = 0.2; // mặt trước ngả về sau khoảng 11°, phần cong còn lại do mũi bo
+/** Mũi cong từ chóp về tới mép thân dài chừng này. */
+const NOSE = 0.95;
 
 function bodySec(): Section {
   return { width: 1.66, top: 3.66, middle: 1.92, bottom: 0.74, acrossExp: 0.36, riseExp: 0.66 };
 }
 
-/** Đầu tàu liền MỘT khối: thân loe nhẹ mượt ra mũi, bề rộng mũi ngang thân, không bậc gãy. */
+/** Bóp nhẹ về phía mũi để đầu tàu thon, không vuông như toa. */
 function leadSection(s: number): Section {
-  if (s >= 1.8) return bodySec();
-  const t = smoothstep(clamp01(s / 1.8));
-  return { width: 1.56 + 0.1 * t, top: 3.6 + 0.06 * t, middle: 1.92, bottom: 0.82 - 0.08 * t, acrossExp: 0.36, riseExp: 0.66 };
+  const t = smoothstep(clamp01((s - NOSE) / 2.6));
+  return { ...bodySec(), width: 1.58 + 0.08 * t, top: 3.56 + 0.1 * t, bottom: 0.78 - 0.04 * t };
 }
 
-/** Mặt trước nghiêng về sau ~17.5°, cằm hơi cụp, trán bo tròn chờm nhẹ lên kính. */
-function frontZProfile(y: number, spoke: Spoke): number {
-  let z: number;
-  if (y < 1.2) z = -(1.2 - y) * 0.24;
-  else if (y <= 3.12) z = -(y - 1.2) * RAKE;
-  else {
-    const u = clamp01((y - 3.12) / 0.54);
-    z = -(y - 1.2) * RAKE + Math.sin(u * Math.PI) * 0.18 * (1 - u * 0.35);
-  }
-  return z - 0.035 * spoke.across * spoke.across;
-}
+/** Ngả về sau từ dải đèn lên trán, cằm cụp nhẹ vào gầm. */
+const lean = (y: number): number => (y < 1.5 ? -((1.5 - y) ** 2) * 0.55 : -((y - 1.5) ** 1.35) * RAKE);
 
-const leadZOffset = (s: number, y: number, _angle: number, spoke: Spoke): number =>
-  s >= 3.6 ? 0 : frontZProfile(y, spoke) * (1 - smoothstep(clamp01(s / 3.6)));
+/** Mép thân chạy theo đúng độ ngả của mũi rồi duỗi thẳng dần về phía khoang khách. */
+const leadZOffset = (s: number, y: number): number => (s >= 5 ? 0 : lean(y) * (1 - smoothstep(clamp01((s - NOSE) / (5 - NOSE)))));
 
 const bodySampler = createPerimeterSampler(bodySec(), 0.36, 0.66);
+const NOSE_SHAPE: NoseShape = { section: leadSection(NOSE), sampler: bodySampler, start: NOSE, lean, flat: 0.1, around: 72, rings: 14 };
+
+const LAMP_Y = 1.54;
+
+function rodBetween(from: Vector3, to: Vector3, radius: number): BufferGeometry {
+  const along = to.clone().sub(from);
+  const rod = new CylinderGeometry(radius, radius, along.length(), 8);
+  rod.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.normalize()));
+  return rod.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+}
+
+/** Tấm gạt đá cong dưới mũi: mép trên luồn sau cằm tàu nên không hở, mép dưới thụt vào và sát mặt ray. */
+function buildSkirt(nz: number): BufferGeometry {
+  const steps = 40;
+  const rows = [[1.02, 0.05, "#4a4150"], [0.62, 0.02, "#4a4150"], [0.3, 0.16, "#2a2431"]] as const;
+  const [positions, colors, indices]: [number[], number[], number[]] = [[], [], []];
+  rows.forEach(([y, tuck, color], i) => {
+    for (let j = 0; j <= steps; j++) {
+      const turn = (j / steps - 0.5) * Math.PI;
+      const x = Math.sign(Math.sin(turn)) * Math.abs(Math.sin(turn)) ** 0.62 * (1.5 - tuck);
+      const back = Math.cos(turn) < 0.02 ? NOSE + 1.3 : -noseDepth(NOSE_SHAPE, noseSpread(NOSE_SHAPE, x, 1.02), x, 1.02);
+      positions.push(x, y, nz - back - tuck);
+      colors.push(...[1, 3, 5].map((at) => (parseInt(color.slice(at, at + 2), 16) / 255) ** 2.2));
+      if (i === rows.length - 1 || j === steps) continue;
+      const a = i * (steps + 1) + j;
+      indices.push(a, a + steps + 1, a + 1, a + 1, a + steps + 1, a + steps + 2);
+    }
+  });
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geo.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  geo.setAttribute("uv", new Float32BufferAttribute(new Array((positions.length / 3) * 2).fill(0), 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Dải kính tối nối các cửa sổ thành một mạch, ở đầu tàu thì bắt liền vào kính lái. */
+function windowBand(from: number, to: number): LiverySpec["extraFlank"] {
+  return (ctx, surface, _bump, toPx, _scaleX, scaleY) => {
+    const [a, b] = [toPx(from, 2.9), toPx(to, 1.9)];
+    const [x, y, wide, tall] = [a.x, Math.min(a.y, b.y), b.x - a.x, Math.abs(b.y - a.y)];
+    ctx.fillStyle = "#15131c";
+    ctx.fillRect(x, y, wide, tall);
+    surface.fillStyle = "rgb(0,60,40)";
+    surface.fillRect(x, y, wide, tall);
+    // Vệt nắng gọn trên vai tàu, kiểu tô phim hoạt hình.
+    const shine = toPx(from, 3.1);
+    ctx.fillStyle = "rgba(255,150,120,0.5)";
+    ctx.fillRect(x, shine.y - scaleY * 0.03, wide, scaleY * 0.06);
+  };
+}
 
 function coachWindows(count: number, startS: number, gap: number, offset: number): WindowDef[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -60,7 +105,7 @@ export function buildExpress70s(colors: TrainColors, scale: number, texSize: num
         stripe: { y0: 1.4, y1: 1.68, color: "#f1ece0", thinY: 1.74 },
         bodyRoughness: 0.42,
         bodyMetalness: 0.18,
-        weathering: 0.64,
+        weathering: 0.22,
         bogieS: isLead ? [4.2, 19.8] : [3.1, len - 3.1],
         windows: isLead
           ? [{ s: 2.85, y: 2.52, halfS: 0.48, halfY: 0.3, radius: 0.07, tone: "cab", seed: 101 }, ...coachWindows(8, 8.6, 1.62, 3)]
@@ -68,17 +113,19 @@ export function buildExpress70s(colors: TrainColors, scale: number, texSize: num
         doors: isLead
           ? [{ s: 6.3, bottomY: 0.92, topY: 2.86, halfS: 0.46, style: "single", hasWindow: true }, { s: 22.3, bottomY: 0.92, topY: 2.86, halfS: 0.46, style: "single", hasWindow: true }]
           : [{ s: 1.35, bottomY: 0.92, topY: 2.86, halfS: 0.46, style: "single", hasWindow: true }, { s: len - 1.35, bottomY: 0.92, topY: 2.86, halfS: 0.46, style: "single", hasWindow: true }],
-        numberPos: { s: isLead ? 4.65 : 2.3, y: 1.98, size: isLead ? 0.34 : 0.24, color: "#f4ebd6" },
+        numberPos: { s: isLead ? 4.5 : 2.4, y: 1.54, size: isLead ? 0.26 : 0.2, color: "#8c1a10" },
         isLead,
+        extraFlank: windowBand(0, len),
         sectionAt: isLead ? leadSection : bodySec,
         angleAt: bodySampler.angleAt,
         spokeAt: bodySampler.spokeAt,
       },
-      Math.min(1024, texSize * 2),
+      Math.min(2048, texSize * 2),
       texSize,
     );
 
   const leadMat = makeMat(LEAD_LEN, true);
+  const noseMat = paintNose(NOSE_SHAPE.section, colors);
   const coachMat = makeMat(COACH_LEN, false);
 
   const buildCar = (index: number): TrainCar => {
@@ -94,87 +141,44 @@ export function buildExpress70s(colors: TrainColors, scale: number, texSize: num
     if (isLead) {
       const leadGeo = buildLoftedShell({
         sectionAt: leadSection, sampler: bodySampler,
-        rows: [0, 0.08, 0.2, 0.4, 0.7, 1.15, 1.8, 2.8, 4.2, len - 0.32, len],
-        from: 0, to: len, around: detail === "full" ? 48 : 24,
-        capFront: true, capRear: true, bevelRear: 0.32, zOffsetAt: leadZOffset,
+        rows: [NOSE, 1.3, 1.8, 2.4, 3.1, 4, 5, len - 0.32, len],
+        from: 0, to: len, around: 72,
+        capRear: true, bevelRear: 0.32, zOffsetAt: leadZOffset,
       });
       const leadMesh = new Mesh(leadGeo, leadMat);
       leadMesh.position.z = nz;
       leadMesh.castShadow = leadMesh.receiveShadow = true;
       group.add(leadMesh);
 
-      const fz = (y: number, across = 0) => nz + frontZProfile(y, { across, rise: 0 });
-      const tilt = [TILT_X, 0, 0] as const;
+      const nose = new Mesh(buildNose(NOSE_SHAPE), noseMat);
+      nose.position.z = nz;
+      nose.castShadow = nose.receiveShadow = true;
+      group.add(nose);
+      const fz = (x: number, y: number) => nz + noseDepth(NOSE_SHAPE, noseSpread(NOSE_SHAPE, x, y), x, y);
 
-      // Dải kem mặt trước bắt đầu ngay từ hốc đèn, ôm sát góc mũi để nối liền dọc thân.
-      const fasciaZ = fz(1.54, 0.2);
-      chassis.bevel([2.62, 0.28, 0.26], "#f1ece0", [0, 1.54, fasciaZ - 0.05], tilt, 0.03, 1);
-      chassis.box([2.64, 0.05, 0.26], colors.line, [0, 1.71, fz(1.71, 0.2) - 0.05], tilt);
-      metal.box([0.22, 0.22, 0.045], "#e2a93b", [0, 1.54, fasciaZ + 0.095], [TILT_X, 0, Math.PI / 4]);
-      chassis.box([0.11, 0.11, 0.055], colors.body, [0, 1.54, fasciaZ + 0.1], [TILT_X, 0, Math.PI / 4]);
-
-      // Hai cụm đèn đôi tròn trong hốc chung có viền kim loại mỏng (lắp trọn, không bị cắt).
+      // Đèn pha đôi: chóa tròn nằm chìm trong hốc đen, đèn ngoài xoay theo góc mũi.
       for (const side of [-1, 1]) {
-        const px = side * 0.9;
-        const pz = fz(1.54, 0.56);
-        chassis.bevel([0.72, 0.3, 0.22], "#161a1e", [px, 1.54, pz - 0.04], tilt, 0.025, 1);
-        metal.box([0.76, 0.022, 0.04], "#d8dee2", [px, 1.69, pz + 0.08], tilt);
-        metal.box([0.76, 0.022, 0.04], "#d8dee2", [px, 1.39, pz + 0.08], tilt);
-        metal.box([0.022, 0.32, 0.04], "#d8dee2", [px - 0.37, 1.54, pz + 0.08], tilt);
-        metal.box([0.022, 0.32, 0.04], "#d8dee2", [px + 0.37, 1.54, pz + 0.08], tilt);
-        addRoundLamp(metal, lamp, [side * 0.72, 1.54, pz + 0.115], 0.102, "#dce1e4", false, 24);
-        addRoundLamp(metal, lamp, [side * 1.07, 1.54, pz + 0.105], 0.092, "#dce1e4", false, 24);
+        addRoundLamp(metal, lamp, [side * 0.84, LAMP_Y, fz(0.84, LAMP_Y) + 0.006], 0.115, "#e6e9ec", false, 24, side * 0.22);
+        addRoundLamp(metal, lamp, [side * 1.16, LAMP_Y, fz(1.16, LAMP_Y) + 0.004], 0.095, "#e6e9ec", false, 24, side * 0.5);
+        // Cần gạt nằm sát kính, gốc ở mép dưới.
+        const [wx, wy] = [side * 0.3, 2.12];
+        const tip = [side * 0.92, 2.5] as const;
+        const from = new Vector3(wx, wy, fz(wx, wy) + 0.03);
+        const to = new Vector3(tip[0], tip[1], fz(tip[0], tip[1]) + 0.03);
+        chassis.add(rodBetween(from, to, 0.016), "#0d0c12", [0, 0, 0]);
       }
+      addRoundLamp(metal, lamp, [0, 3.4, fz(0, 3.4) + 0.02], 0.075, "#e6e9ec", false, 20);
 
-      // Lưới tản nhiệt dưới mũi hẹp hơn, viền chrome mảnh và 5 nan ngang.
-      const gz = fz(1.06, 0);
-      chassis.bevel([0.88, 0.34, 0.26], "#14171a", [0, 1.06, gz - 0.08], undefined, 0.03, 1);
-      metal.box([0.92, 0.03, 0.05], "#cfd5da", [0, 1.22, gz + 0.045]);
-      metal.box([0.92, 0.03, 0.05], "#cfd5da", [0, 0.9, gz + 0.045]);
-      metal.box([0.03, 0.35, 0.05], "#cfd5da", [-0.45, 1.06, gz + 0.045]);
-      metal.box([0.03, 0.35, 0.05], "#cfd5da", [0.45, 1.06, gz + 0.045]);
-      for (let k = 0; k < 5; k++) metal.box([0.8, 0.022, 0.04], "#a9b1b8", [0, 0.955 + k * 0.052, gz + 0.045]);
-
-      // Kính lái hai tấm lõm thực sự bên trong khung 4 cạnh (KHÔNG bị vỏ đỏ hay khung che!).
-      const wz = fz(2.62, 0.2);
-      const wg = new Group();
-      wg.position.set(0, 2.62, wz + 0.08);
-      wg.rotation.x = TILT_X;
-      const mb = new MeshBuilder();
-      const gb = new MeshBuilder();
-      const mm = new MeshBuilder();
-      mb.bevel([2.52, 0.1, 0.2], "#161a1d", [0, 0.38, 0.02], undefined, 0.025, 1);
-      mb.bevel([2.52, 0.1, 0.2], "#161a1d", [0, -0.38, 0.02], undefined, 0.025, 1);
-      mb.bevel([0.12, 0.84, 0.2], "#161a1d", [-1.2, 0, 0.02], undefined, 0.025, 1);
-      mb.bevel([0.12, 0.84, 0.2], "#161a1d", [1.2, 0, 0.02], undefined, 0.025, 1);
-      mb.box([0.16, 0.78, 0.22], colors.body, [0, 0, 0.03]);
-      mm.box([0.045, 0.74, 0.04], "#d6dce0", [0, 0, 0.145]);
-      for (const side of [-1, 1]) {
-        gb.box([1.06, 0.68, 0.05], "#243d50", [side * 0.61, 0, 0.025]);
-        addWiper(mm, [side * 0.61, -0.29, 0.085], 0.52, side * 0.22);
-      }
-      wg.add(mb.build(mats.chassis), mm.build(mats.chrome), gb.build(mats.glass));
-      group.add(wg);
+      // Váy gầm ôm theo mũi, liền với thân: thay cho thanh chắn treo rời.
+      group.add(new Mesh(buildSkirt(nz), mats.chassis));
+      chassis.bevel([0.34, 0.2, 0.3], "#2d3135", [0, 0.62, fz(0, 0.86) - 0.02], undefined, 0.03, 1);
 
       // Tay vịn cửa trước & bậc lên tàu.
       for (const side of [-1, 1]) {
-        addGrabIron(metal, side * 1.66, 1.04, 2.74, nz - 5.75);
-        addGrabIron(metal, side * 1.66, 1.04, 2.74, nz - 6.85);
-        chassis.box([0.2, 0.06, 0.48], "#40454a", [side * 1.56, 0.72, nz - 6.3]);
-        chassis.box([0.2, 0.06, 0.48], "#40454a", [side * 1.56, 0.5, nz - 6.3]);
-      }
-
-      // Đèn hiệu nhỏ chìm gọn vào mép trán bo tròn.
-      addRoundLamp(metal, lamp, [0, 3.24, fz(3.24, 0) + 0.015], 0.08, "#dce1e4", false, 24);
-
-      // Cản trước và móc nối nhỏ lại, nằm khuất gọn dưới gầm mũi.
-      chassis.bevel([1.92, 0.18, 0.24], "#222629", [0, 0.54, nz - 0.34], undefined, 0.035, 1);
-      chassis.bevel([0.22, 0.15, 0.24], "#2d3135", [0, 0.62, nz - 0.2], undefined, 0.03, 1);
-      if (detail === "full") {
-        for (const side of [-0.3, 0.3]) {
-          chassis.tube(0.026, 0.026, 0.24, "#16181a", [side, 0.52, nz - 0.24], [0.22, 0, 0], 10);
-          chassis.box([0.05, 0.06, 0.06], "#a83428", [side, 0.42, nz - 0.2]);
-        }
+        addGrabIron(metal, side * 1.67, 1.2, 2.1, nz - 5.72);
+        addGrabIron(metal, side * 1.67, 1.2, 2.1, nz - 6.88);
+        chassis.bevel([0.3, 0.34, 0.86], "#3a3340", [side * 1.44, 0.66, nz - 6.3], undefined, 0.03, 1);
+        chassis.box([0.12, 0.05, 0.7], "#8d8fa0", [side * 1.56, 0.66, nz - 6.3]);
       }
 
       addHorn(metal, 0, 3.68, nz - 4.3, 2);
@@ -214,17 +218,17 @@ export function buildExpress70s(colors: TrainColors, scale: number, texSize: num
     if (isLead && !lamp.isEmpty) group.add(lamp.build(mats.lamp));
     group.scale.setScalar(scale);
 
-    const lampZ = frontZProfile(1.54, { across: 0.56, rise: 0 }) + 0.12;
+    const lampZ = noseDepth(NOSE_SHAPE, noseSpread(NOSE_SHAPE, 0.84, LAMP_Y), 0.84, LAMP_Y) + 0.06;
     return {
       group,
       length: len * scale,
       headlights: isLead
         ? {
             lamps: [
-              [-0.72 * scale, 1.54 * scale, lampZ * scale],
-              [0.72 * scale, 1.54 * scale, lampZ * scale],
-              [-1.07 * scale, 1.54 * scale, lampZ * scale],
-              [1.07 * scale, 1.54 * scale, lampZ * scale],
+              [-0.84 * scale, LAMP_Y * scale, lampZ * scale],
+              [0.84 * scale, LAMP_Y * scale, lampZ * scale],
+              [-1.16 * scale, LAMP_Y * scale, lampZ * scale],
+              [1.16 * scale, LAMP_Y * scale, lampZ * scale],
             ],
             beamOrigin: [0, 1.48 * scale, (lampZ + 0.08) * scale],
           }

@@ -70,6 +70,8 @@
 .lowerThird h1 {
   font-size: clamp(5rem, 15vw, 13rem);
   line-height: 0.82;
+  /* Chừa chỗ cho chân chữ "p", nó thò ra ngoài dòng. */
+  padding-bottom: 0.17em;
 }
 .lowerThird p {
   margin-top: 0.9rem;

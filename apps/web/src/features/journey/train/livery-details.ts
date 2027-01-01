@@ -44,6 +44,9 @@ export function drawDoor(
   const y1 = Math.max(yToY(door.bottomY), yToY(door.topY));
   const w = Math.max(3, x1 - x0);
   const h = Math.max(6, y1 - y0);
+  // Hông trái vẽ lộn đầu trên tấm sơn, nên phải tính từ đỉnh cửa chứ không tính từ mép trên của ảnh.
+  const isFlipped = yToY(door.topY) > yToY(door.bottomY);
+  const fromTop = (at: number, tall: number) => (isFlipped ? y1 - h * at - tall : y0 + h * at);
 
   cCtx.fillStyle = door.style === "wood" ? "#7a4424" : mixHex(bodyColor, "#181a1c", 0.14);
   roundedRect(cCtx, x0, y0, w, h, 3);
@@ -65,23 +68,25 @@ export function drawDoor(
   if (door.style === "wood") {
     cCtx.strokeStyle = "rgba(42,20,8,0.55)";
     cCtx.lineWidth = 1;
-    for (let k = 1; k < 4; k++) cCtx.strokeRect(x0 + (w * k) / 4, y0 + h * 0.45, 0.5, h * 0.5);
+    for (let k = 1; k < 4; k++) cCtx.strokeRect(x0 + (w * k) / 4, fromTop(0.45, h * 0.5), 0.5, h * 0.5);
     sCtx.fillStyle = "rgb(0,185,0)";
     sCtx.fillRect(x0, y0, w, h);
   }
   cCtx.fillStyle = door.style === "wood" ? "#d5a94c" : "#c8cdd0";
-  cCtx.fillRect(x0 + w * 0.78, y0 + h * 0.56, Math.max(1.5, scaleX * 0.05), Math.max(4, scaleY * 0.22));
+  const grip = Math.max(4, scaleY * 0.22);
+  cCtx.fillRect(x0 + w * 0.78, fromTop(0.56, grip), Math.max(1.5, scaleX * 0.05), grip);
   if (door.hasWindow) {
     const ww = w * (door.style === "double" ? 0.3 : 0.48);
     const wh = h * 0.32;
+    const top = fromTop(0.14, wh);
     const panes = door.style === "double" ? [x0 + w * 0.11, x0 + w * 0.59] : [x0 + (w - ww) / 2];
     for (const px of panes) {
       cCtx.fillStyle = "#2c241b";
-      cCtx.fillRect(px, y0 + h * 0.14, ww, wh);
+      cCtx.fillRect(px, top, ww, wh);
       gCtx.fillStyle = "#6c481f";
-      gCtx.fillRect(px + 1, y0 + h * 0.14 + 1, ww - 2, wh - 2);
+      gCtx.fillRect(px + 1, top + 1, ww - 2, wh - 2);
       sCtx.fillStyle = "rgb(0,26,95)";
-      sCtx.fillRect(px, y0 + h * 0.14, ww, wh);
+      sCtx.fillRect(px, top, ww, wh);
     }
   }
 }

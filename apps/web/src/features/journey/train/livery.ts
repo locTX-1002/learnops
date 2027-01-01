@@ -144,6 +144,8 @@ export function paintLiveryMaterial(spec: LiverySpec, width: number, height: num
     cCtx.save();
     cCtx.translate(nx, ny);
     if (!isRight) cCtx.scale(-1, -1);
+    // Tấm sơn dài ít điểm ảnh hơn theo chiều dọc thân, không bù lại thì chữ bị kéo bè ra.
+    cCtx.scale(scaleX / scaleY, 1);
     cCtx.font = `700 ${fontPx}px "Barlow Condensed", "JetBrains Mono", sans-serif`;
     cCtx.textAlign = "center";
     cCtx.textBaseline = "middle";
