@@ -37,7 +37,10 @@ export function NoteEditor({ id, opened }: { id: string; opened: Opened<NoteCont
       }),
   );
   const { content, status, server, problem } = useAutosave(autosave, draftKey);
-  const [view, setView] = useState<"write" | "preview">("write");
+  // Màn hẹp chỉ hiện một bên: ghi chú đã lưu thì mở ra để đọc lại, còn nháp dở thì về đúng chỗ đang soạn.
+  const [view, setView] = useState<"write" | "preview">(
+    opened.saved === opened.content && opened.content.contentMd.trim() ? "preview" : "write",
+  );
   const [zen, setZen] = useState(false);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
   const [startEmpty] = useState(noteName(opened.content) === "");

@@ -124,6 +124,10 @@ async function fakeNotes(page: Page, notes: Partial<FakeNote>[] = [], lessons: t
 }
 
 const content = (page: Page) => page.getByRole("textbox", { name: "Nội dung, viết bằng markdown" });
+/** Màn hẹp mở ghi chú đã lưu ở Xem trước, muốn gõ thì bấm Soạn như người dùng. */
+const toWrite = async (page: Page) => {
+  if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "Soạn", exact: true }).click();
+};
 const saveStatus = (page: Page, text: string) => expect(page.locator(".note-bar [role=status]")).toHaveText(text, { timeout: 8_000 });
 const draftCount = (page: Page) =>
   page.evaluate(
@@ -238,6 +242,16 @@ test("TC-26a, TC-24 tự lưu sau 2 giây; xem trước lọc script; cỡ nhỏ
   expect(await page.evaluate(() => "hong" in window)).toBe(false);
 });
 
+test("màn hẹp: ghi chú đã lưu mở ra để đọc, ghi chú trống thì mở ra để gõ", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await fakeNotes(page, [{ title: "Docker", contentMd: "Chạy **nền**" }, { title: "Trống" }]);
+  await page.goto("/notes/n1");
+  await expect(page.locator(".note-preview strong")).toHaveText("nền");
+  await expect(content(page)).toBeHidden();
+  await page.goto("/notes/n2");
+  await expect(content(page)).toBeVisible();
+});
+
 test("Tập trung ẩn bản xem trước; thu hẹp cửa sổ rồi bấm Xem trước thì vẫn thấy bản xem trước", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await fakeNotes(page, [{ title: "Khóa ngoại", contentMd: "Một **ghi chú** ngắn" }]);
@@ -301,6 +315,7 @@ test("TC-26b còn chữ chưa lưu mà tải lại thì trình duyệt hỏi; đ
   await saveStatus(page, "Đã lưu");
   await content(page).click();
   await page.reload();
+  await toWrite(page);
   await expect(content(page)).toHaveValue(typed);
   expect(dialogs).toHaveLength(1);
 });
@@ -309,6 +324,7 @@ test("BR-43 nháp quá 7 ngày không được mở lại và không tự lưu l
   const server = await fakeNotes(page, [{ title: "Docker", contentMd: "cũ" }]);
   page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/notes/n1");
+  await toWrite(page);
   await expect(content(page)).toHaveValue("cũ");
   server.down = problem(503, "api_unavailable");
   await content(page).fill("nháp bỏ quên");
@@ -335,6 +351,7 @@ test("BR-43 nháp quá 7 ngày không được mở lại và không tự lưu l
   server.down = null;
   server.puts.length = 0;
   await page.reload();
+  await toWrite(page);
   await expect(content(page)).toHaveValue("cũ");
   await page.waitForTimeout(500);
   expect(server.notes[0]!.contentMd).toBe("cũ");
@@ -344,6 +361,7 @@ test("TC-84 máy chủ không trả lời: báo sẽ thử lại, tải lại tr
   const server = await fakeNotes(page, [{ title: "Docker", contentMd: "cũ" }]);
   page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/notes/n1");
+  await toWrite(page);
   await expect(content(page)).toHaveValue("cũ");
   server.down = problem(503, "api_unavailable");
   await content(page).fill("đừng mất");
@@ -366,6 +384,7 @@ test("rời trang khi chưa kịp lưu: chữ được lưu nốt; nháp sót t�
   await page.getByRole("link", { name: "Về danh sách ghi chú" }).click();
   await expect.poll(() => server.notes[0]!.contentMd).toBe("gõ vội");
   await page.getByRole("link", { name: "Docker" }).click();
+  await toWrite(page);
   await expect(content(page)).toHaveValue("gõ vội");
   server.down = problem(503, "api_unavailable");
   await content(page).fill("gõ lúc mất mạng");
@@ -380,6 +399,7 @@ test("rời trang khi chưa kịp lưu: chữ được lưu nốt; nháp sót t�
 test("TC-27, TC-83 nơi khác lưu trước: hiện hai bản, giữ bản của tôi thì ghi đè có chủ ý", async ({ page }) => {
   const server = await fakeNotes(page, [{ title: "Docker", contentMd: "gốc" }]);
   await page.goto("/notes/n1");
+  await toWrite(page);
   await expect(content(page)).toHaveValue("gốc");
   Object.assign(server.notes[0]!, { contentMd: "bản từ tab khác", version: 8 });
   await content(page).fill("bản của tôi");
@@ -397,6 +417,7 @@ test("TC-27, TC-83 nơi khác lưu trước: hiện hai bản, giữ bản của
 test("TC-83 dùng bản trên máy chủ thì bỏ bản đang soạn và nháp", async ({ page }) => {
   const server = await fakeNotes(page, [{ title: "Docker", contentMd: "gốc" }]);
   await page.goto("/notes/n1");
+  await toWrite(page);
   await expect(content(page)).toHaveValue("gốc");
   Object.assign(server.notes[0]!, { contentMd: "bản từ tab khác", version: 8 });
   await content(page).fill("bản của tôi");
@@ -495,6 +516,7 @@ test("TC-126 tìm, lọc, xem thêm rồi mở một ghi chú: Quay lại, link 
   };
   await target.scrollIntoViewIfNeeded();
   await target.click();
+  await toWrite(page);
   await expect(content(page)).toBeVisible();
   await page.goBack();
   await samePlace();
@@ -578,6 +600,7 @@ test("TC-131 đăng xuất khi còn nháp thì hỏi; đồng ý thì xóa nháp
   });
   page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/notes/n1");
+  await toWrite(page);
   await expect(content(page)).toHaveValue("cũ");
   server.down = problem(503, "api_unavailable");
   await content(page).fill("nháp của A");
@@ -586,6 +609,7 @@ test("TC-131 đăng xuất khi còn nháp thì hỏi; đồng ý thì xóa nháp
   // Phiên của A hết, B đăng nhập trên cùng trình duyệt.
   Object.assign(server, { userId: "u2", down: null });
   await page.goto("/notes/n1");
+  await toWrite(page);
   await expect(content(page)).toHaveValue("cũ");
   await page.waitForTimeout(500);
   expect(server.puts).toEqual([]);
@@ -617,6 +641,7 @@ test("TC-131 đăng xuất từ trang giới thiệu cũng hỏi về nháp còn
   });
   page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/notes/n1");
+  await toWrite(page);
   await expect(content(page)).toHaveValue("cũ");
   server.down = problem(503, "api_unavailable");
   await content(page).fill("nháp còn dở");
