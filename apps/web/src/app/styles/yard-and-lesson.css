@@ -156,6 +156,7 @@
 
 /* Số tuần trong cuống vé: phân biệt bằng ký hiệu, kiểu viền và thanh nhấn, không chỉ bằng màu. */
 .week-picker {
+  justify-self: stretch;
   display: grid;
   gap: 0.65rem;
 }

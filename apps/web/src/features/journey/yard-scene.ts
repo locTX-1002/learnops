@@ -480,7 +480,7 @@ export class YardScene implements StageScene {
     const mesh = new MeshBuilder();
     const lamps = new MeshBuilder();
     const middle = TRACK_END - TRACK_LENGTH / 2;
-    mesh.box([360, 0.1, 260], "#262b31", [0, -0.62, 10]);
+    mesh.box([1200, 0.1, 260], "#262b31", [0, -0.62, 10]);
     for (let i = 0; i < count; i++) {
       const x = this.trackX(i);
       mesh.box([3.6, 0.2, TRACK_LENGTH], "#4a4641", [x, -0.5, middle]);
