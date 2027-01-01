@@ -193,11 +193,16 @@ test("TC-122c mất mạng lúc ghi lỗi mới: chữ còn, có mạng lại th
 test("TC-121 ghi lỗi từ mục học thì gắn sẵn mục đó, bỏ gắn được; mục hiện lại bản ghi", async ({ page }) => {
   const server = await fakeErrorLogs(page);
   await page.goto("/items/i1");
-  await page.getByRole("link", { name: "Ghi lỗi" }).click();
-  await expect(page.getByRole("link", { name: "Quan hệ một-nhiều" })).toBeVisible();
-  await symptom(page).fill("Sai chiều quan hệ");
-  await saveStatus(page, "Đã lưu");
+  await page.getByRole("button", { name: "Ghi lỗi" }).click();
+  const slip = page.getByRole("dialog", { name: "Phiếu ghi trong bài" });
+  await slip.getByLabel("Lỗi gì xảy ra?").fill("Sai chiều quan hệ");
+  await slip.getByRole("button", { name: "Lưu" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Đã lưu" })).toBeVisible();
   expect(server.posts[0]).toMatchObject({ symptom: "Sai chiều quan hệ", itemId: "i1", rootCauseMd: null, tags: [] });
+  await page.getByRole("button", { name: "Sổ bài này (1)" }).click();
+  await page.getByRole("dialog", { name: "Sổ bài này (1)" }).getByRole("link", { name: /Sai chiều quan hệ/ }).click();
+  await expect(page).toHaveURL(/\/error-logs\/moi$/);
+  await expect(page.getByRole("link", { name: "Quan hệ một-nhiều" })).toBeVisible();
   await page.getByRole("link", { name: "Quan hệ một-nhiều" }).click();
   await page.getByText("1 lỗi", { exact: true }).click();
   await page.getByRole("link", { name: "Sai chiều quan hệ" }).click();
