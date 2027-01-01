@@ -26,8 +26,6 @@ describe("đa ngôn ngữ", () => {
       // Quy tắc câu chữ của trang mẫu: không dùng gạch dài.
       expect(vi[key]! + en[key]!, key).not.toMatch(/[–—]/);
     }
-    expect(vi["landing.stops"]!.split("|")).toHaveLength(12);
-    expect(en["landing.stops"]!.split("|")).toHaveLength(12);
   });
 
   it("TC-54 chuỗi chưa dịch thì hiện tiếng Việt", () => {

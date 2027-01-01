@@ -1,6 +1,6 @@
 # Moodboard – LearnOps
 
-Bản 0.3 · 26/12/2026 · Người duyệt: Lộc · Trạng thái: **trong ứng dụng theo hướng A (17/12/2026), trang giới thiệu theo ý "gỡ rối", đã duyệt trang mẫu 3D (26/12/2026)**
+Bản 0.4 · 01/01/2027 · Người duyệt: Lộc · Trạng thái: **trong ứng dụng theo hướng A (17/12/2026), đăng nhập và đăng ký theo ý "gỡ rối" (26/12/2026), trang giới thiệu theo nét phim anime (01/01/2027)**
 
 Mục đích: chọn **cảm giác** cho giao diện (màu, chữ, mật độ, cách thể hiện trạng thái) trước khi tô màu cho wireframe. Wireframe đã chốt bố cục, moodboard không đổi bố cục.
 
@@ -53,7 +53,18 @@ Nguồn: [Vercel Geist](https://vercel.com/geist/introduction)
 
 Sau khi Lộc chọn: chốt bộ token (màu nhấn, thang xám, màu trạng thái, cỡ chữ) bằng tweakcn hoặc CSS variables, kiểm tương phản bằng WebAIM, rồi mới tô màu wireframe (tuần 4, cùng Next.js).
 
-## Trang giới thiệu: ý "gỡ rối" (Lộc chốt 26/12/2026)
+## Trang giới thiệu: phim anime (Lộc yêu cầu 01/01/2027)
+
+Mở trang là một đoạn phim nét anime: đoàn tàu đỏ LO 101 chạy qua đồng lúa. Phim dựng sẵn bằng Blender rồi xuất thành video, vì bản 3D vẽ trực tiếp trong trình duyệt làm máy yếu bị giật khi cuộn.
+
+- **Phim:** hai bản, ngang cho máy tính và dọc cho điện thoại. Ảnh tĩnh hiện trước; video chỉ tải khi được phép chuyển động và dừng khi cuộn qua.
+- **Bảng màu** lấy từ khung phim: trời `#e9f3fb`, mực navy `#14233b`, tàu đỏ `#c8190f`, nút vàng `#f5b700`. Trang này luôn sáng, kể cả khi người xem chọn nền tối.
+- **Nội dung:** ba chặng của một buổi học, kèm ảnh chụp app thật; sau đó là sáu khóa với số tuần và số bài, có test đối chiếu với tệp khóa học.
+- **Chữ:** tiêu đề dùng Barlow Condensed, giống biển tên ga trong ứng dụng.
+
+Phần "gỡ rối" bên dưới vẫn đúng cho cảnh dây ở trang đăng nhập, đăng ký và cho màu trong ứng dụng.
+
+## Ý "gỡ rối" (Lộc chốt 26/12/2026)
 
 Học code là gỡ rối: một dòng báo lỗi rối như cuộn dây, kéo thẳng ra thì thành bản đồ đường học. Người xem cuộn trang là tự tay gỡ.
 
