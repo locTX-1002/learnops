@@ -12,6 +12,7 @@ async function openNotes(page: Page) {
     const url = new URL(route.request().url());
     const path = url.pathname.replace("/bff/api/", "");
     const q = url.searchParams.get("q");
+    if (path.endsWith("/notebook")) return route.fulfill({ json: { lessons: [], mistakes: [] } });
     if (path === "roadmaps") return route.fulfill({ json: { items: server.roadmaps } });
     if (q && !server.online) return route.abort();
     if (path === "notes" && q === "docker") return route.fulfill({ json: { items: [note("n1", "Docker cơ bản")], nextCursor: null } });
@@ -106,6 +107,7 @@ test("tìm được bài trong khóa đang học và trò chơi, gõ không dấ
   await fakeSession(page);
   await page.route("**/bff/api/**", (route) => {
     const path = new URL(route.request().url()).pathname.replace("/bff/api/", "");
+    if (path.endsWith("/notebook")) return route.fulfill({ json: { lessons: [], mistakes: [] } });
     if (path === "roadmaps") return route.fulfill({ json: { items: [{ id: "r1", title: "DevOps", percent: 10, status: "studying" }, { id: "r2", title: "Khóa cũ", percent: 0, status: "paused" }] } });
     if (path === "roadmaps/r1") return route.fulfill({ json: { id: "r1", title: "DevOps", weeks: [{ id: "w1", items: [{ id: "i1", title: "Mạng trong Docker" }] }] } });
     return route.fulfill({ json: { items: [], nextCursor: null } });
