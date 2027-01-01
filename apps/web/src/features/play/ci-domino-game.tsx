@@ -7,6 +7,7 @@ import { buildOrderedResults, CI_DOMINO_ITEMS, CI_DOMINO_KEYS, isCiOrderCorrect 
 import styles from "./six-games.module.css";
 import type { FinishedPlay } from "./tone-track";
 import type { PlayResult } from "./tones";
+import { TrainBuilder } from "./train-builder";
 
 export function CiDominoLesson({
   onFinish,
@@ -26,17 +27,19 @@ export function CiDominoLesson({
 
   const item = CI_DOMINO_ITEMS[index]!;
 
-  const pushStage = (id: string) => {
-    if (solved || order.includes(id)) return;
-    setOrder((prev) => [...prev, id]);
+  const arrange = (next: string[]) => {
+    setOrder(next);
     setRan(false);
   };
-
-  const popStage = (id: string) => {
-    if (solved) return;
-    setOrder((prev) => prev.filter((x) => x !== id));
-    setRan(false);
-  };
+  // Chỉ tô đỏ từ toa sai đầu tiên: các toa sau nó lệch theo, tô hết thì không biết bắt đầu sửa từ đâu.
+  const firstWrong = order.findIndex((id, position) => item.expectedOrder[position] !== id);
+  const marks: Record<string, "ok" | "bad"> = {};
+  if (ran) {
+    order.forEach((id, position) => {
+      if (firstWrong === -1 || position < firstWrong) marks[id] = "ok";
+      else if (position === firstWrong) marks[id] = "bad";
+    });
+  }
 
   const runPipeline = () => {
     setRan(true);
@@ -80,51 +83,38 @@ export function CiDominoLesson({
       <div className={styles.card}>
         <p className={styles.prompt}>{item.prompt[locale]}</p>
 
-        <div className={styles.railTrack}>
-          {order.length === 0 ? (
-            <span className={styles.prompt}>{locale === "vi" ? "Chọn các bước bên dưới theo thứ tự..." : "Select stages below in order..."}</span>
-          ) : (
-            <div className={styles.dominoRail}>
-              {order.map((id, pos) => {
-                const st = item.stages.find((s) => s.id === id)!;
-                const state = ran ? (item.expectedOrder[pos] === id ? "ok" : "bad") : undefined;
-                return (
-                  <button key={id} type="button" className={styles.dominoNode} data-state={state} onClick={() => popStage(id)}>
-                    <span>{pos + 1}. {st.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className={styles.wordRow}>
-          {item.stages.map((st) => (
-            <button
-              key={st.id}
-              type="button"
-              className={styles.carChip}
-              disabled={order.includes(st.id) || solved}
-              onClick={() => pushStage(st.id)}
-            >
-              {st.label}
-            </button>
-          ))}
-        </div>
+        <TrainBuilder
+          key={item.key}
+          cars={item.stages.map(({ id, label }) => ({ id, label }))}
+          order={order}
+          onOrder={arrange}
+          running={solved}
+          marks={marks}
+          labels={
+            locale === "vi"
+              ? { train: "Các bước đang xếp", empty: "Chạm vào bước bên dưới, hoặc kéo lên đây.", yard: "Các bước chưa xếp" }
+              : { train: "Stages in order", empty: "Tap a stage below, or drag it up here.", yard: "Waiting stages" }
+          }
+        />
 
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            disabled={solved || order.length !== item.stages.length}
-            onClick={runPipeline}
-          >
-            {locale === "vi" ? "Chạy thử" : "Run Pipeline"}
-          </button>
-          {!solved && order.length > 0 && (
-            <button type="button" className={styles.secondaryBtn} onClick={() => { setOrder([]); setRan(false); }}>
-              {locale === "vi" ? "Xếp lại" : "Reset"}
+          {solved ? (
+            <button type="button" className={styles.primaryBtn} onClick={next}>
+              {index + 1 >= CI_DOMINO_ITEMS.length
+                ? locale === "vi" ? "Xem kết quả" : "View results"
+                : locale === "vi" ? "Màn tiếp theo" : "Next pipeline"}
             </button>
+          ) : (
+            <>
+              <button type="button" className={styles.primaryBtn} disabled={order.length !== item.stages.length} onClick={runPipeline}>
+                {locale === "vi" ? "Chạy thử" : "Run Pipeline"}
+              </button>
+              {order.length > 0 && (
+                <button type="button" className={styles.secondaryBtn} onClick={() => arrange([])}>
+                  {locale === "vi" ? "Xếp lại" : "Reset"}
+                </button>
+              )}
+            </>
           )}
         </div>
 
@@ -132,19 +122,10 @@ export function CiDominoLesson({
           <p className={styles.notice} role="status" data-tone={solved ? "good" : "warn"}>
             {solved
               ? `${locale === "vi" ? "Chạy xanh hết! " : "Pipeline green! "}${item.explanation[locale]}`
-              : locale === "vi" ? "Thứ tự này chưa an toàn. Bạn xem ô đỏ rồi xếp lại nhé." : "Unsafe domino order (see red nodes). Try reordering."}
+              : locale === "vi" ? "Thứ tự này chưa an toàn. Bạn thử đổi toa viền đỏ trước nhé." : "This order is not safe yet. Start by moving the car outlined in red."}
           </p>
         )}
 
-        {solved && (
-          <div className={styles.actions}>
-            <button type="button" className={styles.primaryBtn} onClick={next}>
-              {index + 1 >= CI_DOMINO_ITEMS.length
-                ? locale === "vi" ? "Xem kết quả" : "View results"
-                : locale === "vi" ? "Màn tiếp theo" : "Next pipeline"}
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

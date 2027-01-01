@@ -12,6 +12,7 @@ import {
 import styles from "./six-games.module.css";
 import type { FinishedPlay } from "./tone-track";
 import type { PlayResult } from "./tones";
+import { TrainBuilder } from "./train-builder";
 
 export function SentenceSwitchyardLesson({
   onFinish,
@@ -31,15 +32,8 @@ export function SentenceSwitchyardLesson({
 
   const item = SWITCHYARD_ITEMS[index]!;
 
-  const couple = (id: string) => {
-    if (solved || coupled.includes(id)) return;
-    setCoupled((prev) => [...prev, id]);
-    setFeedback(null);
-  };
-
-  const uncouple = (id: string) => {
-    if (solved) return;
-    setCoupled((prev) => prev.filter((x) => x !== id));
+  const arrange = (order: string[]) => {
+    setCoupled(order);
     setFeedback(null);
   };
 
@@ -83,56 +77,43 @@ export function SentenceSwitchyardLesson({
     <div className={styles.shell}>
       <div className={styles.hud}>
         <span className={styles.stepBadge}>{index + 1} / {SWITCHYARD_ITEMS.length}</span>
-        <span>{locale === "vi" ? "Ghép các toa từ lên đường ray theo đúng thứ tự" : "Couple word cars onto the track in order"}</span>
+        <span>{locale === "vi" ? "Ghép các toa chữ thành câu, đọc từ trái sang phải" : "Couple the word cars into a sentence, left to right"}</span>
       </div>
 
       <div className={styles.card}>
         <h3 className={styles.title}>{item.meaning[locale]}</h3>
 
-        <div className={styles.railTrack} aria-label={locale === "vi" ? "Đường ray đang ghép" : "Active coupled track"}>
-          {coupled.length === 0 ? (
-            <span className={styles.prompt}>{locale === "vi" ? "Bấm các toa bên dưới để nối vào đoàn tàu..." : "Click word cars below to couple..."}</span>
-          ) : (
-            coupled.map((id) => {
-              const tok = item.tokens.find((t) => t.id === id)!;
-              return (
-                <button key={id} type="button" className={styles.carChip} onClick={() => uncouple(id)}>
-                  <span lang={item.lang}>{tok.text}</span>
-                  <span className={styles.carRole}>{tok.role[locale]}</span>
-                </button>
-              );
-            })
-          )}
-        </div>
-
-        <div className={styles.wordRow}>
-          {item.tokens.map((tok) => (
-            <button
-              key={tok.id}
-              type="button"
-              className={styles.carChip}
-              disabled={coupled.includes(tok.id) || solved}
-              onClick={() => couple(tok.id)}
-            >
-              <span lang={item.lang}>{tok.text}</span>
-              <span className={styles.carRole}>{tok.role[locale]}</span>
-            </button>
-          ))}
-        </div>
+        <TrainBuilder
+          key={item.key}
+          cars={item.tokens.map(({ id, text, role }) => ({ id, label: text, note: role[locale], lang: item.lang }))}
+          order={coupled}
+          onOrder={arrange}
+          running={solved}
+          labels={
+            locale === "vi"
+              ? { train: "Đoàn tàu đang ghép", empty: "Chạm vào toa bên dưới, hoặc kéo toa lên đây.", yard: "Các toa chưa ghép" }
+              : { train: "Train being coupled", empty: "Tap a car below, or drag it up here.", yard: "Waiting cars" }
+          }
+        />
 
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            onClick={dispatch}
-            disabled={solved || coupled.length !== item.tokens.length}
-          >
-            {locale === "vi" ? "Cho tàu chạy" : "Dispatch train"}
-          </button>
-          {!solved && coupled.length > 0 && (
-            <button type="button" className={styles.secondaryBtn} onClick={() => setCoupled([])}>
-              {locale === "vi" ? "Tháo hết toa" : "Reset"}
+          {solved ? (
+            <button type="button" className={styles.primaryBtn} onClick={next}>
+              {index + 1 >= SWITCHYARD_ITEMS.length
+                ? locale === "vi" ? "Xem kết quả" : "View results"
+                : locale === "vi" ? "Câu tiếp theo" : "Next sentence"}
             </button>
+          ) : (
+            <>
+              <button type="button" className={styles.primaryBtn} onClick={dispatch} disabled={coupled.length !== item.tokens.length}>
+                {locale === "vi" ? "Cho tàu chạy" : "Dispatch train"}
+              </button>
+              {coupled.length > 0 && (
+                <button type="button" className={styles.secondaryBtn} onClick={() => arrange([])}>
+                  {locale === "vi" ? "Tháo hết toa" : "Reset"}
+                </button>
+              )}
+            </>
           )}
         </div>
 
@@ -142,15 +123,6 @@ export function SentenceSwitchyardLesson({
           </p>
         )}
 
-        {solved && (
-          <div className={styles.actions}>
-            <button type="button" className={styles.primaryBtn} onClick={next}>
-              {index + 1 >= SWITCHYARD_ITEMS.length
-                ? locale === "vi" ? "Xem kết quả" : "View results"
-                : locale === "vi" ? "Câu tiếp theo" : "Next sentence"}
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

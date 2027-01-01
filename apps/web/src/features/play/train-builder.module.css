@@ -1,0 +1,199 @@
+/* Cảnh ghép tàu: cùng trời núi và đồng lúa với sân ga. Màu cố định theo cảnh, không đổi theo nền sáng hay tối. */
+.builder {
+  --ink-line: #2a1c33;
+  --run: cubic-bezier(0.4, 0, 0.25, 1);
+  display: grid;
+  color-scheme: light;
+}
+.scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 17rem;
+  border: 2px solid var(--ink-line);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: #6e6590;
+}
+.sky,
+.field,
+.rails {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.sky {
+  inset: 0 -12% 24%;
+  background: url("../journey/yard-sky.webp") 60% 100% / cover no-repeat;
+}
+.field {
+  inset: auto 0 0 -56rem;
+  height: 26%;
+  background:
+    linear-gradient(#35633a00 62%, #2a4a30 100%),
+    repeating-linear-gradient(104deg, #4a7a3a 0 7rem, #3f6b35 7rem 13rem, #9aa3c6 13rem 17rem, #35633a 17rem 24rem);
+}
+/* Nền đá, tà vẹt, thanh ray */
+.rails {
+  inset: auto 0 0 -56rem;
+  height: 2.1rem;
+  background:
+    linear-gradient(#dfe3ef 0 3px, var(--ink-line) 3px 5px, transparent 5px),
+    repeating-linear-gradient(90deg, #6b4a36 0 1rem, transparent 1rem 2.1rem) 0 5px / 100% 0.6rem no-repeat,
+    #7a7390;
+}
+.train {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0 1.25rem 1.9rem;
+  scrollbar-width: none;
+}
+.loco {
+  flex: none;
+  width: 11.9rem;
+  margin-bottom: 0.02rem;
+}
+.wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.empty {
+  align-self: center;
+  max-width: 24ch;
+  margin-left: 1rem;
+  border-radius: var(--radius-sm);
+  background: #1b1430d9;
+  padding: 0.7rem 0.95rem;
+  color: #ffffff;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Toa: mái xám, thân sơn màu, sọc vàng, hai bánh. Móc nối là vạch ngang bên trái. */
+.car {
+  --paint: #c3161c;
+  position: relative;
+  flex: none;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.05rem;
+  min-width: 5.4rem;
+  min-height: 4.7rem;
+  margin-bottom: 1.15rem;
+  border: 2.5px solid var(--ink-line);
+  border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
+  background: linear-gradient(#8d8fa6 0 0.55rem, var(--paint) 0.55rem calc(100% - 0.7rem), #eeb020 calc(100% - 0.7rem) calc(100% - 0.45rem), #f4f1ea calc(100% - 0.45rem));
+  padding: 0.9rem 0.95rem 1rem;
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: grab;
+  transition: translate 0.18s var(--ease), opacity 0.18s;
+}
+.car small {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.car[data-paint="1"] { --paint: #23508f; }
+.car[data-paint="2"] { --paint: #0f665f; }
+.car[data-paint="3"] { --paint: #93500b; }
+.car[data-paint="4"] { --paint: #6a3a92; }
+.car[data-paint="5"] { --paint: #9c2f59; }
+.car::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1.15rem;
+  height: 1.15rem;
+  background:
+    radial-gradient(circle at 1.3rem 50%, #6f7390 0 0.34rem, var(--ink-line) 0.36rem 0.54rem, transparent 0.57rem),
+    radial-gradient(circle at calc(100% - 1.3rem) 50%, #6f7390 0 0.34rem, var(--ink-line) 0.36rem 0.54rem, transparent 0.57rem);
+}
+.train .car::after {
+  content: "";
+  position: absolute;
+  bottom: 0.15rem;
+  left: calc(-0.5rem - 4px);
+  width: calc(0.5rem + 4px);
+  height: 0.3rem;
+  background: var(--ink-line);
+}
+.car:hover {
+  translate: 0 -3px;
+}
+.car:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--ink-line);
+}
+.car[data-dragging] {
+  z-index: 5;
+  cursor: grabbing;
+  transition: none;
+}
+.car[data-mark="bad"] {
+  outline: 4px solid #ff6a5a;
+  animation: jolt 0.36s ease-in-out;
+}
+.car[data-mark="ok"] {
+  outline: 4px solid #7fe0a4;
+}
+
+/* Bãi toa chờ: một đường ray phụ sát mép dưới. */
+.yard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  border: 2px solid var(--ink-line);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: #cfd6bf;
+  padding: 1rem 1.25rem 0.5rem;
+}
+.yard .car {
+  touch-action: none;
+}
+.yard .car[data-gone="true"] {
+  opacity: 0.22;
+  cursor: default;
+  translate: none;
+}
+
+/* Tàu chạy: cảnh trôi lùi về bên phải, đoàn tàu đứng yên để câu vẫn đọc được. */
+.builder[data-running="true"] .car {
+  cursor: default;
+  translate: none;
+}
+/* Chạy một quãng rồi dừng êm: cảnh trôi mãi thì khó đọc câu vừa ghép. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .builder[data-running="true"] :is(.sky, .field, .rails, .wheel) { animation: pass-sky 5s var(--run) forwards; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] .field { animation-name: pass-field; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] .rails { animation-name: pass-rails; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] .wheel { animation-name: spin; }
+  :root:not([data-motion="off"]) .builder[data-running="true"] .train > * { animation: sway 0.5s ease-in-out 9 alternate; }
+}
+@keyframes pass-sky { to { transform: translateX(6%); } }
+@keyframes pass-field { to { transform: translateX(49.5rem); } }
+@keyframes pass-rails { to { transform: translateX(54.6rem); } }
+@keyframes spin { to { transform: rotate(-2160deg); } }
+@keyframes sway { to { transform: translateY(-1.5px); } }
+@keyframes jolt {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .car[data-mark="bad"] { animation: none; }
+}
+
+@media (max-width: 47.99rem) {
+  .scene { height: 13.5rem; }
+  .loco { width: 9rem; margin-bottom: 0; }
+  .train { padding-inline: 0.75rem; }
+  .yard { padding-inline: 0.75rem; }
+  .car { min-width: 4.6rem; min-height: 4.1rem; padding-inline: 0.7rem; font-size: 1.05rem; }
+}

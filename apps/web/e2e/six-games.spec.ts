@@ -117,3 +117,58 @@ test("chơi một trò kỹ thuật và một trò ngôn ngữ ngoài bài học
   await expect(page.locator('meta[name="robots"][content="noindex"]')).not.toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Không tìm thấy trang này");
 });
+
+test("ghép tàu: kéo toa vào đúng chỗ, bấm để tháo, chạy rồi thì không tháo được nữa", async ({ page }) => {
+  await fakeSession(page);
+  await page.goto("/practice/games/sentence-switchyard");
+  const yard = page.getByRole("group", { name: "Các toa chưa ghép" });
+  const train = page.getByRole("group", { name: "Đoàn tàu đang ghép" });
+  const words = () => train.getByRole("button").allInnerTexts();
+  await yard.getByRole("button", { name: /わたし/ }).click();
+  await yard.getByRole("button", { name: /です/ }).click();
+  await expect(train.getByRole("button")).toHaveCount(2);
+
+  // Kéo toa "は" từ bãi vào giữa hai toa đã nối.
+  const ha = yard.getByRole("button", { name: /は/ });
+  await ha.scrollIntoViewIfNeeded();
+  const last = (await train.getByRole("button").nth(1).boundingBox())!;
+  await ha.hover();
+  await page.mouse.down();
+  await page.mouse.move(last.x + 4, last.y + last.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(train.getByRole("button")).toHaveCount(3);
+  expect((await words())[1]).toContain("は");
+
+  // Bấm toa đã nối thì nó về bãi; ghép lại cho đúng rồi chạy.
+  await train.getByRole("button", { name: /です/ }).click();
+  await expect(train.getByRole("button")).toHaveCount(2);
+  await yard.getByRole("button", { name: /アン/ }).click();
+  await yard.getByRole("button", { name: /です/ }).click();
+  await page.getByRole("button", { name: "Cho tàu chạy" }).click();
+  await expect(page.getByText(/Tàu lăn bánh!/)).toBeVisible();
+  await train.getByRole("button", { name: /です/ }).click({ force: true });
+  await expect(train.getByRole("button")).toHaveCount(4);
+  await expectNoSidewaysScroll(page);
+});
+
+test("bắt nhịp câu: sai lần đầu chỉ báo số từ, sai lần hai mới gợi ý, đúng thì sang câu sau", async ({ page }) => {
+  await fakeSession(page);
+  await page.route("**/bff/api/**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.goto("/practice/games/shadowing-beat");
+  const words = page.getByRole("group", { name: "I wake up early every morning." });
+  const check = page.getByRole("button", { name: "Kiểm tra nhịp nhấn" });
+  const notice = page.getByText("Chưa đúng. Câu này có 4 từ được nhấn.");
+  await words.getByRole("button", { name: "wake" }).click();
+  await check.click();
+  await expect(notice).toBeVisible();
+  await expect(notice).not.toContainText("Nhấn wake");
+  await check.click();
+  await expect(notice).toContainText("Nhấn wake, early, every, morning");
+  for (const name of ["early", "every", "morning."]) await words.getByRole("button", { name }).click();
+  await check.click();
+  await expect(page.getByText(/^Đúng nhịp!/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Câu tiếp theo" }).click();
+  await expect(page.getByRole("group", { name: "I take the train to the office." })).toBeVisible();
+});

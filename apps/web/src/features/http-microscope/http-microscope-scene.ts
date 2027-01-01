@@ -33,6 +33,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { getScenario, STATIONS, type ScenarioId, type StationId, type ToneKind } from "./http-microscope-data";
+import { buildDuskLand } from "@/features/journey/dusk-land";
 
 export type SceneFlightPhase = "idle" | "sending" | "returning" | "done";
 
@@ -80,18 +81,18 @@ interface ThemePalette {
 }
 
 const DAY_THEME: ThemePalette = {
-  sky: "#e2ebe4",
-  fog: "#dce7df",
-  sun: 2.8,
-  sunColor: "#fff0d6",
-  hemiSky: "#f8fbff",
-  hemiGround: "#a4967d",
-  hemiIntensity: 1.45,
-  meadow: "#c7d9c4",
-  earth: "#9c8f7a",
-  ballast: "#b9b4a8",
-  sleeper: "#7b5a3c",
-  rail: "#596873",
+  sky: "#8f86b0",
+  fog: "#8f86b0",
+  sun: 3.1,
+  sunColor: "#ffd2a8",
+  hemiSky: "#b9c0f2",
+  hemiGround: "#5a4a48",
+  hemiIntensity: 1.6,
+  meadow: "#5f9a4a",
+  earth: "#6b5140",
+  ballast: "#857b88",
+  sleeper: "#6e4a35",
+  rail: "#c3c8d8",
   windowGlow: "#ffe6a8",
   lantern: "#fff4cf",
   labelBg: "rgba(255, 255, 255, 0.96)",
@@ -100,18 +101,18 @@ const DAY_THEME: ThemePalette = {
 };
 
 const NIGHT_THEME: ThemePalette = {
-  sky: "#17191a",
-  fog: "#1d2021",
-  sun: 1.65,
-  sunColor: "#ffe9b8",
-  hemiSky: "#a6b3ad",
-  hemiGround: "#3b352d",
-  hemiIntensity: 1.18,
-  meadow: "#27332d",
-  earth: "#3b342b",
-  ballast: "#474a48",
-  sleeper: "#5d4638",
-  rail: "#b5beb9",
+  sky: "#8f86b0",
+  fog: "#8f86b0",
+  sun: 1.9,
+  sunColor: "#ffd2a8",
+  hemiSky: "#b9c0f2",
+  hemiGround: "#5a4a48",
+  hemiIntensity: 1.2,
+  meadow: "#5f9a4a",
+  earth: "#6b5140",
+  ballast: "#857b88",
+  sleeper: "#6e4a35",
+  rail: "#c3c8d8",
   windowGlow: "#ffe09a",
   lantern: "#ffc93d",
   labelBg: "rgba(35, 38, 39, 0.96)",
@@ -333,7 +334,7 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
-  const fog = new Fog(DAY_THEME.fog, 28, 72);
+  const fog = new Fog(DAY_THEME.fog, 34, 120);
   scene.fog = fog;
   scene.background = new Color(DAY_THEME.sky);
 
@@ -395,10 +396,14 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     roughness: 0.25,
   });
 
-  const islandBase = new Mesh(new BoxGeometry(23.5, 1.2, 10.6), earthMat);
-  islandBase.position.set(0, -0.62, -0.6);
+  // Bãi ga nằm giữa đồng, viền đất quanh mép.
+  const islandBase = new Mesh(new BoxGeometry(23.6, 0.3, 10.7), earthMat);
+  islandBase.position.set(0, -0.2, -0.6);
   islandBase.receiveShadow = true;
-  scene.add(islandBase);
+  const land = buildDuskLand(-0.3, () => {
+    if (!disposed) requestFrame();
+  });
+  scene.add(islandBase, land.group);
 
   const islandTop = new Mesh(new BoxGeometry(23.0, 0.16, 10.1), meadowMat);
   islandTop.position.set(0, -0.02, -0.6);
@@ -1132,8 +1137,8 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
     // Compute distance from horizontal FOV so the entire 4-station island stays framed on 360px portrait too.
     const vFovRad = (camera.fov * Math.PI) / 180;
     const hFovHalfTan = Math.tan(vFovRad / 2) * aspect;
-    baseDistance = Math.max(19.6, 12.6 / Math.max(0.28, hFovHalfTan));
-    baseHeight = aspect < 1.05 ? 11.2 : 7.4;
+    baseDistance = Math.max(15, (aspect < 2 ? 13.2 : 10.6) / Math.max(0.28, hFovHalfTan));
+    baseHeight = aspect < 1.05 ? 11.2 : 6;
     camera.updateProjectionMatrix();
     // Màn hẹp thì nhãn thu theo cảnh tới mức không đọc nổi: phóng chữ lên đủ 12px, xếp so le cho khỏi đè nhau.
     const pxPerUnit = height / (2 * Math.tan(vFovRad / 2) * Math.hypot(baseDistance, baseHeight));
@@ -1451,6 +1456,7 @@ export function startHttpMicroscopeScene(options: HttpMicroscopeSceneOptions): H
       abort.abort();
       watching.disconnect();
       resizing.disconnect();
+      land.dispose();
       disposeObjectTree(scene);
       sun.shadow.map?.dispose();
       renderer.dispose();

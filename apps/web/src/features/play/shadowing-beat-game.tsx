@@ -45,13 +45,15 @@ export function ShadowingBeatLesson({
       setSolved(true);
       setFeedback({ ok: true, text: `${locale === "vi" ? "Đúng nhịp! " : "On beat! "}${item.tip[locale]}` });
     } else {
+      // Lần sai đầu chỉ báo số từ để bạn nghe lại; từ lần thứ hai mới chỉ rõ.
+      const hint = (misses[item.key] ?? 0) > 0 ? ` ${item.tip[locale]}` : "";
       setMisses((prev) => ({ ...prev, [item.key]: (prev[item.key] ?? 0) + 1 }));
       setFeedback({
         ok: false,
         text:
           locale === "vi"
-            ? `Chưa khớp nhịp nhấn (${item.stressedIndices.length} từ chính). ${item.tip.vi}`
-            : `Not quite (${item.stressedIndices.length} stressed beats). ${item.tip.en}`,
+            ? `Chưa đúng. Câu này có ${item.stressedIndices.length} từ được nhấn.${hint}`
+            : `Not quite. This line has ${item.stressedIndices.length} stressed words.${hint}`,
       });
     }
   };
@@ -109,7 +111,7 @@ export function ShadowingBeatLesson({
 
         <NoVoiceNotice canSpeak={canSpeak} className={styles.notice} />
 
-        <div className={styles.wordRow} role="group" aria-label={item.sentence}>
+        <div className={styles.beatTrack} data-solved={solved || undefined} role="group" aria-label={item.sentence}>
           {item.words.map((word, wi) => (
             <button
               key={`${item.key}-${wi}`}
@@ -118,6 +120,7 @@ export function ShadowingBeatLesson({
               aria-pressed={selected.includes(wi)}
               onClick={() => toggleWord(wi)}
             >
+              <span className={styles.beatLamp} aria-hidden="true" />
               {word}
             </button>
           ))}
