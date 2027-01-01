@@ -11,18 +11,24 @@ import type { RoadmapSummary } from "@/features/roadmaps/roadmap-data";
 import { useNotebookCourses, type Notebook } from "./notebook-data";
 import { notebookText } from "./notebook-texts";
 import styles from "./notebook.module.css";
+import { useStillBelow } from "./use-still-below";
 
 /** Phần Sổ tay app tự ghi cho một khóa. Trang Ghi chú và Nhật ký lỗi chỉ khác phần vẽ bên trong. */
-export function CourseNotebook({
-  onPick,
-  onSettled,
-  children,
-}: {
+export function CourseNotebook(props: {
   onPick: (courseId: string) => void;
   /** Gọi khi phần này đã hiện xong hoặc báo lỗi, tức là không đẩy nội dung bên dưới nữa. */
   onSettled: () => void;
   children: (notebook: Notebook, course: RoadmapSummary) => ReactNode;
 }) {
+  const ref = useStillBelow();
+  return (
+    <div ref={ref}>
+      <Courses {...props} />
+    </div>
+  );
+}
+
+function Courses({ onPick, onSettled, children }: Parameters<typeof CourseNotebook>[0]) {
   const { locale } = usePreferences();
   const { courses, course, isReady, problem, reload } = useNotebookCourses();
   const isOver = problem !== null || (isReady && !course);
