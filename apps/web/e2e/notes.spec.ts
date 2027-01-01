@@ -545,6 +545,27 @@ test("TC-126 mở ghi chú khi sổ tay theo khóa chưa tải xong: về danh s
   release();
 });
 
+test("sổ tay theo khóa hiện ra giữa lúc đang bấm nút bên dưới: nút đứng yên, bấm vẫn trúng", async ({ page }) => {
+  await fakeNotes(page, [{ title: "Docker" }], LESSONS);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/bff/api/roadmaps/r1/notebook", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto("/notes");
+  const filter = page.getByRole("button", { name: "Lọc theo bài học" });
+  await expect(page.getByRole("link", { name: "Docker" })).toBeVisible();
+  await filter.hover();
+  const before = (await filter.boundingBox())!;
+  await page.mouse.down();
+  release();
+  await expect(page.getByRole("heading", { level: 2, name: "Viết Dockerfile" })).toBeAttached();
+  await expect.poll(async () => Math.abs((await filter.boundingBox())!.y - before.y)).toBeLessThan(2);
+  await page.mouse.up();
+  await expect(page.getByRole("combobox", { name: "Bài học" })).toBeVisible();
+});
+
 test("gõ từ khóa trước khi trang chạy xong thì vẫn tìm", async ({ page }) => {
   await fakeNotes(page, [{ title: "Docker" }, { title: "Khóa ngoại" }]);
   let release = () => {};
