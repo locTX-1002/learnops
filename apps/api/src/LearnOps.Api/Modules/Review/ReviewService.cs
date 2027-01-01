@@ -32,6 +32,7 @@ public sealed class ReviewService(
         int limit,
         ReviewSourceType? sourceTypeFilter,
         Guid? noteId,
+        Guid? roadmapId,
         TimeZoneInfo zone,
         CancellationToken cancellationToken = default)
     {
@@ -50,15 +51,12 @@ public sealed class ReviewService(
 
         bool MatchesFilter(ReviewSourceCandidate candidate) =>
             (filterKey is null || candidate.SourceType == filterKey)
+            && (roadmapId is null || candidate.RoadmapId == roadmapId)
             && (noteQuestionIds is null
                 || (candidate.SourceType == ReviewPolicy.AiQuestionSource && noteQuestionIds.Contains(candidate.SourceId)));
 
-        var filteredDue = filterKey is null && noteQuestionIds is null
-            ? dueEntries
-            : dueEntries.Where(e => MatchesFilter(e.Candidate)).ToList();
-        var filteredNew = filterKey is null && noteQuestionIds is null
-            ? newEntries
-            : newEntries.Where(MatchesFilter).ToList();
+        var filteredDue = dueEntries.Where(e => MatchesFilter(e.Candidate)).ToList();
+        var filteredNew = newEntries.Where(MatchesFilter).ToList();
 
         var selected = new List<ReviewCardDto>(Math.Min(limit, filteredDue.Count + Math.Min(filteredNew.Count, newRemainingToday)));
         foreach (var entry in filteredDue.Take(limit))
@@ -81,6 +79,7 @@ public sealed class ReviewService(
             newRemainingToday,
             incompleteErrorLogCount,
             reviewedToday,
+            CountDecks(dueEntries, newEntries),
             selected);
     }
 
@@ -228,6 +227,18 @@ public sealed class ReviewService(
             reviewedToday);
 
         return new ReviewGradeOutcome(ReviewGradeStatus.Ok, response);
+    }
+
+    private static List<ReviewDeckDto> CountDecks(
+        IReadOnlyList<DueEntry> dueEntries,
+        IReadOnlyList<ReviewSourceCandidate> newEntries)
+    {
+        var due = dueEntries.Where(e => e.Candidate.RoadmapId is not null).CountBy(e => e.Candidate.RoadmapId!.Value).ToDictionary();
+        var fresh = newEntries.Where(c => c.RoadmapId is not null).CountBy(c => c.RoadmapId!.Value).ToDictionary();
+        return due.Keys.Union(fresh.Keys)
+            .Order()
+            .Select(id => new ReviewDeckDto(id, due.GetValueOrDefault(id), fresh.GetValueOrDefault(id)))
+            .ToList();
     }
 
     private async Task<(List<ReviewSourceCandidate> Candidates, int IncompleteErrorLogCount)> LoadAllCandidatesAsync(

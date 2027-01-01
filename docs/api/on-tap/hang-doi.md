@@ -21,6 +21,7 @@ Query parameters:
 | `limit` | Không | Số thẻ trả về trong 1 lượt (`1..50`, mặc định `5`) | int | `5` |
 | `sourceType` | Không | Lọc theo nguồn: `"error_log"`, `"ai_question"`, `"play_mistake"`, `"lesson_check"`; bỏ trống thì lấy cả bốn | string? | `error_log` |
 | `noteId` | Không | Chỉ lấy câu hỏi nguồn AI thuộc 1 ghi chú cụ thể (nút "Luyện thẻ" ở trang ghi chú); nếu không phải của người dùng hoặc đã xóa thì trả hàng đợi rỗng | uuid? | `3b1f8c2a-...` |
+| `roadmapId` | Không | Chỉ lấy thẻ thuộc một lộ trình, để mỗi khóa là một bộ ôn riêng; không phải của người dùng hoặc đã xóa thì trả hàng đợi rỗng | uuid? | `7c2d9e10-...` |
 | `tz` | Không | Múi giờ IANA của trình duyệt, để biết ngày học mới bắt đầu lúc 4:00 sáng ở đâu (BR-71); bỏ trống thì dùng `Asia/Ho_Chi_Minh` | string? | `Asia/Ho_Chi_Minh` |
 
 ## Request sample
@@ -44,6 +45,9 @@ X-LearnOps-Client-IP: 203.0.113.10
   "newRemainingToday": 7,
   "incompleteErrorLogCount": 2,
   "reviewedTodayCount": 3,
+  "decks": [
+    { "roadmapId": "7c2d9e10-4a5b-4c6d-8e7f-9a0b1c2d3e4f", "dueCount": 3, "newCount": 12 }
+  ],
   "cards": [
     {
       "sourceType": "error_log",
@@ -92,6 +96,7 @@ X-LearnOps-Client-IP: 203.0.113.10
 | `newRemainingToday` | Số thẻ mới còn được phép học thêm trong ngày học hiện tại theo hạn mức thẻ mới | int | `7` |
 | `incompleteErrorLogCount` | Số bản ghi `error_logs` còn sống bị loại khỏi hàng đợi do để trống cả `root_cause_md` lẫn `fix_md` | int | `2` |
 | `reviewedTodayCount` | Số lượt ôn (`review_logs`) của người dùng trong ngày học hiện tại (từ 4:00 sáng theo `tz`) | int | `3` |
+| `decks[]` | Số thẻ đến hạn và thẻ mới của từng lộ trình, không phụ thuộc bộ lọc. Thẻ không gắn bài nào thì không có trong danh sách này | object[] | `{ "dueCount": 3, "newCount": 12 }` |
 | `cards[].sourceType` | Loại nguồn: `"error_log"`, `"ai_question"`, `"play_mistake"`, `"lesson_check"` | string | `error_log` |
 | `cards[].sourceId` | UUID của bản ghi nguồn (`error_logs.id`, `ai_questions.id`, hoặc `items.id`) | uuid | `6f5e4d3c-...` |
 | `cards[].sourceKey` | Khóa phụ trong cùng bản ghi nguồn (`""` cho lỗi/AI; `"play_key:question_key"` cho câu sai màn chơi; `"check_key"` cho câu thử nhanh) | string | `tone-track:ma1` |
@@ -113,7 +118,7 @@ X-LearnOps-Client-IP: 203.0.113.10
     <tbody>
         <tr>
             <td>400</td>
-            <td>`limit` ngoài khoảng `1..50`, `sourceType` không hợp lệ, `noteId` sai dạng UUID, `tz` không phải mã IANA, hoặc gửi `noteId` kèm `sourceType` khác nguồn câu hỏi AI</td>
+            <td>`limit` ngoài khoảng `1..50`, `sourceType` không hợp lệ, `noteId` hoặc `roadmapId` sai dạng UUID, `tz` không phải mã IANA, hoặc gửi `noteId` kèm `sourceType` khác nguồn câu hỏi AI</td>
 <td>
 
 ```json

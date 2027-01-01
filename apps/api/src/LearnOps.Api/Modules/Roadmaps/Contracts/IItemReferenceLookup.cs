@@ -9,4 +9,8 @@ public interface IItemReferenceLookup
     /// <summary>Lấy tên các mục còn sống thuộc đúng chủ sở hữu trong một câu SQL.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetTitlesAsync(
         Guid userId, IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Lấy lộ trình chứa từng mục còn sống thuộc đúng chủ sở hữu, để ôn thẻ theo khóa (FR-20).</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> GetRoadmapIdsAsync(
+        Guid userId, IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default);
 }

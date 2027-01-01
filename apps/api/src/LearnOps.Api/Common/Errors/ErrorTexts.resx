@@ -456,6 +456,9 @@
   <data name="review.note_id_conflict" xml:space="preserve">
     <value>noteId chỉ dùng với sourceType là ai_question.</value>
   </data>
+  <data name="review.roadmap_id_invalid" xml:space="preserve">
+    <value>roadmapId không hợp lệ.</value>
+  </data>
   <data name="review.note_id_invalid" xml:space="preserve">
     <value>noteId không hợp lệ.</value>
   </data>

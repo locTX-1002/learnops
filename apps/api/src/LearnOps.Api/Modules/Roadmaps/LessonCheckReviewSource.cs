@@ -38,6 +38,7 @@ public sealed class LessonCheckReviewSource(LearnOpsDbContext db) : IReviewCardS
                 i.Id,
                 i.Title,
                 i.DescriptionMd,
+                i.RoadmapId,
                 CreatedAt = i.CompletedAt ?? i.CreatedAt,
             })
             .ToListAsync(cancellationToken);
@@ -56,7 +57,8 @@ public sealed class LessonCheckReviewSource(LearnOpsDbContext db) : IReviewCardS
                     check.Prompt,
                     check.Answer,
                     row.Title,
-                    row.CreatedAt));
+                    row.CreatedAt,
+                    row.RoadmapId));
             }
         }
 

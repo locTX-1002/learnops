@@ -36,11 +36,26 @@ public sealed class ItemReferenceLookup(LearnOpsDbContext db) : IItemReferenceLo
             return Empty;
         }
 
-        return await db.Items.AsNoTracking()
+        return await ActiveItems(userId, itemIds)
+            .ToDictionaryAsync(i => i.Id, i => i.Title, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, Guid>> GetRoadmapIdsAsync(
+        Guid userId, IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default)
+    {
+        if (itemIds.Count == 0)
+        {
+            return new Dictionary<Guid, Guid>();
+        }
+
+        return await ActiveItems(userId, itemIds)
+            .ToDictionaryAsync(i => i.Id, i => i.RoadmapId, cancellationToken);
+    }
+
+    private IQueryable<Item> ActiveItems(Guid userId, IReadOnlyCollection<Guid> itemIds) =>
+        db.Items.AsNoTracking()
             .Where(i => i.UserId == userId
                 && itemIds.Contains(i.Id)
                 && db.Weeks.Any(w => w.Id == i.WeekId && w.RoadmapId == i.RoadmapId && w.UserId == userId)
-                && db.Roadmaps.Any(r => r.Id == i.RoadmapId && r.UserId == userId))
-            .ToDictionaryAsync(i => i.Id, i => i.Title, cancellationToken);
-    }
+                && db.Roadmaps.Any(r => r.Id == i.RoadmapId && r.UserId == userId));
 }

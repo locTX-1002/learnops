@@ -61,6 +61,20 @@ public static class ReviewEndpoints
                 }
             }
 
+            Guid? roadmapId = null;
+            var rawRoadmapId = query["roadmapId"].FirstOrDefault();
+            if (!string.IsNullOrEmpty(rawRoadmapId))
+            {
+                if (Guid.TryParse(rawRoadmapId, out var parsedRoadmapId))
+                {
+                    roadmapId = parsedRoadmapId;
+                }
+                else
+                {
+                    errors["roadmapId"] = [texts["review.roadmap_id_invalid"]];
+                }
+            }
+
             if (!TryGetZone(query, out var zone))
             {
                 errors["tz"] = [texts["today.timezone_invalid"]];
@@ -76,7 +90,7 @@ public static class ReviewEndpoints
                 return ApiProblemWriter.ToValidationResult(errors);
             }
 
-            var response = await service.GetDueAsync(userId, limit, sourceType, noteId, zone, cancellationToken);
+            var response = await service.GetDueAsync(userId, limit, sourceType, noteId, roadmapId, zone, cancellationToken);
             return Results.Ok(response);
         })
         .Describe(ApiGroup.Review, "ListDueReviewCards", "Lấy hàng đợi thẻ đến hạn và thẻ mới.")

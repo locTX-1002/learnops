@@ -558,6 +558,44 @@ public sealed class ReviewApiTests(TrashTestBase.TrashHost host) : TrashTestBase
         await ProblemAssert.IsAsync(badRating, HttpStatusCode.BadRequest, "validation_failed");
     }
 
+    // Bỏ lọc RoadmapId trong GetDueAsync, hoặc đếm gộp các khóa, thì đỏ.
+    [Fact]
+    public async Task Moi_khoa_la_mot_bo_on_rieng_loc_va_dem_dung_khoa_cua_chinh_minh()
+    {
+        var user = await AddAccountAsync();
+        var sql = await SeedTreeAsync(user.Id, "Fullstack .NET", ["Khóa ngoại"]);
+        var chinese = await SeedTreeAsync(user.Id, "Tiếng Trung", ["Bốn thanh"]);
+        var sqlLogId = await SeedErrorLogAsync(user.Id, "FK lỗi khi migrate", "Thiếu index", null, BaseTime.AddDays(-2));
+        var chineseLogId = await SeedErrorLogAsync(user.Id, "Đọc nhầm mǎ", "Lẫn thanh 3", null, BaseTime.AddDays(-1));
+        await SeedErrorLogAsync(user.Id, "Lỗi không gắn bài", "Chưa rõ", null, BaseTime.AddHours(-5));
+        await using (var db = Database.CreateContext())
+        {
+            await db.ErrorLogs.Where(e => e.Id == sqlLogId)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.ItemId, sql["Khóa ngoại"]), Ct);
+            await db.ErrorLogs.Where(e => e.Id == chineseLogId)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.ItemId, chinese["Bốn thanh"]), Ct);
+        }
+
+        var due = await OkAsync(user, HttpMethod.Get, $"/api/review/due?limit=10&roadmapId={chinese.RoadmapId}");
+        var card = Assert.Single(due.GetProperty("cards").EnumerateArray());
+        Assert.Equal(chineseLogId, card.GetProperty("sourceId").GetGuid());
+        Assert.Equal(3, due.GetProperty("newCount").GetInt32());
+
+        // Lỗi không gắn bài vẫn có trong hàng đợi chung nhưng không thuộc bộ nào.
+        var decks = due.GetProperty("decks").EnumerateArray().ToDictionary(d => d.GetProperty("roadmapId").GetGuid());
+        Assert.Equal(2, decks.Count);
+        Assert.Equal(1, decks[sql.RoadmapId].GetProperty("newCount").GetInt32());
+        Assert.Equal(0, decks[sql.RoadmapId].GetProperty("dueCount").GetInt32());
+
+        var other = await AddAccountAsync();
+        var foreign = await OkAsync(other, HttpMethod.Get, $"/api/review/due?limit=10&roadmapId={chinese.RoadmapId}");
+        Assert.Empty(foreign.GetProperty("cards").EnumerateArray());
+        Assert.Empty(foreign.GetProperty("decks").EnumerateArray());
+
+        using var bad = await SendAsync(user, HttpMethod.Get, "/api/review/due?roadmapId=abc");
+        await ProblemAssert.IsAsync(bad, HttpStatusCode.BadRequest, "validation_failed");
+    }
+
     private async Task<JsonElement> OkWithLanguageAsync(
         Account account, HttpMethod method, string path, string acceptLanguage, object? body = null)
     {

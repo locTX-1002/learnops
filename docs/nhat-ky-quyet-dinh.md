@@ -309,3 +309,10 @@ Lộc đồng ý ba điểm còn lại của thẻ "Hôm nay" → **v1.31**:
 - Ôn tập cũng sang ngày mới lúc 4 giờ sáng theo giờ người học, thay cho 0 giờ Việt Nam, để hai nơi khớp nhau.
 - Chưa thêm mục tiêu ngày vào trang Cài đặt, vì đổi ngay trên thẻ chỉ cần một lần bấm.
 - Việc "gặp lại lỗi cũ" tiếp tục chọn lỗi lâu nhất chưa động tới.
+
+## Vòng 40 (01/01/2027)
+
+Lộc yêu cầu trang Luyện tập xếp theo khóa học, mỗi khóa là một bộ ôn riêng → **v1.32**:
+
+- API hàng đợi thẻ nhận thêm `roadmapId` và trả số thẻ của từng khóa. Không đổi bảng dữ liệu.
+- Trang Ôn thẻ bỏ hàng nút lọc theo nguồn, đổi sang thẻ lật. Đường dẫn cũ có `sourceType` hoặc `noteId` vẫn chạy.
