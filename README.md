@@ -124,7 +124,7 @@ All documents are in Vietnamese.
 
 | Document | Version |
 |---|---|
-| [Software requirements (SRS)](docs/srs.md) | v1.31 approved (29/12/2026) |
+| [Software requirements (SRS)](docs/srs.md) | v1.32 approved (29/12/2026) |
 | [Test cases, phase 1](docs/test-cases-dot-1.md) | 0.27: rounds 24 to 39 awaiting review |
 | [ERD](docs/erd.dbml) | 0.21 draft awaiting approval; 0.20 approved (29/12/2026) |
 | [C4 architecture](docs/kien-truc/c4.md) | 0.4 approved (21/12/2026) |
