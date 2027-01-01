@@ -41,3 +41,26 @@
   color: var(--ink);
   font-weight: 700;
 }
+
+@media (min-width: 1200px) {
+  .toc {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    max-height: calc(100dvh - 3rem);
+    margin: 0.6rem 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow-y: auto;
+  }
+  .link {
+    min-height: 2.25rem;
+    padding: 0.3rem 0 0.3rem 0.8rem;
+    border-left: 3px solid var(--line);
+    font-size: 0.9rem;
+  }
+  .link[aria-current="location"] {
+    border-left-color: var(--action);
+  }
+}

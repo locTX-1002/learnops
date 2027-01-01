@@ -422,7 +422,10 @@ test("g) danh sách có khối code thụt vào vẫn là một danh sách; mụ
   await expect(lists.locator("> li").first()).toContainText("docker compose up -d");
   await expect(lists.locator("> li").first()).toContainText("Chờ tới khi thấy chữ healthy.");
 
-  await page.getByText("Nội dung bài", { exact: true }).click();
+  // Màn rộng mục lục mở sẵn ở cột trái, màn hẹp thì gấp lại.
+  const toc = page.locator("[data-lesson-toc]");
+  await expect(toc).toBeVisible();
+  if (page.viewportSize()!.width < 1200) await toc.getByText("Nội dung bài", { exact: true }).click();
   await page.getByRole("link", { name: "Chạy thử" }).click();
   await expect(page).toHaveURL(/#sec-chay-thu$/);
   await expect(page.getByRole("heading", { name: "Chạy thử" })).toBeInViewport();

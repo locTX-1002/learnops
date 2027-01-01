@@ -560,8 +560,8 @@
     scroll-snap-align: center;
   }
   .lesson .journey-stage {
-    height: 26vh;
-    min-height: 11rem;
+    height: 15vh;
+    min-height: 6.5rem;
   }
   .lesson .journey-sheet {
     width: auto;
