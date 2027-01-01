@@ -10,4 +10,8 @@ public interface IItemNotesReader
 
     Task<IReadOnlyList<ItemNoteSummary>> ListByItemAsync(
         Guid userId, Guid itemId, CancellationToken cancellationToken = default);
+
+    /// <summary>Ghi chú của nhiều mục trong một câu SQL, sửa gần nhất đứng trước, mỗi mục tối đa MaxItems.</summary>
+    Task<ILookup<Guid, ItemNoteSummary>> ListByItemsAsync(
+        Guid userId, IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default);
 }

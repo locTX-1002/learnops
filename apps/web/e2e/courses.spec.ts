@@ -79,6 +79,7 @@ async function fakeCourses(page: Page, courses: Course[], aiEnabled = false) {
     const found = server.courses.find((entry) => entry.id === id || `bai-${entry.id}` === id);
     if (resource === "items" && found) return route.fulfill({ json: lesson(id!, found.id, `Bài của ${found.title}`) });
     if (resource === "roadmaps" && found) {
+      if (action === "notebook") return route.fulfill({ json: { lessons: [], mistakes: [] } });
       if (action === "pause") found.status = "paused";
       if (action === "resume") found.status = "studying";
       if (action === "restart") return route.fulfill({ status: 201, json: { id: found.id } });

@@ -7,6 +7,7 @@ import { useApiData } from "@/features/api/use-api-data";
 import { usePreferences } from "@/features/preferences/preferences-provider";
 import type { ReviewDueResponse } from "@/features/review/review-data";
 import { studyHref } from "@/features/roadmaps/course-data";
+import { CourseSwitch, sortCourses, tones } from "@/features/roadmaps/course-switch";
 import type { RoadmapSummary } from "@/features/roadmaps/roadmap-data";
 import { emitReviewDueCount } from "@/features/shell/review-due-event";
 import { SceneHead } from "@/features/shell/scene-head";
@@ -14,8 +15,6 @@ import { detectBrowserTimeZone } from "@/features/study-day/browser-time-zone";
 import { PRACTICES, practicesFor, sampleOf, SUBJECT_LANG, subjectOf, type PracticeEntry, type Subject } from "./practice-data";
 import { practiceHint, practiceName, practiceText } from "./practice-texts";
 import styles from "./practice.module.css";
-
-const STATUS_ORDER: Record<RoadmapSummary["status"], number> = { studying: 0, done: 1, paused: 2 };
 
 const dueUrl = (roadmapId?: string) =>
   `review/due?limit=1&tz=${encodeURIComponent(detectBrowserTimeZone())}${roadmapId ? `&roadmapId=${roadmapId}` : ""}`;
@@ -37,7 +36,7 @@ export function PracticePage() {
     if (due) emitReviewDueCount(due.dueCount);
   }, [due]);
 
-  const courses = (list?.items ?? []).toSorted((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
+  const courses = sortCourses(list?.items);
   const course = courses.find(({ id }) => id === params.get("course")) ?? courses[0];
   const isReady = (list !== null || listProblem !== null) && (due !== null || dueProblem !== null);
   const own = course ? practicesFor(course.templateId) : PRACTICES;
@@ -49,7 +48,7 @@ export function PracticePage() {
   const pick = (id: string) => window.history.replaceState(null, "", `/practice?course=${id}`);
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${tones}`}>
       <SceneHead scene="practice" low>
         <h1>{practiceText(locale, "heading")}</h1>
         <p>{practiceText(locale, "intro")}</p>
@@ -61,30 +60,14 @@ export function PracticePage() {
         </div>
       ) : (
         <>
-          {courses.length > 1 && (
-            <div className={styles.courses} role="group" aria-label={practiceText(locale, "pickCourse")}>
-              {courses.map((each) => {
-                const count = readyCount(due, each.id);
-                return (
-                  <button
-                    key={each.id}
-                    type="button"
-                    data-course={each.templateId ?? "own"}
-                    aria-pressed={each === course}
-                    onClick={() => pick(each.id)}
-                  >
-                    {each.title}
-                    {count > 0 && (
-                      <b>
-                        {count}
-                        <span className="visually-hidden"> {practiceText(locale, "cards")}</span>
-                      </b>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <CourseSwitch
+            courses={courses}
+            current={course}
+            label={practiceText(locale, "pickCourse")}
+            count={(each) => readyCount(due, each.id)}
+            unit={practiceText(locale, "cards")}
+            onPick={pick}
+          />
 
           <div className={styles.set} key={course?.id ?? "none"}>
             <div>

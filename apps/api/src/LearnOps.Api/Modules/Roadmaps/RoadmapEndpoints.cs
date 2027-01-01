@@ -128,6 +128,23 @@ public static class RoadmapEndpoints
         .Describe(ApiGroup.Roadmaps, "GetRoadmap", "Xem lộ trình kèm tuần và mục học.")
         .RequireAuthorization();
 
+        endpoints.MapGet("/api/roadmaps/{id:guid}/notebook", async (
+            Guid id,
+            RoadmapNotebookService service,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            if (!http.User.TryGetUserId(out var userId))
+            {
+                return ApiProblemWriter.ToResult(ApiError.Unauthenticated);
+            }
+
+            var notebook = await service.GetAsync(userId, id, cancellationToken);
+            return notebook is null ? ApiProblemWriter.ToResult(ApiError.NotFound) : Results.Ok(notebook);
+        })
+        .Describe(ApiGroup.Roadmaps, "GetRoadmapNotebook", "Sổ tay app tự ghi: ý chính bài đã xong và câu từng sai.")
+        .RequireAuthorization();
+
         endpoints.MapPatch("/api/roadmaps/{id:guid}", async (
             Guid id,
             RenameRoadmapRequest request,

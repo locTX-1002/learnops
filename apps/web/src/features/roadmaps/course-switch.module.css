@@ -1,0 +1,66 @@
+/* Mỗi khóa một màu, dùng chung cho nút chọn khóa, chồng thẻ ôn và trang Sổ tay. */
+.tones [data-course] {
+  --tone: #3d6b35;
+  --on-tone: #ffffff;
+}
+.tones [data-course="fullstack-dotnet"] {
+  --tone: #2459a6;
+}
+.tones [data-course="devops"] {
+  --tone: #0f6e66;
+}
+.tones [data-course="ai-engineer"] {
+  --tone: #6a45b8;
+}
+.tones [data-course="english"] {
+  --tone: #f0ad1f;
+  --on-tone: #1b1d1c;
+}
+.tones [data-course="chinese"] {
+  --tone: #b72c1f;
+}
+.tones [data-course="japanese"] {
+  --tone: #ab3f66;
+}
+
+/* Chọn khóa */
+.courses {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem;
+  margin: -0.25rem;
+  scrollbar-width: thin;
+}
+.courses button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0 1.1rem;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.16s, background-color 0.16s, color 0.16s;
+}
+.courses button:hover {
+  border-color: var(--tone);
+}
+.courses button[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.courses b {
+  min-width: 1.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

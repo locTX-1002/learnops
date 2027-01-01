@@ -596,6 +596,77 @@ public sealed class ReviewApiTests(TrashTestBase.TrashHost host) : TrashTestBase
         await ProblemAssert.IsAsync(bad, HttpStatusCode.BadRequest, "validation_failed");
     }
 
+    // Sổ tay tự ghi: bỏ lọc theo người dùng hay theo khóa, hoặc coi câu chưa từng sai là lỗi, thì đỏ.
+    [Fact]
+    public async Task So_tay_tu_gom_bai_da_xong_va_cau_tung_sai_cua_dung_khoa()
+    {
+        const string lesson = """
+            Khóa ngoại giữ cho hai bảng luôn khớp nhau.
+
+            # Những chỗ hay sai
+
+            - **Quên tạo index.** Xóa dòng cha sẽ chậm.
+
+            # Thử nhanh
+
+            1. Câu một?
+            2. Câu hai?
+
+            **Đáp án:**
+
+            1. Đáp án một.
+            2. Đáp án hai.
+            """;
+        var user = await AddAccountAsync();
+        var tree = await SeedTreeAsync(user.Id, "Tiếng Trung", ["Bài đã xong", "Bài chưa xong"]);
+        var other = await SeedTreeAsync(user.Id, "Khóa khác", ["Bài khóa khác"]);
+        var doneId = tree["Bài đã xong"];
+        await using (var db = Database.CreateContext())
+        {
+            await db.Roadmaps.Where(r => r.Id == tree.RoadmapId).ExecuteUpdateAsync(s => s.SetProperty(r => r.TemplateId, "chinese"), Ct);
+            await db.Items.Where(i => i.Id == doneId || i.Id == other["Bài khóa khác"])
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.Status, ItemStatus.Done)
+                    .SetProperty(i => i.CompletedAt, BaseTime.AddHours(-2))
+                    .SetProperty(i => i.PlayKey, PlayPolicy.ToneTrack)
+                    .SetProperty(i => i.DescriptionMd, lesson), Ct);
+        }
+
+        var noteId = await SeedNoteAsync(user.Id, doneId, "Ghi chú của bài");
+        await OkAsync(user, HttpMethod.Put, $"/api/items/{doneId}/plays/{Guid.CreateVersion7()}", new
+        {
+            results = new[] { new { key = "ma1", misses = 0 }, new { key = "ma2", misses = 2 } },
+            track = new[] { 0, 50, 100 },
+        });
+        await GradeAsync("lesson_check", "1", 1);
+
+        var book = await OkAsync(user, HttpMethod.Get, $"/api/roadmaps/{tree.RoadmapId}/notebook");
+        var page = Assert.Single(book.GetProperty("lessons").EnumerateArray());
+        Assert.Equal(doneId, page.GetProperty("itemId").GetGuid());
+        Assert.Equal("Khóa ngoại giữ cho hai bảng luôn khớp nhau.", page.GetProperty("intro").GetString());
+        Assert.Equal("Quên tạo index", Assert.Single(page.GetProperty("pitfalls").EnumerateArray()).GetProperty("lead").GetString());
+        Assert.Equal(noteId, Assert.Single(page.GetProperty("notes").EnumerateArray()).GetProperty("id").GetGuid());
+
+        // Câu hai chưa từng chấm Quên, ma1 chơi đúng: cả hai không phải lỗi.
+        var mistakes = book.GetProperty("mistakes").EnumerateArray().ToList();
+        Assert.Equal(["lesson_check", "play_mistake"], mistakes.Select(m => m.GetProperty("sourceType").GetString()).Order(StringComparer.Ordinal));
+        Assert.All(mistakes, m => Assert.False(m.GetProperty("isRemembered").GetBoolean()));
+        Assert.All(mistakes, m => Assert.Equal(doneId, m.GetProperty("itemId").GetGuid()));
+
+        // Nhớ lại được thì câu chuyển sang nhóm đã nhớ, không biến mất.
+        await GradeAsync("play_mistake", "tone-track:ma2", 4);
+        var after = (await OkAsync(user, HttpMethod.Get, $"/api/roadmaps/{tree.RoadmapId}/notebook")).GetProperty("mistakes").EnumerateArray().ToList();
+        Assert.Equal([false, true], after.Select(m => m.GetProperty("isRemembered").GetBoolean()));
+        Assert.Equal("play_mistake", after[1].GetProperty("sourceType").GetString());
+
+        var stranger = await AddAccountAsync();
+        using var foreign = await SendAsync(stranger, HttpMethod.Get, $"/api/roadmaps/{tree.RoadmapId}/notebook");
+        await ProblemAssert.IsAsync(foreign, HttpStatusCode.NotFound, "not_found");
+
+        Task<JsonElement> GradeAsync(string sourceType, string sourceKey, int rating) =>
+            OkAsync(user, HttpMethod.Post, "/api/review/grade", new { sourceType, sourceId = doneId, sourceKey, rating, version = (int?)null });
+    }
+
     private async Task<JsonElement> OkWithLanguageAsync(
         Account account, HttpMethod method, string path, string acceptLanguage, object? body = null)
     {

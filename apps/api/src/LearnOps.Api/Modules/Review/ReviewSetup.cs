@@ -10,6 +10,7 @@ public static class ReviewSetup
         services.AddScoped<ReviewService>();
         services.AddScoped<ITodayReviewReader, TodayReviewReader>();
         services.AddScoped<IReviewActivityReader, ReviewActivityReader>();
+        services.AddScoped<IReviewMistakeReader, ReviewMistakeReader>();
         services.AddReviewCleanup();
         services.AddScoped<IUserDataExportSource, ReviewDataExportSource>();
     }
