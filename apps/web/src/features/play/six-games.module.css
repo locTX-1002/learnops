@@ -135,50 +135,6 @@
   transform: translateY(-2px);
 }
 
-.railTrack {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 3.4rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: var(--radius);
-  border: 2px dashed var(--accent);
-  background: var(--paper);
-}
-
-.carChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.5rem;
-  padding: 0.42rem 0.8rem;
-  border-radius: 0.65rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease;
-}
-
-.carChip:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: var(--accent);
-}
-
-.carChip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.carRole {
-  font-size: 0.72rem;
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-
 .codeBox {
   margin: 0;
   padding: 0.85rem 1rem;
@@ -283,38 +239,6 @@
 .latencyBadge[data-level="fast"] {
   background: var(--sg-good-bg);
   color: var(--good);
-}
-
-.dominoRail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.dominoNode {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.8rem;
-  border-radius: 0.5rem;
-  border: 2px solid var(--line);
-  background: var(--surface);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.dominoNode[data-state="ok"] {
-  background: var(--sg-good-bg);
-  border-color: var(--good);
-  color: var(--good);
-}
-
-.dominoNode[data-state="bad"] {
-  background: var(--sg-warn-bg);
-  border-color: var(--bad);
-  color: var(--bad);
 }
 
 .actions {
