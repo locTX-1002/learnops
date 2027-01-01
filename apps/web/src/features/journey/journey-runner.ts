@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, PCFShadowMap, Plane, Raycaster, Vector2, Vector3, WebGLRenderer } from "three";
+import { NeutralToneMapping, PCFShadowMap, Plane, Raycaster, Vector2, Vector3, WebGLRenderer } from "three";
 import { JourneyCamera, LABEL_AHEAD } from "./journey-camera";
 import type { CargoItem } from "./journey-cargo";
 import { journeyColumns, journeyLayout, nearestIndex, stationsInView } from "./journey-layout";
@@ -38,6 +38,8 @@ export interface JourneyOptions {
   /** Tên thùng hàng, đi theo con trỏ. */
   tag: HTMLElement;
   colors: TrainColors;
+  /** Loại đầu máy (0..5) ứng với chỉ số màu lộ trình. */
+  kind?: number;
   finalLabel: string;
   /** Mã khóa mẫu, để công trình ở ga hợp với môn học. */
   templateId: string | null;
@@ -71,7 +73,7 @@ export function startJourney(options: JourneyOptions) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
-  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -224,7 +226,7 @@ export function startJourney(options: JourneyOptions) {
       columns = journeyColumns(free, height);
       world?.dispose();
       layout = journeyLayout(weekCount, columns);
-      world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null, options.templateId);
+      world = new JourneyScene(layout, colors, finalLabel, state.cargo !== null, options.templateId, options.kind ?? 0);
       world.setNight(isNight());
       world.setBuilt(state.done, state.current);
       setCargo();

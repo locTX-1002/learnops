@@ -28,7 +28,7 @@ function faceted(geometry: BufferGeometry): BufferGeometry {
 }
 
 /** Vật càng nhỏ càng ít cạnh: từ xa không ai thấy ống 3 cm có 20 cạnh, nhưng máy vẫn phải vẽ đủ. */
-const sidesFor = (radius: number) => (radius < 0.08 ? 6 : radius < 0.2 ? 10 : radius < 0.6 ? 14 : 20);
+const sidesFor = (radius: number) => (radius < 0.08 ? 5 : radius < 0.2 ? 8 : radius < 0.55 ? 12 : 14);
 
 /** Gom nhiều khối nhỏ thành một hình có màu theo đỉnh, để cả cảnh chỉ tốn vài lượt vẽ. */
 export class MeshBuilder {
@@ -58,8 +58,15 @@ export class MeshBuilder {
 
   /** Khối bo cạnh, để cạnh bắt sáng thay vì sắc như giấy gấp. */
   block(size: Triple, color: string, at: Triple, turn?: Triple): this {
-    if (Math.min(...size) < 0.16) return this.box(size, color, at, turn);
-    return this.add(new RoundedBoxGeometry(...size, 1, 0.05), color, at, turn);
+    const m = Math.min(...size);
+    if (m < 0.3) return this.box(size, color, at, turn);
+    return this.add(new RoundedBoxGeometry(...size, 1, Math.min(0.05, m * 0.24)), color, at, turn);
+  }
+
+  /** Khối bo góc tùy chỉnh bán kính (mặc định 1 đoạn để giữ ngân sách tam giác). */
+  bevel(size: Triple, color: string, at: Triple, turn?: Triple, radius = 0.04, segments = 1): this {
+    const r = Math.min(radius, Math.min(...size) * 0.35);
+    return this.add(new RoundedBoxGeometry(...size, segments, r), color, at, turn);
   }
 
   /** Mái dốc hai bên, sống mái chạy theo chiều ngang. `at` là giữa đáy mái. */
@@ -81,23 +88,37 @@ export class MeshBuilder {
   }
 
   /** Nửa quả cầu, `at` là giữa đáy. */
-  dome(radius: number, color: string, at: Triple): this {
-    return this.add(new SphereGeometry(radius, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), color, at);
+  dome(radius: number, color: string, at: Triple, widthSegments = 16, heightSegments = 7): this {
+    return this.add(new SphereGeometry(radius, widthSegments, heightSegments, 0, Math.PI * 2, 0, Math.PI / 2), color, at);
   }
 
-  tube(top: number, bottom: number, height: number, color: string, at: Triple, turn?: Triple): this {
-    return this.add(new CylinderGeometry(top, bottom, height, sidesFor(Math.max(top, bottom))), color, at, turn);
+  tube(top: number, bottom: number, height: number, color: string, at: Triple, turn?: Triple, segments?: number): this {
+    const segs = segments ?? sidesFor(Math.max(top, bottom));
+    return this.add(new CylinderGeometry(top, bottom, height, segs), color, at, turn);
   }
 
-  ball(radius: number, color: string, at: Triple): this {
-    return this.add(new SphereGeometry(radius, sidesFor(radius), Math.max(4, Math.round(sidesFor(radius) * 0.6))), color, at);
+  ball(radius: number, color: string, at: Triple, segments?: number, heightSegments?: number): this {
+    const segs = segments ?? sidesFor(radius);
+    const hSegs = heightSegments ?? Math.max(4, Math.round(segs * 0.6));
+    return this.add(new SphereGeometry(radius, segs, hSegs), color, at);
   }
 
   arch(radius: number, thickness: number, color: string, at: Triple): this {
     return this.add(new TorusGeometry(radius, thickness, thickness < 0.08 ? 6 : 10, 22, Math.PI), color, at);
   }
 
+  get isEmpty(): boolean {
+    return this.parts.length === 0;
+  }
+
   geometry(): BufferGeometry {
+    if (this.parts.length === 0) {
+      const empty = new BufferGeometry();
+      empty.setAttribute("position", new Float32BufferAttribute([], 3));
+      empty.setAttribute("normal", new Float32BufferAttribute([], 3));
+      empty.setAttribute("color", new Float32BufferAttribute([], 3));
+      return empty;
+    }
     const geometry = mergeGeometries(this.parts);
     this.parts.forEach((part) => part.dispose());
     return geometry;

@@ -1,4 +1,4 @@
-import { AgXToneMapping, Material, Mesh, MeshStandardMaterial, PCFSoftShadowMap, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer, type Camera, type Scene } from "three";
+import { AgXToneMapping, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap, Sprite, SpriteMaterial, SRGBColorSpace, Texture, WebGLRenderer, type Camera, type Scene } from "three";
 import { applyStudioEnvironment, isSoftwareRenderer } from "./stage-env";
 
 export interface StageScene {
@@ -84,23 +84,23 @@ export function startStage(canvas: HTMLCanvasElement, world: StageScene, onLost:
 
 function disposeScene(scene: Scene) {
   const materials = new Set<Material>();
+  const textures = new Set<Texture>();
   scene.traverse((object) => {
     if (object instanceof Sprite) materials.add(object.material);
     if (!(object instanceof Mesh)) return;
     object.geometry.dispose();
-    materials.add(object.material as Material);
+    const list = Array.isArray(object.material) ? object.material : [object.material as Material];
+    for (const mat of list) materials.add(mat);
   });
   for (const material of materials) {
     if (material instanceof MeshStandardMaterial) {
-      material.map?.dispose();
-      material.bumpMap?.dispose();
-      material.roughnessMap?.dispose();
-      material.metalnessMap?.dispose();
-      material.emissiveMap?.dispose();
-      material.alphaMap?.dispose();
-    } else if (material instanceof SpriteMaterial) {
-      material.map?.dispose();
+      for (const map of [material.map, material.bumpMap, material.roughnessMap, material.metalnessMap, material.emissiveMap, material.alphaMap]) {
+        if (map) textures.add(map);
+      }
+    } else if (material instanceof MeshBasicMaterial || material instanceof SpriteMaterial) {
+      if (material.map) textures.add(material.map);
     }
     material.dispose();
   }
+  for (const texture of textures) texture.dispose();
 }

@@ -33,13 +33,18 @@ export function LandingFilm() {
       const source = video.canPlayType('video/webm; codecs="vp9"') ? webm! : mp4!;
       if (video.getAttribute("src") !== source) video.src = source;
     };
+    const mayPlay = () => !reduced.matches && root.dataset.motion !== "off" && isOnScreen && !savesData();
     const update = () => {
-      if (reduced.matches || root.dataset.motion === "off" || !isOnScreen || savesData()) return video.pause();
+      if (!mayPlay()) return video.pause();
       load();
       // Trình duyệt không cho tự chạy thì ảnh tĩnh vẫn ở đó.
       video.play().catch(() => {});
     };
-    const showFilm = () => video.toggleAttribute("data-playing", true);
+    const onPlaying = () => {
+      video.toggleAttribute("data-playing", true);
+      // WebKit tự phát lại nếu lệnh dừng tới lúc trình phát còn đang khởi động, nên phải dừng thêm lần nữa.
+      if (!mayPlay()) video.pause();
+    };
 
     const screen = new IntersectionObserver(([entry]) => {
       isOnScreen = entry!.isIntersecting;
@@ -50,13 +55,13 @@ export function LandingFilm() {
     motion.observe(root, { attributeFilter: ["data-motion"] });
     reduced.addEventListener("change", update);
     tall.addEventListener("change", update);
-    video.addEventListener("playing", showFilm);
+    video.addEventListener("playing", onPlaying);
     return () => {
       screen.disconnect();
       motion.disconnect();
       reduced.removeEventListener("change", update);
       tall.removeEventListener("change", update);
-      video.removeEventListener("playing", showFilm);
+      video.removeEventListener("playing", onPlaying);
       video.pause();
     };
   }, []);

@@ -13,6 +13,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  MeshToonMaterial,
   PlaneGeometry,
   SRGBColorSpace,
   Scene,
@@ -20,6 +21,7 @@ import {
   Vector3,
   type BufferGeometry,
   type Raycaster,
+  type Texture,
 } from "three";
 import { Cargo, type CargoItem } from "./journey-cargo";
 import type { Grove } from "./journey-grove";
@@ -31,9 +33,9 @@ import { landmarkFor } from "./journey-parts";
 import { buildTrain, CARGO_CAR, type TrainColors } from "./journey-train";
 import { puffTexture } from "./puff-texture";
 import { RouteLight } from "./route-light";
-import { microGrainBump } from "./stage-env";
 import { buildScaffold, buildStation, DECK } from "./station-kit";
-import { addTrackBed } from "./track-bed";
+import { inkOutline, toonMaterial } from "./toon";
+import { addBufferStop, addTrackBed } from "./track-bed";
 
 const TRACK_SAMPLES = 400;
 const CAR_GAP = 0.16;
@@ -52,8 +54,8 @@ interface Mood {
   lamp: number;
 }
 
-const DAY: Mood = { sky: "#b9d18a", sun: 3.7, sunColor: "#fff1d6", ambient: 1.55, lamp: 0 };
-const NIGHT: Mood = { sky: "#0d1b2a", sun: 0.85, sunColor: "#8fabe6", ambient: 0.5, lamp: 6 };
+const DAY: Mood = { sky: "#bfe0f2", sun: 2.5, sunColor: "#ffefcf", ambient: 1.7, lamp: 0 };
+const NIGHT: Mood = { sky: "#5a5f9c", sun: 2.1, sunColor: "#ffc9ae", ambient: 1.45, lamp: 6 };
 
 /** Biển tên ga cuối. */
 function signFace(text: string, background: string, at: Vector3): Mesh {
@@ -101,10 +103,11 @@ export class JourneyScene {
   /** Màu đủ và màu nhạt của từng công trình. */
   private readonly tints: { full: BufferAttribute; pale: BufferAttribute }[] = [];
   private readonly train;
+  private readonly trainPaints = new Set<MeshStandardMaterial>();
   private readonly route: RouteLight;
   private readonly sun = new DirectionalLight();
-  private readonly ambient = new HemisphereLight("#ffffff", "#8a9a6a");
-  readonly painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.56, metalness: 0.08, bumpMap: microGrainBump(), bumpScale: 0.025 });
+  private readonly ambient = new HemisphereLight("#ffffff", "#a9b7d8");
+  readonly painted = toonMaterial();
   readonly lamps = new MeshStandardMaterial({ color: "#fff3da", emissive: "#ffcf87", emissiveIntensity: 0 });
 
   constructor(
@@ -113,16 +116,27 @@ export class JourneyScene {
     finalLabel: string,
     hasCargo: boolean,
     private readonly templateId: string | null,
+    kind = 0,
   ) {
     this.curve = new CatmullRomCurve3(layout.track.map(({ x, z }) => new Vector3(x, 0, z)), false, "centripetal");
     this.curve.arcLengthDivisions = TRACK_SAMPLES;
     this.length = this.curve.getLength();
     this.samples = this.curve.getSpacedPoints(TRACK_SAMPLES);
     this.stops = layout.stations.map((station) => this.nearestStop(station.x, station.z));
-    this.train = buildTrain(colors, undefined, undefined, hasCargo);
+    this.train = buildTrain(colors, undefined, undefined, hasCargo, kind, "lod");
     this.cargo = hasCargo ? new Cargo(this.scene, this.painted, this.train[CARGO_CAR]!.group) : null;
-    for (const { group } of this.train) this.scene.add(group);
+    for (const { group } of this.train) {
+      this.scene.add(group);
+      group.traverse((object) => {
+        const paint = object instanceof Mesh ? (object.material as Material) : null;
+        if (!(paint instanceof MeshStandardMaterial) || !paint.map || paint.emissiveMap) return;
+        paint.emissiveMap = paint.map;
+        paint.emissive.set("#ffffff");
+        this.trainPaints.add(paint);
+      });
+    }
     addTrackBed(this.scene, this.curve, this.painted);
+    addBufferStop(this.scene, this.curve, this.painted);
     this.grove = new Land(this.scene, layout, (x, z) => this.distanceToTrack(x, z), this).grove;
     this.addStations(colors.body, finalLabel);
     this.addGlow();
@@ -139,9 +153,11 @@ export class JourneyScene {
     this.sun.color.set(mood.sunColor);
     this.ambient.intensity = mood.ambient;
     this.lamps.emissiveIntensity = mood.lamp;
-    this.ambient.color.set(night ? "#8fb0ee" : "#ffffff");
+    this.ambient.color.set(night ? "#a9b4f2" : "#ffffff");
     this.glow.visible = night;
     this.route.mesh.visible = night;
+    // Trời tối thì thân tàu sáng nhẹ bằng chính màu sơn, để tàu không chìm vào cảnh.
+    for (const paint of this.trainPaints) paint.emissiveIntensity = night ? 0.5 : 0;
   }
 
   /** Tuần xong thì công trình đủ màu, tuần đang học thì đủ màu nhưng còn giàn giáo, tuần sau thì nhạt. */
@@ -230,19 +246,30 @@ export class JourneyScene {
 
   dispose() {
     const materials = new Set<Material>([this.painted]);
+    const textures = new Set<Texture>();
     this.scene.traverse((object) => {
       if (object instanceof Sprite) {
-        object.material.map?.dispose();
+        if (object.material.map) textures.add(object.material.map);
         object.material.dispose();
       }
       if (!(object instanceof Mesh)) return;
       (object.geometry as BufferGeometry).dispose();
-      materials.add(object.material as Material);
+      const list = Array.isArray(object.material) ? object.material : [object.material as Material];
+      for (const mat of list) materials.add(mat);
     });
     for (const material of materials) {
-      if (material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) material.map?.dispose();
+      if (material instanceof MeshStandardMaterial) {
+        for (const map of [material.map, material.bumpMap, material.roughnessMap, material.metalnessMap, material.emissiveMap, material.alphaMap]) {
+          if (map) textures.add(map);
+        }
+      } else if (material instanceof MeshToonMaterial) {
+        for (const map of [material.map, material.gradientMap]) if (map) textures.add(map);
+      } else if (material instanceof MeshBasicMaterial && material.map) {
+        textures.add(material.map);
+      }
       material.dispose();
     }
+    for (const tex of textures) tex.dispose();
     this.sun.shadow.map?.dispose();
   }
 
@@ -283,12 +310,13 @@ export class JourneyScene {
       const frame = new MeshBuilder();
       buildScaffold(frame, Math.max(1.7, part.geometry.boundingBox!.max.y * 0.8));
       const scaffold = frame.build(this.painted);
-      part.add(scaffold);
+      part.add(scaffold, inkOutline(part.geometry));
       this.scaffolds.push(scaffold);
       this.parts.push(part);
       this.scene.add(part);
     });
-    this.scene.add(mesh.build(this.painted), lights.build(this.lamps));
+    const stations = mesh.build(this.painted);
+    this.scene.add(stations, inkOutline(stations.geometry), lights.build(this.lamps));
     const last = this.layout.stations.at(-1)!;
     this.scene.add(signFace(finalLabel, sign, new Vector3(last.x + 1.6, 2.35, last.z - 4.33)));
   }

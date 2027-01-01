@@ -1,32 +1,28 @@
 import {
   BufferGeometry,
   Color,
-  ConeGeometry,
   Float32BufferAttribute,
   IcosahedronGeometry,
   InstancedMesh,
   Mesh,
-  MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
+  CanvasTexture,
+  RepeatWrapping,
   type Material,
   type Scene,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Grove, type TreeSpot } from "./journey-grove";
-import { ROW, type GroundPoint, type JourneyLayout } from "./journey-layout";
+import { Fields, fieldReach } from "./journey-fields";
+import { ROW, type JourneyLayout } from "./journey-layout";
 import { MeshBuilder } from "./journey-mesh";
+import { toonMaterial } from "./toon";
 
 interface Paints {
   painted: Material;
   lamps: Material;
 }
-
-interface Pond extends GroundPoint {
-  radius: number;
-}
-
-const POND_LEVEL = -0.1;
 
 /** Số giả ngẫu nhiên cố định, để cây cối đứng yên chỗ cũ mỗi lần mở trang. */
 function sequence(seed: number): () => number {
@@ -55,31 +51,47 @@ function shaded(parts: BufferGeometry[]): BufferGeometry {
   return geometry;
 }
 
-/** Thông ba tầng tán. Gốc tọa độ ở giữa cây như các cây cũ, để nắm nghiêng vẫn đúng chỗ. */
-const pine = () =>
-  shaded([
-    new ConeGeometry(1, 1.25, 8).translate(0, -0.72, 0),
-    new ConeGeometry(0.78, 1.15, 8).rotateY(0.4).translate(0, 0.02, 0),
-    new ConeGeometry(0.52, 1.1, 8).rotateY(0.8).translate(0, 0.8, 0),
-  ]);
+const leaves = (clumps: readonly (readonly [number, number, number, number])[]) =>
+  shaded(clumps.map(([x, y, z, size]) => new IcosahedronGeometry(size, 2).translate(x, y, z)));
 
-/** Cây tán tròn ghép từ nhiều cụm lá. */
-const oak = () =>
-  shaded(
-    ([[0, 0, 0, 0.82], [0.5, -0.14, 0.2, 0.58], [-0.48, -0.1, 0.22, 0.56], [0.1, 0.5, 0.08, 0.52]] as const).map(
-      ([x, y, z, size]) => new IcosahedronGeometry(size, 1).translate(x, y, z),
-    ),
-  );
+/** Cây tán rộng ghép từ cụm lá tròn, to dần xuống dưới như mây. */
+const canopy = () =>
+  leaves([[0, 0, 0, 0.9], [0.82, -0.22, 0.16, 0.62], [-0.8, -0.18, 0.2, 0.64], [0.3, 0.56, -0.05, 0.62], [-0.36, 0.46, 0.14, 0.56], [0.14, -0.14, 0.68, 0.56]]);
 
-const bush = () =>
-  shaded(([[0, 0, 0, 0.44], [0.34, -0.06, 0.1, 0.32]] as const).map(([x, y, z, size]) => new IcosahedronGeometry(size, 1).translate(x, y, z)));
+/** Cây cao, tán xếp tầng. */
+const tall = () => leaves([[0, -0.66, 0, 0.66], [0.3, -0.1, 0.12, 0.56], [-0.26, 0.24, 0.02, 0.52], [0.08, 0.78, 0.04, 0.42]]);
 
-const rock = () => shaded([new IcosahedronGeometry(0.5, 0).scale(1.2, 0.7, 0.9)]);
+const bush = () => leaves([[0, 0, 0, 0.44], [0.38, -0.08, 0.1, 0.3], [-0.34, -0.06, 0.12, 0.28]]);
 
-/** Mặt đất, hồ, cây cỏ và xóm nhà quanh đường ray. */
+/** Vệt cọ đậm nhạt trên cỏ, để mặt đất có nét vẽ tay. */
+function brushwork(): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "#f4f4f4";
+  context.fillRect(0, 0, 512, 512);
+  const random = sequence(23);
+  for (let i = 0; i < 900; i++) {
+    const [x, y, size] = [random() * 512, random() * 512, 5 + random() * 13];
+    context.fillStyle = random() > 0.5 ? "rgba(255,255,255,0.5)" : "rgba(196,206,196,0.42)";
+    // Vẽ lặp qua mép để ảnh nối liền khi trải nhiều lần.
+    for (const [dx, dy] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]] as const) {
+      context.beginPath();
+      context.ellipse(x + dx, y + dy, size, size * 0.34, -0.5, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  const map = new CanvasTexture(canvas);
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.repeat.set(16, 16);
+  return map;
+}
+
+/** Cánh đồng ở giữa, đồi cây và xóm nhà bao quanh. */
 export class Land {
   readonly grove: Grove;
-  private readonly ponds: Pond[];
+  private readonly fields: Fields;
+  private readonly reach: { x: number; z: number };
 
   constructor(
     private readonly scene: Scene,
@@ -87,29 +99,17 @@ export class Land {
     private readonly distanceToTrack: (x: number, z: number) => number,
     private readonly paints: Paints,
   ) {
-    this.ponds = this.choosePonds();
+    this.reach = fieldReach(layout);
+    this.fields = new Fields(scene, layout, distanceToTrack);
     this.addGround();
-    this.addPonds();
     this.grove = this.addPlants();
   }
 
-  /** Hồ nằm giữa hai ga, trước đường ray, cách một ô mới có một hồ. */
-  private choosePonds(): Pond[] {
-    const { stations } = this.layout;
-    return stations
-      .slice(1)
-      .map((station, i) => ({ x: (station.x + stations[i]!.x) / 2, z: station.z + 5.6, radius: 2 + (i % 3) * 0.3, sameRow: station.z === stations[i]!.z, i }))
-      .filter(({ x, z, i, sameRow }) => sameRow && i % 3 === 1 && this.distanceToTrack(x, z) > 4.6);
-  }
-
+  /** Đất phẳng trong cánh đồng, dâng thành đồi ở ngoài. */
   private height(x: number, z: number): number {
-    const hills = Math.sin(x * 0.11 + 1) * Math.cos(z * 0.13) * 2.2 + Math.sin(x * 0.05 - z * 0.07) * 2.8 + 1.6;
-    let height = hills * smooth(4.5, 16, this.distanceToTrack(x, z)) - 0.12;
-    for (const pond of this.ponds) {
-      const away = Math.hypot(x - pond.x, z - pond.z);
-      height += (POND_LEVEL - height) * (1 - smooth(pond.radius, pond.radius + 2.4, away));
-    }
-    return height;
+    const outside = Math.hypot(Math.max(0, Math.abs(x) - this.reach.x), Math.max(0, Math.abs(z) - this.reach.z));
+    const hills = 3.4 + Math.sin(x * 0.13 + 1) * 1.7 + Math.cos(z * 0.16 + x * 0.06) * 1.9;
+    return hills * smooth(3, 19, outside) - 0.13;
   }
 
   private addGround() {
@@ -118,68 +118,52 @@ export class Land {
     geometry.rotateX(-Math.PI / 2);
     const position = geometry.getAttribute("position");
     const colors: number[] = [];
-    const [grass, light, dark] = ["#7da355", "#9cb966", "#5e8b4d"].map((color) => new Color(color)) as [Color, Color, Color];
+    const [grass, sunny, shade] = ["#5fa873", "#9ccb78", "#2f7478"].map((color) => new Color(color)) as [Color, Color, Color];
     const mixed = new Color();
     for (let i = 0; i < position.count; i++) {
       const [x, z] = [position.getX(i), position.getZ(i)];
       position.setY(i, this.height(x, z));
-      const tone = smooth(-1, 1, Math.sin(x * 0.21) * Math.cos(z * 0.17 + x * 0.05));
-      mixed.copy(grass).lerp(tone > 0.5 ? light : dark, Math.abs(tone - 0.5) * 1.6);
+      mixed.copy(grass).lerp(sunny, smooth(0, 1, Math.sin(x * 0.21) * Math.cos(z * 0.17 + x * 0.05)));
+      // Bóng mây trôi trên đồi.
+      mixed.lerp(shade, 0.75 * smooth(0.25, 0.5, Math.sin(x * 0.09 + 2) * Math.sin(z * 0.11 - x * 0.03)));
       colors.push(mixed.r, mixed.g, mixed.b);
     }
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
-    const ground = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    const ground = new Mesh(geometry, toonMaterial(brushwork()));
     ground.receiveShadow = true;
     this.scene.add(ground);
-  }
-
-  private addPonds() {
-    if (this.ponds.length === 0) return;
-    const water = new MeshBuilder();
-    const shore = new MeshBuilder();
-    this.ponds.forEach(({ x, z, radius }, index) => {
-      shore.tube(radius + 0.55, radius + 0.55, 0.04, "#cdbb88", [x, POND_LEVEL + 0.02, z]);
-      water.tube(radius + 0.25, radius + 0.25, 0.04, "#5aa6ba", [x, POND_LEVEL + 0.03, z]).tube(radius * 0.6, radius * 0.6, 0.05, "#74bccb", [x - 0.3, POND_LEVEL + 0.03, z + 0.2]);
-      for (let i = 0; i < 9; i++) {
-        const angle = i * 0.7 + index;
-        const [rx, rz] = [x + Math.cos(angle) * (radius + 0.15), z + Math.sin(angle) * (radius + 0.15)];
-        if (i % 3 === 0) for (const lean of [-0.12, 0.05, 0.18]) shore.tube(0.02, 0.035, 0.8, "#6f9a4d", [rx + lean, 0.25, rz], [0, 0, -lean]).tube(0.05, 0.05, 0.2, "#7a4a32", [rx + lean * 2.4, 0.66, rz], [0, 0, -lean]);
-        else shore.ball(0.2 + (i % 4) * 0.05, "#a9a598", [rx, -0.02, rz]);
-      }
-      for (const [dx, dz] of [[0.6, 0.5], [0.95, 0.15], [-0.7, -0.6]] as const) shore.tube(0.2, 0.2, 0.03, "#5f9a55", [x + dx, POND_LEVEL + 0.07, z + dz]);
-      shore.ball(0.1, "#f2a7bd", [x + 0.6, POND_LEVEL + 0.12, z + 0.5]);
-    });
-    const surface = water.build(new MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05 }));
-    surface.castShadow = false;
-    this.scene.add(surface, shore.build(this.paints.painted));
   }
 
   private isFree(x: number, z: number): boolean {
     return (
       this.distanceToTrack(x, z) > 3.1 &&
-      !this.ponds.some((pond) => Math.hypot(pond.x - x, pond.z - z) < pond.radius + 1.3) &&
+      !this.fields.has(x, z, 0.5) &&
       !this.layout.stations.some((s) => Math.abs(s.x - x) < 6 && z - s.z > -10 && z - s.z < 6)
     );
   }
 
   private addPlants(): Grove {
     const random = sequence(5);
-    const depth = 70 + this.layout.rows * ROW;
-    const scatter = (count: number, minDistance = 0) => {
+    const [wide, deep] = [this.reach.x + 26, this.reach.z + 24];
+    /** Cây mọc thành cụm quanh vài tâm, chừa khoảng trống giữa các cụm. */
+    const clusters = (groups: number, each: number, spread: number) => {
       const spots: TreeSpot[] = [];
-      for (let tries = 0; tries < count * 12 && spots.length < count; tries++) {
-        const x = (random() - 0.5) * 130;
-        const z = (random() - 0.5) * depth;
-        const size = 0.8 + random() * 0.8;
-        if (this.distanceToTrack(x, z) < minDistance || !this.isFree(x, z)) continue;
-        spots.push({ x, y: this.height(x, z), z, size });
+      for (let tries = 0, made = 0; tries < groups * 20 && made < groups; tries++) {
+        const [cx, cz] = [(random() * 2 - 1) * wide, (random() * 2 - 1) * deep];
+        if (!this.isFree(cx, cz)) continue;
+        made++;
+        for (let i = 0; i < each; i++) {
+          const [angle, away] = [random() * Math.PI * 2, Math.sqrt(random()) * spread];
+          const [x, z] = [cx + Math.cos(angle) * away, cz + Math.sin(angle) * away];
+          if (this.isFree(x, z)) spots.push({ x, y: this.height(x, z), z, size: 0.9 + random() * 0.9 });
+        }
       }
       return spots;
     };
     const helper = new Object3D();
     const plant = (geometry: BufferGeometry, spots: TreeSpot[], lift: number, colors: string[]) => {
-      const mesh = new InstancedMesh(geometry, new MeshStandardMaterial({ roughness: 0.95, vertexColors: true }), spots.length);
+      const mesh = new InstancedMesh(geometry, toonMaterial(), spots.length);
       spots.forEach((spot, i) => {
         helper.position.set(spot.x, spot.y + lift * spot.size, spot.z);
         helper.scale.setScalar(spot.size);
@@ -191,24 +175,25 @@ export class Land {
       this.scene.add(mesh);
       return { mesh, spots, lift };
     };
+    const inFields = this.fields.clearings.flatMap(({ x, z }, i) =>
+      [[-1.7, 0.2], [0.3, -0.5], [1.9, 0.4]].slice(0, 2 + (i % 2)).map(([dx, dz]) => ({ x: x + dx!, y: this.height(x, z), z: z + dz!, size: 0.85 + random() * 0.45 })),
+    );
     const trees = [
-      plant(pine(), scatter(200), 1.75, ["#4c8453", "#5b9459", "#3f7550"]),
-      plant(oak(), scatter(140), 1.7, ["#7fb057", "#9cc463", "#e6a04b", "#6a9e54"]),
+      plant(canopy(), [...inFields, ...clusters(46, 6, 4.4)], 1.6, ["#5fa94e", "#7cc058", "#4a9655", "#8fcb5f"]),
+      plant(tall(), clusters(30, 5, 3.2), 1.9, ["#3f8f5c", "#4fa05a", "#68b25a"]),
+      // Phượng đỏ, mỗi cụm một hai cây làm điểm nhấn.
+      plant(canopy(), clusters(12, 1, 1), 1.6, ["#f0643c", "#f58a4a"]),
     ];
-    plant(bush(), scatter(130), 0.25, ["#76a753", "#8dbb5e", "#5f9150"]);
-    plant(rock(), scatter(60), 0.12, ["#b9b4a6", "#a29d90"]);
-    this.addVillage(trees.flatMap(({ spots }) => spots), scatter(22, 5), scatter(170));
+    plant(bush(), clusters(40, 4, 3), 0.22, ["#6fb552", "#93cd62", "#57a257"]);
+    this.addVillage(trees.flatMap(({ spots }) => spots), clusters(6, 3, 4.5).filter((spot, i, all) => all.findIndex((other) => Math.hypot(other.x - spot.x, other.z - spot.z) < 3.4) === i));
     return new Grove(trees);
   }
 
-  /** Thân cây, nhà dân và hoa dại. */
-  private addVillage(trees: TreeSpot[], homes: TreeSpot[], flowers: TreeSpot[]) {
+  /** Thân cây và nhà dân. */
+  private addVillage(trees: TreeSpot[], homes: TreeSpot[]) {
     const mesh = new MeshBuilder();
     const windows = new MeshBuilder();
-    for (const { x, y, z } of trees) mesh.box([0.2, 1.2, 0.2], "#6b4a38", [x, y + 0.45, z]);
-    flowers.forEach(({ x, y, z }, i) => {
-      for (const [dx, dz] of [[0, 0], [0.24, 0.12], [-0.16, 0.22]] as const) mesh.box([0.1, 0.1, 0.1], ["#fff6e0", "#f2c14e", "#e88fa8"][i % 3]!, [x + dx, y + 0.12, z + dz], [0.6, i, 0]);
-    });
+    for (const { x, y, z } of trees) mesh.tube(0.1, 0.17, 1.6, "#7a5240", [x, y + 0.6, z]);
     homes.forEach(({ x, y, z }, i) => {
       const roof = ["#b5533c", "#8f5a45", "#4f6b78"][i % 3]!;
       mesh.block([2.1, 1.3, 1.6], ["#f6eddb", "#ecd9b8", "#e4ebe6"][i % 3]!, [x, y + 0.6, z]).gable([2.5, 0.85, 2.1], roof, [x, y + 1.25, z]);

@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, type CatmullRomCurve3, type Material, type Scene } from "three";
 import { MeshBuilder } from "./journey-mesh";
+import { inkOutline } from "./toon";
 
 const TIE_GAP = 0.62;
 const STEPS_PER_UNIT = 1.4;
@@ -53,4 +54,18 @@ export function addTrackBed(scene: Scene, curve: CatmullRomCurve3, material: Mat
   const wood = ties.build(material);
   wood.castShadow = false;
   scene.add(wood);
+}
+
+/** Ụ chặn sơn sọc ở cuối đường ray, để đường có điểm dừng. */
+export function addBufferStop(scene: Scene, curve: CatmullRomCurve3, material: Material) {
+  const mesh = new MeshBuilder();
+  mesh.block([2.7, 0.5, 0.9], "#8d8a92", [0, 0.2, 0.3]);
+  for (const side of [-0.62, 0.62]) mesh.box([0.16, 1.1, 0.16], "#33474f", [side, 0.7, 0]).box([0.12, 1.15, 0.12], "#33474f", [side, 0.6, 0.42], [-0.7, 0, 0]);
+  for (let i = 0; i < 5; i++) mesh.box([0.44, 0.34, 0.16], i % 2 ? "#fbf3e4" : "#c8190f", [-0.88 + i * 0.44, 1.08, -0.1]);
+  const stop = mesh.build(material);
+  const [end, along] = [curve.getPointAt(1), curve.getTangentAt(1)];
+  stop.position.set(end.x, 0, end.z);
+  stop.rotation.y = Math.atan2(along.x, along.z);
+  stop.add(inkOutline(stop.geometry));
+  scene.add(stop);
 }
