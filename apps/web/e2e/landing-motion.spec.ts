@@ -51,3 +51,30 @@ test("film transitions cleanly through train and dawn finale and respects data-m
   await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
   await expect(page.locator(".film-bar-top")).toBeHidden();
 });
+
+test("cuộn qua hết đoạn phim thì thôi vẽ, cuộn ngược lên thì vẽ tiếp", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox" && Boolean(process.env.CI), "No GPU on CI Firefox");
+  await allowSoftwareWebGl(page);
+  await page.addInitScript(() => {
+    let draws = 0;
+    Object.assign(window, { drawCount: () => draws });
+    for (const name of ["drawElements", "drawArrays"] as const) {
+      const original = WebGL2RenderingContext.prototype[name] as (...args: unknown[]) => void;
+      WebGL2RenderingContext.prototype[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+        draws++;
+        return original.apply(this, args);
+      } as never;
+    }
+  });
+  await page.goto("/");
+  await expect(page.locator("canvas.film-canvas")).toHaveAttribute("data-drawn", "true", { timeout: 20_000 });
+  const count = () => page.evaluate(() => (window as unknown as { drawCount: () => number }).drawCount());
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect(page.locator("[data-film-story]")).not.toBeInViewport();
+  await page.waitForTimeout(500);
+  const resting = await count();
+  await page.waitForTimeout(700);
+  expect(await count()).toBe(resting);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(count).toBeGreaterThan(resting);
+});

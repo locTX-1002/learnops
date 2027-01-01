@@ -32,14 +32,15 @@
   color: var(--ink-soft);
   font: inherit;
   font-weight: 600;
+  min-height: 2.75rem;
   padding: 0.45rem 1rem;
   border-radius: 999px;
   cursor: pointer;
 }
 
 .modeTab[aria-pressed="true"] {
-  background: var(--action);
-  color: var(--on-action);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .card {

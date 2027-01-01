@@ -19,6 +19,7 @@ public sealed class StudyActivityReader(LearnOpsDbContext db) : IStudyActivityRe
         ActivityAction.Updated,
         ActivityAction.StatusChanged,
         ActivityAction.Moved,
+        ActivityAction.ReviewCompleted, // BR-68
     ];
 
     public async Task<StudyActivitySummary> GetSummaryAsync(

@@ -96,14 +96,18 @@ export class DraftBox {
     await this.withOwner((userId) => draftStore.clear(userId));
   }
 
-  /** Xếp hàng để lệnh ghi cũ không chạy sau lệnh xóa mới. */
+  /**
+   * Xếp hàng để lệnh ghi cũ không chạy sau lệnh xóa mới. Chỉ chờ lệnh trước bắt đầu, không chờ nó xong:
+   * IndexedDB tự giữ thứ tự, còn chờ xong thì đóng tab lúc đang gõ sẽ mất những chữ cuối.
+   */
   private withOwner<T>(work: (userId: string) => Promise<T>): Promise<T | null> {
-    const next = this.writes.then(async () => {
+    const started = this.writes.then(async () => {
       const userId = await this.whoAmI();
-      return userId === null ? null : work(userId);
+      // Bọc trong object để lời hứa bên trong không bị chờ cùng.
+      return { result: userId === null ? null : work(userId) };
     });
-    this.writes = next.catch(() => undefined);
-    return next.catch(() => null);
+    this.writes = started.catch(() => undefined);
+    return started.then(({ result }) => result).catch(() => null);
   }
 
   private async whoAmI(): Promise<string | null> {
