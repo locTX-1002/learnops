@@ -529,6 +529,22 @@ test("TC-126 tìm, lọc, xem thêm rồi mở một ghi chú: Quay lại, link 
   expect(server.lists.filter((search) => search.includes("cursor=20")).length).toBeGreaterThanOrEqual(4);
 });
 
+test("TC-126 mở ghi chú khi sổ tay theo khóa chưa tải xong: về danh sách vẫn còn từ khóa", async ({ page }) => {
+  await fakeNotes(page, Array.from({ length: 30 }, (_, i) => ({ title: `Docker ${i + 1}`, contentMd: "nội dung" })), LESSONS);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/bff/api/roadmaps/r1/notebook", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto("/notes?q=docker");
+  await page.getByRole("link", { name: "Docker 3", exact: true }).click();
+  await page.getByRole("link", { name: "Về danh sách ghi chú" }).click();
+  await expect(page).toHaveURL(/\/notes\?q=docker$/);
+  await expect(page.getByLabel("Tìm trong ghi chú")).toHaveValue("docker");
+  release();
+});
+
 test("gõ từ khóa trước khi trang chạy xong thì vẫn tìm", async ({ page }) => {
   await fakeNotes(page, [{ title: "Docker" }, { title: "Khóa ngoại" }]);
   let release = () => {};

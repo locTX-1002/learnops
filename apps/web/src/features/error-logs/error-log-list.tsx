@@ -36,7 +36,7 @@ export function ErrorLogList() {
   // Sổ tay ở trên hiện xong mới cuộn về chỗ cũ, cuộn sớm thì nó đẩy danh sách đi mất.
   const [isBookSettled, setIsBookSettled] = useState(false);
   const settle = useCallback(() => setIsBookSettled(true), []);
-  const { firstCount, setQuery } = useListPlace("/error-logs", isBookSettled ? count : null);
+  const { firstCount, setQuery } = useListPlace("/error-logs", count, isBookSettled);
   const { items, hasMore, problem, busy, reload, loadMore } = usePagedList<ErrorLogSummary>(
     "error-logs",
     query,
