@@ -119,6 +119,7 @@ function Play({ itemId, playKey, lastResults, isDone, children }: LessonPlayProp
     <section
       ref={sectionRef}
       className={styles.play}
+      data-lesson-play=""
       data-playing={isOpen || undefined}
       data-saved={isSaved || undefined}
       aria-labelledby="play-title"

@@ -31,7 +31,7 @@ export function prefersInstantScroll(): boolean {
 }
 
 /**
- * Mục lục dính bên phải cho bài học dài (chỉ hiện >= 1200px khi có ít nhất 2 đề mục).
+ * Mục lục gấp gọn ở đầu bài giảng, chỉ hiện khi có ít nhất 2 đề mục. Lề phải dành cho mẩu ghi chú.
  * Đọc trực tiếp h3 / h4 (tương ứng # / ## trong Markdown bài học).
  */
 export function LessonToc({ containerSelector, sourceKey }: { containerSelector: string; sourceKey: string }) {
@@ -112,8 +112,8 @@ export function LessonToc({ containerSelector, sourceKey }: { containerSelector:
   if (entries.length < 2) return null;
 
   return (
-    <nav className={styles.toc} data-lesson-toc="" aria-label={t("item.toc")}>
-      <p className={styles.heading}>{t("item.toc")}</p>
+    <details className={styles.toc} data-lesson-toc="">
+      <summary>{t("item.toc")}</summary>
       <ul className={styles.list}>
         {entries.map((entry) => (
           <li key={entry.id} className={entry.level === 2 ? styles.itemSub : undefined}>
@@ -135,6 +135,6 @@ export function LessonToc({ containerSelector, sourceKey }: { containerSelector:
           </li>
         ))}
       </ul>
-    </nav>
+    </details>
   );
 }
