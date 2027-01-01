@@ -13,9 +13,11 @@ export interface YardRunnerOptions extends YardOptions {
 const DRAG_FROM = 6;
 
 export function startYard({ canvas, state, onSelect, onWeek, onLost, ...options }: YardRunnerOptions) {
-  const world = new YardScene(options);
+  // Ảnh trời về không đồng bộ, lúc đó cảnh có thể đã đứng yên nên phải gọi vẽ lại.
+  let stage: ReturnType<typeof startStage> | null = null;
+  const world = new YardScene(options, () => stage && !stage.signal.aborted && stage.redraw());
   world.show(state);
-  const stage = startStage(
+  const running = startStage(
     canvas,
     {
       scene: world.scene,
@@ -30,14 +32,15 @@ export function startYard({ canvas, state, onSelect, onWeek, onLost, ...options 
     },
     onLost,
   );
-  const { signal } = stage;
+  stage = running;
+  const { signal } = running;
   let dragged = 0;
 
   const hover = (train: number, week = -1) => {
     world.hover(train);
     world.pointWeek(week);
     canvas.dataset.over = String(train >= 0 || week >= 0);
-    stage.redraw();
+    running.redraw();
   };
   const at = ({ offsetX, offsetY }: MouseEvent) => {
     const week = world.pickWeek(offsetX, offsetY);
@@ -51,7 +54,7 @@ export function startYard({ canvas, state, onSelect, onWeek, onLost, ...options 
       if (event.pointerType === "mouse" && event.buttons === 1) {
         dragged += Math.abs(event.movementY);
         world.slideBy(event.movementY);
-        stage.redraw();
+        running.redraw();
         return;
       }
       const { train, week } = at(event);
@@ -74,16 +77,16 @@ export function startYard({ canvas, state, onSelect, onWeek, onLost, ...options 
     hover: (train: number) => hover(train),
     show(next: YardState) {
       world.show(next);
-      stage.redraw();
+      running.redraw();
     },
     depart() {
       world.depart(performance.now());
-      stage.redraw();
+      running.redraw();
     },
     resetDepart() {
       world.resetDepart();
-      stage.redraw();
+      running.redraw();
     },
-    stop: stage.stop,
+    stop: running.stop,
   };
 }

@@ -561,8 +561,12 @@
     gap: 0.4rem 0.75rem;
   }
   .otherInfo {
+    flex: 1 1 100%;
     flex-direction: column;
     gap: 0.05rem;
+  }
+  .otherProgress {
+    flex: none;
   }
   .otherTitle a {
     min-height: 28px;
