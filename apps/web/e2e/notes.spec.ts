@@ -64,7 +64,7 @@ async function fakeNotes(page: Page, notes: Partial<FakeNote>[] = []) {
     const body = request.postDataJSON() as (FakeNote & { overwrite: boolean }) | null;
     if (server.down) return route.fulfill({ status: server.down.status, json: server.down.body });
     if (!id && request.method() === "POST") {
-      const note = { id: "moi", title: null, contentMd: "", itemId: body!.itemId, itemTitle: ITEMS[body!.itemId ?? ""] ?? null, version: 0, updatedAt: "2026-12-27T04:00:00Z" };
+      const note = { id: "moi", title: (body!.title as string | null) ?? null, contentMd: body!.contentMd ?? "", itemId: body!.itemId, itemTitle: ITEMS[body!.itemId ?? ""] ?? null, version: 0, updatedAt: "2026-12-27T04:00:00Z" };
       server.notes.unshift(note);
       return route.fulfill({ status: 201, json: { id: note.id, version: 0 } });
     }
@@ -383,6 +383,12 @@ test("TC-121 thêm ghi chú từ mục học thì gắn sẵn mục đó; đổi
   const server = await fakeNotes(page);
   await page.goto("/items/i1");
   await page.getByRole("button", { name: "Thêm ghi chú" }).click();
+  const slip = page.getByRole("dialog", { name: "Phiếu ghi trong bài" });
+  await slip.getByLabel("Nội dung ghi chú").fill("Ghi chú trong bài");
+  await slip.getByRole("button", { name: "Lưu" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Đã lưu" })).toBeVisible();
+  await page.getByRole("button", { name: "Sổ bài này (1)" }).click();
+  await page.getByRole("dialog", { name: "Sổ bài này (1)" }).getByRole("link", { name: /Ghi chú trong bài/ }).click();
   await expect(page).toHaveURL(/\/notes\/moi$/);
   await expect(page.getByRole("link", { name: "Quan hệ một-nhiều" })).toHaveAttribute("href", "/items/i1");
   await page.getByRole("button", { name: "Đổi bài học" }).click();
