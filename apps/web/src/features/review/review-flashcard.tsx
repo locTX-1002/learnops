@@ -32,6 +32,7 @@ interface ReviewFlashcardProps {
   onReveal: () => void;
   onGrade: (rating: ReviewRating) => void;
   onRetryDone: () => void;
+  onRetryAgain: () => void;
 }
 
 /** Thẻ hai mặt: chạm để lật, lật rồi thì vuốt phải là nhớ, vuốt trái là quên. */
@@ -50,6 +51,7 @@ export function ReviewFlashcard({
   onReveal,
   onGrade,
   onRetryDone,
+  onRetryAgain,
 }: ReviewFlashcardProps) {
   const { locale } = usePreferences();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -171,28 +173,39 @@ export function ReviewFlashcard({
           <button type="button" className="button" onClick={onRetryDone}>
             {reviewText(locale, "retryDone")}
           </button>
+          <button type="button" className={styles.again} onClick={onRetryAgain}>
+            {reviewText(locale, "retryAgain")}
+          </button>
           <span>{reviewText(locale, "retryDoneHint")}</span>
         </div>
       ) : (
         <div className={styles.grading}>
-          <h3 id="review-grade-title">{reviewText(locale, "gradeTitle")}</h3>
-          <div className={styles.grades} role="group" aria-labelledby="review-grade-title">
+          {/* Câu báo hỏng thay chỗ câu hỏi: thêm dòng mới thì hàng nút xê dịch, bấm lại đúng chỗ cũ lại trúng mức khác. */}
+          {gradeError ? (
+            <p ref={gradeErrorRef} role="alert" className={styles.error}>
+              {gradeError}
+            </p>
+          ) : (
+            <h3>{reviewText(locale, "gradeTitle")}</h3>
+          )}
+          <div className={styles.grades} role="group" aria-label={reviewText(locale, "gradeTitle")}>
             {GRADES.map(([rating, label, preview]) => (
               <button key={rating} type="button" data-rating={rating} disabled={submitting} onClick={() => onGrade(rating)}>
                 <kbd>{rating}</kbd>
                 <strong>{reviewText(locale, label)}</strong>
                 <span>
-                  {submitting ? reviewText(locale, "saving") : reviewText(locale, "seeAgain", { when: formatReviewInterval(card.previewIntervals[preview], locale) })}
+                  {submitting ? (
+                    reviewText(locale, "saving")
+                  ) : (
+                    <>
+                      <span className={styles.lead}>{reviewText(locale, "seeAgain")} </span>
+                      {formatReviewInterval(card.previewIntervals[preview], locale)}
+                    </>
+                  )}
                 </span>
               </button>
             ))}
           </div>
-          {/* Nằm dưới hàng nút: hiện ở trên thì nút trôi xuống, bấm lại đúng chỗ cũ lại trúng mức "Quên". */}
-          {gradeError && (
-            <p ref={gradeErrorRef} role="alert" className={styles.error}>
-              {gradeError}
-            </p>
-          )}
         </div>
       )}
     </article>

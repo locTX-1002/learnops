@@ -169,6 +169,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("heading", { name: CARD_1.title })).toBeVisible();
     await expect(page.getByText("Thử nhớ lại trong lượt này (không đổi lịch ôn)")).toBeVisible();
     await page.getByRole("button", { name: "Lật thẻ" }).click();
+    // Vẫn chưa nhớ thì câu này quay lại lần nữa, vẫn không gửi gì lên máy chủ.
+    await page.getByRole("button", { name: "Vẫn chưa nhớ" }).click();
+    await expect(page.getByRole("heading", { name: CARD_1.title })).toBeFocused();
+    await page.getByRole("button", { name: "Lật thẻ" }).click();
     await page.getByRole("button", { name: "Đã nhớ lại" }).click();
 
     // Tổng kết lượt ôn
@@ -493,3 +497,19 @@ test("thẻ lật: chạm vào giữa thẻ là lật; nhớ liền hai câu th�
   await expect(page.getByRole("heading", { name: "Xong lượt ôn này" })).toBeVisible();
   expect(state.grades.map((grade) => grade.rating)).toEqual([3, 3, 3]);
 });
+
+for (const [width, height] of [[1280, 800], [360, 800]] as const) {
+  test(`${width}px: đáp án dài thì bốn nút chấm vẫn nằm trong màn hình, đúng thứ tự từ Quên tới Dễ`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await setupReviewMocks(page, { cards: [{ ...CARD_1, answer: "Một đoạn đáp án dài để đọc.\n\n".repeat(20) }] });
+    await page.goto("/review");
+    await page.getByRole("button", { name: "Lật thẻ" }).click();
+    const buttons = page.getByRole("group", { name: "Bạn nhớ câu này tới đâu?" }).getByRole("button");
+    for (const button of await buttons.all()) await expect(button).toBeInViewport({ ratio: 1 });
+    const boxes = await Promise.all((await buttons.all()).map(async (button) => (await button.boundingBox())!));
+    expect(boxes.map((box) => box.x)).toEqual(boxes.map((box) => box.x).sort((a, b) => a - b));
+    // Nút không bị thanh điều hướng dưới đáy che: bấm thật vào giữa nút là trúng nút đó.
+    await buttons.first().click({ trial: true });
+    await expectNoSidewaysScroll(page);
+  });
+}

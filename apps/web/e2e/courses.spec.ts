@@ -491,3 +491,28 @@ test("liên kết nhập PDF chỉ hiện khi máy chủ bật AI", async ({ pag
   await page.goto("/roadmaps");
   await expect(page.getByRole("link", { name: "Nhập lộ trình từ PDF" })).toHaveAttribute("href", "/roadmaps/import-pdf");
 });
+
+test("bấm Bắt đầu ở hàng cuối danh sách: trang khóa mở ra từ đầu trang", async ({ page }) => {
+  await fakeCourses(page, three());
+  await page.route("**/bff/api/roadmaps/from-template", (route) => route.fulfill({ status: 201, json: { id: "moi" } }));
+  await page.route("**/bff/api/roadmaps/moi", (route) =>
+    route.fulfill({
+      json: {
+        id: "moi", title: "Khóa vừa nhận", structureVersion: 1, percent: 0, doneCount: 0, totalCount: 60,
+        weeks: Array.from({ length: 12 }, (_, week) => ({
+          id: `t${week}`, position: week + 1, name: `Chặng ${week + 1}`, version: 1, percent: 0, homework: null,
+          items: Array.from({ length: 5 }, (_, n) => ({
+            id: `m${week}-${n}`, position: n + 1, title: `Bài ${n + 1}`, status: "todo", version: 1, noteCount: 0, errorLogCount: 0,
+          })),
+        })),
+      },
+    }),
+  );
+  await page.goto("/roadmaps");
+  await catalogRows(page).filter({ hasText: "AI Engineer" }).click();
+  const start = catalog(page).getByRole("button", { name: "Bắt đầu khóa này" });
+  await start.scrollIntoViewIfNeeded();
+  await start.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Khóa vừa nhận" })).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

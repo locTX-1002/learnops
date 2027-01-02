@@ -553,7 +553,7 @@ export const en: Record<MessageKey, string> = {
   "errorLogs.pageTitle": "Error log, LearnOps",
   "errorLogs.heading": "Error log",
   "errorLogs.add": "Log an error",
-  "errorLogs.intro": "Questions you miss in games and cards you forget show up here with the right answer.",
+  "errorLogs.intro": "Questions you miss in lesson games and cards you forget show up here with the right answer.",
   "errorLogs.search": "Search by symptom, cause or fix",
   "errorLogs.onlyItem": "Only errors for {name}.",
   "errorLogs.filterByTag": "Filter by tag",

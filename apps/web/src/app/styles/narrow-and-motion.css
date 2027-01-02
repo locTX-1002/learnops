@@ -127,7 +127,11 @@
     padding-bottom: calc(var(--tab-bar) + 6.5rem + env(safe-area-inset-bottom));
   }
   .undo-place {
-    bottom: calc(var(--tab-bar) + 1rem + env(safe-area-inset-bottom));
+    /* Nút chính trên điện thoại hay nằm ở nửa dưới, nên thông báo đứng ở trên. */
+    top: calc(4.25rem + env(safe-area-inset-top));
+    right: 0.75rem;
+    bottom: auto;
+    left: 0.75rem;
   }
   /* Tên mục và nút ba chấm ở dòng đầu, các phần còn lại xuống dòng dưới. */
   .week .checklist > li > .item-toggle {

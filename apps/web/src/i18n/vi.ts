@@ -551,7 +551,7 @@ export const vi = {
   "errorLogs.pageTitle": "Nhật ký lỗi, LearnOps",
   "errorLogs.heading": "Nhật ký lỗi",
   "errorLogs.add": "Ghi lỗi",
-  "errorLogs.intro": "Câu bạn làm sai khi chơi và câu bạn quên khi ôn thẻ tự vào đây, kèm đáp án đúng.",
+  "errorLogs.intro": "Câu bạn làm sai khi chơi trong bài học và câu bạn quên khi ôn thẻ tự vào đây, kèm đáp án đúng.",
   "errorLogs.search": "Tìm theo hiện tượng, nguyên nhân hoặc cách sửa",
   "errorLogs.onlyItem": "Chỉ lỗi của bài {name}.",
   "errorLogs.filterByTag": "Lọc theo tag",

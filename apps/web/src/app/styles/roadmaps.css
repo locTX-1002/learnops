@@ -543,7 +543,7 @@ a.track-stop:hover {
   left: 1.25rem;
   z-index: 4;
   display: grid;
-  justify-items: center;
+  justify-items: start;
   pointer-events: none;
 }
 .undo {
